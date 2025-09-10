@@ -9,7 +9,7 @@ jobs:
   api-build:
     uses: govnet-africa/devops/.github/workflows/go-build-migrate-jre.yaml@v4
     with:
-      service: nfa-core-api
+      service: pdpo-core-api
       go-file: './cmd'
       version: develop
       go-version: '1.24'

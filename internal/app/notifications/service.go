@@ -3,11 +3,10 @@ package notifications
 import (
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
-	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 )
 
 type NotificationServiceImpl interface {
-	SendVerificationEmail(tourBooking db.TourBooking, code string) (string, error)
+	SendVerificationEmail(code string) (string, error)
 }
 
 type service struct {
@@ -15,7 +14,7 @@ type service struct {
 	config *config.Config
 }
 
-func (s service) SendVerificationEmail(tourBooking db.TourBooking, code string) (string, error) {
+func (s service) SendVerificationEmail(code string) (string, error) {
 	return "", nil
 }
 

@@ -25,6 +25,10 @@ func main() {
 		os.Exit(1)
 	}
 	// initialize logger file
+	if !cfg.Logging.Enabled {
+		log.Printf("You need to enable logging")
+		os.Exit(1)
+	}
 	newLogger, err := logger.NewLogger(cfg.Logging.File)
 	if err != nil {
 		log.Printf("error occurred while initializing logger %s", err.Error())

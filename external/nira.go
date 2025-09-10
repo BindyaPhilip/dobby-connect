@@ -2,33 +2,49 @@ package external
 
 import (
 	"bytes"
-	"crypto/sha1"
-	"encoding/base64"
 	"encoding/xml"
 	"fmt"
 	"io"
-	"math/rand"
+	"log"
 	"net/http"
-	"time"
+	"os"
+	"os/exec"
+	"strings"
 
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"go.uber.org/zap"
 )
 
-type NiraService interface {
-	ValidateNIN(surname, givenNames, documentId, dateOfBirth, nationalId string) (*NINResponse, error)
+type WsSecurity struct {
+	Username       string
+	Nonce          string
+	Created        string
+	PasswordDigest string
 }
 
-type niraService struct {
-	config *config.Config
-	logger *zap.Logger
+type VerifyNinRequest struct {
+	NIN         string
+	Surname     string
+	GivenNames  string
+	DocumentID  string
+	DateOfBirth string
 }
 
-func NewNiraService(config *config.Config, logger *zap.Logger) NiraService {
-	return &niraService{
-		config: config,
-		logger: logger,
-	}
+type VerifyNinResponse struct {
+	Success           bool
+	NationalID        string `xml:"nationalId"`
+	DocumentID        string `xml:"documentId"`
+	Surname           string `xml:"surname"`
+	GivenNames        string `xml:"givenNames"`
+	OtherNames        string `xml:"otherNames"`
+	DateOfBirth       string `xml:"dateOfBirth"`
+	MatchingStatus    string `xml:"matchingStatus"`
+	CardStatus        string `xml:"cardStatus"`
+	TransactionStatus string `xml:"transactionStatus"`
+	PasswordDaysLeft  string `xml:"passwordDaysLeft"`
+	ExecutionCost     string `xml:"executionCost"`
+	Message           string
+	Error             string
 }
 
 type NINResponse struct {
@@ -57,91 +73,112 @@ type NINResponse struct {
 			} `xml:"return"`
 		} `xml:"verifyPersonInformationResponse"`
 	} `xml:"Body"`
+	Success bool
 }
 
-func (n *niraService) ValidateNIN(surname, givenNames, documentId, dateOfBirth, nationalId string) (*NINResponse, error) {
-	nonce := generateRandomString(16)
-	nonce = base64.StdEncoding.EncodeToString([]byte(nonce))
-	loc, _ := time.LoadLocation("Africa/Kampala")
-	now := time.Now().In(loc)
-	timestamp := now.Format("2006-01-02T15:04:05.000Z07:00")
-	passwordSig := generatePasswordDigest(nonce, timestamp, n.config.ExternalServices.NiraConfig.Password)
-	bt := bytes.NewBuffer([]byte(fmt.Sprintf(`<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
-   xmlns:fac="http://facade.server.pilatus.thirdparty.tidis.muehlbauer.de/"
-   xmlns:wsse= "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd">
-    <soapenv:Header>
-       <wsse:UsernameToken>
-          <wsse:Username>%s</wsse:Username>
-          <wsse:Password Type="PasswordDigest">%s</wsse:Password>
-          <wsse:Nonce>%s</wsse:Nonce>
-          <wsse:Created>%s</wsse:Created>
-       </wsse:UsernameToken>
-    </soapenv:Header>
-    <soapenv:Body>
-       <fac:verifyPersonInformation>
-        <request>
-          <dateOfBirth>%s</dateOfBirth>
-          <documentId>%s</documentId>
-          <givenNames>%s</givenNames>
-          <nationalId>%s</nationalId>
-          <otherNames></otherNames>
-          <surname>%s</surname>
-        </request>
-       </fac:verifyPersonInformation>
-    </soapenv:Body>
-   </soapenv:Envelope>
-`, n.config.ExternalServices.NiraConfig.Username, passwordSig, nonce, timestamp, dateOfBirth, documentId, givenNames, nationalId, surname)))
-	request, err := http.NewRequest(http.MethodPost, n.config.ExternalServices.NiraConfig.BaseURL, bt)
+type NiraService struct {
+	Endpoint string
+	Username string
+	Password string
+	config   *config.Config
+	logger   *zap.Logger
+}
+
+func NewNiraService(config *config.Config, logger *zap.Logger) *NiraService {
+	return &NiraService{
+		Endpoint: config.ExternalServices.NiraConfig.BaseURL,
+		Username: config.ExternalServices.NiraConfig.Username,
+		Password: config.ExternalServices.NiraConfig.Password,
+		config:   config,
+		logger:   logger,
+	}
+}
+
+func (s *NiraService) generateWsSecurity(username, password string) (*WsSecurity, error) {
+	pwd, _ := os.Getwd()
+	cmd := exec.Command("java", "-jar", pwd+"app.jar", fmt.Sprintf(`%s`, username), password)
+	log.Print(cmd.String())
+	stdout, err := cmd.Output()
 	if err != nil {
 		return nil, err
 	}
-	n.logger.Info("NIRA Request", zap.Any("Request", string(bt.Bytes())))
-	request.Header.Add("Content-Type", "text/xml;charset=UTF-8")
-	request.Header.Add("SOAPAction", "")
-	response, err := http.DefaultClient.Do(request)
+	std := strings.TrimSuffix(string(stdout), "\n")
+	std = strings.ReplaceAll(std, `"`, "")
+	resp := strings.Split(std, " ")
+	return &WsSecurity{
+		Username:       username,
+		Nonce:          resp[1],
+		Created:        resp[2],
+		PasswordDigest: resp[3],
+	}, nil
+}
+
+func (s *NiraService) VerifyNIN(req VerifyNinRequest) (*NINResponse, error) {
+	var sec *WsSecurity
+	var err error
+	sec, err = s.generateWsSecurity(s.Username, s.Password)
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate WS-Security: %v", err)
+	}
+	log.Print(sec)
+	soap := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+                  xmlns:fac="http://facade.server.pilatus.thirdparty.tidis.muehlbauer.de/"
+                  xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd">
+  <soapenv:Header>
+    <wsse:UsernameToken>
+      <wsse:Username>%s</wsse:Username>
+      <wsse:Password Type="PasswordDigest">%s</wsse:Password>
+      <wsse:Nonce>%s</wsse:Nonce>
+      <wsse:Created>%s</wsse:Created>
+    </wsse:UsernameToken>
+  </soapenv:Header>
+  <soapenv:Body>
+    <fac:verifyPersonInformation>
+      <request>
+        <nationalId>%s</nationalId>
+        <surname>%s</surname>
+        <otherNames></otherNames>
+        <documentId>%s</documentId>
+        <dateOfBirth>%s</dateOfBirth>
+        <givenNames>%s</givenNames>
+      </request>
+    </fac:verifyPersonInformation>
+  </soapenv:Body>
+</soapenv:Envelope>`, sec.Username, sec.PasswordDigest, sec.Nonce, sec.Created, req.NIN, req.Surname, req.DocumentID, req.DateOfBirth, req.GivenNames)
+
+	log.Print(soap)
+
+	client := &http.Client{}
+	httpReq, err := http.NewRequest("POST", s.Endpoint, bytes.NewBuffer([]byte(soap)))
 	if err != nil {
 		return nil, err
 	}
-	if response.StatusCode != http.StatusOK {
-		var ninResponse NINResponse
-		bq, err := io.ReadAll(response.Body)
-		if err != nil {
-			return nil, err
-		}
-		n.logger.Info("NIRA Request", zap.Any("Response Error", string(bq)))
-		if err := xml.Unmarshal(bq, &ninResponse); err != nil {
-			return nil, err
-		}
-		return nil, fmt.Errorf("%s", ninResponse.Body.VerifyPersonInformationResponse.Return.TransactionStatus.TransactionStatus)
-	}
-	var ninResponse NINResponse
-	bq, err := io.ReadAll(response.Body)
+	s.logger.Info("NIRA Request", zap.Any("Request", string([]byte(soap))))
+
+	httpReq.Header.Set("Content-Type", "text/xml;charset=UTF-8")
+	httpReq.Header.Set("SOAPAction", "")
+
+	resp, err := client.Do(httpReq)
 	if err != nil {
 		return nil, err
 	}
-	n.logger.Info("NIRA Request", zap.Any("Response", string(bq)))
-	if err := xml.Unmarshal(bq, &ninResponse); err != nil {
-		return nil, err
+	defer resp.Body.Close()
+
+	bodyBytes, _ := io.ReadAll(resp.Body)
+	bodyStr := string(bodyBytes)
+
+	s.logger.Info("NIRA Response", zap.Any("Response", bodyStr))
+	var result NINResponse
+	result.Success = true
+	if err := xml.Unmarshal(bodyBytes, &result); err != nil {
+		log.Println("Failed to parse return:", err)
+		result.Success = false
+		return nil, fmt.Errorf("%s", err.Error())
 	}
-	return &ninResponse, nil
-}
-
-func generatePasswordDigest(nonce, created, password string) string {
-	passwordSha1 := sha1.Sum([]byte(password))
-	combined := []byte(fmt.Sprintf("%s%s%s", nonce, created, passwordSha1))
-	digest := sha1.Sum(combined)
-	return base64.StdEncoding.EncodeToString(digest[:])
-}
-
-const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-
-func generateRandomString(length int) string {
-	// Seed the random number generator
-	rand.Seed(time.Now().UnixNano())
-
-	b := make([]byte, length)
-	for i := range b {
-		b[i] = charset[rand.Intn(len(charset))]
+	if resp.StatusCode != http.StatusOK {
+		result.Success = false
+		return nil, fmt.Errorf("%s", result.Body.VerifyPersonInformationResponse.Return.TransactionStatus.Error.Message)
 	}
-	return string(b)
+	return &result, nil
 }
