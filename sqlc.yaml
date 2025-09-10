@@ -1,0 +1,13 @@
+version: "2"
+sql:
+  - engine: "postgresql"
+    schema: "internal/store/sql/migrations"
+    queries: "internal/store/sql/queries"
+    gen:
+     go:
+      package: "db"
+      out: "internal/store/sql/db"
+      sql_package: "pgx/v4"
+      emit_json_tags: true
+      json_tags_case_style: "camel"
+      

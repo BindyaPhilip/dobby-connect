@@ -1,0 +1,15 @@
+name: NFA ORS Core API (Test)
+env:
+  GOPRIVATE: "github.com/govnet-*"
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  nfa-core-api-code:
+    uses: govnet-africa/devops/.github/workflows/go-test.yaml@v4 
+    secrets: 
+      git-token: ${{ secrets.GOMOD_TOKEN }}
+      git-user: ${{ secrets.GOMOD_USER }}
+    permissions:
+      id-token: write
+      contents: read 

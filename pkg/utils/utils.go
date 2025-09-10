@@ -1,0 +1,185 @@
+package utils
+
+import (
+	"database/sql"
+	"fmt"
+	"math/rand"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
+)
+
+type NotificationTemplate string
+
+const (
+	LicenseApplicationStatus NotificationTemplate = "pdpo.application.status"
+)
+
+type ApplicationStatus string
+
+const (
+	ApplicationStatusDRAFT    ApplicationStatus = "DRAFT"
+	ApplicationStatusPENDING  ApplicationStatus = "PENDING"
+	ApplicationStatusAPPROVED ApplicationStatus = "APPROVED"
+)
+
+func NumericToFloat(num pgtype.Numeric) float64 {
+	var floatVal float64
+	err := num.AssignTo(&floatVal)
+	if err != nil {
+		return 0
+	}
+	return floatVal
+}
+
+func FloatToNumeric(value float64) pgtype.Numeric {
+	var num pgtype.Numeric
+	err := num.Set(value)
+	if err != nil {
+		return pgtype.Numeric{}
+	}
+	return num
+}
+
+func SQLNullStringToString(value sql.NullString) string {
+	var s string
+	if value.Valid {
+		s = value.String
+	} else {
+		s = "" // or some default
+	}
+	return s
+}
+
+func StringToNullString(s string) sql.NullString {
+	return sql.NullString{
+		String: s,
+		Valid:  s != "", // Valid is true only if string is non-empty
+	}
+}
+
+func FloatToNullInt32(f float64) sql.NullInt32 {
+	return sql.NullInt32{
+		Int32: int32(f),
+		Valid: f != 0, // You can adjust this condition as needed
+	}
+}
+
+func NullInt32ToFloat(n sql.NullInt32) float64 {
+	if n.Valid {
+		return float64(n.Int32)
+	}
+	return 0.0 // or another default/null indicator value
+}
+
+func SQLNullTimeToTime(value sql.NullTime) time.Time {
+	var t time.Time
+	if value.Valid {
+		t = value.Time
+	} else {
+		// Handle NULL case
+		t = time.Time{} // or some default time
+	}
+	return t
+}
+
+func StringToUUID(value string) uuid.UUID {
+	_uuid, err := uuid.Parse(value)
+	if err != nil {
+		return _uuid
+	}
+	return _uuid
+}
+
+func NullUUID(value uuid.UUID) uuid.NullUUID {
+	return uuid.NullUUID{UUID: value, Valid: value != uuid.Nil}
+}
+
+func StringToTime(value string) time.Time {
+	layout1 := "2006-01-02" // Matches YYYY-MM-DD
+	visitDate, err := time.Parse(layout1, value)
+	if err != nil {
+		return time.Time{}
+	}
+	return visitDate
+}
+
+func StringToNullTime(dateString string) sql.NullTime {
+	layout := "2006-01-02" // Matches YYYY-MM-DD
+	if dateString == "" {
+		return sql.NullTime{Valid: false} // Return an invalid NullTime for empty string
+	}
+
+	t, err := time.Parse(layout, dateString)
+	if err != nil {
+		fmt.Printf("Warning: Could not parse date string '%s' with layout '%s'. Error: %v\n", dateString, layout, err)
+		return sql.NullTime{Valid: false} // Return an invalid NullTime on parse error
+	}
+
+	return sql.NullTime{Time: t, Valid: true} // Return a valid NullTime
+}
+
+func ToTitle(name string) string {
+	if len(name) < 2 {
+		return name
+	} else if !strings.HasSuffix(name, "Id") {
+		return name
+	}
+	return strings.TrimSuffix(name, "Id") + "ID"
+}
+
+func GenerateOTP() int32 {
+	rand.Seed(time.Now().UnixNano())
+
+	min := 1000
+	max := 5000
+
+	// Generate a random number between min (inclusive) and max (inclusive)
+	randomNumber := rand.Intn(max-min+1) + min
+
+	return int32(randomNumber)
+}
+
+func NumericToFloat64(n pgtype.Numeric) (float64, error) {
+	if n.Status != pgtype.Present {
+		return 0, fmt.Errorf("numeric value is not present")
+	}
+	text, err := n.Value()
+	if err != nil {
+		return 0, fmt.Errorf("failed to get value from numeric: %w", err)
+	}
+	strVal, ok := text.(string)
+	if !ok {
+		return 0, fmt.Errorf("unexpected type from numeric.Value: %T", text)
+	}
+
+	f64, err := strconv.ParseFloat(strVal, 64)
+	if err != nil {
+		return 0, fmt.Errorf("failed to parse numeric as float64: %w", err)
+	}
+	return f64, nil
+}
+
+func ArrayContainsString(slice []string, str string) bool {
+	return slices.Contains(slice, str)
+}
+
+func MapValues[K comparable, T any](_map map[K]T) []T {
+	if len(_map) == 0 {
+		return []T{}
+	}
+	values := make([]T, 0, len(_map))
+	for _, value := range _map {
+		values = append(values, value)
+	}
+	return values
+}
+
+func CleanEmail(email string) string {
+	parts := strings.Split(email, "@")
+	return fmt.Sprintf("%s@%s", strings.Split(parts[0], "+")[0], parts[1])
+}

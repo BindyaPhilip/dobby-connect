@@ -1,0 +1,15 @@
+server:
+  host: "0.0.0.0"
+  port: "19435"
+app:
+  credentials:
+    username: "adminer"
+    password: "gxqAZwnQ49ezaWRX6p2GjmLtUM3PVdEc"
+storage:
+  dsn: "host=localhost user=govnet password=DsZvtX7qU98FxpMW6jdmhaewfYQBSb24 dbname=nfa port=25604 sslmode=disable"
+  schema: autoflow
+  driver: postgres
+env: "develop"
+logging:
+  enabled: true
+  file: "/var/log/nfa-core-api.log"
