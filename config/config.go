@@ -44,7 +44,7 @@ var (
 
 	serverDefaultConfig = ServerConfig{
 		Host: "0.0.0.0",
-		Port: "9032",
+		Port: "26601",
 		Https: struct {
 			Enabled    bool   `yaml:"enabled"`
 			CRT        string `yaml:"crt"`
