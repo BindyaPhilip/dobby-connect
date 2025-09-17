@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -14,29 +15,41 @@ import (
 const listClassifications = `-- name: ListClassifications :many
 SELECT
     id,
-    name,
+    description,
     status,
     parent_id,
     created_at,
     updated_at
 FROM classifications
-WHERE ($1::uuid IS NULL OR parent_id = $1)
-ORDER BY name
+WHERE (
+          $1::uuid = '00000000-0000-0000-0000-000000000000' -- no filter, get all
+              OR parent_id = $1
+          )
+ORDER BY description
 `
 
+type ListClassificationsRow struct {
+	ID          uuid.UUID     `json:"id"`
+	Description string        `json:"description"`
+	Status      string        `json:"status"`
+	ParentID    uuid.NullUUID `json:"parentId"`
+	CreatedAt   time.Time     `json:"createdAt"`
+	UpdatedAt   time.Time     `json:"updatedAt"`
+}
+
 // Get all classifications, optionally filtered by parent_id
-func (q *Queries) ListClassifications(ctx context.Context, dollar_1 uuid.UUID) ([]Classification, error) {
+func (q *Queries) ListClassifications(ctx context.Context, dollar_1 uuid.UUID) ([]ListClassificationsRow, error) {
 	rows, err := q.db.Query(ctx, listClassifications, dollar_1)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Classification
+	var items []ListClassificationsRow
 	for rows.Next() {
-		var i Classification
+		var i ListClassificationsRow
 		if err := rows.Scan(
 			&i.ID,
-			&i.Name,
+			&i.Description,
 			&i.Status,
 			&i.ParentID,
 			&i.CreatedAt,
