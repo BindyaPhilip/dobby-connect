@@ -5,6 +5,7 @@
 package db
 
 import (
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -20,12 +21,13 @@ type Application struct {
 }
 
 type Classification struct {
-	ID        uuid.UUID     `json:"id"`
-	Name      string        `json:"name"`
-	Status    string        `json:"status"`
-	ParentID  uuid.NullUUID `json:"parentId"`
-	CreatedAt time.Time     `json:"createdAt"`
-	UpdatedAt time.Time     `json:"updatedAt"`
+	ID          uuid.UUID      `json:"id"`
+	Description string         `json:"description"`
+	Status      string         `json:"status"`
+	ParentID    uuid.NullUUID  `json:"parentId"`
+	CreatedAt   time.Time      `json:"createdAt"`
+	UpdatedAt   time.Time      `json:"updatedAt"`
+	Code        sql.NullString `json:"code"`
 }
 
 type NatureOfBusiness struct {

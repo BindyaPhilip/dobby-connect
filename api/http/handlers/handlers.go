@@ -4,6 +4,7 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/govnet-pdpo/pdpo-core-api/api/http/middleware"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/configurations"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/registration"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpEncoders"
@@ -11,13 +12,15 @@ import (
 )
 
 type Handler struct {
-	RegistrationService registration.RegistrationServiceImpl
-	// service
+	RegistrationService   registration.RegistrationServiceImpl
+	ConfigurationsService configurations.ServiceImp
+	// another service
 }
 
 func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
 	handler := &Handler{
-		RegistrationService: registration.NewRegistrationServiceImpl(db, config),
+		RegistrationService:   registration.NewRegistrationServiceImpl(db, config),
+		ConfigurationsService: configurations.NewConfigurationsServiceImpl(db, config),
 	}
 
 	handler._initRoutines(db, logger, config)
@@ -27,6 +30,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
 	// init routes
 	registration.InitializeRoutes(router, h.RegistrationService, _transport, authorize)
+	configurations.InitializeRoutes(router, h.ConfigurationsService, _transport, authorize)
 }
 
 func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config) {
