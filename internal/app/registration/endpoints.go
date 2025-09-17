@@ -9,9 +9,9 @@ import (
 )
 
 func InitializeRoutes(router *mux.Router, svc RegistrationServiceImpl, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) http.Handler {
-
 	group := router.PathPrefix("/registration").Subrouter()
-	_transport.Post(group, "/", httpEncoders.EndpointHandler(svc.Register))
-	///_transport.GetWithQuery(group, "/", httpEncoders.EndpointHandler(svc.Registrations))
-	return router
+	_transport.Post(group, "/entity-details", httpEncoders.EndpointHandler(svc.RegisterEntity))
+	_transport.Post(group, "/individual-details", httpEncoders.EndpointHandler(svc.RegisterIndividual))
+	_transport.GetWithQuery(group, "", httpEncoders.EndpointHandler(svc.Registrations))
+	return group
 }

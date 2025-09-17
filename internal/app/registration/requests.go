@@ -1,6 +1,36 @@
 package registration
 
-type CreateApplicationRequest struct {
-	Email string `json:"email" validate:"required"`
-	Phone string `json:"phone" validate:"required"`
+type EntityRegistrationRequest struct {
+	//For all
+	Email              string `json:"email" validate:"required|email"`
+	Phone              string `json:"phone" validate:"required"`
+	ClassificationId   string `json:"classificationId" validate:"required"`
+	PrimaryRegulatorId string `json:"primaryRegulatorId" validate:"required"`
+	IsBanking          bool   `json:"isBanking" validate:"required"`
+	VillageId          string `json:"villageId" validate:"required"`
+	StreetAddress      string `json:"streetAddress" validate:"required"`
+	Category           string `json:"category" validate:"required"`
+	NatureOfBusinessId string `json:"natureOfBusinessId" validate:"required"`
+
+	RegistrationNumber string `json:"registrationNumber" validate:"required"`
+	EntityType         string `json:"entityType" validate:"required"`
+	OrganizationName   string `json:"organizationName" validate:"required"`
+}
+
+type IndividualRegistrationRequest struct {
+	//For all
+	Email              string `json:"email" validate:"required|email"`
+	Phone              string `json:"phone" validate:"required"`
+	ClassificationId   string `json:"classificationId" validate:"required"`
+	PrimaryRegulatorId string `json:"primaryRegulatorId" validate:"required"`
+	IsBanking          bool   `json:"isBanking" validate:"required"`
+	VillageId          string `json:"villageId" validate:"required"`
+	StreetAddress      string `json:"streetAddress" validate:"required"`
+	Category           string `json:"category" validate:"required"`
+	NatureOfBusinessId string `json:"natureOfBusinessId" validate:"required"`
+
+	IdNumber  string `json:"idNumber" validate:"required"`
+	IdType    string `json:"idType" validate:"required"`
+	FirstName string `json:"firstName" validate:"required"`
+	LastName  string `json:"lastName" validate:"required"`
 }

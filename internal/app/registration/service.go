@@ -2,8 +2,10 @@ package registration
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/notifications"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
@@ -11,8 +13,9 @@ import (
 )
 
 type RegistrationServiceImpl interface {
-	Register(ctx context.Context, request CreateApplicationRequest) (interface{}, errors.Error)
-	Registrations(ctx context.Context) (interface{}, errors.Error)
+	RegisterEntity(ctx context.Context, request EntityRegistrationRequest) (ApiResponse, errors.Error)
+	RegisterIndividual(ctx context.Context, request IndividualRegistrationRequest) (ApiResponse, errors.Error)
+	Registrations(ctx context.Context, request httpRequests.PagedRequest) (ApiResponse, errors.Error)
 }
 
 type service struct {
@@ -21,13 +24,21 @@ type service struct {
 	notifier notifications.NotificationServiceImpl
 }
 
-func (s service) Registrations(ctx context.Context) (interface{}, errors.Error) {
-	//TODO implement me
-	panic("implement me")
+func (s service) RegisterIndividual(ctx context.Context, request IndividualRegistrationRequest) (ApiResponse, errors.Error) {
+	return ApiResponse{
+		Data: request,
+	}, nil
 }
 
-func (s service) Register(ctx context.Context, request CreateApplicationRequest) (interface{}, errors.Error) {
-	return nil, nil
+func (s service) Registrations(ctx context.Context, request httpRequests.PagedRequest) (ApiResponse, errors.Error) {
+	return ApiResponse{
+		Data: request,
+	}, nil
+}
+
+func (s service) RegisterEntity(ctx context.Context, request EntityRegistrationRequest) (ApiResponse, errors.Error) {
+	fmt.Println(request.Email)
+	return ApiResponse{}, nil
 }
 
 func NewRegistrationServiceImpl(db *sql.SqlDB, config *config.Config) RegistrationServiceImpl {

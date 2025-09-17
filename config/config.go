@@ -80,14 +80,14 @@ var (
 	}
 
 	storageConfig = StorageConfig{
-		DSN:    "host=127.0.0.1 user=postgres password=password dbname=billio port=5432 sslmode=disable",
+		DSN:    "host=127.0.0.1 user=postgres password=password dbname=xyz port=5432 sslmode=disable",
 		Schema: "",
 		Driver: "postgres",
 	}
 
 	loggingConfig = LoggingConfig{
 		Enabled: false,
-		File:    "/var/log/application.log",
+		File:    "/configs/logs.log",
 	}
 
 	externalServiceConfig = ExternalServiceConfig{

@@ -2,6 +2,7 @@ package logger
 
 import (
 	"context"
+	"errors"
 	"os"
 	"time"
 
@@ -15,7 +16,7 @@ func NewLogger(filePath string) (*zap.Logger, error) {
 	var err error
 	file, err = os.OpenFile(filePath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
 	if err != nil {
-		if err != os.ErrNotExist {
+		if !errors.Is(err, os.ErrNotExist) {
 			file, err = os.Create(filePath)
 			if err != nil {
 				return nil, err
