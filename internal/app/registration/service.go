@@ -2,9 +2,9 @@ package registration
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/notifications"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -13,8 +13,8 @@ import (
 )
 
 type RegistrationServiceImpl interface {
-	RegisterEntity(ctx context.Context, request EntityRegistrationRequest) (ApiResponse, errors.Error)
-	RegisterIndividual(ctx context.Context, request IndividualRegistrationRequest) (ApiResponse, errors.Error)
+	EntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, errors.Error)
+	IndividualOrganizationDetails(ctx context.Context, request IndividualRegistrationRequest) (ApiResponse, errors.Error)
 	Registrations(ctx context.Context, request httpRequests.PagedRequest) (ApiResponse, errors.Error)
 }
 
@@ -24,7 +24,7 @@ type service struct {
 	notifier notifications.NotificationServiceImpl
 }
 
-func (s service) RegisterIndividual(ctx context.Context, request IndividualRegistrationRequest) (ApiResponse, errors.Error) {
+func (s service) IndividualOrganizationDetails(ctx context.Context, request IndividualRegistrationRequest) (ApiResponse, errors.Error) {
 	return ApiResponse{
 		Data: request,
 	}, nil
@@ -36,9 +36,28 @@ func (s service) Registrations(ctx context.Context, request httpRequests.PagedRe
 	}, nil
 }
 
-func (s service) RegisterEntity(ctx context.Context, request EntityRegistrationRequest) (ApiResponse, errors.Error) {
-	fmt.Println(request.Email)
-	return ApiResponse{}, nil
+func (s service) EntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, errors.Error) {
+	application, err := s.createApplication(ctx, "REGISTRATION", "RG")
+	if err != nil {
+		return "", errors.SQLError[any](err, nil)
+	}
+
+	return application.TrackingNumber, nil
+}
+
+func (s service) createApplication(ctx context.Context, appType, prefix string) (db.Application, error) {
+
+	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
+		Prefix: prefix,
+		Type:   appType,
+		Status: "ACTIVE",
+	})
+
+	if err != nil {
+		return db.Application{}, errors.SQLError[any](err, nil)
+	}
+
+	return app, nil
 }
 
 func NewRegistrationServiceImpl(db *sql.SqlDB, config *config.Config) RegistrationServiceImpl {

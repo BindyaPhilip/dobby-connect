@@ -20,6 +20,11 @@ type Application struct {
 	UpdatedAt      time.Time `json:"updatedAt"`
 }
 
+type ApplicationsTrackingMetum struct {
+	ID             int32  `json:"id"`
+	LastResetMonth string `json:"lastResetMonth"`
+}
+
 type Classification struct {
 	ID          uuid.UUID      `json:"id"`
 	Description string         `json:"description"`
