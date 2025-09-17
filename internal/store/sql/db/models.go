@@ -9,7 +9,15 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 )
+
+type AdminUnit struct {
+	ID   uuid.UUID    `json:"id"`
+	Name string       `json:"name"`
+	Type string       `json:"type"`
+	Data pgtype.JSONB `json:"data"`
+}
 
 type Application struct {
 	ID             uuid.UUID `json:"id"`
@@ -18,6 +26,11 @@ type Application struct {
 	Status         string    `json:"status"`
 	CreatedAt      time.Time `json:"createdAt"`
 	UpdatedAt      time.Time `json:"updatedAt"`
+}
+
+type ApplicationsTrackingMetum struct {
+	ID             int32  `json:"id"`
+	LastResetMonth string `json:"lastResetMonth"`
 }
 
 type Classification struct {
@@ -36,6 +49,21 @@ type NatureOfBusiness struct {
 	Status    string    `json:"status"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type Registration struct {
+	ID                 uuid.UUID     `json:"id"`
+	Email              string        `json:"email"`
+	Phone              string        `json:"phone"`
+	ClassificationID   uuid.UUID     `json:"classificationId"`
+	PrimaryRegulatorID uuid.NullUUID `json:"primaryRegulatorId"`
+	IsBanking          bool          `json:"isBanking"`
+	VillageID          uuid.UUID     `json:"villageId"`
+	StreetAddress      string        `json:"streetAddress"`
+	Category           string        `json:"category"`
+	NatureOfBusinessID uuid.UUID     `json:"natureOfBusinessId"`
+	UpdatedAt          time.Time     `json:"updatedAt"`
+	ApplicationID      uuid.UUID     `json:"applicationId"`
 }
 
 type Regulator struct {

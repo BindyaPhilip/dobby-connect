@@ -2,19 +2,23 @@ package registration
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
-	"github.com/govnet-pdpo/pdpo-core-api/internal/app/notifications"
-	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
-
+	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/notifications"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
+	"github.com/jackc/pgtype"
 )
 
 type RegistrationServiceImpl interface {
-	RegisterEntity(ctx context.Context, request EntityRegistrationRequest) (ApiResponse, errors.Error)
-	RegisterIndividual(ctx context.Context, request IndividualRegistrationRequest) (ApiResponse, errors.Error)
+	EntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, errors.Error)
+	IndividualOrganizationDetails(ctx context.Context, request IndividualRegistrationRequest) (ApiResponse, errors.Error)
 	Registrations(ctx context.Context, request httpRequests.PagedRequest) (ApiResponse, errors.Error)
 }
 
@@ -24,7 +28,7 @@ type service struct {
 	notifier notifications.NotificationServiceImpl
 }
 
-func (s service) RegisterIndividual(ctx context.Context, request IndividualRegistrationRequest) (ApiResponse, errors.Error) {
+func (s service) IndividualOrganizationDetails(ctx context.Context, request IndividualRegistrationRequest) (ApiResponse, errors.Error) {
 	return ApiResponse{
 		Data: request,
 	}, nil
@@ -36,9 +40,111 @@ func (s service) Registrations(ctx context.Context, request httpRequests.PagedRe
 	}, nil
 }
 
-func (s service) RegisterEntity(ctx context.Context, request EntityRegistrationRequest) (ApiResponse, errors.Error) {
-	fmt.Println(request.Email)
-	return ApiResponse{}, nil
+func (s service) EntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, errors.Error) {
+
+	villageId := utils.StringToUUID(request.VillageId)
+	villageId_, err := s.processVillageId(ctx, villageId)
+	if err != nil {
+		return "", errors.SQLError[any](err, nil)
+	}
+
+	fmt.Println("Processing village id ", villageId_)
+
+	classificationId := utils.StringToUUID(request.ClassificationId)
+	natureOfBusinessId := utils.StringToUUID(request.NatureOfBusinessId)
+	//primaryRegulatorId := utils.StringToUUID(request.PrimaryRegulatorId)
+
+	application, err := s.createApplication(ctx, "REGISTRATION", "RG")
+	if err != nil {
+		return "", errors.SQLError[any](err, nil)
+	}
+
+	_, err = s.createRegistration(ctx, db.CreateRegistrationParams{
+		ApplicationID:      application.ID,
+		Email:              request.Email,
+		Phone:              request.Phone,
+		ClassificationID:   classificationId,
+		NatureOfBusinessID: natureOfBusinessId,
+		VillageID:          villageId_,
+		IsBanking:          request.IsBanking,
+		StreetAddress:      request.StreetAddress,
+		Category:           request.Category,
+	})
+
+	if err != nil {
+		fmt.Println("Create Registration Error", err)
+		return "", errors.SQLError[any](err, nil)
+	}
+
+	return application.TrackingNumber, nil
+}
+
+func (s service) createApplication(ctx context.Context, appType, prefix string) (db.Application, error) {
+
+	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
+		Prefix: prefix,
+		Type:   appType,
+		Status: "ACTIVE",
+	})
+
+	if err != nil {
+		return db.Application{}, errors.SQLError[any](err, nil)
+	}
+
+	return app, nil
+}
+
+func (s service) createRegistration(ctx context.Context, createRegistrationParams db.CreateRegistrationParams) (db.Registration, error) {
+	data, err := s.db.CreateRegistration(ctx, createRegistrationParams)
+	if err != nil {
+		return db.Registration{}, errors.SQLError[any](err, nil)
+	}
+
+	return db.Registration{
+		ApplicationID:      data.ApplicationID,
+		VillageID:          data.VillageID,
+		ClassificationID:   data.ClassificationID,
+		NatureOfBusinessID: data.NatureOfBusinessID,
+		IsBanking:          data.IsBanking,
+		StreetAddress:      data.StreetAddress,
+		Category:           data.Category,
+		ID:                 data.ID,
+		UpdatedAt:          data.UpdatedAt,
+		Phone:              data.Phone,
+		Email:              data.Email,
+		PrimaryRegulatorID: data.PrimaryRegulatorID,
+	}, nil
+}
+
+func (s service) processVillageId(ctx context.Context, villageId uuid.UUID) (uuid.UUID, error) {
+	data, err := s.db.GetAdminUnitByID(ctx, villageId)
+	if err != nil {
+		return s.createAdminUnit(ctx, villageId)
+	}
+
+	return data.ID, nil
+}
+
+func (s service) createAdminUnit(ctx context.Context, villageId uuid.UUID) (uuid.UUID, error) {
+
+	marshal, _ := json.Marshal(villageId)
+
+	fmt.Println("Creating Admin Unit", villageId)
+
+	data, err := s.db.CreateAdminUnit(ctx, db.CreateAdminUnitParams{
+		Name: "Admin Unit " + villageId.String(),
+		Type: "VILLAGE",
+		Data: pgtype.JSONB{
+			Status: pgtype.Present,
+			Bytes:  marshal,
+		},
+	})
+
+	if err != nil {
+		return uuid.UUID{}, err
+	}
+
+	return data.ID, nil
 }
 
 func NewRegistrationServiceImpl(db *sql.SqlDB, config *config.Config) RegistrationServiceImpl {
