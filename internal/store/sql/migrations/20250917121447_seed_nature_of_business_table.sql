@@ -1,7 +1,7 @@
 -- +goose Up
 -- +goose StatementBegin
 -- Top-level regulators
-INSERT INTO regulators (id, name, status,created_at, updated_at)
+INSERT INTO nature_of_businesses (id, name, status,created_at, updated_at)
 VALUES
     (gen_random_uuid(), 'SERVICES', 'ACTIVE', NOW(), NOW()),
     (gen_random_uuid(), 'CONSULTING', 'ACTIVE', NOW(), NOW()),
@@ -11,6 +11,6 @@ VALUES
 
 -- +goose Down
 -- +goose StatementBegin
-DELETE FROM regulators
+DELETE FROM nature_of_businesses
 WHERE name IN ('PROFESSIONAL','TRADING','CONSULTING','SERVICES');
 -- +goose StatementEnd

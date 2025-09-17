@@ -12,6 +12,43 @@ import (
 	"github.com/google/uuid"
 )
 
+const getClassificationById = `-- name: GetClassificationById :one
+SELECT
+    id,
+    description,
+    status,
+    parent_id,
+    created_at,
+    updated_at
+FROM classifications
+WHERE id = $1
+LIMIT 1
+`
+
+type GetClassificationByIdRow struct {
+	ID          uuid.UUID     `json:"id"`
+	Description string        `json:"description"`
+	Status      string        `json:"status"`
+	ParentID    uuid.NullUUID `json:"parentId"`
+	CreatedAt   time.Time     `json:"createdAt"`
+	UpdatedAt   time.Time     `json:"updatedAt"`
+}
+
+// Get a classification by its ID
+func (q *Queries) GetClassificationById(ctx context.Context, id uuid.UUID) (GetClassificationByIdRow, error) {
+	row := q.db.QueryRow(ctx, getClassificationById, id)
+	var i GetClassificationByIdRow
+	err := row.Scan(
+		&i.ID,
+		&i.Description,
+		&i.Status,
+		&i.ParentID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const listClassifications = `-- name: ListClassifications :many
 SELECT
     id,

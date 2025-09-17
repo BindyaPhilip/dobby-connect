@@ -13,3 +13,16 @@ WHERE (
               OR parent_id = $1
           )
 ORDER BY description;
+
+-- name: GetClassificationById :one
+-- Get a classification by its ID
+SELECT
+    id,
+    description,
+    status,
+    parent_id,
+    created_at,
+    updated_at
+FROM classifications
+WHERE id = $1
+LIMIT 1;
