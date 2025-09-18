@@ -100,3 +100,131 @@ func (q *Queries) CreateRegistration(ctx context.Context, arg CreateRegistration
 	)
 	return i, err
 }
+
+const listBusinessesCount = `-- name: ListBusinessesCount :one
+SELECT COUNT(*) AS total
+FROM registrations b
+         JOIN applications a ON a.id = b.application_id
+WHERE (
+          $1::text IS NULL OR
+          CONCAT_WS(
+                  ' ',
+                  b.email,
+                  b.phone,
+                  b.street_address,
+                  b.category,
+                  a.tracking_number,
+                  a.type,
+                  a.status
+          ) ILIKE '%' || $1::text || '%'
+          )
+`
+
+func (q *Queries) ListBusinessesCount(ctx context.Context, dollar_1 string) (int64, error) {
+	row := q.db.QueryRow(ctx, listBusinessesCount, dollar_1)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
+}
+
+const listRegistrations = `-- name: ListRegistrations :many
+SELECT
+    b.id AS business_id,
+    a.id AS application_id,
+    b.email,
+    b.phone,
+    b.classification_id,
+    b.primary_regulator_id,
+    b.is_banking,
+    b.village_id,
+    b.street_address,
+    b.category,
+    b.nature_of_business_id,
+    b.updated_at AS business_updated_at,
+    a.tracking_number,
+    a.type AS application_type,
+    a.status AS application_status,
+    a.created_at AS application_created_at,
+    a.updated_at AS application_updated_at
+FROM registrations b
+         JOIN applications a ON a.id = b.application_id
+WHERE (
+          $1::text IS NULL OR
+          CONCAT_WS(
+                  ' ',
+                  b.email,
+                  b.phone,
+                  b.street_address,
+                  b.category,
+                  a.tracking_number,
+                  a.type,
+                  a.status
+          ) ILIKE '%' || $1::text || '%'
+          )
+ORDER BY a.created_at DESC
+LIMIT $2::int OFFSET $3::int
+`
+
+type ListRegistrationsParams struct {
+	Column1 string `json:"column1"`
+	Column2 int32  `json:"column2"`
+	Column3 int32  `json:"column3"`
+}
+
+type ListRegistrationsRow struct {
+	BusinessID           uuid.UUID     `json:"businessId"`
+	ApplicationID        uuid.UUID     `json:"applicationId"`
+	Email                string        `json:"email"`
+	Phone                string        `json:"phone"`
+	ClassificationID     uuid.UUID     `json:"classificationId"`
+	PrimaryRegulatorID   uuid.NullUUID `json:"primaryRegulatorId"`
+	IsBanking            bool          `json:"isBanking"`
+	VillageID            uuid.UUID     `json:"villageId"`
+	StreetAddress        string        `json:"streetAddress"`
+	Category             string        `json:"category"`
+	NatureOfBusinessID   uuid.UUID     `json:"natureOfBusinessId"`
+	BusinessUpdatedAt    time.Time     `json:"businessUpdatedAt"`
+	TrackingNumber       string        `json:"trackingNumber"`
+	ApplicationType      string        `json:"applicationType"`
+	ApplicationStatus    string        `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time     `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time     `json:"applicationUpdatedAt"`
+}
+
+func (q *Queries) ListRegistrations(ctx context.Context, arg ListRegistrationsParams) ([]ListRegistrationsRow, error) {
+	rows, err := q.db.Query(ctx, listRegistrations, arg.Column1, arg.Column2, arg.Column3)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRegistrationsRow
+	for rows.Next() {
+		var i ListRegistrationsRow
+		if err := rows.Scan(
+			&i.BusinessID,
+			&i.ApplicationID,
+			&i.Email,
+			&i.Phone,
+			&i.ClassificationID,
+			&i.PrimaryRegulatorID,
+			&i.IsBanking,
+			&i.VillageID,
+			&i.StreetAddress,
+			&i.Category,
+			&i.NatureOfBusinessID,
+			&i.BusinessUpdatedAt,
+			&i.TrackingNumber,
+			&i.ApplicationType,
+			&i.ApplicationStatus,
+			&i.ApplicationCreatedAt,
+			&i.ApplicationUpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

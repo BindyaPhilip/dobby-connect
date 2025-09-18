@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
 	"net/http"
 	"strconv"
 
@@ -94,17 +93,10 @@ func DecodePagedQueryRequest(_ context.Context, req *http.Request) (request any,
 	// -- query Params
 	out.FromQuery(queryParams.Get, "page", withDefaut(1), paramToInt)
 	out.FromQuery(queryParams.Get, "limit", withDefaut(16), paramToInt)
-	out.FromQuery(queryParams.Get, "reference")
-	out.FromQuery(queryParams.Get, "siteId")
-	out.FromQuery(queryParams.Get, "activityId")
 	out.FromQuery(queryParams.Get, "startDate")
 	out.FromQuery(queryParams.Get, "endDate")
-	out.FromQuery(queryParams.Get, "status")
-	out.FromQuery(queryParams.Get, "name")
-	out.FromQuery(queryParams.Get, "email")
 	out.FromQuery(queryParams.Get, "trackingNumber")
-	out.FromQuery(queryParams.Get, "brn")
-	out.FromQuery(queryParams.Get, "utbLicenseNumber")
+	out.FromQuery(queryParams.Get, "search")
 	return out, nil
 }
 
@@ -126,7 +118,7 @@ func EndpointHandler[HandlerRequest any, HandlerResponse any](handler EndpointHa
 		if err != nil {
 			return err, nil
 		}
-		log.Printf("Response %v", resp)
+		//log.Printf("Response %v", resp)
 		return resp, nil
 	}
 }

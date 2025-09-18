@@ -26,3 +26,58 @@ RETURNING
     category,
     nature_of_business_id,
     updated_at;
+
+-- name: ListRegistrations :many
+SELECT
+    b.id AS business_id,
+    a.id AS application_id,
+    b.email,
+    b.phone,
+    b.classification_id,
+    b.primary_regulator_id,
+    b.is_banking,
+    b.village_id,
+    b.street_address,
+    b.category,
+    b.nature_of_business_id,
+    b.updated_at AS business_updated_at,
+    a.tracking_number,
+    a.type AS application_type,
+    a.status AS application_status,
+    a.created_at AS application_created_at,
+    a.updated_at AS application_updated_at
+FROM registrations b
+         JOIN applications a ON a.id = b.application_id
+WHERE (
+          $1::text IS NULL OR
+          CONCAT_WS(
+                  ' ',
+                  b.email,
+                  b.phone,
+                  b.street_address,
+                  b.category,
+                  a.tracking_number,
+                  a.type,
+                  a.status
+          ) ILIKE '%' || $1::text || '%'
+          )
+ORDER BY a.created_at DESC
+LIMIT $2::int OFFSET $3::int;
+
+-- name: ListBusinessesCount :one
+SELECT COUNT(*) AS total
+FROM registrations b
+         JOIN applications a ON a.id = b.application_id
+WHERE (
+          $1::text IS NULL OR
+          CONCAT_WS(
+                  ' ',
+                  b.email,
+                  b.phone,
+                  b.street_address,
+                  b.category,
+                  a.tracking_number,
+                  a.type,
+                  a.status
+          ) ILIKE '%' || $1::text || '%'
+          );
