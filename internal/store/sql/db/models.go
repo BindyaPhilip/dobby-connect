@@ -51,6 +51,15 @@ type EntityBasicDetail struct {
 	RegistrationID     uuid.UUID `json:"registrationId"`
 }
 
+type IndividualBasicDetail struct {
+	ID             uuid.UUID `json:"id"`
+	IDNumber       string    `json:"idNumber"`
+	IDType         string    `json:"idType"`
+	FirstName      string    `json:"firstName"`
+	LastName       string    `json:"lastName"`
+	RegistrationID uuid.UUID `json:"registrationId"`
+}
+
 type NatureOfBusiness struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
