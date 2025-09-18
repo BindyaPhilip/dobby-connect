@@ -1,10 +1,11 @@
 -- name: CreateAdminUnit :one
 INSERT INTO admin_units (
+    id,
     name,
     type,
     data
 ) VALUES (
-             $1, $2, $3
+             $1, $2, $3,$4
          )
 RETURNING
     id,
