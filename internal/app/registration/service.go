@@ -48,11 +48,9 @@ func (s service) EntityOrganizationDetails(ctx context.Context, request EntityRe
 		return "", errors.SQLError[any](err, nil)
 	}
 
-	fmt.Println("Processing village id ", villageId_)
-
 	classificationId := utils.StringToUUID(request.ClassificationId)
 	natureOfBusinessId := utils.StringToUUID(request.NatureOfBusinessId)
-	//primaryRegulatorId := utils.StringToUUID(request.PrimaryRegulatorId)
+	primaryRegulatorId := utils.StringToUUID(request.PrimaryRegulatorId)
 
 	application, err := s.createApplication(ctx, "REGISTRATION", "RG")
 	if err != nil {
@@ -69,10 +67,10 @@ func (s service) EntityOrganizationDetails(ctx context.Context, request EntityRe
 		IsBanking:          request.IsBanking,
 		StreetAddress:      request.StreetAddress,
 		Category:           request.Category,
+		PrimaryRegulatorID: uuid.NullUUID{UUID: primaryRegulatorId, Valid: len(request.PrimaryRegulatorId) > 6},
 	})
 
 	if err != nil {
-		fmt.Println("Create Registration Error", err)
 		return "", errors.SQLError[any](err, nil)
 	}
 
@@ -132,6 +130,7 @@ func (s service) createAdminUnit(ctx context.Context, villageId uuid.UUID) (uuid
 	fmt.Println("Creating Admin Unit", villageId)
 
 	data, err := s.db.CreateAdminUnit(ctx, db.CreateAdminUnitParams{
+		ID:   villageId,
 		Name: "Admin Unit " + villageId.String(),
 		Type: "VILLAGE",
 		Data: pgtype.JSONB{

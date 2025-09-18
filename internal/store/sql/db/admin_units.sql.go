@@ -14,11 +14,12 @@ import (
 
 const createAdminUnit = `-- name: CreateAdminUnit :one
 INSERT INTO admin_units (
+    id,
     name,
     type,
     data
 ) VALUES (
-             $1, $2, $3
+             $1, $2, $3,$4
          )
 RETURNING
     id,
@@ -28,13 +29,19 @@ RETURNING
 `
 
 type CreateAdminUnitParams struct {
+	ID   uuid.UUID    `json:"id"`
 	Name string       `json:"name"`
 	Type string       `json:"type"`
 	Data pgtype.JSONB `json:"data"`
 }
 
 func (q *Queries) CreateAdminUnit(ctx context.Context, arg CreateAdminUnitParams) (AdminUnit, error) {
-	row := q.db.QueryRow(ctx, createAdminUnit, arg.Name, arg.Type, arg.Data)
+	row := q.db.QueryRow(ctx, createAdminUnit,
+		arg.ID,
+		arg.Name,
+		arg.Type,
+		arg.Data,
+	)
 	var i AdminUnit
 	err := row.Scan(
 		&i.ID,
