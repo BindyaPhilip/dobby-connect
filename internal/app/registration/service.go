@@ -3,7 +3,7 @@ package registration
 import (
 	"context"
 	"encoding/json"
-	errors2 "errors"
+	"errors"
 	"fmt"
 	"math"
 	"time"
@@ -11,44 +11,45 @@ import (
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/notifications"
-	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
+	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
-	"github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
+	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/jackc/pgtype"
+	"github.com/jackc/pgx/v4"
 )
 
 type RegistrationServiceImpl interface {
-	EntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, errors.Error)
-	IndividualOrganizationDetails(ctx context.Context, request IndividualRegistrationRequest) (ApiResponse, errors.Error)
-	Registrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, errors.Error)
+	EntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, pkgError.Error)
+	IndividualOrganizationDetails(ctx context.Context, request IndividualRegistrationRequest) (ApiResponse, pkgError.Error)
+	Registrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 }
 
 type service struct {
-	db       *sql.SqlDB
+	db       *internalSql.SqlDB
 	config   *config.Config
 	notifier notifications.NotificationServiceImpl
 }
 
-func (s service) IndividualOrganizationDetails(ctx context.Context, request IndividualRegistrationRequest) (ApiResponse, errors.Error) {
+func (s service) IndividualOrganizationDetails(ctx context.Context, request IndividualRegistrationRequest) (ApiResponse, pkgError.Error) {
 	return ApiResponse{
 		Data: request,
 	}, nil
 }
 
-func (s service) Registrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, errors.Error) {
+func (s service) Registrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 
 	pagination := httpRequests.Pagination{}
 
 	limit := request.Limit
 	page := request.Page
 	if page < 1 {
-		return pagination, errors.ValidationError[any](errors2.New("Page should be 1 and above "), request)
+		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
 	}
 
 	if limit < 1 {
-		return pagination, errors.ValidationError[any](errors2.New("Limit should be 1 and above "), request)
+		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
 	}
 
 	pagination.Page = int(page)
@@ -84,7 +85,7 @@ func (s service) Registrations(ctx context.Context, request httpRequests.PagedRe
 	})
 
 	if err != nil {
-		return pagination, errors.SQLError[any](err, nil)
+		return pagination, pkgError.SQLError[any](err, nil)
 	}
 
 	res := make([]RegistrationResponse, 0)
@@ -119,12 +120,12 @@ func (s service) Registrations(ctx context.Context, request httpRequests.PagedRe
 	return pagination, nil
 }
 
-func (s service) EntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, errors.Error) {
+func (s service) EntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, pkgError.Error) {
 
 	villageId := utils.StringToUUID(request.VillageId)
 	villageId_, err := s.processVillageId(ctx, villageId)
 	if err != nil {
-		return "", errors.SQLError[any](err, nil)
+		return "", pkgError.SQLError[any](err, request)
 	}
 
 	classificationId := utils.StringToUUID(request.ClassificationId)
@@ -133,10 +134,10 @@ func (s service) EntityOrganizationDetails(ctx context.Context, request EntityRe
 
 	application, err := s.createApplication(ctx, "REGISTRATION", "RG")
 	if err != nil {
-		return "", errors.SQLError[any](err, nil)
+		return "", pkgError.SQLError[any](err, request)
 	}
 
-	_, err = s.createRegistration(ctx, db.CreateRegistrationParams{
+	registration, err := s.createRegistration(ctx, db.CreateRegistrationParams{
 		ApplicationID:      application.ID,
 		Email:              request.Email,
 		Phone:              request.Phone,
@@ -150,7 +151,36 @@ func (s service) EntityOrganizationDetails(ctx context.Context, request EntityRe
 	})
 
 	if err != nil {
-		return "", errors.SQLError[any](err, nil)
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	byRegNumber, err := s.db.FindEntityBasicDetailByRegistrationNumber(ctx, request.RegistrationNumber)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.SQLError[any](err, request)
+		}
+	}
+
+	if byRegNumber.ID != uuid.Nil && registration.ID != byRegNumber.RegistrationID {
+		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Registration number %s already submitted", request.RegistrationNumber)), request)
+	}
+
+	byRegId, err := s.db.FindEntityBasicDetailByRegistrationId(ctx, registration.ID)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.SQLError[any](err, nil)
+		}
+		err := s.createEntityBasicDetails(ctx, registration.ID, request)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+	} else {
+		_, err = s.db.UpdateEntityBasicDetails(ctx, db.UpdateEntityBasicDetailsParams{
+			ID:                 byRegId.ID,
+			EntityType:         request.EntityType,
+			RegistrationNumber: request.RegistrationNumber,
+			OrganisationName:   request.OrganizationName,
+		})
 	}
 
 	return application.TrackingNumber, nil
@@ -165,7 +195,7 @@ func (s service) createApplication(ctx context.Context, appType, prefix string) 
 	})
 
 	if err != nil {
-		return db.Application{}, errors.SQLError[any](err, nil)
+		return db.Application{}, pkgError.SQLError[any](err, nil)
 	}
 
 	return app, nil
@@ -174,7 +204,7 @@ func (s service) createApplication(ctx context.Context, appType, prefix string) 
 func (s service) createRegistration(ctx context.Context, createRegistrationParams db.CreateRegistrationParams) (db.Registration, error) {
 	data, err := s.db.CreateRegistration(ctx, createRegistrationParams)
 	if err != nil {
-		return db.Registration{}, errors.SQLError[any](err, nil)
+		return db.Registration{}, pkgError.SQLError[any](err, nil)
 	}
 
 	return db.Registration{
@@ -196,9 +226,11 @@ func (s service) createRegistration(ctx context.Context, createRegistrationParam
 func (s service) processVillageId(ctx context.Context, villageId uuid.UUID) (uuid.UUID, error) {
 	data, err := s.db.GetAdminUnitByID(ctx, villageId)
 	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return villageId, nil
+		}
 		return s.createAdminUnit(ctx, villageId)
 	}
-
 	return data.ID, nil
 }
 
@@ -225,7 +257,19 @@ func (s service) createAdminUnit(ctx context.Context, villageId uuid.UUID) (uuid
 	return data.ID, nil
 }
 
-func NewRegistrationServiceImpl(db *sql.SqlDB, config *config.Config) RegistrationServiceImpl {
+func (s service) createEntityBasicDetails(ctx context.Context, registrationId uuid.UUID, request EntityRegistrationRequest) error {
+
+	_, err := s.db.CreateEntityBasicDetail(ctx, db.CreateEntityBasicDetailParams{
+		EntityType:         request.EntityType,
+		RegistrationNumber: request.RegistrationNumber,
+		OrganisationName:   request.OrganizationName,
+		RegistrationID:     registrationId,
+	})
+
+	return err
+}
+
+func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config) RegistrationServiceImpl {
 	return &service{
 		db:       db,
 		config:   config,
