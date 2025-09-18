@@ -3,7 +3,10 @@ package registration
 import (
 	"context"
 	"encoding/json"
+	errors2 "errors"
 	"fmt"
+	"math"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -19,7 +22,7 @@ import (
 type RegistrationServiceImpl interface {
 	EntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, errors.Error)
 	IndividualOrganizationDetails(ctx context.Context, request IndividualRegistrationRequest) (ApiResponse, errors.Error)
-	Registrations(ctx context.Context, request httpRequests.PagedRequest) (ApiResponse, errors.Error)
+	Registrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, errors.Error)
 }
 
 type service struct {
@@ -34,10 +37,86 @@ func (s service) IndividualOrganizationDetails(ctx context.Context, request Indi
 	}, nil
 }
 
-func (s service) Registrations(ctx context.Context, request httpRequests.PagedRequest) (ApiResponse, errors.Error) {
-	return ApiResponse{
-		Data: request,
-	}, nil
+func (s service) Registrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, errors.Error) {
+
+	pagination := httpRequests.Pagination{}
+
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, errors.ValidationError[any](errors2.New("Page should be 1 and above "), request)
+	}
+
+	if limit < 1 {
+		return pagination, errors.ValidationError[any](errors2.New("Limit should be 1 and above "), request)
+	}
+
+	pagination.Page = int(page)
+	pagination.Limit = int(limit)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.ListRegistrationsCount(ctx, db.ListRegistrationsCountParams{
+		Column1: request.Search,
+		Column2: startDate,
+		Column3: endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListRegistrations(ctx, db.ListRegistrationsParams{
+		Column1: request.Search,
+		Column2: startDate,
+		Column3: endDate,
+		Column4: limit,
+		Column5: (page - 1) * limit,
+	})
+
+	if err != nil {
+		return pagination, errors.SQLError[any](err, nil)
+	}
+
+	res := make([]RegistrationResponse, 0)
+
+	for _, item := range data {
+
+		var r *uuid.UUID
+		if item.PrimaryRegulatorID.Valid {
+			r = &item.PrimaryRegulatorID.UUID
+		}
+
+		res = append(res, RegistrationResponse{
+			Email:              item.Email,
+			Phone:              item.Phone,
+			Category:           item.Category,
+			Type:               item.ApplicationType,
+			CreatedAt:          item.ApplicationCreatedAt.Format(time.DateOnly),
+			UpdatedAt:          item.BusinessUpdatedAt.Format(time.DateOnly),
+			Status:             item.ApplicationStatus,
+			StreetAddress:      item.StreetAddress,
+			ClassificationId:   item.ClassificationID,
+			NatureOfBusinessId: item.NatureOfBusinessID,
+			PrimaryRegulatorId: r,
+			VillageId:          item.VillageID,
+			IsBanking:          item.IsBanking,
+			TrackingNumber:     item.TrackingNumber,
+		})
+	}
+
+	pagination.Rows = res
+
+	return pagination, nil
 }
 
 func (s service) EntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, errors.Error) {
