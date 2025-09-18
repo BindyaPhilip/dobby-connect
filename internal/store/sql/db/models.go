@@ -43,6 +43,14 @@ type Classification struct {
 	Code        sql.NullString `json:"code"`
 }
 
+type EntityBasicDetail struct {
+	ID                 uuid.UUID `json:"id"`
+	RegistrationNumber string    `json:"registrationNumber"`
+	EntityType         string    `json:"entityType"`
+	OrganisationName   string    `json:"organisationName"`
+	RegistrationID     uuid.UUID `json:"registrationId"`
+}
+
 type NatureOfBusiness struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
