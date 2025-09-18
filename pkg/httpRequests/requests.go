@@ -13,8 +13,7 @@ type PagedRequest struct {
 type Pagination struct {
 	Limit      int   `json:"limit,omitempty;query:limit"`
 	Page       int   `json:"page,omitempty;query:page"`
-	TotalRows  int64 `json:"total_rows"`
-	TotalPages int   `json:"total_pages"`
-	ParamTotal int64 `json:"params_total"`
+	TotalRows  int64 `json:"totalRows"`
+	TotalPages int   `json:"totalPages"`
 	Rows       any   `json:"rows"`
 }

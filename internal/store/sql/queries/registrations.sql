@@ -61,10 +61,12 @@ WHERE (
                   a.status
           ) ILIKE '%' || $1::text || '%'
           )
+  AND ($2::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $2::timestamp)
+  AND ($3::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $3::timestamp)
 ORDER BY a.created_at DESC
-LIMIT $2::int OFFSET $3::int;
+LIMIT $4::int OFFSET $5::int;
 
--- name: ListBusinessesCount :one
+-- name: ListRegistrationsCount :one
 SELECT COUNT(*) AS total
 FROM registrations b
          JOIN applications a ON a.id = b.application_id
@@ -80,4 +82,6 @@ WHERE (
                   a.type,
                   a.status
           ) ILIKE '%' || $1::text || '%'
-          );
+          )
+  AND ($2::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $2::timestamp)
+  AND ($3::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $3::timestamp);

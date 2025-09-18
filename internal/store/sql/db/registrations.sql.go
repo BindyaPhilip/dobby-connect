@@ -101,32 +101,6 @@ func (q *Queries) CreateRegistration(ctx context.Context, arg CreateRegistration
 	return i, err
 }
 
-const listBusinessesCount = `-- name: ListBusinessesCount :one
-SELECT COUNT(*) AS total
-FROM registrations b
-         JOIN applications a ON a.id = b.application_id
-WHERE (
-          $1::text IS NULL OR
-          CONCAT_WS(
-                  ' ',
-                  b.email,
-                  b.phone,
-                  b.street_address,
-                  b.category,
-                  a.tracking_number,
-                  a.type,
-                  a.status
-          ) ILIKE '%' || $1::text || '%'
-          )
-`
-
-func (q *Queries) ListBusinessesCount(ctx context.Context, dollar_1 string) (int64, error) {
-	row := q.db.QueryRow(ctx, listBusinessesCount, dollar_1)
-	var total int64
-	err := row.Scan(&total)
-	return total, err
-}
-
 const listRegistrations = `-- name: ListRegistrations :many
 SELECT
     b.id AS business_id,
@@ -161,14 +135,18 @@ WHERE (
                   a.status
           ) ILIKE '%' || $1::text || '%'
           )
+  AND ($2::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $2::timestamp)
+  AND ($3::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $3::timestamp)
 ORDER BY a.created_at DESC
-LIMIT $2::int OFFSET $3::int
+LIMIT $4::int OFFSET $5::int
 `
 
 type ListRegistrationsParams struct {
-	Column1 string `json:"column1"`
-	Column2 int32  `json:"column2"`
-	Column3 int32  `json:"column3"`
+	Column1 string    `json:"column1"`
+	Column2 time.Time `json:"column2"`
+	Column3 time.Time `json:"column3"`
+	Column4 int32     `json:"column4"`
+	Column5 int32     `json:"column5"`
 }
 
 type ListRegistrationsRow struct {
@@ -192,7 +170,13 @@ type ListRegistrationsRow struct {
 }
 
 func (q *Queries) ListRegistrations(ctx context.Context, arg ListRegistrationsParams) ([]ListRegistrationsRow, error) {
-	rows, err := q.db.Query(ctx, listRegistrations, arg.Column1, arg.Column2, arg.Column3)
+	rows, err := q.db.Query(ctx, listRegistrations,
+		arg.Column1,
+		arg.Column2,
+		arg.Column3,
+		arg.Column4,
+		arg.Column5,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -227,4 +211,38 @@ func (q *Queries) ListRegistrations(ctx context.Context, arg ListRegistrationsPa
 		return nil, err
 	}
 	return items, nil
+}
+
+const listRegistrationsCount = `-- name: ListRegistrationsCount :one
+SELECT COUNT(*) AS total
+FROM registrations b
+         JOIN applications a ON a.id = b.application_id
+WHERE (
+          $1::text IS NULL OR
+          CONCAT_WS(
+                  ' ',
+                  b.email,
+                  b.phone,
+                  b.street_address,
+                  b.category,
+                  a.tracking_number,
+                  a.type,
+                  a.status
+          ) ILIKE '%' || $1::text || '%'
+          )
+  AND ($2::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $2::timestamp)
+  AND ($3::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $3::timestamp)
+`
+
+type ListRegistrationsCountParams struct {
+	Column1 string    `json:"column1"`
+	Column2 time.Time `json:"column2"`
+	Column3 time.Time `json:"column3"`
+}
+
+func (q *Queries) ListRegistrationsCount(ctx context.Context, arg ListRegistrationsCountParams) (int64, error) {
+	row := q.db.QueryRow(ctx, listRegistrationsCount, arg.Column1, arg.Column2, arg.Column3)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
 }
