@@ -18,3 +18,10 @@ type NatureOfBusinessResponse struct {
 	Name string    `json:"name"`
 	Id   uuid.UUID `json:"id"`
 }
+
+type DpoTitleResponse struct {
+	Id          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Description *string   `json:"description"`
+	Status      string    `json:"status"`
+}
