@@ -77,6 +77,15 @@ type PdpoDpoTitle struct {
 	UpdatedAt   time.Time      `json:"updatedAt"`
 }
 
+type ProfessionalCertification struct {
+	ID          uuid.UUID      `json:"id"`
+	Name        string         `json:"name"`
+	Description sql.NullString `json:"description"`
+	Status      string         `json:"status"`
+	CreatedAt   sql.NullTime   `json:"createdAt"`
+	UpdatedAt   sql.NullTime   `json:"updatedAt"`
+}
+
 type ProfessionalQualification struct {
 	ID          uuid.UUID      `json:"id"`
 	Name        string         `json:"name"`
