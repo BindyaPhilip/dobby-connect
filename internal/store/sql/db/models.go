@@ -43,6 +43,40 @@ type Classification struct {
 	Code        sql.NullString `json:"code"`
 }
 
+type DpoDetail struct {
+	ID                uuid.UUID     `json:"id"`
+	Email             string        `json:"email"`
+	Phone             string        `json:"phone"`
+	Type              string        `json:"type"`
+	FirstName         string        `json:"firstName"`
+	LastName          string        `json:"lastName"`
+	YearsOfExperience sql.NullInt32 `json:"yearsOfExperience"`
+	OtherTitles       pgtype.JSONB  `json:"otherTitles"`
+	RegistrationID    uuid.UUID     `json:"registrationId"`
+	VillageID         uuid.UUID     `json:"villageId"`
+	TitleID           uuid.UUID     `json:"titleId"`
+	CreatedAt         time.Time     `json:"createdAt"`
+	UpdatedAt         time.Time     `json:"updatedAt"`
+}
+
+type DpoDetailCertification struct {
+	DpoDetailID                 uuid.UUID `json:"dpoDetailId"`
+	ProfessionalCertificationID uuid.UUID `json:"professionalCertificationId"`
+	AssignedAt                  time.Time `json:"assignedAt"`
+}
+
+type DpoDetailMembership struct {
+	DpoDetailID              uuid.UUID `json:"dpoDetailId"`
+	ProfessionalMembershipID uuid.UUID `json:"professionalMembershipId"`
+	AssignedAt               time.Time `json:"assignedAt"`
+}
+
+type DpoDetailQualification struct {
+	DpoDetailID                 uuid.UUID `json:"dpoDetailId"`
+	ProfessionalQualificationID uuid.UUID `json:"professionalQualificationId"`
+	AssignedAt                  time.Time `json:"assignedAt"`
+}
+
 type EntityBasicDetail struct {
 	ID                 uuid.UUID `json:"id"`
 	RegistrationNumber string    `json:"registrationNumber"`

@@ -1,4 +1,4 @@
--- name: InsertProfessionalMembership :one
+-- name: CreateProfessionalMembership :one
 INSERT INTO professional_memberships (
     name,
     description,

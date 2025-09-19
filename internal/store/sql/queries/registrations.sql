@@ -85,3 +85,18 @@ WHERE (
           )
   AND ($2::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $2::timestamp)
   AND ($3::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $3::timestamp);
+
+-- name: GetRegistrationByTrackingNumber :one
+SELECT
+    r.id,
+    r.email,
+    r.phone,
+    a.id AS application_id,
+    a.tracking_number,
+    a.type AS application_type,
+    a.status AS application_status,
+    a.created_at AS application_created_at,
+    a.updated_at AS application_updated_at
+FROM registrations r
+         JOIN applications a ON a.id = r.application_id
+WHERE a.tracking_number = $1::text;

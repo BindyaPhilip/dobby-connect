@@ -101,6 +101,51 @@ func (q *Queries) CreateRegistration(ctx context.Context, arg CreateRegistration
 	return i, err
 }
 
+const getRegistrationByTrackingNumber = `-- name: GetRegistrationByTrackingNumber :one
+SELECT
+    r.id,
+    r.email,
+    r.phone,
+    a.id AS application_id,
+    a.tracking_number,
+    a.type AS application_type,
+    a.status AS application_status,
+    a.created_at AS application_created_at,
+    a.updated_at AS application_updated_at
+FROM registrations r
+         JOIN applications a ON a.id = r.application_id
+WHERE a.tracking_number = $1::text
+`
+
+type GetRegistrationByTrackingNumberRow struct {
+	ID                   uuid.UUID `json:"id"`
+	Email                string    `json:"email"`
+	Phone                string    `json:"phone"`
+	ApplicationID        uuid.UUID `json:"applicationId"`
+	TrackingNumber       string    `json:"trackingNumber"`
+	ApplicationType      string    `json:"applicationType"`
+	ApplicationStatus    string    `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time `json:"applicationUpdatedAt"`
+}
+
+func (q *Queries) GetRegistrationByTrackingNumber(ctx context.Context, dollar_1 string) (GetRegistrationByTrackingNumberRow, error) {
+	row := q.db.QueryRow(ctx, getRegistrationByTrackingNumber, dollar_1)
+	var i GetRegistrationByTrackingNumberRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Phone,
+		&i.ApplicationID,
+		&i.TrackingNumber,
+		&i.ApplicationType,
+		&i.ApplicationStatus,
+		&i.ApplicationCreatedAt,
+		&i.ApplicationUpdatedAt,
+	)
+	return i, err
+}
+
 const listRegistrations = `-- name: ListRegistrations :many
 SELECT
     b.id AS business_id,
