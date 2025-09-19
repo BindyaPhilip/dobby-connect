@@ -2,9 +2,11 @@ package registration
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"math"
 	"time"
 
@@ -21,9 +23,10 @@ import (
 )
 
 type RegistrationServiceImpl interface {
-	EntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, pkgError.Error)
-	IndividualOrganizationDetails(ctx context.Context, request IndividualRegistrationRequest) (string, pkgError.Error)
+	SaveEntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, pkgError.Error)
+	SaveIndividualOrganizationDetails(ctx context.Context, request IndividualRegistrationRequest) (string, pkgError.Error)
 	Registrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) (string, pkgError.Error)
 }
 
 type service struct {
@@ -32,7 +35,103 @@ type service struct {
 	notifier notifications.NotificationServiceImpl
 }
 
-func (s service) IndividualOrganizationDetails(ctx context.Context, request IndividualRegistrationRequest) (string, pkgError.Error) {
+func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) (string, pkgError.Error) {
+
+	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number "), request)
+		}
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, pgx.TxOptions{
+		IsoLevel:   pgx.ReadCommitted,
+		AccessMode: pgx.ReadWrite,
+	})
+
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+			fmt.Println("Rolling back transaction:", err)
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+
+	otherTitlesBytes, err := json.Marshal(request.OtherTitles)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	var otherTitles pgtype.JSONB
+	err = otherTitles.Set(otherTitlesBytes)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	dpo, err := qtx.CreateDPODetail(ctx, db.CreateDPODetailParams{
+		Email:             request.Email,
+		Phone:             request.Phone,
+		Type:              request.Type,
+		FirstName:         request.FirstName,
+		LastName:          request.LastName,
+		YearsOfExperience: sql.NullInt32{Int32: int32(request.YearsOfExperience), Valid: true},
+		OtherTitles:       otherTitles,
+		RegistrationID:    registration.ID,
+		VillageID:         utils.StringToUUID(request.VillageID),
+		TitleID:           utils.StringToUUID(request.TitleID),
+	})
+
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to save dpo detail "), request)
+	}
+
+	for _, mid := range request.MembershipIDs {
+		_, err := qtx.CreateDPOMembership(ctx, db.CreateDPOMembershipParams{
+			DpoDetailID:              dpo.ID,
+			ProfessionalMembershipID: utils.StringToUUID(mid),
+		})
+		if err != nil {
+			fmt.Println(err)
+			return "", pkgError.SQLError[any](errors.New("Unable to save dpo membership "), request)
+		}
+	}
+
+	for _, cid := range request.CertificationIDs {
+		_, err := qtx.InsertDPOCertification(ctx, db.InsertDPOCertificationParams{
+			DpoDetailID:                 dpo.ID,
+			ProfessionalCertificationID: utils.StringToUUID(cid),
+		})
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New("Unable to save dpo certificate "), request)
+		}
+	}
+
+	for _, qid := range request.QualificationIDs {
+		_, err := qtx.CreateDPOQualification(ctx, db.CreateDPOQualificationParams{
+			DpoDetailID:                 dpo.ID,
+			ProfessionalQualificationID: utils.StringToUUID(qid),
+		})
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New("Unable to save qualification "), request)
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+	}
+
+	return request.TrackingNumber, nil
+}
+
+func (s service) SaveIndividualOrganizationDetails(ctx context.Context, request IndividualRegistrationRequest) (string, pkgError.Error) {
 	villageId := utils.StringToUUID(request.VillageId)
 	villageId_, err := s.processVillageId(ctx, villageId)
 	if err != nil {
@@ -180,7 +279,7 @@ func (s service) Registrations(ctx context.Context, request httpRequests.PagedRe
 	return pagination, nil
 }
 
-func (s service) EntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, pkgError.Error) {
+func (s service) SaveEntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, pkgError.Error) {
 
 	villageId := utils.StringToUUID(request.VillageId)
 	villageId_, err := s.processVillageId(ctx, villageId)

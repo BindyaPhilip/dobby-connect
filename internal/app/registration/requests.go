@@ -34,3 +34,21 @@ type IndividualRegistrationRequest struct {
 	FirstName string `json:"firstName" validate:"required"`
 	LastName  string `json:"lastName" validate:"required"`
 }
+
+type DpoDetailsRequest struct {
+	TrackingNumber    string   `json:"trackingNumber" validate:"required"`
+	Email             string   `json:"email" validate:"required"`
+	Phone             string   `json:"phone" validate:"required"`
+	Type              string   `json:"type" validate:"required"`
+	FirstName         string   `json:"firstName" validate:"required"`
+	LastName          string   `json:"lastName" validate:"required"`
+	YearsOfExperience int      `json:"yearsOfExperience"`
+	OtherTitles       []string `json:"otherTitles"`
+	VillageID         string   `json:"villageId" validate:"required"`
+	TitleID           string   `json:"titleId" validate:"required"`
+
+	// Relationships
+	MembershipIDs    []string `json:"memberships"`
+	CertificationIDs []string `json:"certifications"`
+	QualificationIDs []string `json:"qualifications"`
+}

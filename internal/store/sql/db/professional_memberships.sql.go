@@ -12,6 +12,37 @@ import (
 	"github.com/google/uuid"
 )
 
+const createProfessionalMembership = `-- name: CreateProfessionalMembership :one
+INSERT INTO professional_memberships (
+    name,
+    description,
+    status
+) VALUES (
+             $1, $2, COALESCE($3, 'ACTIVE')
+         )
+RETURNING id, name, description, status, created_at, updated_at
+`
+
+type CreateProfessionalMembershipParams struct {
+	Name        string         `json:"name"`
+	Description sql.NullString `json:"description"`
+	Column3     interface{}    `json:"column3"`
+}
+
+func (q *Queries) CreateProfessionalMembership(ctx context.Context, arg CreateProfessionalMembershipParams) (ProfessionalMembership, error) {
+	row := q.db.QueryRow(ctx, createProfessionalMembership, arg.Name, arg.Description, arg.Column3)
+	var i ProfessionalMembership
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Description,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getProfessionalMembershipById = `-- name: GetProfessionalMembershipById :one
 SELECT
     id,
@@ -26,37 +57,6 @@ WHERE id = $1
 
 func (q *Queries) GetProfessionalMembershipById(ctx context.Context, id uuid.UUID) (ProfessionalMembership, error) {
 	row := q.db.QueryRow(ctx, getProfessionalMembershipById, id)
-	var i ProfessionalMembership
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.Description,
-		&i.Status,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
-const insertProfessionalMembership = `-- name: InsertProfessionalMembership :one
-INSERT INTO professional_memberships (
-    name,
-    description,
-    status
-) VALUES (
-             $1, $2, COALESCE($3, 'ACTIVE')
-         )
-RETURNING id, name, description, status, created_at, updated_at
-`
-
-type InsertProfessionalMembershipParams struct {
-	Name        string         `json:"name"`
-	Description sql.NullString `json:"description"`
-	Column3     interface{}    `json:"column3"`
-}
-
-func (q *Queries) InsertProfessionalMembership(ctx context.Context, arg InsertProfessionalMembershipParams) (ProfessionalMembership, error) {
-	row := q.db.QueryRow(ctx, insertProfessionalMembership, arg.Name, arg.Description, arg.Column3)
 	var i ProfessionalMembership
 	err := row.Scan(
 		&i.ID,
