@@ -97,6 +97,7 @@ func DecodePagedQueryRequest(_ context.Context, req *http.Request) (request any,
 	out.FromQuery(queryParams.Get, "endDate")
 	out.FromQuery(queryParams.Get, "trackingNumber")
 	out.FromQuery(queryParams.Get, "search")
+	out.FromQuery(queryParams.Get, "status")
 	return out, nil
 }
 

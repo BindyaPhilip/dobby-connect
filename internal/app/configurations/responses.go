@@ -25,3 +25,10 @@ type DpoTitleResponse struct {
 	Description *string   `json:"description"`
 	Status      string    `json:"status"`
 }
+
+type ProfessionalQualificationResponse struct {
+	Id          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Description *string   `json:"description"`
+	Status      string    `json:"status"`
+}

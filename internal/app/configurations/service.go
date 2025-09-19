@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	pkgErrors "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/jackc/pgx/v4"
@@ -18,11 +19,44 @@ type ServiceImp interface {
 	Regulators(ctx context.Context, request httpRequests.PagedRequest) ([]RegulatorResponse, pkgErrors.Error)
 	NatureOfBusiness(ctx context.Context, request httpRequests.PagedRequest) ([]NatureOfBusinessResponse, pkgErrors.Error)
 	DpoTitles(ctx context.Context, request httpRequests.PagedRequest) ([]DpoTitleResponse, pkgErrors.Error)
+	ProfessionalQualifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalQualificationResponse, pkgErrors.Error)
 }
 
 type service struct {
 	db     *sql.SqlDB
 	config *config.Config
+}
+
+func (s service) ProfessionalQualifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalQualificationResponse, pkgErrors.Error) {
+	data, err := s.db.ListProfessionalQualifications(ctx, db.ListProfessionalQualificationsParams{
+		Column1: request.Search,
+		Column2: request.Status,
+	})
+	response := make([]ProfessionalQualificationResponse, 0)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return response, pkgErrors.SQLError[any](err, request)
+		}
+
+		return response, nil
+	}
+
+	for _, item := range data {
+
+		var description *string
+		if item.Description.Valid {
+			description = &item.Description.String
+		}
+
+		response = append(response, ProfessionalQualificationResponse{
+			Id:          item.ID,
+			Name:        item.Name,
+			Description: description,
+			Status:      item.Status,
+		})
+	}
+
+	return response, nil
 }
 
 func (s service) DpoTitles(ctx context.Context, request httpRequests.PagedRequest) ([]DpoTitleResponse, pkgErrors.Error) {
