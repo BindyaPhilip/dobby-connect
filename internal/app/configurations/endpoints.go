@@ -13,5 +13,7 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.GetWithQuery(group, "/classifications", httpEncoders.EndpointHandler(svc.Classifications))
 	_transport.GetWithQuery(group, "/regulators", httpEncoders.EndpointHandler(svc.Regulators))
 	_transport.GetWithQuery(group, "/nature-of-business", httpEncoders.EndpointHandler(svc.NatureOfBusiness))
+	_transport.GetWithQuery(group, "/dpo-titles", httpEncoders.EndpointHandler(svc.DpoTitles))
+	_transport.GetWithQuery(group, "/professional-qualifications", httpEncoders.EndpointHandler(svc.ProfessionalQualifications))
 	return group
 }

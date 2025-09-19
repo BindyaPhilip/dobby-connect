@@ -68,6 +68,24 @@ type NatureOfBusiness struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
+type PdpoDpoTitle struct {
+	ID          uuid.UUID      `json:"id"`
+	Name        string         `json:"name"`
+	Description sql.NullString `json:"description"`
+	Status      string         `json:"status"`
+	CreatedAt   time.Time      `json:"createdAt"`
+	UpdatedAt   time.Time      `json:"updatedAt"`
+}
+
+type ProfessionalQualification struct {
+	ID          uuid.UUID      `json:"id"`
+	Name        string         `json:"name"`
+	Description sql.NullString `json:"description"`
+	Status      string         `json:"status"`
+	CreatedAt   time.Time      `json:"createdAt"`
+	UpdatedAt   time.Time      `json:"updatedAt"`
+}
+
 type Registration struct {
 	ID                 uuid.UUID     `json:"id"`
 	Email              string        `json:"email"`

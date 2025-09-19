@@ -2,21 +2,24 @@ package configurations
 
 import (
 	"context"
-	sql2 "database/sql"
-	errors2 "errors"
+	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
-	"github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
+	pkgErrors "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
+	"github.com/jackc/pgx/v4"
 )
 
 type ServiceImp interface {
-	Classifications(ctx context.Context, request httpRequests.PagedRequest) ([]ClassificationResponse, errors.Error)
-	Regulators(ctx context.Context, request httpRequests.PagedRequest) ([]RegulatorResponse, errors.Error)
-	NatureOfBusiness(ctx context.Context, request httpRequests.PagedRequest) ([]NatureOfBusinessResponse, errors.Error)
+	Classifications(ctx context.Context, request httpRequests.PagedRequest) ([]ClassificationResponse, pkgErrors.Error)
+	Regulators(ctx context.Context, request httpRequests.PagedRequest) ([]RegulatorResponse, pkgErrors.Error)
+	NatureOfBusiness(ctx context.Context, request httpRequests.PagedRequest) ([]NatureOfBusinessResponse, pkgErrors.Error)
+	DpoTitles(ctx context.Context, request httpRequests.PagedRequest) ([]DpoTitleResponse, pkgErrors.Error)
+	ProfessionalQualifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalQualificationResponse, pkgErrors.Error)
 }
 
 type service struct {
@@ -24,13 +27,74 @@ type service struct {
 	config *config.Config
 }
 
-func (s service) Classifications(ctx context.Context, request httpRequests.PagedRequest) ([]ClassificationResponse, errors.Error) {
+func (s service) ProfessionalQualifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalQualificationResponse, pkgErrors.Error) {
+	data, err := s.db.ListProfessionalQualifications(ctx, db.ListProfessionalQualificationsParams{
+		Column1: request.Search,
+		Column2: request.Status,
+	})
+	response := make([]ProfessionalQualificationResponse, 0)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return response, pkgErrors.SQLError[any](err, request)
+		}
+
+		return response, nil
+	}
+
+	for _, item := range data {
+
+		var description *string
+		if item.Description.Valid {
+			description = &item.Description.String
+		}
+
+		response = append(response, ProfessionalQualificationResponse{
+			Id:          item.ID,
+			Name:        item.Name,
+			Description: description,
+			Status:      item.Status,
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) DpoTitles(ctx context.Context, request httpRequests.PagedRequest) ([]DpoTitleResponse, pkgErrors.Error) {
+	data, err := s.db.ListPdpoDpoTitles(ctx, request.Search)
+	response := make([]DpoTitleResponse, 0)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return response, pkgErrors.SQLError[any](err, request)
+		}
+
+		return response, nil
+	}
+
+	for _, item := range data {
+
+		var description *string
+		if item.Description.Valid {
+			description = &item.Description.String
+		}
+
+		response = append(response, DpoTitleResponse{
+			Id:          item.ID,
+			Name:        item.Name,
+			Description: description,
+			Status:      item.Status,
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) Classifications(ctx context.Context, request httpRequests.PagedRequest) ([]ClassificationResponse, pkgErrors.Error) {
 	data, err := s.db.ListClassifications(ctx, uuid.UUID{})
 	if err != nil {
-		if errors2.Is(err, sql2.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return make([]ClassificationResponse, 0), nil
 		}
-		return nil, errors.SQLError[any](err, nil)
+		return nil, pkgErrors.SQLError[any](err, nil)
 	}
 
 	response := make([]ClassificationResponse, 0)
@@ -57,13 +121,13 @@ func (s service) Classifications(ctx context.Context, request httpRequests.Paged
 	return response, nil
 }
 
-func (s service) Regulators(ctx context.Context, request httpRequests.PagedRequest) ([]RegulatorResponse, errors.Error) {
+func (s service) Regulators(ctx context.Context, request httpRequests.PagedRequest) ([]RegulatorResponse, pkgErrors.Error) {
 	data, err := s.db.ListRegulators(ctx)
 	if err != nil {
-		if errors2.Is(err, sql2.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return make([]RegulatorResponse, 0), nil
 		}
-		return nil, errors.SQLError[any](err, nil)
+		return nil, pkgErrors.SQLError[any](err, nil)
 	}
 
 	response := make([]RegulatorResponse, 0)
@@ -77,14 +141,14 @@ func (s service) Regulators(ctx context.Context, request httpRequests.PagedReque
 	return response, nil
 }
 
-func (s service) NatureOfBusiness(ctx context.Context, request httpRequests.PagedRequest) ([]NatureOfBusinessResponse, errors.Error) {
+func (s service) NatureOfBusiness(ctx context.Context, request httpRequests.PagedRequest) ([]NatureOfBusinessResponse, pkgErrors.Error) {
 	data, err := s.db.ListNatureOfBusinesses(ctx)
 	if err != nil {
-		if errors2.Is(err, sql2.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return make([]NatureOfBusinessResponse, 0), nil
 		}
 
-		return nil, errors.SQLError[any](err, nil)
+		return nil, pkgErrors.SQLError[any](err, nil)
 	}
 
 	response := make([]NatureOfBusinessResponse, 0)
@@ -101,7 +165,7 @@ func (s service) NatureOfBusiness(ctx context.Context, request httpRequests.Page
 func (s service) resolveParent(ctx context.Context, id uuid.UUID) (ClassificationResponse, error) {
 	data, err := s.db.GetClassificationById(ctx, id)
 	if err != nil {
-		return ClassificationResponse{}, errors.SQLError[any](err, nil)
+		return ClassificationResponse{}, pkgErrors.SQLError[any](err, nil)
 	}
 
 	return ClassificationResponse{
