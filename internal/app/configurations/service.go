@@ -21,11 +21,44 @@ type ServiceImp interface {
 	DpoTitles(ctx context.Context, request httpRequests.PagedRequest) ([]DpoTitleResponse, pkgErrors.Error)
 	ProfessionalQualifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalQualificationResponse, pkgErrors.Error)
 	ProfessionalCertifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalCertificationResponse, pkgErrors.Error)
+	ProfessionalMemberships(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalMembershipResponse, pkgErrors.Error)
 }
 
 type service struct {
 	db     *sql.SqlDB
 	config *config.Config
+}
+
+func (s service) ProfessionalMemberships(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalMembershipResponse, pkgErrors.Error) {
+	data, err := s.db.ListProfessionalMemberships(ctx, db.ListProfessionalMembershipsParams{
+		Column1: request.Search,
+		Column2: request.Status,
+	})
+	response := make([]ProfessionalMembershipResponse, 0)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return response, pkgErrors.SQLError[any](err, request)
+		}
+
+		return response, nil
+	}
+
+	for _, item := range data {
+
+		var description *string
+		if item.Description.Valid {
+			description = &item.Description.String
+		}
+
+		response = append(response, ProfessionalMembershipResponse{
+			Id:          item.ID,
+			Name:        item.Name,
+			Description: description,
+			Status:      item.Status,
+		})
+	}
+
+	return response, nil
 }
 
 func (s service) ProfessionalCertifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalCertificationResponse, pkgErrors.Error) {
