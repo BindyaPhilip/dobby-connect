@@ -43,6 +43,17 @@ type Classification struct {
 	Code        sql.NullString `json:"code"`
 }
 
+type DataCollection struct {
+	ID            uuid.UUID      `json:"id"`
+	Name          string         `json:"name"`
+	Description   sql.NullString `json:"description"`
+	Options       pgtype.JSONB   `json:"options"`
+	Status        string         `json:"status"`
+	SelectionType string         `json:"selectionType"`
+	CreatedAt     time.Time      `json:"createdAt"`
+	UpdatedAt     time.Time      `json:"updatedAt"`
+}
+
 type DpoDetail struct {
 	ID                uuid.UUID     `json:"id"`
 	Email             string        `json:"email"`
