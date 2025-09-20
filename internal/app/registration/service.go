@@ -80,6 +80,11 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 		log.Fatal(err)
 	}
 
+	villageId, err := s.processVillageId(ctx, utils.StringToUUID(request.VillageID))
+	if err != nil {
+		return "", pkgError.ValidationError[any](errors.New("Unable to handle selected village "), request)
+	}
+
 	dpo, err := qtx.CreateDPODetail(ctx, db.CreateDPODetailParams{
 		Email:             request.Email,
 		Phone:             request.Phone,
@@ -89,7 +94,7 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 		YearsOfExperience: sql.NullInt32{Int32: int32(request.YearsOfExperience), Valid: true},
 		OtherTitles:       otherTitles,
 		RegistrationID:    registration.ID,
-		VillageID:         utils.StringToUUID(request.VillageID),
+		VillageID:         villageId,
 		TitleID:           utils.StringToUUID(request.TitleID),
 	})
 
