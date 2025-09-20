@@ -2,7 +2,9 @@ package utils
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
+	"log"
 	"math/rand"
 	"slices"
 	"strconv"
@@ -11,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
+	"github.com/jackc/pgx/v4"
 )
 
 type NotificationTemplate string
@@ -191,3 +194,25 @@ const (
 	StatusDraft    string = "DRAFT"
 	StatusQueried  string = "QUERIED"
 )
+
+func TxOptions() pgx.TxOptions {
+	return pgx.TxOptions{
+		IsoLevel:   pgx.ReadCommitted,
+		AccessMode: pgx.ReadWrite,
+	}
+}
+
+func StringSliceToJsonB(slices []string) pgtype.JSONB {
+	otherTitlesBytes, err := json.Marshal(slices)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	var otherTitles pgtype.JSONB
+	err = otherTitles.Set(otherTitlesBytes)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	return otherTitles
+}

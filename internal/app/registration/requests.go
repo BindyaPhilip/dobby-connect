@@ -52,3 +52,13 @@ type DpoDetailsRequest struct {
 	Certifications []string `json:"certifications" validate:"required"`
 	Qualifications []string `json:"qualifications" validate:"required"`
 }
+
+type DataCategoryRequest struct {
+	TrackingNumber string                      `json:"trackingNumber" validate:"required"`
+	DataCategories []SingleDataCategoryRequest `json:"dataCategories" validate:"required"`
+}
+
+type SingleDataCategoryRequest struct {
+	ItemId  string   `json:"itemId" validate:"required"`
+	Options []string `json:"options" validate:"required"`
+}

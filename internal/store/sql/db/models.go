@@ -164,6 +164,16 @@ type Registration struct {
 	ApplicationID      uuid.UUID     `json:"applicationId"`
 }
 
+type RegistrationDataCollection struct {
+	ID               uuid.UUID    `json:"id"`
+	RegistrationID   uuid.UUID    `json:"registrationId"`
+	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
+	Name             string       `json:"name"`
+	Options          pgtype.JSONB `json:"options"`
+	CreatedAt        time.Time    `json:"createdAt"`
+	UpdatedAt        time.Time    `json:"updatedAt"`
+}
+
 type Regulator struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
