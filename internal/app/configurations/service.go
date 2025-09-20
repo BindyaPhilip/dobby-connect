@@ -11,6 +11,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	pkgErrors "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/jackc/pgx/v4"
 )
 
@@ -22,11 +23,46 @@ type ServiceImp interface {
 	ProfessionalQualifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalQualificationResponse, pkgErrors.Error)
 	ProfessionalCertifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalCertificationResponse, pkgErrors.Error)
 	ProfessionalMemberships(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalMembershipResponse, pkgErrors.Error)
+	DataCollections(ctx context.Context, request httpRequests.PagedRequest) ([]DataToBeCollectedResponse, pkgErrors.Error)
 }
 
 type service struct {
 	db     *sql.SqlDB
 	config *config.Config
+}
+
+func (s service) DataCollections(ctx context.Context, request httpRequests.PagedRequest) ([]DataToBeCollectedResponse, pkgErrors.Error) {
+	data, err := s.db.ListDataCollections(ctx, db.ListDataCollectionsParams{
+		Column1: request.Search,
+		Column2: utils.StatusActive,
+	})
+
+	response := make([]DataToBeCollectedResponse, 0)
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return response, nil
+		}
+		return response, pkgErrors.SQLError[any](err, request)
+	}
+
+	for _, item := range data {
+
+		var desc *string
+		if item.Description.Valid {
+			desc = &item.Description.String
+		}
+
+		response = append(response, DataToBeCollectedResponse{
+			Id:            item.ID,
+			Name:          item.Name,
+			SelectionType: item.SelectionType,
+			Options:       item.Options,
+			Description:   desc,
+		})
+	}
+
+	return response, nil
 }
 
 func (s service) ProfessionalMemberships(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalMembershipResponse, pkgErrors.Error) {
