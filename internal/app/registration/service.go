@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"math"
 	"time"
 
@@ -27,6 +26,15 @@ type RegistrationServiceImpl interface {
 	SaveIndividualOrganizationDetails(ctx context.Context, request IndividualRegistrationRequest) (string, pkgError.Error)
 	Registrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) (string, pkgError.Error)
+	SaveDataCategories(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error)
+}
+
+func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config) RegistrationServiceImpl {
+	return &service{
+		db:       db,
+		config:   config,
+		notifier: notifications.NewNotificationServiceImpl(db, config),
+	}
 }
 
 type service struct {
@@ -35,23 +43,21 @@ type service struct {
 	notifier notifications.NotificationServiceImpl
 }
 
-func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) (string, pkgError.Error) {
+func (s service) SaveDataCategories(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error) {
 
-	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number "), request)
+			return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), request)
 		}
 	}
 
-	if registration.ApplicationStatus != utils.StatusDraft && registration.ApplicationStatus != utils.StatusQueried {
-		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update while the application status is: %s", registration.ApplicationStatus)), request)
+	err = s.canUpdate(application)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
 	}
 
-	tx, err := s.db.DB.BeginTx(ctx, pgx.TxOptions{
-		IsoLevel:   pgx.ReadCommitted,
-		AccessMode: pgx.ReadWrite,
-	})
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
@@ -69,16 +75,64 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 
 	qtx := s.db.WithTx(tx)
 
-	otherTitlesBytes, err := json.Marshal(request.OtherTitles)
-	if err != nil {
-		log.Fatal(err)
+	for _, item := range request.DataCategories {
+
+		dataCollection, err := s.validateDataOption(ctx, item)
+		if err != nil {
+			return "", pkgError.ValidationError[any](err, request)
+		}
+
+		_, err = qtx.CreateRegistrationDataCollection(ctx, db.CreateRegistrationDataCollectionParams{
+			RegistrationID:   application.ID,
+			DataCollectionID: dataCollection.ID,
+			Name:             dataCollection.Name,
+			Options:          utils.StringSliceToJsonB(item.Options),
+		})
+
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save data collection point: %s", dataCollection.Name)), request)
+		}
 	}
 
-	var otherTitles pgtype.JSONB
-	err = otherTitles.Set(otherTitlesBytes)
+	err = tx.Commit(ctx)
 	if err != nil {
-		log.Fatal(err)
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
 	}
+
+	return request.TrackingNumber, nil
+}
+
+func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) (string, pkgError.Error) {
+
+	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number "), request)
+		}
+	}
+
+	err = s.canUpdate(registration)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+			fmt.Println("Rolling back transaction:", err)
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
 
 	villageId, err := s.processVillageId(ctx, utils.StringToUUID(request.VillageID))
 	if err != nil {
@@ -92,7 +146,7 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 		FirstName:         request.FirstName,
 		LastName:          request.LastName,
 		YearsOfExperience: sql.NullInt32{Int32: int32(request.YearsOfExperience), Valid: true},
-		OtherTitles:       otherTitles,
+		OtherTitles:       utils.StringSliceToJsonB(request.OtherTitles),
 		RegistrationID:    registration.ID,
 		VillageID:         villageId,
 		TitleID:           utils.StringToUUID(request.TitleID),
@@ -450,10 +504,24 @@ func (s service) createIndividualBasicDetails(ctx context.Context, registrationI
 	return err
 }
 
-func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config) RegistrationServiceImpl {
-	return &service{
-		db:       db,
-		config:   config,
-		notifier: notifications.NewNotificationServiceImpl(db, config),
+func (s service) canUpdate(registration db.GetRegistrationByTrackingNumberRow) error {
+	if registration.ApplicationStatus != utils.StatusDraft && registration.ApplicationStatus != utils.StatusQueried {
+		return pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update while the application status is: %s", registration.ApplicationStatus)), nil)
 	}
+
+	return nil
+}
+
+func (s service) validateDataOption(ctx context.Context, categories SingleDataCategoryRequest) (db.DataCollection, error) {
+	item, err := s.db.GetDataCollectionByID(ctx, utils.StringToUUID(categories.ItemId))
+	if err != nil {
+
+		if errors.Is(err, pgx.ErrNoRows) {
+			return db.DataCollection{}, pkgError.ValidationError[any](errors.New("Invalid item ID "), err)
+		}
+
+		return db.DataCollection{}, pkgError.SQLError[any](err, nil)
+	}
+
+	return item, nil
 }
