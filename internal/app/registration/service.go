@@ -44,6 +44,10 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 		}
 	}
 
+	if registration.ApplicationStatus != utils.StatusDraft && registration.ApplicationStatus != utils.StatusQueried {
+		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update while the application status is: %s", registration.ApplicationStatus)), request)
+	}
+
 	tx, err := s.db.DB.BeginTx(ctx, pgx.TxOptions{
 		IsoLevel:   pgx.ReadCommitted,
 		AccessMode: pgx.ReadWrite,
@@ -93,10 +97,10 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 		return "", pkgError.SQLError[any](errors.New("Unable to save dpo detail "), request)
 	}
 
-	for _, mid := range request.MembershipIDs {
+	for _, memberShipId := range request.Memberships {
 		_, err := qtx.CreateDPOMembership(ctx, db.CreateDPOMembershipParams{
 			DpoDetailID:              dpo.ID,
-			ProfessionalMembershipID: utils.StringToUUID(mid),
+			ProfessionalMembershipID: utils.StringToUUID(memberShipId),
 		})
 		if err != nil {
 			fmt.Println(err)
@@ -104,20 +108,20 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 		}
 	}
 
-	for _, cid := range request.CertificationIDs {
+	for _, certificationId := range request.Certifications {
 		_, err := qtx.InsertDPOCertification(ctx, db.InsertDPOCertificationParams{
 			DpoDetailID:                 dpo.ID,
-			ProfessionalCertificationID: utils.StringToUUID(cid),
+			ProfessionalCertificationID: utils.StringToUUID(certificationId),
 		})
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.New("Unable to save dpo certificate "), request)
 		}
 	}
 
-	for _, qid := range request.QualificationIDs {
+	for _, qualificationId := range request.Qualifications {
 		_, err := qtx.CreateDPOQualification(ctx, db.CreateDPOQualificationParams{
 			DpoDetailID:                 dpo.ID,
-			ProfessionalQualificationID: utils.StringToUUID(qid),
+			ProfessionalQualificationID: utils.StringToUUID(qualificationId),
 		})
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.New("Unable to save qualification "), request)
@@ -350,7 +354,7 @@ func (s service) createApplication(ctx context.Context, appType, prefix string) 
 	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
 		Prefix: prefix,
 		Type:   appType,
-		Status: "ACTIVE",
+		Status: utils.StatusDraft,
 	})
 
 	if err != nil {
