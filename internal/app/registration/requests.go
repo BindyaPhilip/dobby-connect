@@ -48,7 +48,7 @@ type DpoDetailsRequest struct {
 	TitleID           string   `json:"titleId" validate:"required"`
 
 	// Relationships
-	MembershipIDs    []string `json:"memberships"`
-	CertificationIDs []string `json:"certifications"`
-	QualificationIDs []string `json:"qualifications"`
+	Memberships    []string `json:"memberships" validate:"required"`
+	Certifications []string `json:"certifications" validate:"required"`
+	Qualifications []string `json:"qualifications" validate:"required"`
 }

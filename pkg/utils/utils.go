@@ -183,3 +183,11 @@ func CleanEmail(email string) string {
 	parts := strings.Split(email, "@")
 	return fmt.Sprintf("%s@%s", strings.Split(parts[0], "+")[0], parts[1])
 }
+
+const (
+	StatusPending  string = "PENDING"
+	StatusActive   string = "ACTIVE"
+	StatusApproved string = "APPROVED"
+	StatusDraft    string = "DRAFT"
+	StatusQueried  string = "QUERIED"
+)
