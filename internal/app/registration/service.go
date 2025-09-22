@@ -75,6 +75,11 @@ func (s service) SaveDataCategories(ctx context.Context, request DataCategoryReq
 
 	qtx := s.db.WithTx(tx)
 
+	err = qtx.DeleteRegistrationDataCollectionsByRegistrationID(ctx, application.ID)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
 	for _, item := range request.DataCategories {
 
 		dataCollection, err := s.validateDataOption(ctx, item)
