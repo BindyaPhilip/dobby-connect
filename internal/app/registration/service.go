@@ -27,6 +27,7 @@ type RegistrationServiceImpl interface {
 	Registrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) (string, pkgError.Error)
 	SaveDataCategories(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error)
+	SaveChildrenDataCollection(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error)
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config) RegistrationServiceImpl {
@@ -41,6 +42,73 @@ type service struct {
 	db       *internalSql.SqlDB
 	config   *config.Config
 	notifier notifications.NotificationServiceImpl
+}
+
+func (s service) SaveChildrenDataCollection(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error) {
+	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), request)
+		}
+	}
+
+	err = s.canUpdate(application)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+			fmt.Println("Rolling back transaction:", err)
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+
+	err = qtx.DeleteRegistrationChildrenDataByRegistrationID(ctx, application.ID)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	for _, item := range request.DataCategories {
+
+		dataCollection, err := s.validateDataOption(ctx, item)
+		if err != nil {
+			return "", pkgError.ValidationError[any](err, request)
+		}
+
+		if dataCollection.Scope != utils.DataCollectionScopeChildren {
+			return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid data collection scope: %s, its not for children", dataCollection.Scope)), request)
+		}
+
+		_, err = qtx.CreateRegistrationChildrenData(ctx, db.CreateRegistrationChildrenDataParams{
+			RegistrationID:   application.ID,
+			DataCollectionID: dataCollection.ID,
+			Name:             dataCollection.Name,
+			Options:          utils.StringSliceToJsonB(item.Options),
+		})
+
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save children data collection point: %s", dataCollection.Name)), request)
+		}
+	}
+
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+	}
+
+	return request.TrackingNumber, nil
 }
 
 func (s service) SaveDataCategories(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error) {
@@ -85,6 +153,10 @@ func (s service) SaveDataCategories(ctx context.Context, request DataCategoryReq
 		dataCollection, err := s.validateDataOption(ctx, item)
 		if err != nil {
 			return "", pkgError.ValidationError[any](err, request)
+		}
+
+		if dataCollection.Scope != utils.DataCollectionScopeAll {
+			return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid data collection scope: %s", dataCollection.Scope)), request)
 		}
 
 		_, err = qtx.CreateRegistrationDataCollection(ctx, db.CreateRegistrationDataCollectionParams{
@@ -517,15 +589,15 @@ func (s service) canUpdate(registration db.GetRegistrationByTrackingNumberRow) e
 	return nil
 }
 
-func (s service) validateDataOption(ctx context.Context, categories SingleDataCategoryRequest) (db.DataCollection, error) {
+func (s service) validateDataOption(ctx context.Context, categories SingleDataCategoryRequest) (db.GetDataCollectionByIDRow, error) {
 	item, err := s.db.GetDataCollectionByID(ctx, utils.StringToUUID(categories.ItemId))
 	if err != nil {
 
 		if errors.Is(err, pgx.ErrNoRows) {
-			return db.DataCollection{}, pkgError.ValidationError[any](errors.New("Invalid item ID "), err)
+			return db.GetDataCollectionByIDRow{}, pkgError.ValidationError[any](errors.New("Invalid item ID "), err)
 		}
 
-		return db.DataCollection{}, pkgError.SQLError[any](err, nil)
+		return db.GetDataCollectionByIDRow{}, pkgError.SQLError[any](err, nil)
 	}
 
 	return item, nil

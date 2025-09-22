@@ -1,6 +1,7 @@
 -- name: ListDataCollections :many
 SELECT
     id,
+    scope,
     name,
     description,
     options,
@@ -18,12 +19,14 @@ WHERE
         )
         )
   AND ($2::text = '' OR status = $2::text)
+  AND ($3::text = '' OR scope = $3::text)
 ORDER BY created_at DESC;
 
 -- name: GetDataCollectionByID :one
 SELECT
     id,
     name,
+    scope,
     description,
     options,
     status,
@@ -41,7 +44,8 @@ INSERT INTO data_collections (
     status,
     selection_type,
     created_at,
-    updated_at
+    updated_at,
+    scope
 ) VALUES (
              UPPER($1),
              $2,
@@ -52,7 +56,8 @@ INSERT INTO data_collections (
              $4,
              $5,
              now(),
-             now()
+             now(),
+          $6
          )
 ON CONFLICT (name) DO UPDATE
     SET
@@ -66,6 +71,7 @@ ON CONFLICT (name) DO UPDATE
         updated_at = now()
 RETURNING
     id,
+    scope,
     name,
     description,
     options,

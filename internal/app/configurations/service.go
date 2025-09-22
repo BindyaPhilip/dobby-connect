@@ -32,9 +32,16 @@ type service struct {
 }
 
 func (s service) DataCollections(ctx context.Context, request httpRequests.PagedRequest) ([]DataToBeCollectedResponse, pkgErrors.Error) {
+
+	userType := request.Type
+	if userType == "" {
+		userType = "ALL"
+	}
+
 	data, err := s.db.ListDataCollections(ctx, db.ListDataCollectionsParams{
 		Column1: request.Search,
 		Column2: utils.StatusActive,
+		Column3: userType,
 	})
 
 	response := make([]DataToBeCollectedResponse, 0)

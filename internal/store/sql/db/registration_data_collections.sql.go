@@ -12,6 +12,64 @@ import (
 	"github.com/jackc/pgtype"
 )
 
+const createRegistrationChildrenData = `-- name: CreateRegistrationChildrenData :one
+INSERT INTO registration_children_data (
+    registration_id,
+    data_collection_id,
+    name,
+    options,
+    created_at,
+    updated_at
+) VALUES (
+             $1,
+             $2,
+             $3,
+             $4,
+             now(),
+             now()
+         )
+ON CONFLICT (registration_id, data_collection_id) DO UPDATE
+    SET
+        name = EXCLUDED.name,
+        options = EXCLUDED.options,
+        updated_at = now()
+RETURNING
+    id,
+    registration_id,
+    data_collection_id,
+    name,
+    options,
+    created_at,
+    updated_at
+`
+
+type CreateRegistrationChildrenDataParams struct {
+	RegistrationID   uuid.UUID    `json:"registrationId"`
+	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
+	Name             string       `json:"name"`
+	Options          pgtype.JSONB `json:"options"`
+}
+
+func (q *Queries) CreateRegistrationChildrenData(ctx context.Context, arg CreateRegistrationChildrenDataParams) (RegistrationChildrenDatum, error) {
+	row := q.db.QueryRow(ctx, createRegistrationChildrenData,
+		arg.RegistrationID,
+		arg.DataCollectionID,
+		arg.Name,
+		arg.Options,
+	)
+	var i RegistrationChildrenDatum
+	err := row.Scan(
+		&i.ID,
+		&i.RegistrationID,
+		&i.DataCollectionID,
+		&i.Name,
+		&i.Options,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const createRegistrationDataCollection = `-- name: CreateRegistrationDataCollection :one
 INSERT INTO registration_data_collections (
     registration_id,
@@ -70,6 +128,16 @@ func (q *Queries) CreateRegistrationDataCollection(ctx context.Context, arg Crea
 	return i, err
 }
 
+const deleteRegistrationChildrenDataByRegistrationID = `-- name: DeleteRegistrationChildrenDataByRegistrationID :exec
+DELETE FROM registration_children_data
+WHERE registration_id = $1
+`
+
+func (q *Queries) DeleteRegistrationChildrenDataByRegistrationID(ctx context.Context, registrationID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteRegistrationChildrenDataByRegistrationID, registrationID)
+	return err
+}
+
 const deleteRegistrationDataCollectionsByRegistrationID = `-- name: DeleteRegistrationDataCollectionsByRegistrationID :exec
 DELETE FROM registration_data_collections
 WHERE registration_id = $1
@@ -78,6 +146,48 @@ WHERE registration_id = $1
 func (q *Queries) DeleteRegistrationDataCollectionsByRegistrationID(ctx context.Context, registrationID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteRegistrationDataCollectionsByRegistrationID, registrationID)
 	return err
+}
+
+const getRegistrationChildrenDataByRegistrationID = `-- name: GetRegistrationChildrenDataByRegistrationID :many
+SELECT
+    id,
+    registration_id,
+    data_collection_id,
+    name,
+    options,
+    created_at,
+    updated_at
+FROM registration_children_data
+WHERE registration_id = $1
+ORDER BY created_at DESC
+`
+
+func (q *Queries) GetRegistrationChildrenDataByRegistrationID(ctx context.Context, registrationID uuid.UUID) ([]RegistrationChildrenDatum, error) {
+	rows, err := q.db.Query(ctx, getRegistrationChildrenDataByRegistrationID, registrationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RegistrationChildrenDatum
+	for rows.Next() {
+		var i RegistrationChildrenDatum
+		if err := rows.Scan(
+			&i.ID,
+			&i.RegistrationID,
+			&i.DataCollectionID,
+			&i.Name,
+			&i.Options,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getRegistrationDataCollectionsByRegistrationID = `-- name: GetRegistrationDataCollectionsByRegistrationID :many

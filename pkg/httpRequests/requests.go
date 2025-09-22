@@ -8,6 +8,7 @@ type PagedRequest struct {
 	Status         string `json:"status"`
 	TrackingNumber string `json:"trackingNumber"`
 	Search         string `json:"search"`
+	Type           string `json:"type"`
 }
 
 type Pagination struct {
