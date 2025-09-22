@@ -52,6 +52,7 @@ type DataCollection struct {
 	SelectionType string         `json:"selectionType"`
 	CreatedAt     time.Time      `json:"createdAt"`
 	UpdatedAt     time.Time      `json:"updatedAt"`
+	Scope         string         `json:"scope"`
 }
 
 type DpoDetail struct {
@@ -162,6 +163,16 @@ type Registration struct {
 	NatureOfBusinessID uuid.UUID     `json:"natureOfBusinessId"`
 	UpdatedAt          time.Time     `json:"updatedAt"`
 	ApplicationID      uuid.UUID     `json:"applicationId"`
+}
+
+type RegistrationChildrenDatum struct {
+	ID               uuid.UUID    `json:"id"`
+	RegistrationID   uuid.UUID    `json:"registrationId"`
+	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
+	Name             string       `json:"name"`
+	Options          pgtype.JSONB `json:"options"`
+	CreatedAt        time.Time    `json:"createdAt"`
+	UpdatedAt        time.Time    `json:"updatedAt"`
 }
 
 type RegistrationDataCollection struct {
