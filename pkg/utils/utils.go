@@ -218,3 +218,11 @@ func StringSliceToJsonB(slices []string) pgtype.JSONB {
 
 	return otherTitles
 }
+
+func JSONBToStringSlice(jsonb pgtype.JSONB) ([]string, error) {
+	var arr []string
+	if err := json.Unmarshal(jsonb.Bytes, &arr); err != nil {
+		return nil, err
+	}
+	return arr, nil
+}
