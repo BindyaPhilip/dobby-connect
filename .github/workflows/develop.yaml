@@ -9,16 +9,16 @@ jobs:
   api-build:
     uses: govnet-africa/devops/.github/workflows/go-build-migrate-jre.yaml@v4
     with:
-      service: pdpo-core-api
+      service: api
       go-file: './cmd'
       version: develop
-      go-version: '1.24'
+      go-version: '1.25'
       migration-path: ./internal/store/sql/migrations
-    secrets:
+    secrets: 
       git-token: ${{ secrets.GOMOD_TOKEN }}
       git-user: ${{ secrets.GOMOD_USER }}
       dockerhub-user: ${{ secrets.DOCKER_USERNAME }}
-      dockerhub-token: ${{ secrets.DOCKER_TOKEN }}
+      dockerhub-token: ${{ secrets.DOCKER_TOKEN }} 
     permissions:
       id-token: write
       contents: read
@@ -26,15 +26,15 @@ jobs:
     needs: api-build
     uses: govnet-africa/devops/.github/workflows/ts-docker-deploy.yaml@v4
     with:
-      service: pdpo-core-api
-      tag: ${{ github.sha }}
-      docker-compose-dir: ${{ vars.DEVELOP_DOCKER_DIR }}
-      host-ip: ${{ vars.DEVELOP_SSH_HOST }}
-      host-port: ${{ fromJSON(vars.DEVELOP_SSH_PORT) }}
+      service: core-api
+      tag: ${{ github.sha }} 
+      docker-compose-dir: ${{ vars.LABS_DOCKER_DIR }}
+      host-ip: ${{ vars.LABS_SSH_HOST }}
+      host-port: ${{ fromJSON(vars.LABS_SSH_PORT) }}
       tailscale-server: headscale.govnet.ug
     secrets:
-      ts-auth-key: ${{ secrets.DEVELOP_TS_AUTH_KEY }}
-      ssh-private-key: ${{ secrets.DEVELOP_SSH_PRIVATE_KEY }}
+      ts-auth-key: ${{ secrets.LABS_TS_AUTH_KEY }}
+      ssh-private-key: ${{ secrets.LABS_SSH_PRIVATE_KEY }}
     permissions:
       id-token: write
       contents: read
