@@ -66,6 +66,7 @@ func (s service) SaveChildrenDataCollection(ctx context.Context, request DataCat
 	defer func() {
 		if r := recover(); r != nil {
 			_ = tx.Rollback(ctx)
+			fmt.Println("Recovered in f", r)
 			panic(r)
 		} else if err != nil {
 			fmt.Println("Rolling back transaction:", err)
@@ -600,5 +601,32 @@ func (s service) validateDataOption(ctx context.Context, categories SingleDataCa
 		return db.GetDataCollectionByIDRow{}, pkgError.SQLError[any](err, nil)
 	}
 
+	check, missingItems := checkIfElementsExists(categories.Options, item.Options)
+	if !check {
+		return db.GetDataCollectionByIDRow{}, errors.New(fmt.Sprintf("Invalid item(s) '%s' selected for %s", missingItems, item.Name))
+	}
+
 	return item, nil
+}
+
+func checkIfElementsExists(optionsA []string, data pgtype.JSONB) (allExist bool, missing []string) {
+
+	optionsB, err := utils.JSONBToStringSlice(data)
+	if err != nil {
+		fmt.Println(fmt.Sprintf("Error converting data to JSONB: %s", err))
+		return false, optionsA
+	}
+
+	bSet := make(map[string]struct{}, len(optionsB))
+	for _, v := range optionsB {
+		bSet[v] = struct{}{}
+	}
+
+	for _, v := range optionsA {
+		if _, ok := bSet[v]; !ok {
+			missing = append(missing, v)
+		}
+	}
+
+	return len(missing) == 0, missing
 }
