@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -10,10 +11,14 @@ import (
 	"syscall"
 	"time"
 
+	sqlDb "database/sql"
+
 	htp "github.com/govnet-pdpo/pdpo-core-api/api/http"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/logger"
+	_ "github.com/lib/pq"
+	"github.com/pressly/goose/v3"
 	"go.uber.org/zap"
 )
 
@@ -54,6 +59,11 @@ func main() {
 		errorType <- fmt.Errorf("%s", <-c)
 	}()
 
+	err = runMigration(cfg.Storage.DSN)
+	if err != nil {
+		//log.Fatal(err, "error running migrations: "+err.Error())
+	}
+
 	go func() {
 		log.Printf("Http Server Started at %s:%s", cfg.Server.Host, cfg.Server.Port)
 		newLogger.Info("Http Server Started",
@@ -66,4 +76,24 @@ func main() {
 	newLogger.Info("terminated",
 		zap.String("time", time.Now().String()),
 		zap.Error(<-errorType))
+}
+
+func runMigration(dsn string) error {
+	db_, err := sqlDb.Open("postgres", dsn)
+	if err != nil {
+		return errors.New("error occurred while connecting to the database " + err.Error())
+	}
+	defer func(db *sqlDb.DB) {
+		err := db.Close()
+		if err != nil {
+			fmt.Println("error closing database connection: " + err.Error())
+			return
+		}
+	}(db_)
+
+	if err := goose.Up(db_, "./internal/store/sql/migrations"); err != nil {
+		return errors.New("error occurred during migration: " + err.Error())
+	}
+
+	return nil
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/jackc/pgx/v4"
+	errors2 "github.com/pkg/errors"
 )
 
 type ServiceImp interface {
@@ -24,11 +25,49 @@ type ServiceImp interface {
 	ProfessionalCertifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalCertificationResponse, pkgErrors.Error)
 	ProfessionalMemberships(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalMembershipResponse, pkgErrors.Error)
 	DataCollections(ctx context.Context, request httpRequests.PagedRequest) ([]DataToBeCollectedResponse, pkgErrors.Error)
+	LawsForDataCollection(ctx context.Context, request httpRequests.PagedRequest) ([]LawsForDataCollectionResponse, pkgErrors.Error)
 }
 
 type service struct {
 	db     *sql.SqlDB
 	config *config.Config
+}
+
+func (s service) LawsForDataCollection(ctx context.Context, request httpRequests.PagedRequest) ([]LawsForDataCollectionResponse, pkgErrors.Error) {
+	status := request.Status
+	if status == "" {
+		status = utils.StatusActive
+	}
+
+	data, err := s.db.ListLawForDataCollection(ctx, db.ListLawForDataCollectionParams{
+		Column1: request.Search,
+		Column2: status,
+	})
+
+	if err != nil {
+		if errors2.Is(err, pgx.ErrNoRows) {
+			return []LawsForDataCollectionResponse{}, nil
+		}
+	}
+
+	response := make([]LawsForDataCollectionResponse, 0)
+
+	for _, i := range data {
+
+		var desc *string
+		if i.Description.Valid {
+			desc = &i.Description.String
+		}
+
+		response = append(response, LawsForDataCollectionResponse{
+			Id:          i.ID,
+			Name:        i.Name,
+			Status:      i.Status,
+			Description: desc,
+		})
+	}
+
+	return response, nil
 }
 
 func (s service) DataCollections(ctx context.Context, request httpRequests.PagedRequest) ([]DataToBeCollectedResponse, pkgErrors.Error) {

@@ -106,6 +106,15 @@ type IndividualBasicDetail struct {
 	RegistrationID uuid.UUID `json:"registrationId"`
 }
 
+type LawsForDataCollection struct {
+	ID          uuid.UUID      `json:"id"`
+	Name        string         `json:"name"`
+	Description sql.NullString `json:"description"`
+	Status      string         `json:"status"`
+	CreatedAt   time.Time      `json:"createdAt"`
+	UpdatedAt   time.Time      `json:"updatedAt"`
+}
+
 type NatureOfBusiness struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
