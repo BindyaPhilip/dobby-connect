@@ -54,3 +54,10 @@ type DataToBeCollectedResponse struct {
 	SelectionType string      `json:"selectionType"`
 	Options       interface{} `json:"options"`
 }
+
+type LawsForDataCollectionResponse struct {
+	Id          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Description *string   `json:"description"`
+	Status      string    `json:"status"`
+}
