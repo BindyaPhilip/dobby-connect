@@ -47,7 +47,13 @@ type service struct {
 }
 
 func (s service) DataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error) {
-	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return DataCollectionPurposeResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required! "), nil)
+	}
+
+	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return DataCollectionPurposeResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number "), request.TrackingNumber)
