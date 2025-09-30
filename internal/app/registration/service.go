@@ -29,6 +29,7 @@ type RegistrationServiceImpl interface {
 	SaveDataCategories(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error)
 	SaveChildrenDataCollection(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error)
 	SaveDataCollectionPurpose(ctx context.Context, request DataCollectionPurposeRequest) (string, pkgError.Error)
+	DataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error)
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config) RegistrationServiceImpl {
@@ -43,6 +44,35 @@ type service struct {
 	db       *internalSql.SqlDB
 	config   *config.Config
 	notifier notifications.NotificationServiceImpl
+}
+
+func (s service) DataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error) {
+	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DataCollectionPurposeResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number "), request.TrackingNumber)
+		}
+		return DataCollectionPurposeResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	purpose, err := s.db.GetRegistrationDataCollectionPurposeByRegistrationId(ctx, registration.ID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DataCollectionPurposeResponse{}, pkgError.ValidationError[any](errors.New("Purpose for data collection not submitted for this tracking number! "), registration.ID)
+		}
+	}
+
+	law, _ := s.db.GetLawForDataCollectionById(ctx, purpose.LawForDataCollectionID)
+
+	return DataCollectionPurposeResponse{
+		TrackingNumber:         registration.TrackingNumber,
+		Purpose:                purpose.Purpose,
+		LawForDataCollectionId: purpose.LawForDataCollectionID,
+		LawForDataCollection:   law.Name,
+		TotalRecords:           purpose.TotalRecords,
+		PercentageAnnualGrowth: purpose.PercentageAnnualGrowth,
+		RetentionPeriod:        purpose.RetentionPeriod,
+	}, nil
 }
 
 func (s service) SaveDataCollectionPurpose(ctx context.Context, request DataCollectionPurposeRequest) (string, pkgError.Error) {

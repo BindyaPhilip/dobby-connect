@@ -28,3 +28,13 @@ type RegistrationResponse struct {
 	CreatedAt          string     `json:"createdAt"`
 	UpdatedAt          string     `json:"updatedAt"`
 }
+
+type DataCollectionPurposeResponse struct {
+	TrackingNumber         string    `json:"trackingNumber"`
+	Purpose                string    `json:"purpose"`
+	LawForDataCollectionId uuid.UUID `json:"lawForDataCollectionId"`
+	LawForDataCollection   string    `json:"lawForDataCollection"`
+	TotalRecords           int64     `json:"totalRecords"`
+	PercentageAnnualGrowth float32   `json:"percentageAnnualGrowth"`
+	RetentionPeriod        int64     `json:"retentionPeriod"`
+}
