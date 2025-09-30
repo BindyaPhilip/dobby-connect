@@ -28,6 +28,8 @@ type RegistrationServiceImpl interface {
 	SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) (string, pkgError.Error)
 	SaveDataCategories(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error)
 	SaveChildrenDataCollection(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error)
+	SaveDataCollectionPurpose(ctx context.Context, request DataCollectionPurposeRequest) (string, pkgError.Error)
+	DataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error)
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config) RegistrationServiceImpl {
@@ -44,15 +46,65 @@ type service struct {
 	notifier notifications.NotificationServiceImpl
 }
 
-func (s service) SaveChildrenDataCollection(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error) {
-	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+func (s service) DataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error) {
+
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return DataCollectionPurposeResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required! "), nil)
+	}
+
+	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), request)
+			return DataCollectionPurposeResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number "), request.TrackingNumber)
+		}
+		return DataCollectionPurposeResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	purpose, err := s.db.GetRegistrationDataCollectionPurposeByRegistrationId(ctx, registration.ID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DataCollectionPurposeResponse{}, pkgError.ValidationError[any](errors.New("Purpose for data collection not submitted for this tracking number! "), registration.ID)
 		}
 	}
 
-	err = s.canUpdate(application)
+	law, _ := s.db.GetLawForDataCollectionById(ctx, purpose.LawForDataCollectionID)
+
+	return DataCollectionPurposeResponse{
+		TrackingNumber:         registration.TrackingNumber,
+		Purpose:                purpose.Purpose,
+		LawForDataCollectionId: purpose.LawForDataCollectionID,
+		LawForDataCollection:   law.Name,
+		TotalRecords:           purpose.TotalRecords,
+		PercentageAnnualGrowth: purpose.PercentageAnnualGrowth,
+		RetentionPeriod:        purpose.RetentionPeriod,
+	}, nil
+}
+
+func (s service) SaveDataCollectionPurpose(ctx context.Context, request DataCollectionPurposeRequest) (string, pkgError.Error) {
+	registration, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	_, err = s.db.CreateRegistrationDataCollectionPurpose(ctx, db.CreateRegistrationDataCollectionPurposeParams{
+		RegistrationID:         registration.ID,
+		Purpose:                request.Purpose,
+		LawForDataCollectionID: utils.StringToUUID(request.LawForDataCollectionId),
+		PercentageAnnualGrowth: request.PercentageAnnualGrowth,
+		RetentionPeriod:        request.RetentionPeriod,
+		TotalRecords:           request.TotalRecords,
+	})
+
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	return request.TrackingNumber, nil
+}
+
+func (s service) SaveChildrenDataCollection(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error) {
+	application, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -113,15 +165,7 @@ func (s service) SaveChildrenDataCollection(ctx context.Context, request DataCat
 }
 
 func (s service) SaveDataCategories(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error) {
-
-	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), request)
-		}
-	}
-
-	err = s.canUpdate(application)
+	application, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -182,14 +226,7 @@ func (s service) SaveDataCategories(ctx context.Context, request DataCategoryReq
 
 func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) (string, pkgError.Error) {
 
-	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number "), request)
-		}
-	}
-
-	err = s.canUpdate(registration)
+	registration, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -582,12 +619,20 @@ func (s service) createIndividualBasicDetails(ctx context.Context, registrationI
 	return err
 }
 
-func (s service) canUpdate(registration db.GetRegistrationByTrackingNumberRow) error {
-	if registration.ApplicationStatus != utils.StatusDraft && registration.ApplicationStatus != utils.StatusQueried {
-		return pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update while the application status is: %s", registration.ApplicationStatus)), nil)
+func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetRegistrationByTrackingNumberRow, error) {
+
+	application, err := s.db.GetRegistrationByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return db.GetRegistrationByTrackingNumberRow{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", trackingNumber)), nil)
+		}
 	}
 
-	return nil
+	if application.ApplicationStatus != utils.StatusDraft && application.ApplicationStatus != utils.StatusQueried {
+		return db.GetRegistrationByTrackingNumberRow{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update while the application status is: %s", trackingNumber)), nil)
+	}
+
+	return application, nil
 }
 
 func (s service) validateDataOption(ctx context.Context, categories SingleDataCategoryRequest) (db.GetDataCollectionByIDRow, error) {

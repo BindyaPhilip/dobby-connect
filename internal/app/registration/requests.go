@@ -62,3 +62,11 @@ type SingleDataCategoryRequest struct {
 	ItemId  string   `json:"itemId" validate:"required"`
 	Options []string `json:"options" validate:"required"`
 }
+type DataCollectionPurposeRequest struct {
+	TrackingNumber         string  `json:"trackingNumber" validate:"required"`
+	Purpose                string  `json:"purpose" validate:"required"`
+	LawForDataCollectionId string  `json:"lawForDataCollectionId" validate:"required"`
+	TotalRecords           int64   `json:"totalRecords" validate:"required"`
+	PercentageAnnualGrowth float32 `json:"percentageAnnualGrowth" validate:"required"`
+	RetentionPeriod        int64   `json:"retentionPeriod" validate:"required"`
+}
