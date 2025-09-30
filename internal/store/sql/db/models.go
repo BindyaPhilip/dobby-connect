@@ -194,6 +194,18 @@ type RegistrationDataCollection struct {
 	UpdatedAt        time.Time    `json:"updatedAt"`
 }
 
+type RegistrationDataCollectionPurpose struct {
+	ID                     uuid.UUID    `json:"id"`
+	RegistrationID         uuid.UUID    `json:"registrationId"`
+	Purpose                string       `json:"purpose"`
+	LawForDataCollectionID uuid.UUID    `json:"lawForDataCollectionId"`
+	TotalRecords           int64        `json:"totalRecords"`
+	PercentageAnnualGrowth float32      `json:"percentageAnnualGrowth"`
+	RetentionPeriod        int64        `json:"retentionPeriod"`
+	CreatedAt              sql.NullTime `json:"createdAt"`
+	UpdatedAt              sql.NullTime `json:"updatedAt"`
+}
+
 type Regulator struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
