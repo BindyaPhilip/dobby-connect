@@ -26,6 +26,8 @@ type ServiceImp interface {
 	ProfessionalMemberships(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalMembershipResponse, pkgErrors.Error)
 	DataCollections(ctx context.Context, request httpRequests.PagedRequest) ([]DataToBeCollectedResponse, pkgErrors.Error)
 	LawsForDataCollection(ctx context.Context, request httpRequests.PagedRequest) ([]LawsForDataCollectionResponse, pkgErrors.Error)
+	DataDisclosurePersonBodies(ctx context.Context, request httpRequests.PagedRequest) ([]DataDisclosurePersonBodyResponse, pkgErrors.Error)
+	DataDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) ([]DataDisclosurePurposeResponse, pkgErrors.Error)
 }
 
 type service struct {
@@ -91,7 +93,6 @@ func (s service) DataCollections(ctx context.Context, request httpRequests.Paged
 		}
 		return response, pkgErrors.SQLError[any](err, request)
 	}
-
 	for _, item := range data {
 
 		var desc *string
@@ -302,6 +303,48 @@ func (s service) NatureOfBusiness(ctx context.Context, request httpRequests.Page
 	response := make([]NatureOfBusinessResponse, 0)
 	for _, d := range data {
 		response = append(response, NatureOfBusinessResponse{
+			Id:   d.ID,
+			Name: d.Name,
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) DataDisclosurePersonBodies(ctx context.Context, request httpRequests.PagedRequest) ([]DataDisclosurePersonBodyResponse, pkgErrors.Error) {
+	data, err := s.db.ListDataDisclosurePersonBodies(ctx)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return make([]DataDisclosurePersonBodyResponse, 0), nil
+		}
+
+		return nil, pkgErrors.SQLError[any](err, nil)
+	}
+
+	response := make([]DataDisclosurePersonBodyResponse, 0)
+	for _, d := range data {
+		response = append(response, DataDisclosurePersonBodyResponse{
+			Id:   d.ID,
+			Name: d.Name,
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) DataDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) ([]DataDisclosurePurposeResponse, pkgErrors.Error) {
+	data, err := s.db.ListDataDisclosurePurposes(ctx)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return make([]DataDisclosurePurposeResponse, 0), nil
+		}
+
+		return nil, pkgErrors.SQLError[any](err, nil)
+	}
+
+	response := make([]DataDisclosurePurposeResponse, 0)
+	for _, d := range data {
+		response = append(response, DataDisclosurePurposeResponse{
 			Id:   d.ID,
 			Name: d.Name,
 		})

@@ -21,3 +21,6 @@ SELECT
     data
 FROM admin_units
 WHERE id = $1;
+
+-- name: ExistsAdminUnitById :one
+SELECT EXISTS(SELECT 1 FROM admin_units WHERE id = $1);
