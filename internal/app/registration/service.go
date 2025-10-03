@@ -24,12 +24,24 @@ import (
 type RegistrationServiceImpl interface {
 	SaveEntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, pkgError.Error)
 	SaveIndividualOrganizationDetails(ctx context.Context, request IndividualRegistrationRequest) (string, pkgError.Error)
-	Registrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) (string, pkgError.Error)
 	SaveDataCategories(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error)
 	SaveChildrenDataCollection(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error)
 	SaveDataCollectionPurpose(ctx context.Context, request DataCollectionPurposeRequest) (string, pkgError.Error)
-	DataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error)
+	SaveDataDisclosure(ctx context.Context, request DataDisclosureTransferRequest) (string, pkgError.Error)
+	SaveSecurityMeasures(ctx context.Context, request SecurityMeasuresRequest) (string, pkgError.Error)
+	SaveAttachments(ctx context.Context, request AttachmentUploadRequest) (string, pkgError.Error)
+
+	// New get methods - only tracking number as parameter
+	GetRegistrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	GetRegistrationResponse(ctx context.Context, request httpRequests.PagedRequest) (RegistrationResponse, pkgError.Error)
+	GetDPODetails(ctx context.Context, request httpRequests.PagedRequest) (DpoDetailsResponse, pkgError.Error)
+	GetDataCategories(ctx context.Context, request httpRequests.PagedRequest) (DataCategoryResponse, pkgError.Error)
+	GetChildrenData(ctx context.Context, request httpRequests.PagedRequest) (DataCategoryResponse, pkgError.Error)
+	GetDataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error)
+	GetDataDisclosure(ctx context.Context, request httpRequests.PagedRequest) (DataDisclosureTransferResponse, pkgError.Error)
+	GetSecurityMeasures(ctx context.Context, request httpRequests.PagedRequest) (SecurityMeasuresResponse, pkgError.Error)
+	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (AttachmentUploadRequest, pkgError.Error)
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config) RegistrationServiceImpl {
@@ -375,7 +387,7 @@ func (s service) SaveIndividualOrganizationDetails(ctx context.Context, request 
 	return application.TrackingNumber, nil
 }
 
-func (s service) Registrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+func (s service) GetRegistrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 
 	pagination := httpRequests.Pagination{}
 
@@ -654,6 +666,214 @@ func (s service) validateDataOption(ctx context.Context, categories SingleDataCa
 	return item, nil
 }
 
+func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureTransferRequest) (string, pkgError.Error) {
+	application, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	err = request.validate()
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			fmt.Println("Recovered in f", r)
+			panic(r)
+		} else if err != nil {
+			fmt.Println("Rolling back transaction:", err)
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+
+	err = qtx.DeleteDataDisclosureBodiesAndPurposesByRegistrationID(ctx, application.ID)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	for i, disclosureBody := range request.Bodies {
+		exists, err := qtx.ExistsDataDisclosurePersonBodyById(ctx, utils.StringToUUID(disclosureBody.BodyID))
+		if !exists {
+			return "", pkgError.ValidationError[any](err, request)
+		}
+
+		_, err = qtx.CreateDataDisclosureBodyAndPurpose(ctx, db.CreateDataDisclosureBodyAndPurposeParams{
+			RegistrationID:      application.ID,
+			DisclosureBodyID:    utils.StringToUUID(disclosureBody.BodyID),
+			DisclosurePurposeID: utils.StringToUUID(disclosureBody.PurposeID),
+		})
+
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save data disclosure body and purpose at position: %d", i)), request)
+		}
+	}
+
+	err = qtx.DeleteDataDisclosureCountryPurposeDescriptionByRegistrationID(ctx, application.ID)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	for i, disclosureCountry := range request.Countries {
+		exists, err := qtx.ExistsAdminUnitById(ctx, utils.StringToUUID(disclosureCountry.CountryID))
+		if !exists {
+			return "", pkgError.ValidationError[any](err, request)
+		}
+
+		_, err = qtx.CreateDataDisclosureCountryPurposeDescription(ctx, db.CreateDataDisclosureCountryPurposeDescriptionParams{
+			RegistrationID: application.ID,
+			CountryID:      utils.StringToUUID(disclosureCountry.CountryID),
+			Description:    utils.StringToNullString(disclosureCountry.Description),
+			Purpose:        disclosureCountry.Purpose,
+		})
+
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save data disclosure country at position: %d", i)), request)
+		}
+	}
+
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+	}
+
+	return request.TrackingNumber, nil
+}
+
+func (s service) SaveSecurityMeasures(ctx context.Context, request SecurityMeasuresRequest) (string, pkgError.Error) {
+	application, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			fmt.Println("Recovered in f", r)
+			panic(r)
+		} else if err != nil {
+			fmt.Println("Rolling back transaction:", err)
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+
+	err = qtx.DeleteRegistrationSecurityMeasuresByRegistrationID(ctx, application.ID)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	for _, item := range request.PhysicalMeasures {
+
+		dataCollection, err := s.validateDataOption(ctx, item)
+		if err != nil {
+			return "", pkgError.ValidationError[any](err, request)
+		}
+
+		if dataCollection.Scope != utils.DataCollectionScopePhysicalMeasures {
+			return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid data collection scope: %s, its not for PHYSICAL_SECURITY_MEASURES", dataCollection.Scope)), request)
+		}
+
+		_, err = qtx.CreateRegistrationSecurityMeasures(ctx, db.CreateRegistrationSecurityMeasuresParams{
+			RegistrationID:   application.ID,
+			DataCollectionID: dataCollection.ID,
+			Name:             dataCollection.Name,
+			Options:          utils.StringSliceToJsonB(item.Options),
+		})
+
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save children data collection point: %s", dataCollection.Name)), request)
+		}
+	}
+
+	for _, item := range request.SecurityMeasures {
+
+		dataCollection, err := s.validateDataOption(ctx, item)
+		if err != nil {
+			return "", pkgError.ValidationError[any](err, request)
+		}
+
+		if dataCollection.Scope != utils.DataCollectionScopeSecurityMeasures {
+			return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid data collection scope: %s, its not for SECURITY_MEASURES", dataCollection.Scope)), request)
+		}
+
+		_, err = qtx.CreateRegistrationSecurityMeasures(ctx, db.CreateRegistrationSecurityMeasuresParams{
+			RegistrationID:   application.ID,
+			DataCollectionID: dataCollection.ID,
+			Name:             dataCollection.Name,
+			Options:          utils.StringSliceToJsonB(item.Options),
+		})
+
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save children data collection point: %s", dataCollection.Name)), request)
+		}
+	}
+
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+	}
+
+	return request.TrackingNumber, nil
+}
+
+func (s service) SaveAttachments(ctx context.Context, request AttachmentUploadRequest) (string, pkgError.Error) {
+	application, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			fmt.Println("Recovered in f", r)
+			panic(r)
+		} else if err != nil {
+			fmt.Println("Rolling back transaction:", err)
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+	for _, att := range request.Attachments {
+		_, err = qtx.CreateAttachment(ctx, db.CreateAttachmentParams{
+			RegistrationID: application.ID,
+			Key:            att.Key,
+			FileName:       att.FileName,
+		})
+	}
+	if err != nil {
+		return "", nil
+	}
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+	}
+
+	return request.TrackingNumber, nil
+}
+
 func checkIfElementsExists(optionsA []string, data pgtype.JSONB) (allExist bool, missing []string) {
 
 	optionsB, err := utils.JSONBToStringSlice(data)
@@ -674,4 +894,67 @@ func checkIfElementsExists(optionsA []string, data pgtype.JSONB) (allExist bool,
 	}
 
 	return len(missing) == 0, missing
+}
+
+func (s service) GetRegistrationResponse(ctx context.Context, request httpRequests.PagedRequest) (RegistrationResponse, pkgError.Error) {
+	item, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return RegistrationResponse{}, pkgError.ValidationError[any](err, request)
+	}
+	var r *uuid.UUID
+	if item.PrimaryRegulatorID.Valid {
+		r = &item.PrimaryRegulatorID.UUID
+	}
+	res := RegistrationResponse{
+		Email:              item.Email,
+		Phone:              item.Phone,
+		Category:           item.Category,
+		Type:               item.ApplicationType,
+		CreatedAt:          item.ApplicationCreatedAt.Format(time.DateOnly),
+		UpdatedAt:          item.BusinessUpdatedAt.Format(time.DateOnly),
+		Status:             item.ApplicationStatus,
+		StreetAddress:      item.StreetAddress,
+		ClassificationId:   item.ClassificationID,
+		NatureOfBusinessId: item.NatureOfBusinessID,
+		PrimaryRegulatorId: r,
+		VillageId:          item.VillageID,
+		IsBanking:          item.IsBanking,
+		TrackingNumber:     item.TrackingNumber,
+	}
+	return res, nil
+}
+
+func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRequest) (DpoDetailsResponse, pkgError.Error) {
+	//TODO implement me
+	panic("implement me")
+}
+
+func (s service) GetDataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error) {
+	//TODO implement me
+	panic("implement me")
+}
+
+func (s service) GetDataDisclosure(ctx context.Context, request httpRequests.PagedRequest) (DataDisclosureTransferResponse, pkgError.Error) {
+	//TODO implement me
+	panic("implement me")
+}
+
+func (s service) GetSecurityMeasures(ctx context.Context, request httpRequests.PagedRequest) (SecurityMeasuresResponse, pkgError.Error) {
+	//TODO implement me
+	panic("implement me")
+}
+
+func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (AttachmentUploadRequest, pkgError.Error) {
+	//TODO implement me
+	panic("implement me")
+}
+
+func (s service) GetDataCategories(ctx context.Context, request httpRequests.PagedRequest) (DataCategoryResponse, pkgError.Error) {
+	//TODO implement me
+	panic("implement me")
+}
+
+func (s service) GetChildrenData(ctx context.Context, request httpRequests.PagedRequest) (DataCategoryResponse, pkgError.Error) {
+	//TODO implement me
+	panic("implement me")
 }

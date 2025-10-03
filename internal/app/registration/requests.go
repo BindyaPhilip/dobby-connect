@@ -1,5 +1,9 @@
 package registration
 
+import (
+	"fmt"
+)
+
 type EntityRegistrationRequest struct {
 	//For all
 	Email              string `json:"email" validate:"required|email"`
@@ -69,4 +73,49 @@ type DataCollectionPurposeRequest struct {
 	TotalRecords           int64   `json:"totalRecords" validate:"required"`
 	PercentageAnnualGrowth float32 `json:"percentageAnnualGrowth" validate:"required"`
 	RetentionPeriod        int64   `json:"retentionPeriod" validate:"required"`
+}
+
+type SecurityMeasuresRequest struct {
+	TrackingNumber   string                      `json:"trackingNumber" validate:"required"`
+	SecurityMeasures []SingleDataCategoryRequest `json:"securityMeasures" validate:"required"`
+	PhysicalMeasures []SingleDataCategoryRequest `json:"physicalMeasures" validate:"required"`
+}
+
+type DisclosureBodyAndPurposeRequest struct {
+	BodyID    string `json:"bodyID"`
+	PurposeID string `json:"purposeID"`
+}
+
+type DisclosureCountryAndPurposeRequest struct {
+	CountryID   string `json:"countryID"`
+	Description string `json:"description"`
+	Purpose     string `json:"purpose"`
+}
+
+type DataDisclosureTransferRequest struct {
+	TrackingNumber      string                               `json:"trackingNumber" validate:"required"`
+	Bodies              []DisclosureBodyAndPurposeRequest    `json:"bodies"`
+	TransferDataOutside bool                                 `json:"transferDataOutside"`
+	Countries           []DisclosureCountryAndPurposeRequest `json:"countries"`
+}
+
+type AttachmentRequest struct {
+	Key      string `json:"key"`
+	FileName string `json:"fileName"`
+}
+
+type AttachmentUploadRequest struct {
+	TrackingNumber string              `json:"trackingNumber"`
+	Attachments    []AttachmentRequest `json:"attachments" validate:"required"`
+}
+
+func (r DataDisclosureTransferRequest) validate() error {
+
+	if r.TransferDataOutside {
+		if len(r.Countries) == 0 {
+			return fmt.Errorf("countries of transfer are required")
+		}
+		return nil
+	}
+	return nil
 }

@@ -188,13 +188,15 @@ func CleanEmail(email string) string {
 }
 
 const (
-	StatusPending               string = "PENDING"
-	StatusActive                string = "ACTIVE"
-	StatusApproved              string = "APPROVED"
-	StatusDraft                 string = "DRAFT"
-	StatusQueried               string = "QUERIED"
-	DataCollectionScopeAll      string = "ALL"
-	DataCollectionScopeChildren string = "CHILDREN"
+	StatusPending                       string = "PENDING"
+	StatusActive                        string = "ACTIVE"
+	StatusApproved                      string = "APPROVED"
+	StatusDraft                         string = "DRAFT"
+	StatusQueried                       string = "QUERIED"
+	DataCollectionScopeAll              string = "ALL"
+	DataCollectionScopeChildren         string = "CHILDREN"
+	DataCollectionScopeSecurityMeasures string = "SECURITY_MEASURES"
+	DataCollectionScopePhysicalMeasures string = "PHYSICAL_MEASURES"
 )
 
 func TxOptions() pgx.TxOptions {

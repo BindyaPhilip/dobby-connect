@@ -1,0 +1,15 @@
+-- name: CreatePayment :one
+INSERT INTO payments (application_id, msisdn, prn, amount, transaction_id, payment_method) VALUES (
+  $1, $2, $3, $4, $5, $6)
+RETURNING *;
+
+-- name: FindPaymentsByStatus :many
+SELECT * FROM payments WHERE status = $1 ORDER BY created_at DESC LIMIT $2;
+
+-- name: UpdatePaymentStatus :one
+UPDATE payments SET status = $1, reason = $2 WHERE id = $3
+RETURNING *;
+
+-- name: UpdatePaymentMnoTransaction :one
+UPDATE payments SET mno_transaction_id = $1 WHERE id = $2
+RETURNING *;

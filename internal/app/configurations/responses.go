@@ -61,3 +61,18 @@ type LawsForDataCollectionResponse struct {
 	Description *string   `json:"description"`
 	Status      string    `json:"status"`
 }
+
+type DataDisclosurePersonBodyResponse struct {
+	Id   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+}
+
+type DataDisclosurePurposeResponse struct {
+	Id   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+}
+
+type CountryResponse struct {
+	Id   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+}

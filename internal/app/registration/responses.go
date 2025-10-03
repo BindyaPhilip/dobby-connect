@@ -38,3 +38,55 @@ type DataCollectionPurposeResponse struct {
 	PercentageAnnualGrowth float32   `json:"percentageAnnualGrowth"`
 	RetentionPeriod        int64     `json:"retentionPeriod"`
 }
+type PersonBodyPurposeResponse struct {
+	TrackingNumber string    `json:"trackingNumber"`
+	PersonBodyID   uuid.UUID `json:"personBodyID"`
+	PurposeID      uuid.UUID `json:"purposeID"`
+}
+
+type TransferResponse struct {
+	TrackingNumber string    `json:"trackingNumber"`
+	CountryID      uuid.UUID `json:"countryID"`
+	Description    string    `json:"description"`
+	Purpose        string    `json:"purpose"`
+}
+
+type DataDisclosureTransferResponse struct {
+	TrackingNumber      string             `json:"trackingNumber"`
+	TransferDataOutside bool               `json:"transferDataOutside"`
+	Transfers           []TransferResponse `json:"transfers"`
+}
+
+type SecurityMeasuresResponse struct {
+	TrackingNumber   string   `json:"trackingNumber"`
+	SecurityMeasures []string `json:"securityMeasures"`
+	PhysicalMeasures []string `json:"physicalMeasures"`
+}
+
+type DpoDetailsResponse struct {
+	TrackingNumber    string   `json:"trackingNumber"`
+	Email             string   `json:"email"`
+	Phone             string   `json:"phone"`
+	Type              string   `json:"type"`
+	FirstName         string   `json:"firstName"`
+	LastName          string   `json:"lastName"`
+	YearsOfExperience int      `json:"yearsOfExperience"`
+	OtherTitles       []string `json:"otherTitles"`
+	VillageID         string   `json:"villageId"`
+	TitleID           string   `json:"titleId"`
+
+	// Relationships
+	Memberships    []string `json:"memberships"`
+	Certifications []string `json:"certifications"`
+	Qualifications []string `json:"qualifications"`
+}
+
+type DataCategoryResponse struct {
+	TrackingNumber string                       `json:"trackingNumber" validate:"required"`
+	DataCategories []SingleDataCategoryResponse `json:"dataCategories" validate:"required"`
+}
+
+type SingleDataCategoryResponse struct {
+	ItemId  string   `json:"itemId" validate:"required"`
+	Options []string `json:"options" validate:"required"`
+}

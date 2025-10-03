@@ -29,33 +29,33 @@ RETURNING
 
 -- name: ListRegistrations :many
 SELECT
-    b.id AS business_id,
+    r.id AS id,
     a.id AS application_id,
-    b.email,
-    b.phone,
-    b.classification_id,
-    b.primary_regulator_id,
-    b.is_banking,
-    b.village_id,
-    b.street_address,
-    b.category,
-    b.nature_of_business_id,
-    b.updated_at AS business_updated_at,
+    r.email,
+    r.phone,
+    r.classification_id,
+    r.primary_regulator_id,
+    r.is_banking,
+    r.village_id,
+    r.street_address,
+    r.category,
+    r.nature_of_business_id,
+    r.updated_at AS business_updated_at,
     a.tracking_number,
     a.type AS application_type,
     a.status AS application_status,
     a.created_at AS application_created_at,
     a.updated_at AS application_updated_at
-FROM registrations b
-         JOIN applications a ON a.id = b.application_id
+FROM registrations r
+         JOIN applications a ON a.id = r.application_id
 WHERE (
           $1::text IS NULL OR
           CONCAT_WS(
                   ' ',
-                  b.email,
-                  b.phone,
-                  b.street_address,
-                  b.category,
+                  r.email,
+                  r.phone,
+                  r.street_address,
+                  r.category,
                   a.tracking_number,
                   a.type,
                   a.status
@@ -68,16 +68,16 @@ LIMIT $4::int OFFSET $5::int;
 
 -- name: ListRegistrationsCount :one
 SELECT COUNT(*) AS total
-FROM registrations b
-         JOIN applications a ON a.id = b.application_id
+FROM registrations r
+         JOIN applications a ON a.id = r.application_id
 WHERE (
           $1::text IS NULL OR
           CONCAT_WS(
                   ' ',
-                  b.email,
-                  b.phone,
-                  b.street_address,
-                  b.category,
+                  r.email,
+                  r.phone,
+                  r.street_address,
+                  r.category,
                   a.tracking_number,
                   a.type,
                   a.status
@@ -88,10 +88,18 @@ WHERE (
 
 -- name: GetRegistrationByTrackingNumber :one
 SELECT
-    r.id,
+    r.id AS id,
+    a.id AS application_id,
     r.email,
     r.phone,
-    a.id AS application_id,
+    r.classification_id,
+    r.primary_regulator_id,
+    r.is_banking,
+    r.village_id,
+    r.street_address,
+    r.category,
+    r.nature_of_business_id,
+    r.updated_at AS business_updated_at,
     a.tracking_number,
     a.type AS application_type,
     a.status AS application_status,
