@@ -44,23 +44,10 @@ type PersonBodyPurposeResponse struct {
 	PurposeID      uuid.UUID `json:"purposeID"`
 }
 
-type TransferResponse struct {
-	TrackingNumber string    `json:"trackingNumber"`
-	CountryID      uuid.UUID `json:"countryID"`
-	Description    string    `json:"description"`
-	Purpose        string    `json:"purpose"`
-}
-
-type DataDisclosureTransferResponse struct {
-	TrackingNumber      string             `json:"trackingNumber"`
-	TransferDataOutside bool               `json:"transferDataOutside"`
-	Transfers           []TransferResponse `json:"transfers"`
-}
-
 type SecurityMeasuresResponse struct {
-	TrackingNumber   string   `json:"trackingNumber"`
-	SecurityMeasures []string `json:"securityMeasures"`
-	PhysicalMeasures []string `json:"physicalMeasures"`
+	TrackingNumber   string                       `json:"trackingNumber"`
+	SecurityMeasures []SingleDataCategoryResponse `json:"securityMeasures"`
+	PhysicalMeasures []SingleDataCategoryResponse `json:"physicalMeasures"`
 }
 
 type DpoDetailsResponse struct {
@@ -89,4 +76,35 @@ type DataCategoryResponse struct {
 type SingleDataCategoryResponse struct {
 	ItemId  string   `json:"itemId" validate:"required"`
 	Options []string `json:"options" validate:"required"`
+}
+
+type AttachmentResponse struct {
+	ID       uuid.UUID `json:"id"`
+	Key      string    `json:"key"`
+	FileName string    `json:"fileName"`
+}
+
+type AttachmentUploadResponse struct {
+	TrackingNumber string               `json:"trackingNumber"`
+	Attachments    []AttachmentResponse `json:"attachments"`
+}
+
+type DisclosureBodyAndPurposeResponse struct {
+	ID        uuid.UUID `json:"id"`
+	BodyID    uuid.UUID `json:"bodyID"`
+	PurposeID uuid.UUID `json:"purposeID"`
+}
+
+type DisclosureCountryAndPurposeResponse struct {
+	ID          uuid.UUID `json:"id"`
+	CountryID   uuid.UUID `json:"countryID"`
+	Description string    `json:"description"`
+	Purpose     string    `json:"purpose"`
+}
+
+type DataDisclosureTransferResponse struct {
+	TrackingNumber      string                                `json:"trackingNumber" validate:"required"`
+	Bodies              []DisclosureBodyAndPurposeResponse    `json:"bodies"`
+	TransferDataOutside bool                                  `json:"transferDataOutside"`
+	Countries           []DisclosureCountryAndPurposeResponse `json:"countries"`
 }

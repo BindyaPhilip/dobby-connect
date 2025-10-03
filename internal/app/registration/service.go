@@ -41,7 +41,7 @@ type RegistrationServiceImpl interface {
 	GetDataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error)
 	GetDataDisclosure(ctx context.Context, request httpRequests.PagedRequest) (DataDisclosureTransferResponse, pkgError.Error)
 	GetSecurityMeasures(ctx context.Context, request httpRequests.PagedRequest) (SecurityMeasuresResponse, pkgError.Error)
-	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (AttachmentUploadRequest, pkgError.Error)
+	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (AttachmentUploadResponse, pkgError.Error)
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config) RegistrationServiceImpl {
@@ -58,7 +58,7 @@ type service struct {
 	notifier notifications.NotificationServiceImpl
 }
 
-func (s service) DataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error) {
+func (s service) GetDataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error) {
 
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
@@ -924,37 +924,306 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 	return res, nil
 }
 
-func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRequest) (DpoDetailsResponse, pkgError.Error) {
-	//TODO implement me
-	panic("implement me")
-}
-
-func (s service) GetDataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error) {
-	//TODO implement me
-	panic("implement me")
-}
-
 func (s service) GetDataDisclosure(ctx context.Context, request httpRequests.PagedRequest) (DataDisclosureTransferResponse, pkgError.Error) {
-	//TODO implement me
-	panic("implement me")
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return DataDisclosureTransferResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required! "), nil)
+	}
+
+	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DataDisclosureTransferResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number "), request.TrackingNumber)
+		}
+		return DataDisclosureTransferResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	dbBodies, err := s.db.ListDataDisclosureBodyAndPurposesByRegistrationID(ctx, registration.ID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DataDisclosureTransferResponse{}, pkgError.ValidationError[any](errors.New("Purpose for data collection not submitted for this tracking number! "), registration.ID)
+		}
+	}
+
+	bodies := make([]DisclosureBodyAndPurposeResponse, 0)
+	for _, body := range dbBodies {
+		bodies = append(bodies, DisclosureBodyAndPurposeResponse{
+			ID:        body.ID,
+			BodyID:    body.DisclosureBodyID,
+			PurposeID: body.DisclosurePurposeID,
+		})
+	}
+
+	dbCountries, err := s.db.ListDataDisclosureCountryPurposeDescriptionByRegistrationID(ctx, registration.ID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return DataDisclosureTransferResponse{}, pkgError.ValidationError[any](errors.New("Purpose for data collection not submitted for this tracking number! "), registration.ID)
+	}
+
+	countries := make([]DisclosureCountryAndPurposeResponse, 0)
+	for _, country := range dbCountries {
+		countries = append(countries, DisclosureCountryAndPurposeResponse{
+			ID:          country.ID,
+			Description: country.Description.String,
+			Purpose:     country.Purpose,
+		})
+	}
+
+	return DataDisclosureTransferResponse{
+		TrackingNumber:      registration.TrackingNumber,
+		Bodies:              bodies,
+		TransferDataOutside: len(countries) > 1,
+		Countries:           countries,
+	}, nil
 }
 
-func (s service) GetSecurityMeasures(ctx context.Context, request httpRequests.PagedRequest) (SecurityMeasuresResponse, pkgError.Error) {
-	//TODO implement me
-	panic("implement me")
-}
+func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (AttachmentUploadResponse, pkgError.Error) {
 
-func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (AttachmentUploadRequest, pkgError.Error) {
-	//TODO implement me
-	panic("implement me")
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return AttachmentUploadResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required! "), nil)
+	}
+
+	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return AttachmentUploadResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number "), request.TrackingNumber)
+		}
+		return AttachmentUploadResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	dbAttachments, err := s.db.GetAttachmentsByRegistrationId(ctx, registration.ID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return AttachmentUploadResponse{}, pkgError.ValidationError[any](errors.New("Purpose for data collection not submitted for this tracking number! "), registration.ID)
+		}
+	}
+	attachments := make([]AttachmentResponse, 0)
+	for _, attachment := range dbAttachments {
+		attachments = append(attachments, AttachmentResponse{
+			ID:       attachment.ID,
+			Key:      attachment.Key,
+			FileName: attachment.FileName,
+		})
+	}
+
+	return AttachmentUploadResponse{
+		TrackingNumber: registration.TrackingNumber,
+		Attachments:    attachments,
+	}, nil
 }
 
 func (s service) GetDataCategories(ctx context.Context, request httpRequests.PagedRequest) (DataCategoryResponse, pkgError.Error) {
-	//TODO implement me
-	panic("implement me")
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return DataCategoryResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+	}
+
+	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DataCategoryResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+		}
+		return DataCategoryResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	dbDataCategories, err := s.db.GetRegistrationDataCollectionsByRegistrationID(ctx, registration.ID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DataCategoryResponse{}, pkgError.ValidationError[any](errors.New("Data categories not submitted for this tracking number!"), registration.ID)
+		}
+		return DataCategoryResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	dataCategories := make([]SingleDataCategoryResponse, 0)
+	for _, category := range dbDataCategories {
+		options, err := utils.JSONBToStringSlice(category.Options)
+		if err != nil {
+			return DataCategoryResponse{}, pkgError.SQLError[any](errors.New("Error parsing data category options"), request)
+		}
+
+		dataCategories = append(dataCategories, SingleDataCategoryResponse{
+			ItemId:  category.DataCollectionID.String(),
+			Options: options,
+		})
+	}
+
+	return DataCategoryResponse{
+		TrackingNumber: registration.TrackingNumber,
+		DataCategories: dataCategories,
+	}, nil
 }
 
 func (s service) GetChildrenData(ctx context.Context, request httpRequests.PagedRequest) (DataCategoryResponse, pkgError.Error) {
-	//TODO implement me
-	panic("implement me")
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return DataCategoryResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+	}
+
+	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DataCategoryResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+		}
+		return DataCategoryResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	dbChildrenData, err := s.db.GetRegistrationChildrenDataByRegistrationID(ctx, registration.ID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DataCategoryResponse{}, pkgError.ValidationError[any](errors.New("Children data not submitted for this tracking number!"), registration.ID)
+		}
+		return DataCategoryResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	childrenData := make([]SingleDataCategoryResponse, 0)
+	for _, childData := range dbChildrenData {
+		options, err := utils.JSONBToStringSlice(childData.Options)
+		if err != nil {
+			return DataCategoryResponse{}, pkgError.SQLError[any](errors.New("Error parsing children data options"), request)
+		}
+
+		childrenData = append(childrenData, SingleDataCategoryResponse{
+			ItemId:  childData.DataCollectionID.String(),
+			Options: options,
+		})
+	}
+
+	return DataCategoryResponse{
+		TrackingNumber: registration.TrackingNumber,
+		DataCategories: childrenData,
+	}, nil
+}
+
+func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRequest) (DpoDetailsResponse, pkgError.Error) {
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return DpoDetailsResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+	}
+
+	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DpoDetailsResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+		}
+		return DpoDetailsResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	dpoDetails, err := s.db.GetDPODetailByRegistrationId(ctx, registration.ID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DpoDetailsResponse{}, pkgError.ValidationError[any](errors.New("DPO details not submitted for this tracking number!"), registration.ID)
+		}
+		return DpoDetailsResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	// Get memberships
+	memberships, err := s.db.ListDPOMembershipsByDPO(ctx, dpoDetails.ID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return DpoDetailsResponse{}, pkgError.SQLError[any](errors.New("Error fetching DPO memberships"), request)
+	}
+
+	membershipIDs := make([]string, 0)
+	for _, membership := range memberships {
+		membershipIDs = append(membershipIDs, membership.ProfessionalMembershipID.String())
+	}
+
+	// Get certifications
+	certifications, err := s.db.ListDPOCertificationsByDPO(ctx, dpoDetails.ID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return DpoDetailsResponse{}, pkgError.SQLError[any](errors.New("Error fetching DPO certifications"), request)
+	}
+
+	certificationIDs := make([]string, 0)
+	for _, cert := range certifications {
+		certificationIDs = append(certificationIDs, cert.ProfessionalCertificationID.String())
+	}
+
+	// Get qualifications
+	qualifications, err := s.db.ListDPOQualificationsByDPO(ctx, dpoDetails.ID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return DpoDetailsResponse{}, pkgError.SQLError[any](errors.New("Error fetching DPO qualifications"), request)
+	}
+
+	qualificationIDs := make([]string, 0)
+	for _, qual := range qualifications {
+		qualificationIDs = append(qualificationIDs, qual.ProfessionalQualificationID.String())
+	}
+
+	// Parse other titles
+	otherTitles, err := utils.JSONBToStringSlice(dpoDetails.OtherTitles)
+	if err != nil {
+		otherTitles = []string{}
+	}
+
+	return DpoDetailsResponse{
+		TrackingNumber:    registration.TrackingNumber,
+		Email:             dpoDetails.Email,
+		Phone:             dpoDetails.Phone,
+		Type:              dpoDetails.Type,
+		FirstName:         dpoDetails.FirstName,
+		LastName:          dpoDetails.LastName,
+		YearsOfExperience: int(dpoDetails.YearsOfExperience.Int32),
+		OtherTitles:       otherTitles,
+		VillageID:         dpoDetails.VillageID.String(),
+		TitleID:           dpoDetails.TitleID.String(),
+		Memberships:       membershipIDs,
+		Certifications:    certificationIDs,
+		Qualifications:    qualificationIDs,
+	}, nil
+}
+
+func (s service) GetSecurityMeasures(ctx context.Context, request httpRequests.PagedRequest) (SecurityMeasuresResponse, pkgError.Error) {
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return SecurityMeasuresResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+	}
+
+	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return SecurityMeasuresResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+		}
+		return SecurityMeasuresResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	dbSecurityMeasures, err := s.db.GetRegistrationSecurityMeasuresByRegistrationID(ctx, registration.ID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return SecurityMeasuresResponse{}, pkgError.ValidationError[any](errors.New("Security measures not submitted for this tracking number!"), registration.ID)
+		}
+		return SecurityMeasuresResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	securityMeasures := make([]SingleDataCategoryResponse, 0)
+	physicalMeasures := make([]SingleDataCategoryResponse, 0)
+
+	for _, measure := range dbSecurityMeasures {
+		options, err := utils.JSONBToStringSlice(measure.Options)
+		if err != nil {
+			return SecurityMeasuresResponse{}, pkgError.SQLError[any](errors.New("Error parsing security measure options"), request)
+		}
+
+		dataCollection, err := s.db.GetDataCollectionByID(ctx, measure.DataCollectionID)
+		if err != nil {
+			continue // Skip if we can't determine the scope
+		}
+
+		item := SingleDataCategoryResponse{
+			ItemId:  measure.DataCollectionID.String(),
+			Options: options,
+		}
+
+		switch dataCollection.Scope {
+		case utils.DataCollectionScopeSecurityMeasures:
+			securityMeasures = append(securityMeasures, item)
+		case utils.DataCollectionScopePhysicalMeasures:
+			physicalMeasures = append(physicalMeasures, item)
+		}
+	}
+
+	return SecurityMeasuresResponse{
+		TrackingNumber:   registration.TrackingNumber,
+		SecurityMeasures: securityMeasures,
+		PhysicalMeasures: physicalMeasures,
+	}, nil
 }
