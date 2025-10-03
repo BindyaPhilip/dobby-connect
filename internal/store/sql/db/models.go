@@ -139,6 +139,21 @@ type NatureOfBusiness struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
+type Payment struct {
+	ID               uuid.UUID      `json:"id"`
+	ApplicationID    uuid.UUID      `json:"applicationId"`
+	Msisdn           string         `json:"msisdn"`
+	Prn              string         `json:"prn"`
+	Amount           pgtype.Numeric `json:"amount"`
+	TransactionID    string         `json:"transactionId"`
+	MnoTransactionID sql.NullString `json:"mnoTransactionId"`
+	Status           string         `json:"status"`
+	CreatedAt        time.Time      `json:"createdAt"`
+	UpdatedAt        time.Time      `json:"updatedAt"`
+	Reason           sql.NullString `json:"reason"`
+	PaymentMethod    string         `json:"paymentMethod"`
+}
+
 type PdpoDpoTitle struct {
 	ID          uuid.UUID      `json:"id"`
 	Name        string         `json:"name"`
