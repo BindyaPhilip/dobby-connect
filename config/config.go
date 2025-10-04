@@ -180,6 +180,7 @@ type ExternalServiceConfig struct {
 		Username  string `yaml:"username"`
 		Password  string `yaml:"password"`
 		Signature string `yaml:"signature"`
+		TaxHead   string `yaml:"taxHead"`
 	} `yaml:"uraConfig"`
 	NiraConfig struct {
 		BaseURL  string `yaml:"baseURL"`

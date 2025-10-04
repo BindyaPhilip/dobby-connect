@@ -49,6 +49,9 @@ func (p *paymentRoutine) processPayments() {
 		return
 	}
 	for _, payment := range payments {
+		if payment.PaymentMethod == "CARD" {
+			continue
+		}
 		billio := external.NewBillioService(p.config, p.logger)
 		amount, err := utils.NumericToFloat64(payment.Amount)
 		if err != nil {

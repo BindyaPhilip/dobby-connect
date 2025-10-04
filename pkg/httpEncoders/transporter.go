@@ -90,6 +90,7 @@ func DecodePagedQueryRequest(_ context.Context, req *http.Request) (request any,
 	var out PagedQueryEnvelope = map[string]any{"Query": query}
 	// -- path params
 	out.FromPath(pathParams, "id")
+	out.FromPath(pathParams, "query")
 	// -- query Params
 	out.FromQuery(queryParams.Get, "page", withDefaut(1), paramToInt)
 	out.FromQuery(queryParams.Get, "limit", withDefaut(16), paramToInt)
