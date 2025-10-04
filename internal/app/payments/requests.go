@@ -1,8 +1,9 @@
 package payments
 
 type PRNRequest struct {
-	Amount float64 `json:"amount" validate:"required"`
-	Msisdn string  `json:"msisdn" validate:"required"`
+	Amount  float64 `json:"amount" validate:"required"`
+	Msisdn  string  `json:"msisdn" validate:"required"`
+	TaxHead string  `json:"taxHead" validate:"required"`
 }
 
 type PaymentRequest struct {
