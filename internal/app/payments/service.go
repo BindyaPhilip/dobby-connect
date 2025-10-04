@@ -41,7 +41,7 @@ func (s *serviceImpl) GeneratePaymentPRN(ctx context.Context, request PRNRequest
 	uraService := external.NewURAClient(s.config, s.logger)
 	transactionId := uuid.New().String()
 	amt := strconv.FormatFloat(request.Amount, 'f', -1, 64)
-	resp, err := uraService.GetPRN(s.config.ExternalServices.URAConfig.TaxHead, amt, request.Msisdn, transactionId)
+	resp, err := uraService.GetPRN(request.TaxHead, amt, request.Msisdn, transactionId)
 	if err != nil {
 		return nil, pkgErrors.InternalError[PRNRequest](err, request)
 	}
