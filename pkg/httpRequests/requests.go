@@ -1,14 +1,15 @@
 package httpRequests
 
 type PagedRequest struct {
-	Limit          int32  `json:"limit"`
-	Page           int32  `json:"page"`
-	StartDate      string `json:"startDate"`
-	EndDate        string `json:"endDate"`
-	Status         string `json:"status"`
-	TrackingNumber string `json:"trackingNumber"`
-	Search         string `json:"search"`
-	Type           string `json:"type"`
+	Limit          int32       `json:"limit"`
+	Page           int32       `json:"page"`
+	StartDate      string      `json:"startDate"`
+	EndDate        string      `json:"endDate"`
+	Status         string      `json:"status"`
+	TrackingNumber string      `json:"trackingNumber"`
+	Search         string      `json:"search"`
+	Type           string      `json:"type"`
+	Query          interface{} `json:"query"`
 }
 
 type Pagination struct {

@@ -5,6 +5,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/api/http/middleware"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/configurations"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/payments"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/registration"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpEncoders"
@@ -14,6 +15,7 @@ import (
 type Handler struct {
 	RegistrationService   registration.RegistrationServiceImpl
 	ConfigurationsService configurations.ServiceImp
+	PaymentsService       payments.PaymentServiceImpl
 	// another service
 }
 
@@ -21,6 +23,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 	handler := &Handler{
 		RegistrationService:   registration.NewRegistrationServiceImpl(db, config),
 		ConfigurationsService: configurations.NewConfigurationsServiceImpl(db, config),
+		PaymentsService:       payments.NewPaymentServiceImpl(db, config, logger),
 	}
 
 	handler._initRoutines(db, logger, config)
@@ -31,8 +34,10 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	// init routes
 	registration.InitializeRoutes(router, h.RegistrationService, _transport, authorize)
 	configurations.InitializeRoutes(router, h.ConfigurationsService, _transport, authorize)
+	payments.InitializeRoutes(router, h.PaymentsService, _transport, authorize)
 }
 
 func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config) {
-	//billingRoutine := billing.NewBillingRoutine(db, logger, config)
+	paymentsRoutine := payments.NewPaymentRoutine(db, config, logger)
+	go paymentsRoutine.StartRoutines()
 }
