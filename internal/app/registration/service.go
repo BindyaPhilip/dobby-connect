@@ -898,8 +898,14 @@ func checkIfElementsExists(optionsA []string, data pgtype.JSONB) (allExist bool,
 }
 
 func (s service) GetRegistrationResponse(ctx context.Context, request httpRequests.PagedRequest) (RegistrationResponse, pkgError.Error) {
+
 	item, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
+
+		if errors.Is(err, pgx.ErrNoRows) {
+			return RegistrationResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number: "+request.TrackingNumber), nil)
+		}
+
 		return RegistrationResponse{}, pkgError.ValidationError[any](err, request)
 	}
 	var r *uuid.UUID

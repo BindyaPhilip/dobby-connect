@@ -13,6 +13,7 @@ func InitializeRoutes(router *mux.Router, svc RegistrationServiceImpl, _transpor
 	_transport.Post(group, "/entity-details", httpEncoders.EndpointHandler(svc.SaveEntityOrganizationDetails))
 	_transport.Post(group, "/individual-details", httpEncoders.EndpointHandler(svc.SaveIndividualOrganizationDetails))
 	_transport.GetWithQuery(group, "", httpEncoders.EndpointHandler(svc.GetRegistrations))
+	_transport.GetWithQuery(group, "/details", httpEncoders.EndpointHandler(svc.GetRegistrationResponse))
 	_transport.Post(group, "/dpo-details", httpEncoders.EndpointHandler(svc.SaveDpoDetails))
 	_transport.Post(group, "/data-categories", httpEncoders.EndpointHandler(svc.SaveDataCategories))
 	_transport.Post(group, "/children-data", httpEncoders.EndpointHandler(svc.SaveChildrenDataCollection))
