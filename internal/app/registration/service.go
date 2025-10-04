@@ -461,6 +461,7 @@ func (s service) GetRegistrations(ctx context.Context, request httpRequests.Page
 			VillageId:          item.VillageID,
 			IsBanking:          item.IsBanking,
 			TrackingNumber:     item.TrackingNumber,
+			ApplicationId:      item.ApplicationID,
 		})
 	}
 
@@ -920,6 +921,7 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		VillageId:          item.VillageID,
 		IsBanking:          item.IsBanking,
 		TrackingNumber:     item.TrackingNumber,
+		ApplicationId:      item.ApplicationID,
 	}
 	return res, nil
 }

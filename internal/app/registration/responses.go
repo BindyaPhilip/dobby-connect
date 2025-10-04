@@ -9,6 +9,7 @@ type ApiResponse struct {
 }
 
 type RegistrationResponse struct {
+	ApplicationId      uuid.UUID  `json:"applicationId"`
 	TrackingNumber     string     `json:"trackingNumber"`
 	Status             string     `json:"status"`
 	Email              string     `json:"email"`
