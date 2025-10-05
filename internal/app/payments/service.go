@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -119,7 +120,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 		}, nil
 	}
 	amount := utils.FloatToNumeric(request.Amount)
-	transactionId := uuid.New().String()
+	transactionId := strconv.FormatInt(time.Now().Unix(), 64)
 	paymentRecord := db.CreatePaymentParams{
 		ApplicationID: applicationId,
 		Msisdn:        request.Msisdn,
