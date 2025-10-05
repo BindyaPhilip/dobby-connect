@@ -20,9 +20,9 @@ func InitializeRoutes(router *mux.Router, svc RegistrationServiceImpl, _transpor
 	_transport.Post(group, "/security-measures", httpEncoders.EndpointHandler(svc.SaveSecurityMeasures))
 	_transport.Post(group, "/attachments", httpEncoders.EndpointHandler(svc.SaveAttachments))
 	_transport.Post(group, "/submit", httpEncoders.EndpointHandler(svc.SubmitApplication))
-	_transport.Post(group, "/approve_legal", httpEncoders.EndpointHandler(svc.LegalApproveApplication))
-	_transport.Post(group, "/approve_technical", httpEncoders.EndpointHandler(svc.TechnicalApproveApplication))
-	_transport.Post(group, "/approve_director", httpEncoders.EndpointHandler(svc.DirectorApproveApplication))
+	_transport.Post(group, "/approve-legal", httpEncoders.EndpointHandler(svc.LegalApproveApplication))
+	_transport.Post(group, "/approve-technical", httpEncoders.EndpointHandler(svc.TechnicalApproveApplication))
+	_transport.Post(group, "/approve-director", httpEncoders.EndpointHandler(svc.DirectorApproveApplication))
 
 	// NEW: Get individual details by tracking number
 	_transport.GetWithQuery(group, "", httpEncoders.EndpointHandler(svc.GetRegistrations))
