@@ -4,6 +4,8 @@ import (
 	"context"
 	sqlDb "database/sql"
 	"fmt"
+	"strconv"
+
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/external"
@@ -13,7 +15,6 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"go.uber.org/zap"
-	"strconv"
 )
 
 type PaymentServiceImpl interface {
@@ -41,7 +42,7 @@ func (s *serviceImpl) GeneratePaymentPRN(ctx context.Context, request PRNRequest
 	uraService := external.NewURAClient(s.config, s.logger)
 	transactionId := uuid.New().String()
 	amt := strconv.FormatFloat(request.Amount, 'f', -1, 64)
-	resp, err := uraService.GetPRN(request.TaxHead, amt, request.Msisdn, transactionId)
+	resp, err := uraService.GetPRN(request.TaxHead, amt, transactionId, request.Msisdn)
 	if err != nil {
 		return nil, pkgErrors.InternalError[PRNRequest](err, request)
 	}
