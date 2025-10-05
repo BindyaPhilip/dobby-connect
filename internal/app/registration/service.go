@@ -1566,15 +1566,15 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	today := time.Now()
 	//expiry := today.AddDate(1, 0, 0)
 	//
-	licenseNo, err := qtx.SelectUpdateNextTrackingNumberInSequence(
-		ctx,
-		db.SelectUpdateNextTrackingNumberInSequenceParams{
-			Column1:  time.Now().Format("200601"),
-			Column2:  time.Now().Format("0102"),
-			SeqUsage: "PDPO_CERTIFICATE",
-			Lpad:     4,
-		},
-	)
+	//licenseNo, err := qtx.SelectUpdateNextTrackingNumberInSequence(
+	//	ctx,
+	//	db.SelectUpdateNextTrackingNumberInSequenceParams{
+	//		Column1:  time.Now().Format("200601"),
+	//		Column2:  time.Now().Format("0102"),
+	//		SeqUsage: "PDPO_CERTIFICATE",
+	//		Lpad:     4,
+	//	},
+	//)
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to create tracking number"), request)
 	}
