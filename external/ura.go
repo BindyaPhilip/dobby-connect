@@ -213,6 +213,7 @@ func (u *uraClient) GetPRN(taxHead, amount, referenceNo, msisdn string) (*GetPRN
    </soapenv:Body>
 </soapenv:Envelope>
     `, amount, msisdn, "HFB", "CASH", "DT", referenceNo, "ETAX", taxHead, "HFB", "NFA", u.config.ExternalServices.URAConfig.Signature, u.config.ExternalServices.URAConfig.Password, u.config.ExternalServices.URAConfig.Username))
+
 	httpClient := httpClient.NewHTTPClient(u.logger, "URA")
 	var headers []map[string]string
 	headers = append(headers, map[string]string{

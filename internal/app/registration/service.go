@@ -1316,7 +1316,6 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
-
 	if application.ApplicationStatus != utils.ApplicationStatusDraft {
 		return "", pkgError.ValidationError[any](fmt.Errorf("application is not in draft status"), request)
 	}
@@ -1340,7 +1339,7 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 
 	qtx := s.db.WithTx(tx)
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     application.ID,
+		ID:     application.ApplicationID,
 		Status: utils.ApplicationStatusAwaitingPayment,
 	})
 	if err != nil {
@@ -1384,13 +1383,13 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 
 	qtx := s.db.WithTx(tx)
 
-	exists, err := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
+	exists, _ := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
 		ApplicationID: application.ApplicationID,
 		Type:          db.ApplicationTaskQueueTypeTECHNICAL,
 		Status:        db.ApplicationTaskQueueStatusAPPROVED,
 	})
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status"), request)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", pkgError.SQLError[any](err, request)
 	}
 	if exists {
 		return request.TrackingNumber, nil
@@ -1437,11 +1436,8 @@ func (s service) LegalApproveApplication(ctx context.Context, request ApproveApp
 	if application.ApplicationStatus != utils.ApplicationStatusSubmitted && application.ApplicationStatus != utils.ApplicationStatusAwaitingLegalReview {
 		return "", pkgError.ValidationError[any](errors.New("Application status must be submitted or awaiting legal review"), request.TrackingNumber)
 	}
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
-		}
-		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", pkgError.SQLError[any](err, request)
 	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
@@ -1528,11 +1524,8 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	if registration.ApplicationStatus != utils.ApplicationStatusAwaitingDirectorReview {
 		return "", pkgError.ValidationError[any](errors.New("Application status must be awaiting director review"), request.TrackingNumber)
 	}
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
-		}
-		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", pkgError.SQLError[any](err, request)
 	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
@@ -1573,19 +1566,20 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	today := time.Now()
 	//expiry := today.AddDate(1, 0, 0)
 	//
-	//regno, err := qtx.SelectUpdateNextTrackingNumberInSequence(
-	//	ctx,
-	//	db.SelectUpdateNextTrackingNumberInSequenceParams{
-	//		Column1:  time.Now().Format("200601"),
-	//		Column2:  time.Now().Format("0102"),
-	//		SeqUsage: "PDPO_CERTIFICATE",
-	//		Lpad:     4,
-	//	},
-	//)
+	licenseNo, err := qtx.SelectUpdateNextTrackingNumberInSequence(
+		ctx,
+		db.SelectUpdateNextTrackingNumberInSequenceParams{
+			Column1:  time.Now().Format("200601"),
+			Column2:  time.Now().Format("0102"),
+			SeqUsage: "PDPO_CERTIFICATE",
+			Lpad:     4,
+		},
+	)
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to create tracking number"), request)
 	}
 	var Name, RegistrationNumber string
+
 	if registration.Type == db.RegistrationTypeINDIVIDUAL {
 		individual, err := s.db.FindIndividualByRegistrationId(ctx, registration.ID)
 		if err != nil {
@@ -1608,6 +1602,8 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	_, err = qtx.CreateRegistry(ctx, db.CreateRegistryParams{
 		ApplicationID:      registration.ApplicationID,
 		RegistrationNumber: RegistrationNumber,
+		Type:               registration.Type,
+		Status:             db.RegistryStatusPROBATIONARYREGISTERED,
 		Name:               Name,
 		Email:              registration.Email,
 		Phone:              registration.Phone,
