@@ -714,7 +714,12 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 	for i, disclosureBody := range request.Bodies {
 		exists, err := qtx.ExistsDataDisclosurePersonBodyById(ctx, utils.StringToUUID(disclosureBody.BodyID))
 		if !exists {
-			return "", pkgError.ValidationError[any](err, request)
+			return "", pkgError.ValidationError[any](fmt.Errorf("Body with id %s doesn't exist", disclosureBody.BodyID), request)
+		}
+
+		exists, err = qtx.ExistsDataDisclosurePurposeById(ctx, utils.StringToUUID(disclosureBody.PurposeID))
+		if !exists {
+			return "", pkgError.ValidationError[any](fmt.Errorf("Purpose with id %s doesn't exist", disclosureBody.PurposeID), request)
 		}
 
 		_, err = qtx.CreateDataDisclosureBodyAndPurpose(ctx, db.CreateDataDisclosureBodyAndPurposeParams{
@@ -736,7 +741,7 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 	for i, disclosureCountry := range request.Countries {
 		exists, err := qtx.ExistsAdminUnitById(ctx, utils.StringToUUID(disclosureCountry.CountryID))
 		if !exists {
-			return "", pkgError.ValidationError[any](err, request)
+			return "", pkgError.ValidationError[any](fmt.Errorf("Country with id %s doesn't exist", disclosureCountry.CountryID), request)
 		}
 
 		_, err = qtx.CreateDataDisclosureCountryPurposeDescription(ctx, db.CreateDataDisclosureCountryPurposeDescriptionParams{
@@ -925,7 +930,7 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		Email:              item.Email,
 		Phone:              item.Phone,
 		Category:           item.Category,
-		Type:               item.ApplicationType,
+		Type:               string(item.Type),
 		CreatedAt:          item.ApplicationCreatedAt.Format(time.DateOnly),
 		UpdatedAt:          item.BusinessUpdatedAt.Format(time.DateOnly),
 		Status:             item.ApplicationStatus,
@@ -1262,7 +1267,7 @@ func (s service) GetEntityDetails(ctx context.Context, request httpRequests.Page
 	entity, err := s.db.FindEntityBasicDetailByRegistrationId(ctx, registration.ID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return EntityRegistrationResponse{}, pkgError.ValidationError[any](errors.New("Security measures not submitted for this tracking number!"), registration.ID)
+			return EntityRegistrationResponse{}, pkgError.ValidationError[any](errors.New("Entity details not submitted for this tracking number!"), registration.ID)
 		}
 		return EntityRegistrationResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
@@ -1292,7 +1297,7 @@ func (s service) GetIndividualDetails(ctx context.Context, request httpRequests.
 	individual, err := s.db.FindIndividualByRegistrationId(ctx, registration.ID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return IndividualRegistrationResponse{}, pkgError.ValidationError[any](errors.New("Security measures not submitted for this tracking number!"), registration.ID)
+			return IndividualRegistrationResponse{}, pkgError.ValidationError[any](errors.New("Individual details not submitted for this tracking number!"), registration.ID)
 		}
 		return IndividualRegistrationResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
