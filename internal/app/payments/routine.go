@@ -154,7 +154,7 @@ func (p *paymentRoutine) checkPaymentStatus() {
 			if _, err := p.db.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 				Status: "FAILED",
 				Reason: sqlx.NullString{
-					String: err.Error(),
+					String: resp.Data.Message,
 					Valid:  true,
 				},
 				ID: payment.ID,
