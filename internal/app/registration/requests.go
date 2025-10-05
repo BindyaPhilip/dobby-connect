@@ -112,6 +112,16 @@ type SubmitApplicationRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
 }
 
+type ApproveApplicationRequest struct {
+	TrackingNumber string `json:"trackingNumber"`
+	UserID         string `json:"userID"`
+}
+
+type QueryApplicationRequest struct {
+	TrackingNumber string `json:"trackingNumber"`
+	Notes          string `json:"notes"`
+}
+
 func (r DataDisclosureTransferRequest) validate() error {
 
 	if r.TransferDataOutside {

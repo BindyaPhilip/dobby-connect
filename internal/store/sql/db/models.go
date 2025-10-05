@@ -109,6 +109,91 @@ func (ns NullApplicationTaskQueueType) Value() (driver.Value, error) {
 	return string(ns.ApplicationTaskQueueType), nil
 }
 
+type RegistrationType string
+
+const (
+	RegistrationTypeENTITY     RegistrationType = "ENTITY"
+	RegistrationTypeINDIVIDUAL RegistrationType = "INDIVIDUAL"
+)
+
+func (e *RegistrationType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = RegistrationType(s)
+	case string:
+		*e = RegistrationType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for RegistrationType: %T", src)
+	}
+	return nil
+}
+
+type NullRegistrationType struct {
+	RegistrationType RegistrationType `json:"registrationType"`
+	Valid            bool             `json:"valid"` // Valid is true if RegistrationType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullRegistrationType) Scan(value interface{}) error {
+	if value == nil {
+		ns.RegistrationType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.RegistrationType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullRegistrationType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.RegistrationType), nil
+}
+
+type RegistryStatus string
+
+const (
+	RegistryStatusREGISTERED             RegistryStatus = "REGISTERED"
+	RegistryStatusPROBATIONARYREGISTERED RegistryStatus = "PROBATIONARY_REGISTERED"
+	RegistryStatusDEREGISTERED           RegistryStatus = "DE_REGISTERED"
+)
+
+func (e *RegistryStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = RegistryStatus(s)
+	case string:
+		*e = RegistryStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for RegistryStatus: %T", src)
+	}
+	return nil
+}
+
+type NullRegistryStatus struct {
+	RegistryStatus RegistryStatus `json:"registryStatus"`
+	Valid          bool           `json:"valid"` // Valid is true if RegistryStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullRegistryStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.RegistryStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.RegistryStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullRegistryStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.RegistryStatus), nil
+}
+
 type AdminUnit struct {
 	ID   uuid.UUID    `json:"id"`
 	Name string       `json:"name"`
@@ -241,6 +326,16 @@ type LawsForDataCollection struct {
 	UpdatedAt   time.Time      `json:"updatedAt"`
 }
 
+type License struct {
+	ID            uuid.UUID `json:"id"`
+	RegistryID    uuid.UUID `json:"registryId"`
+	ApplicationID uuid.UUID `json:"applicationId"`
+	IssueDate     time.Time `json:"issueDate"`
+	ExpiryDate    time.Time `json:"expiryDate"`
+	CreatedAt     time.Time `json:"createdAt"`
+	UpdatedAt     time.Time `json:"updatedAt"`
+}
+
 type NatureOfBusiness struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
@@ -301,18 +396,19 @@ type ProfessionalQualification struct {
 }
 
 type Registration struct {
-	ID                 uuid.UUID     `json:"id"`
-	Email              string        `json:"email"`
-	Phone              string        `json:"phone"`
-	ClassificationID   uuid.UUID     `json:"classificationId"`
-	PrimaryRegulatorID uuid.NullUUID `json:"primaryRegulatorId"`
-	IsBanking          bool          `json:"isBanking"`
-	VillageID          uuid.UUID     `json:"villageId"`
-	StreetAddress      string        `json:"streetAddress"`
-	Category           string        `json:"category"`
-	NatureOfBusinessID uuid.UUID     `json:"natureOfBusinessId"`
-	UpdatedAt          time.Time     `json:"updatedAt"`
-	ApplicationID      uuid.UUID     `json:"applicationId"`
+	ID                 uuid.UUID        `json:"id"`
+	Email              string           `json:"email"`
+	Phone              string           `json:"phone"`
+	ClassificationID   uuid.UUID        `json:"classificationId"`
+	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
+	IsBanking          bool             `json:"isBanking"`
+	VillageID          uuid.UUID        `json:"villageId"`
+	StreetAddress      string           `json:"streetAddress"`
+	Category           string           `json:"category"`
+	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
+	UpdatedAt          time.Time        `json:"updatedAt"`
+	ApplicationID      uuid.UUID        `json:"applicationId"`
+	Type               RegistrationType `json:"type"`
 }
 
 type RegistrationAttachment struct {
@@ -385,10 +481,43 @@ type RegistrationSecurityMeasure struct {
 	UpdatedAt        time.Time    `json:"updatedAt"`
 }
 
+type Registry struct {
+	ID                 uuid.UUID        `json:"id"`
+	RegistrationNumber string           `json:"registrationNumber"`
+	Name               string           `json:"name"`
+	Email              string           `json:"email"`
+	Phone              string           `json:"phone"`
+	ClassificationID   uuid.UUID        `json:"classificationId"`
+	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
+	IsBanking          bool             `json:"isBanking"`
+	VillageID          uuid.UUID        `json:"villageId"`
+	StreetAddress      string           `json:"streetAddress"`
+	Category           string           `json:"category"`
+	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
+	DateOfEffect       time.Time        `json:"dateOfEffect"`
+	ApplicationID      uuid.UUID        `json:"applicationId"`
+	Status             RegistryStatus   `json:"status"`
+	CommencementDate   time.Time        `json:"commencementDate"`
+	CreatedAt          time.Time        `json:"createdAt"`
+	UpdatedAt          time.Time        `json:"updatedAt"`
+	Type               RegistrationType `json:"type"`
+}
+
 type Regulator struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
 	Status    string    `json:"status"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type TrackingNumber struct {
+	ID              uuid.UUID `json:"id"`
+	SeqPrefix       string    `json:"seqPrefix"`
+	SeqInfix        string    `json:"seqInfix"`
+	SeqUsage        string    `json:"seqUsage"`
+	SeqNumber       int32     `json:"seqNumber"`
+	GeneratedNumber string    `json:"generatedNumber"`
+	CreatedAt       time.Time `json:"createdAt"`
+	UpdatedAt       time.Time `json:"updatedAt"`
 }

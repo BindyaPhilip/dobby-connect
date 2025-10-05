@@ -15,6 +15,7 @@ import (
 const createRegistration = `-- name: CreateRegistration :one
 INSERT INTO registrations (
     application_id,
+                           type,
     email,
     phone,
     classification_id,
@@ -25,11 +26,12 @@ INSERT INTO registrations (
     category,
     nature_of_business_id
 ) VALUES (
-             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
+             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
          )
 RETURNING
     id,
     application_id,
+    type,
     email,
     phone,
     classification_id,
@@ -43,36 +45,39 @@ RETURNING
 `
 
 type CreateRegistrationParams struct {
-	ApplicationID      uuid.UUID     `json:"applicationId"`
-	Email              string        `json:"email"`
-	Phone              string        `json:"phone"`
-	ClassificationID   uuid.UUID     `json:"classificationId"`
-	PrimaryRegulatorID uuid.NullUUID `json:"primaryRegulatorId"`
-	IsBanking          bool          `json:"isBanking"`
-	VillageID          uuid.UUID     `json:"villageId"`
-	StreetAddress      string        `json:"streetAddress"`
-	Category           string        `json:"category"`
-	NatureOfBusinessID uuid.UUID     `json:"natureOfBusinessId"`
+	ApplicationID      uuid.UUID        `json:"applicationId"`
+	Type               RegistrationType `json:"type"`
+	Email              string           `json:"email"`
+	Phone              string           `json:"phone"`
+	ClassificationID   uuid.UUID        `json:"classificationId"`
+	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
+	IsBanking          bool             `json:"isBanking"`
+	VillageID          uuid.UUID        `json:"villageId"`
+	StreetAddress      string           `json:"streetAddress"`
+	Category           string           `json:"category"`
+	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
 }
 
 type CreateRegistrationRow struct {
-	ID                 uuid.UUID     `json:"id"`
-	ApplicationID      uuid.UUID     `json:"applicationId"`
-	Email              string        `json:"email"`
-	Phone              string        `json:"phone"`
-	ClassificationID   uuid.UUID     `json:"classificationId"`
-	PrimaryRegulatorID uuid.NullUUID `json:"primaryRegulatorId"`
-	IsBanking          bool          `json:"isBanking"`
-	VillageID          uuid.UUID     `json:"villageId"`
-	StreetAddress      string        `json:"streetAddress"`
-	Category           string        `json:"category"`
-	NatureOfBusinessID uuid.UUID     `json:"natureOfBusinessId"`
-	UpdatedAt          time.Time     `json:"updatedAt"`
+	ID                 uuid.UUID        `json:"id"`
+	ApplicationID      uuid.UUID        `json:"applicationId"`
+	Type               RegistrationType `json:"type"`
+	Email              string           `json:"email"`
+	Phone              string           `json:"phone"`
+	ClassificationID   uuid.UUID        `json:"classificationId"`
+	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
+	IsBanking          bool             `json:"isBanking"`
+	VillageID          uuid.UUID        `json:"villageId"`
+	StreetAddress      string           `json:"streetAddress"`
+	Category           string           `json:"category"`
+	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
+	UpdatedAt          time.Time        `json:"updatedAt"`
 }
 
 func (q *Queries) CreateRegistration(ctx context.Context, arg CreateRegistrationParams) (CreateRegistrationRow, error) {
 	row := q.db.QueryRow(ctx, createRegistration,
 		arg.ApplicationID,
+		arg.Type,
 		arg.Email,
 		arg.Phone,
 		arg.ClassificationID,
@@ -87,6 +92,7 @@ func (q *Queries) CreateRegistration(ctx context.Context, arg CreateRegistration
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
+		&i.Type,
 		&i.Email,
 		&i.Phone,
 		&i.ClassificationID,
@@ -106,6 +112,7 @@ SELECT
     r.id AS id,
     a.id AS application_id,
     r.email,
+    r.type,
     r.phone,
     r.classification_id,
     r.primary_regulator_id,
@@ -126,23 +133,24 @@ WHERE a.tracking_number = $1::text
 `
 
 type GetRegistrationByTrackingNumberRow struct {
-	ID                   uuid.UUID     `json:"id"`
-	ApplicationID        uuid.UUID     `json:"applicationId"`
-	Email                string        `json:"email"`
-	Phone                string        `json:"phone"`
-	ClassificationID     uuid.UUID     `json:"classificationId"`
-	PrimaryRegulatorID   uuid.NullUUID `json:"primaryRegulatorId"`
-	IsBanking            bool          `json:"isBanking"`
-	VillageID            uuid.UUID     `json:"villageId"`
-	StreetAddress        string        `json:"streetAddress"`
-	Category             string        `json:"category"`
-	NatureOfBusinessID   uuid.UUID     `json:"natureOfBusinessId"`
-	BusinessUpdatedAt    time.Time     `json:"businessUpdatedAt"`
-	TrackingNumber       string        `json:"trackingNumber"`
-	ApplicationType      string        `json:"applicationType"`
-	ApplicationStatus    string        `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time     `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time     `json:"applicationUpdatedAt"`
+	ID                   uuid.UUID        `json:"id"`
+	ApplicationID        uuid.UUID        `json:"applicationId"`
+	Email                string           `json:"email"`
+	Type                 RegistrationType `json:"type"`
+	Phone                string           `json:"phone"`
+	ClassificationID     uuid.UUID        `json:"classificationId"`
+	PrimaryRegulatorID   uuid.NullUUID    `json:"primaryRegulatorId"`
+	IsBanking            bool             `json:"isBanking"`
+	VillageID            uuid.UUID        `json:"villageId"`
+	StreetAddress        string           `json:"streetAddress"`
+	Category             string           `json:"category"`
+	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
+	BusinessUpdatedAt    time.Time        `json:"businessUpdatedAt"`
+	TrackingNumber       string           `json:"trackingNumber"`
+	ApplicationType      string           `json:"applicationType"`
+	ApplicationStatus    string           `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time        `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time        `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) GetRegistrationByTrackingNumber(ctx context.Context, dollar_1 string) (GetRegistrationByTrackingNumberRow, error) {
@@ -152,6 +160,7 @@ func (q *Queries) GetRegistrationByTrackingNumber(ctx context.Context, dollar_1 
 		&i.ID,
 		&i.ApplicationID,
 		&i.Email,
+		&i.Type,
 		&i.Phone,
 		&i.ClassificationID,
 		&i.PrimaryRegulatorID,
@@ -175,6 +184,7 @@ SELECT
     r.id AS id,
     a.id AS application_id,
     r.email,
+    r.type,
     r.phone,
     r.classification_id,
     r.primary_regulator_id,
@@ -219,23 +229,24 @@ type ListRegistrationsParams struct {
 }
 
 type ListRegistrationsRow struct {
-	ID                   uuid.UUID     `json:"id"`
-	ApplicationID        uuid.UUID     `json:"applicationId"`
-	Email                string        `json:"email"`
-	Phone                string        `json:"phone"`
-	ClassificationID     uuid.UUID     `json:"classificationId"`
-	PrimaryRegulatorID   uuid.NullUUID `json:"primaryRegulatorId"`
-	IsBanking            bool          `json:"isBanking"`
-	VillageID            uuid.UUID     `json:"villageId"`
-	StreetAddress        string        `json:"streetAddress"`
-	Category             string        `json:"category"`
-	NatureOfBusinessID   uuid.UUID     `json:"natureOfBusinessId"`
-	BusinessUpdatedAt    time.Time     `json:"businessUpdatedAt"`
-	TrackingNumber       string        `json:"trackingNumber"`
-	ApplicationType      string        `json:"applicationType"`
-	ApplicationStatus    string        `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time     `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time     `json:"applicationUpdatedAt"`
+	ID                   uuid.UUID        `json:"id"`
+	ApplicationID        uuid.UUID        `json:"applicationId"`
+	Email                string           `json:"email"`
+	Type                 RegistrationType `json:"type"`
+	Phone                string           `json:"phone"`
+	ClassificationID     uuid.UUID        `json:"classificationId"`
+	PrimaryRegulatorID   uuid.NullUUID    `json:"primaryRegulatorId"`
+	IsBanking            bool             `json:"isBanking"`
+	VillageID            uuid.UUID        `json:"villageId"`
+	StreetAddress        string           `json:"streetAddress"`
+	Category             string           `json:"category"`
+	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
+	BusinessUpdatedAt    time.Time        `json:"businessUpdatedAt"`
+	TrackingNumber       string           `json:"trackingNumber"`
+	ApplicationType      string           `json:"applicationType"`
+	ApplicationStatus    string           `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time        `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time        `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) ListRegistrations(ctx context.Context, arg ListRegistrationsParams) ([]ListRegistrationsRow, error) {
@@ -257,6 +268,7 @@ func (q *Queries) ListRegistrations(ctx context.Context, arg ListRegistrationsPa
 			&i.ID,
 			&i.ApplicationID,
 			&i.Email,
+			&i.Type,
 			&i.Phone,
 			&i.ClassificationID,
 			&i.PrimaryRegulatorID,

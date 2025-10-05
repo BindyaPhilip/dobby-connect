@@ -69,6 +69,21 @@ type DpoDetailsResponse struct {
 	Qualifications []string `json:"qualifications"`
 }
 
+type EntityRegistrationResponse struct {
+	ID                 uuid.UUID `json:"id"`
+	RegistrationNumber string    `json:"registrationNumber" validate:"required"`
+	EntityType         string    `json:"entityType" validate:"required"`
+	OrganizationName   string    `json:"organizationName" validate:"required"`
+}
+
+type IndividualRegistrationResponse struct {
+	ID        uuid.UUID `json:"id"`
+	IdNumber  string    `json:"idNumber" validate:"required"`
+	IdType    string    `json:"idType" validate:"required"`
+	FirstName string    `json:"firstName" validate:"required"`
+	LastName  string    `json:"lastName" validate:"required"`
+}
+
 type DataCategoryResponse struct {
 	TrackingNumber string                       `json:"trackingNumber" validate:"required"`
 	DataCategories []SingleDataCategoryResponse `json:"dataCategories" validate:"required"`

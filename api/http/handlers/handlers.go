@@ -4,6 +4,7 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/govnet-pdpo/pdpo-core-api/api/http/middleware"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
+	"github.com/govnet-pdpo/pdpo-core-api/external"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/configurations"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/payments"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/registration"
@@ -20,8 +21,9 @@ type Handler struct {
 }
 
 func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
+	docfy := external.NewDocfyService()
 	handler := &Handler{
-		RegistrationService:   registration.NewRegistrationServiceImpl(db, config),
+		RegistrationService:   registration.NewRegistrationServiceImpl(db, config, docfy),
 		ConfigurationsService: configurations.NewConfigurationsServiceImpl(db, config),
 		PaymentsService:       payments.NewPaymentServiceImpl(db, config, logger),
 	}
