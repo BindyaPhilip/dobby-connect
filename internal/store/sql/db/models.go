@@ -262,6 +262,7 @@ type Payment struct {
 	UpdatedAt        time.Time      `json:"updatedAt"`
 	Reason           sql.NullString `json:"reason"`
 	PaymentMethod    string         `json:"paymentMethod"`
+	TrackingNumber   string         `json:"trackingNumber"`
 }
 
 type PdpoDpoTitle struct {

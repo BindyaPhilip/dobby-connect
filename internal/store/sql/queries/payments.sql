@@ -1,6 +1,6 @@
 -- name: CreatePayment :one
-INSERT INTO payments (application_id, msisdn, prn, amount, transaction_id, payment_method, status) VALUES (
-  $1, $2, $3, $4, $5, $6, $7)
+INSERT INTO payments (application_id, msisdn, prn, amount, transaction_id, payment_method, status, tracking_number) VALUES (
+  $1, $2, $3, $4, $5, $6, $7, $8)
 RETURNING *;
 
 -- name: FindPaymentsByStatus :many
