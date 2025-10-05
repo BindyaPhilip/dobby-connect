@@ -193,10 +193,11 @@ const (
 	StatusApproved                      string = "APPROVED"
 	StatusDraft                         string = "DRAFT"
 	StatusQueried                       string = "QUERIED"
+	StatusAwaitingPayment               string = "AWAITING_PAYMENT"
 	DataCollectionScopeAll              string = "ALL"
 	DataCollectionScopeChildren         string = "CHILDREN"
 	DataCollectionScopeSecurityMeasures string = "SECURITY_MEASURES"
-	DataCollectionScopePhysicalMeasures string = "PHYSICAL_MEASURES"
+	DataCollectionScopePhysicalMeasures string = "PHYSICAL_SECURITY_MEASURES"
 )
 
 func TxOptions() pgx.TxOptions {
