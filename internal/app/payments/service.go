@@ -164,7 +164,7 @@ func (s *serviceImpl) ListPayments(ctx context.Context, request httpRequests.Pag
 		Offset: offset,
 	})
 	if err != nil {
-		return pagination, pkgErrors.SQLError[PaymentRequest](err, request)
+		return pagination, pkgErrors.SQLError[httpRequests.PagedRequest](err, request)
 	}
 	totalRows = int64(len(payments))
 
@@ -172,7 +172,28 @@ func (s *serviceImpl) ListPayments(ctx context.Context, request httpRequests.Pag
 	//if totalPages > int(request.Page) {
 	//	nextPage = request.Page + 1
 	//}
-	pagination.Rows = payments
+	var results []map[string]interface{}
+	for _, payment := range payments {
+		amount := utils.NumericToFloat(payment.Amount)
+		reason := payment.Reason.String
+		mnoTransactionId := payment.MnoTransactionID.String
+		results = append(results, map[string]interface{}{
+			"id":               payment.ID,
+			"applicationId":    payment.ApplicationID,
+			"msisdn":           payment.Msisdn,
+			"prn":              payment.Prn,
+			"amount":           amount,
+			"transactionId":    payment.TransactionID,
+			"mnoTransactionId": mnoTransactionId,
+			"status":           payment.Status,
+			"createdAt":        payment.CreatedAt,
+			"updatedAt":        payment.UpdatedAt,
+			"trackingNumber":   payment.TrackingNumber,
+			"paymentMethod":    payment.PaymentMethod,
+			"reason":           reason,
+		})
+	}
+	pagination.Rows = results
 	pagination.Limit = int(limit)
 	pagination.TotalRows = totalRows
 	pagination.TotalPages = totalPages
