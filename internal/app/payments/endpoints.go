@@ -1,10 +1,11 @@
 package payments
 
 import (
+	"net/http"
+
 	"github.com/gorilla/mux"
 	"github.com/govnet-pdpo/pdpo-core-api/api/http/middleware"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpEncoders"
-	"net/http"
 )
 
 func InitializeRoutes(router *mux.Router, svc PaymentServiceImpl, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) http.Handler {
@@ -13,5 +14,6 @@ func InitializeRoutes(router *mux.Router, svc PaymentServiceImpl, _transport htt
 	_transport.Post(group, "/prn/generate", httpEncoders.EndpointHandler(svc.GeneratePaymentPRN))
 	_transport.GetWithQuery(group, "/status/{query}", httpEncoders.EndpointHandler(svc.GetPaymentByTransactionID))
 	_transport.GetWithQuery(group, "/prn/check/{query}", httpEncoders.EndpointHandler(svc.GetPaymentPRNStatus))
+	_transport.GetWithQuery(group, "", httpEncoders.EndpointHandler(svc.ListPayments))
 	return group
 }

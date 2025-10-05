@@ -4,6 +4,7 @@ import (
 	"context"
 	sqlDb "database/sql"
 	"fmt"
+	"math"
 	"strconv"
 
 	"github.com/google/uuid"
@@ -22,6 +23,7 @@ type PaymentServiceImpl interface {
 	MakePayment(ctx context.Context, request PaymentRequest) (interface{}, pkgErrors.Error)
 	GetPaymentByTransactionID(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
 	GetPaymentPRNStatus(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
+	ListPayments(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgErrors.Error)
 }
 
 type serviceImpl struct {
@@ -139,4 +141,39 @@ func (s *serviceImpl) GetPaymentByTransactionID(ctx context.Context, request htt
 		return nil, pkgErrors.SQLError[PaymentRequest](err, request)
 	}
 	return payment, nil
+}
+
+func (s *serviceImpl) ListPayments(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgErrors.Error) {
+	var totalRows int64
+	//var nextPage int32
+	var limit int32
+	var offset int32
+	var pagination httpRequests.Pagination
+
+	if request.Limit <= 0 {
+		limit = 15
+	} else {
+		limit = request.Limit
+	}
+	offset = (request.Page - 1) * limit
+	payments, err := s.db.ListPayments(ctx, db.ListPaymentsParams{
+		Limit:  limit,
+		Offset: offset,
+	})
+	if err != nil {
+		return pagination, pkgErrors.SQLError[PaymentRequest](err, request)
+	}
+	totalRows = int64(len(payments))
+
+	totalPages := int(math.Ceil(float64(totalRows) / float64(limit)))
+	//if totalPages > int(request.Page) {
+	//	nextPage = request.Page + 1
+	//}
+	pagination.Rows = payments
+	pagination.Limit = int(limit)
+	pagination.TotalRows = totalRows
+	pagination.TotalPages = totalPages
+	pagination.Page = int(request.Page)
+
+	return pagination, nil
 }
