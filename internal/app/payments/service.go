@@ -75,13 +75,14 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 		amount := utils.FloatToNumeric(request.Amount)
 		transactionId := uuid.New().String()
 		paymentRecord := db.CreatePaymentParams{
-			ApplicationID: applicationId,
-			Msisdn:        request.Msisdn,
-			Prn:           request.PRN,
-			Amount:        amount,
-			TransactionID: transactionId,
-			PaymentMethod: "CARD",
-			Status:        "PENDING",
+			ApplicationID:  applicationId,
+			Msisdn:         request.Msisdn,
+			Prn:            request.PRN,
+			Amount:         amount,
+			TransactionID:  transactionId,
+			PaymentMethod:  "CARD",
+			Status:         "PENDING",
+			TrackingNumber: request.TrackingNumber,
 		}
 		payment, err := s.db.CreatePayment(ctx, paymentRecord)
 		if err != nil {
@@ -122,13 +123,14 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 	amount := utils.FloatToNumeric(request.Amount)
 	transactionId := fmt.Sprintf("TX%s", strconv.FormatInt(time.Now().Unix(), 64))
 	paymentRecord := db.CreatePaymentParams{
-		ApplicationID: applicationId,
-		Msisdn:        request.Msisdn,
-		Prn:           request.PRN,
-		Amount:        amount,
-		TransactionID: transactionId,
-		PaymentMethod: request.PaymentMethod,
-		Status:        "PENDING",
+		ApplicationID:  applicationId,
+		Msisdn:         request.Msisdn,
+		Prn:            request.PRN,
+		Amount:         amount,
+		TransactionID:  transactionId,
+		PaymentMethod:  request.PaymentMethod,
+		Status:         "PENDING",
+		TrackingNumber: request.TrackingNumber,
 	}
 	if _, err := s.db.CreatePayment(ctx, paymentRecord); err != nil {
 		return nil, pkgErrors.SQLError[PaymentRequest](err, request)
