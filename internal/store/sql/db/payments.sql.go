@@ -123,6 +123,48 @@ func (q *Queries) FindPaymentsByStatus(ctx context.Context, arg FindPaymentsBySt
 	return items, nil
 }
 
+const listPayments = `-- name: ListPayments :many
+SELECT id, application_id, msisdn, prn, amount, transaction_id, mno_transaction_id, status, created_at, updated_at, reason, payment_method FROM payments ORDER BY created_at DESC LIMIT $1 OFFSET $2
+`
+
+type ListPaymentsParams struct {
+	Limit  int32 `json:"limit"`
+	Offset int32 `json:"offset"`
+}
+
+func (q *Queries) ListPayments(ctx context.Context, arg ListPaymentsParams) ([]Payment, error) {
+	rows, err := q.db.Query(ctx, listPayments, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Payment
+	for rows.Next() {
+		var i Payment
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.Msisdn,
+			&i.Prn,
+			&i.Amount,
+			&i.TransactionID,
+			&i.MnoTransactionID,
+			&i.Status,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Reason,
+			&i.PaymentMethod,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updatePaymentMnoTransaction = `-- name: UpdatePaymentMnoTransaction :one
 UPDATE payments SET mno_transaction_id = $1 WHERE id = $2
 RETURNING id, application_id, msisdn, prn, amount, transaction_id, mno_transaction_id, status, created_at, updated_at, reason, payment_method
