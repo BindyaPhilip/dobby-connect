@@ -1,6 +1,7 @@
 -- name: CreateRegistration :one
 INSERT INTO registrations (
     application_id,
+                           type,
     email,
     phone,
     classification_id,
@@ -11,11 +12,12 @@ INSERT INTO registrations (
     category,
     nature_of_business_id
 ) VALUES (
-             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
+             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
          )
 RETURNING
     id,
     application_id,
+    type,
     email,
     phone,
     classification_id,
@@ -32,6 +34,7 @@ SELECT
     r.id AS id,
     a.id AS application_id,
     r.email,
+    r.type,
     r.phone,
     r.classification_id,
     r.primary_regulator_id,
@@ -91,6 +94,7 @@ SELECT
     r.id AS id,
     a.id AS application_id,
     r.email,
+    r.type,
     r.phone,
     r.classification_id,
     r.primary_regulator_id,

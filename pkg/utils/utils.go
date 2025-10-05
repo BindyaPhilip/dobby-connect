@@ -22,12 +22,17 @@ const (
 	LicenseApplicationStatus NotificationTemplate = "pdpo.application.status"
 )
 
-type ApplicationStatus string
-
 const (
-	ApplicationStatusDRAFT    ApplicationStatus = "DRAFT"
-	ApplicationStatusPENDING  ApplicationStatus = "PENDING"
-	ApplicationStatusAPPROVED ApplicationStatus = "APPROVED"
+	ApplicationStatusDraft                   string = "DRAFT"
+	ApplicationStatusPending                 string = "PENDING"
+	ApplicationStatusSubmitted               string = "SUBMITTED"
+	StatusActive                             string = "ACTIVE"
+	ApplicationStatusApproved                string = "APPROVED"
+	ApplicationStatusAwaitingTechnicalReview string = "AWAITING_TECHNICAL_REVIEW"
+	ApplicationStatusAwaitingLegalReview     string = "AWAITING_LEGAL_REVIEW"
+	ApplicationStatusAwaitingDirectorReview  string = "AWAITING_DIRECTOR_REVIEW"
+	ApplicationStatusQueried                 string = "QUERIED"
+	ApplicationStatusAwaitingPayment         string = "AWAITING_PAYMENT"
 )
 
 func NumericToFloat(num pgtype.Numeric) float64 {
@@ -188,12 +193,6 @@ func CleanEmail(email string) string {
 }
 
 const (
-	StatusPending                       string = "PENDING"
-	StatusActive                        string = "ACTIVE"
-	StatusApproved                      string = "APPROVED"
-	StatusDraft                         string = "DRAFT"
-	StatusQueried                       string = "QUERIED"
-	StatusAwaitingPayment               string = "AWAITING_PAYMENT"
 	DataCollectionScopeAll              string = "ALL"
 	DataCollectionScopeChildren         string = "CHILDREN"
 	DataCollectionScopeSecurityMeasures string = "SECURITY_MEASURES"
