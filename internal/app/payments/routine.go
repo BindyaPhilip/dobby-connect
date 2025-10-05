@@ -3,14 +3,15 @@ package payments
 import (
 	"context"
 	sqlx "database/sql"
+	"log"
+	"time"
+
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/external"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"go.uber.org/zap"
-	"log"
-	"time"
 )
 
 type PaymentRoutine interface {
@@ -74,6 +75,7 @@ func (p *paymentRoutine) processPayments() {
 			CustomerRef:    payment.Msisdn,
 			PaymentType:    payment.PaymentMethod,
 			TransactionRef: payment.TransactionID,
+			PaymentRef:     payment.Prn,
 		})
 		if err != nil {
 			if _, err := p.db.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
