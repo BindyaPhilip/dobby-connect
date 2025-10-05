@@ -3,7 +3,7 @@
 CREATE TABLE licenses
 (
     id             UUID        DEFAULT gen_random_uuid() NOT NULL
-        CONSTRAINT registry_pkey PRIMARY KEY,
+        CONSTRAINT license_pkey PRIMARY KEY,
     registry_id    UUID                                  NOT NULL,
     application_id UUID                                  NOT NULL,
     issue_date     date                                  NOT NULL,
