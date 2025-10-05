@@ -31,6 +31,7 @@ type RegistrationServiceImpl interface {
 	SaveDataDisclosure(ctx context.Context, request DataDisclosureTransferRequest) (string, pkgError.Error)
 	SaveSecurityMeasures(ctx context.Context, request SecurityMeasuresRequest) (string, pkgError.Error)
 	SaveAttachments(ctx context.Context, request AttachmentUploadRequest) (string, pkgError.Error)
+	SubmitApplication(ctx context.Context, request SubmitApplicationRequest) (string, pkgError.Error)
 
 	// New get methods - only tracking number as parameter
 	GetRegistrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
@@ -1234,4 +1235,51 @@ func (s service) GetSecurityMeasures(ctx context.Context, request httpRequests.P
 		SecurityMeasures: securityMeasures,
 		PhysicalMeasures: physicalMeasures,
 	}, nil
+}
+
+func (s service) SubmitApplication(ctx context.Context, request SubmitApplicationRequest) (string, pkgError.Error) {
+	application, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	if application.ApplicationStatus != utils.StatusDraft {
+		return "", pkgError.ValidationError[any](fmt.Errorf("application is not in draft status"), request)
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			fmt.Println("Recovered in f", r)
+			panic(r)
+		} else if err != nil {
+			fmt.Println("Rolling back transaction:", err)
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     application.ID,
+		Status: utils.StatusAwaitingPayment,
+	})
+	if err != nil {
+		return "", nil
+	}
+	if err != nil {
+		return "", nil
+	}
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+	}
+
+	return request.TrackingNumber, nil
+
 }
