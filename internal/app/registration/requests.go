@@ -114,6 +114,7 @@ type SubmitApplicationRequest struct {
 
 type ApproveApplicationRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
+	Status         string `json:"status"`
 	UserID         string `json:"userID"`
 }
 
