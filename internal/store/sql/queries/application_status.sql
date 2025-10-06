@@ -17,3 +17,10 @@ FROM application_task_queue
 WHERE application_id = $1 AND type = $2 AND to_user_id = $3 AND status = 'ASSIGNED'
 ORDER BY created_at DESC
 LIMIT 1;
+
+-- name: GetLastEntryByApplicationId :one
+SELECT *
+FROM application_statuses
+WHERE application_id = $1
+ORDER BY created_at DESC
+LIMIT 1;

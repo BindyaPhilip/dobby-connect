@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/govnet-pdpo/pdpo-core-api/auth"
@@ -1387,6 +1388,7 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 }
 func (s service) TechnicalApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
 	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	request.Status = utils.ApplicationStatusApproved
 
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1397,6 +1399,19 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 
 	if application.ApplicationStatus != utils.ApplicationStatusSubmitted && application.ApplicationStatus != utils.ApplicationStatusAwaitingTechnicalReview {
 		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or Awaiting technical review not '%s'", application.ApplicationStatus)), request.TrackingNumber)
+	}
+
+	newApplicationStatus := utils.ApplicationStatusAwaitingLegalReview
+
+	lastEntry, err := s.db.GetLastEntryByApplicationId(ctx, application.ApplicationID)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](err, request)
+		}
+	} else {
+		if lastEntry.Status == utils.StatusApproved && lastEntry.Type == "LEGAL" {
+			newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
+		}
 	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
@@ -1417,41 +1432,17 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 
 	qtx := s.db.WithTx(tx)
 
-	/*exists, _ := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: application.ApplicationID,
-		Type:          db.ApplicationTaskQueueTypeTECHNICAL,
-		Status:        db.ApplicationTaskQueueStatusAPPROVED,
-	})
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return "", pkgError.SQLError[any](err, request)
-	}
-	if exists {
-		return request.TrackingNumber, nil
-	}
-	_, err = qtx.CreateTask(ctx, db.CreateTaskParams{
-		ApplicationID: application.ApplicationID,
-		Type:          db.ApplicationTaskQueueTypeTECHNICAL,
-		Status:        db.ApplicationTaskQueueStatusAPPROVED,
+		Status:        strings.ToUpper(request.Status),
+		Type:          "TECHNICAL",
 		UserID:        utils.StringToUUID(request.UserID),
-	})
-	if err != nil {
-		return "", nil
-	}*/
-
-	newApplicationStatus := utils.ApplicationStatusAwaitingLegalReview
-
-	/*legalExists, err := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
-		ApplicationID: application.ApplicationID,
-		Type:          db.ApplicationTaskQueueTypeLEGAL,
-		Status:        db.ApplicationTaskQueueStatusAPPROVED,
+		Description:   sql.NullString{String: request.Description, Valid: len(request.Description) > 0},
 	})
 
-	if legalExists {
-		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
-	}*/
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     application.ApplicationID,
-		Status: newApplicationStatus,
+		Status: strings.ToUpper(newApplicationStatus),
 	})
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
@@ -1467,6 +1458,7 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 
 func (s service) LegalApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
 	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	request.Status = utils.ApplicationStatusApproved
 
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1495,46 +1487,32 @@ func (s service) LegalApproveApplication(ctx context.Context, request ApproveApp
 		}
 	}()
 
-	qtx := s.db.WithTx(tx)
-
-	/*exists, err := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
-		ApplicationID: application.ApplicationID,
-		Type:          db.ApplicationTaskQueueTypeLEGAL,
-		Status:        db.ApplicationTaskQueueStatusAPPROVED,
-	})
-
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status"), request)
-	}*/
-
-	/*if exists {
-		return request.TrackingNumber, nil
-	}
-	_, err = qtx.CreateTask(ctx, db.CreateTaskParams{
-		ApplicationID: application.ApplicationID,
-		Type:          db.ApplicationTaskQueueTypeLEGAL,
-		Status:        db.ApplicationTaskQueueStatusAPPROVED,
-		UserID:        utils.StringToUUID(request.UserID),
-	})
-	if err != nil {
-		return "", nil
-	}*/
-
 	newApplicationStatus := utils.ApplicationStatusAwaitingTechnicalReview
 
-	/*technicalExists, err := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
-		ApplicationID: application.ApplicationID,
-		Type:          db.ApplicationTaskQueueTypeTECHNICAL,
-		Status:        db.ApplicationTaskQueueStatusAPPROVED,
-	})
+	lastEntry, err := s.db.GetLastEntryByApplicationId(ctx, application.ApplicationID)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](err, request)
+		}
+	} else {
+		if lastEntry.Status == utils.StatusApproved && lastEntry.Type == "TECHNICAL" {
+			newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
+		}
+	}
 
-	if technicalExists {
-		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
-	}*/
+	qtx := s.db.WithTx(tx)
+
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: application.ApplicationID,
+		Status:        strings.ToUpper(request.Status),
+		Type:          "LEGAL",
+		UserID:        utils.StringToUUID(request.UserID),
+		Description:   sql.NullString{String: request.Description, Valid: len(request.Description) > 0},
+	})
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     application.ApplicationID,
-		Status: newApplicationStatus,
+		Status: strings.ToUpper(newApplicationStatus),
 	})
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
@@ -1582,6 +1560,8 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	if registration.ApplicationStatus != utils.ApplicationStatusAwaitingDirectorReview {
 		return "", pkgError.ValidationError[any](errors.New("application status must be awaiting director review"), request.TrackingNumber)
 	}
+
+	request.Status = utils.ApplicationStatusApproved
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
@@ -1717,7 +1697,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		"trackingNo":   request.TrackingNumber,
 	})
 	if err != nil {
-		resultErr = pkgError.SQLError[any](errors.New("unable to generate certificate"), request)
+		resultErr = pkgError.SQLError[any](err, request)
 		return "", resultErr
 	}
 
