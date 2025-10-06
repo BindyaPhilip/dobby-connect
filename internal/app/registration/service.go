@@ -1733,6 +1733,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	_, err = auth.Http(nil).RegisterUser(ctx, newUserArgs)
 
 	if err != nil {
+		fmt.Println("Error registering user:" + err.Error())
 		// roll back user
 		if er2 := tx.Rollback(ctx); er2 != nil {
 			return "", pkgError.SQLError[any](errors.Wrap(err, er2.Error()), request)
