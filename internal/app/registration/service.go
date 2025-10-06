@@ -1543,9 +1543,9 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not autenticated"), nil)
-	} else if !user.HasRealm(auth.REALM_ADMIN) {
+	} /*else if !user.HasRealm(auth.REALM_ADMIN) {
 		return "", pkgError.InternalError[any](fmt.Errorf("you're not authorized for this action"), nil)
-	}
+	}*/
 
 	// Get registration first and check for errors
 	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
