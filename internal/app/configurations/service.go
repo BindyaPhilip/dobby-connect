@@ -238,7 +238,7 @@ func (s service) DpoTitles(ctx context.Context, request httpRequests.PagedReques
 }
 
 func (s service) Classifications(ctx context.Context, request httpRequests.PagedRequest) ([]ClassificationResponse, pkgErrors.Error) {
-	data, err := s.db.ListClassifications(ctx, uuid.UUID{})
+	data, err := s.db.ListClassifications(ctx, utils.StringToUUID(request.ParentId))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return make([]ClassificationResponse, 0), nil
