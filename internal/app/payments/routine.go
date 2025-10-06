@@ -143,6 +143,16 @@ func (p *paymentRoutine) checkPaymentStatus() {
 				p.logger.Error("Error updating payment record", zap.Any("Error", err))
 				continue
 			}
+			if _, err := p.db.UpdatePaymentMnoTransaction(ctx, db.UpdatePaymentMnoTransactionParams{
+				MnoTransactionID: sqlx.NullString{
+					String: resp.Data.ThirdPartyTransactionID.String,
+					Valid:  true,
+				},
+				ID: payment.ID,
+			}); err != nil {
+				p.logger.Error("Error updating payment record", zap.Any("Error", err))
+				continue
+			}
 			if _, err := p.db.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 				Status: "SUBMITTED",
 				ID:     payment.ApplicationID,

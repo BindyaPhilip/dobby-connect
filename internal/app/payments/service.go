@@ -25,6 +25,7 @@ type PaymentServiceImpl interface {
 	GetPaymentByTransactionID(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
 	GetPaymentPRNStatus(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
 	ListPayments(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgErrors.Error)
+	GetPaymentByApplicationId(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
 }
 
 type serviceImpl struct {
@@ -152,6 +153,15 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 
 func (s *serviceImpl) GetPaymentByTransactionID(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error) {
 	payment, err := s.db.FindPaymentByTransactionId(ctx, request.Query.(string))
+	if err != nil {
+		return nil, pkgErrors.SQLError[PaymentRequest](err, request)
+	}
+	return payment, nil
+}
+
+func (s *serviceImpl) GetPaymentByApplicationId(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error) {
+	applicationId, _ := uuid.Parse(request.Query.(string))
+	payment, err := s.db.FindPaymentByApplicationId(ctx, applicationId)
 	if err != nil {
 		return nil, pkgErrors.SQLError[PaymentRequest](err, request)
 	}

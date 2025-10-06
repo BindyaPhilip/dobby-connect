@@ -60,6 +60,32 @@ func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) (P
 	return i, err
 }
 
+const findPaymentByApplicationId = `-- name: FindPaymentByApplicationId :one
+SELECT id, application_id, msisdn, prn, amount, transaction_id, mno_transaction_id, status, created_at, updated_at, reason, payment_method, tracking_number FROM payments WHERE application_id = $1 ORDER BY created_at DESC
+LIMIT 1
+`
+
+func (q *Queries) FindPaymentByApplicationId(ctx context.Context, applicationID uuid.UUID) (Payment, error) {
+	row := q.db.QueryRow(ctx, findPaymentByApplicationId, applicationID)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.Msisdn,
+		&i.Prn,
+		&i.Amount,
+		&i.TransactionID,
+		&i.MnoTransactionID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Reason,
+		&i.PaymentMethod,
+		&i.TrackingNumber,
+	)
+	return i, err
+}
+
 const findPaymentByTransactionId = `-- name: FindPaymentByTransactionId :one
 SELECT id, application_id, msisdn, prn, amount, transaction_id, mno_transaction_id, status, created_at, updated_at, reason, payment_method, tracking_number FROM payments WHERE transaction_id = $1 ORDER BY created_at DESC LIMIT 1
 `
