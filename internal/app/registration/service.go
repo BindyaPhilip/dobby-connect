@@ -1383,6 +1383,7 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 }
 func (s service) TechnicalApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
 	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	request.Status = utils.ApplicationStatusApproved
 
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1452,6 +1453,7 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 
 func (s service) LegalApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
 	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	request.Status = utils.ApplicationStatusApproved
 
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1545,6 +1547,8 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	if registration.ApplicationStatus != utils.ApplicationStatusAwaitingDirectorReview {
 		return "", pkgError.ValidationError[any](errors.New("application status must be awaiting director review"), request.TrackingNumber)
 	}
+
+	request.Status = utils.ApplicationStatusApproved
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
