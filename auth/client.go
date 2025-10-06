@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"crypto/x509"
@@ -8,6 +9,8 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
+	"io"
+	gohttp "net/http"
 	"strings"
 
 	"github.com/go-kit/kit/auth/jwt"
@@ -297,16 +300,47 @@ type ProfileRequest struct {
 
 func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest) (out Data, err error) {
 	out = make(Data)
-	var res api.Response[Data]
 	fmt.Println("Host:", c.hostUrl("api/admin/users"))
 	fmt.Println("Header: Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey)))
-	if res = http.Client[Data](c.log.Entry).
-		Body(param).
-		Header("Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey))).
-		Post(ctx, c.hostUrl("api/admin/users")); res.HasError() {
-		return out, ErrorRealmUnavailable(res.Error, "failed to create user %s")
-	} else if parseErr := res.ParseDataTo(&out); parseErr != nil {
-		return out, ErrorVerificationFailed(parseErr, "failed to parse %T to %T", res.Data, out)
+	jsonBody, err := json.Marshal(param)
+	if err != nil {
+		fmt.Printf("Error marshalling JSON: %v\n", err)
+		return
+	}
+	req, err := gohttp.NewRequest("POST", c.hostUrl("api/admin/users"), bytes.NewBuffer(jsonBody))
+	if err != nil {
+		fmt.Printf("Error creating request: %v\n", err)
+		return
+	}
+
+	// 3. Set custom headers
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey))) // Example custom header
+
+	// 4. Create an HTTP client and send the request
+	client := &gohttp.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		fmt.Printf("Error sending request: %v\n", err)
+		return
+	}
+	defer func(Body io.ReadCloser) {
+		err := Body.Close()
+		if err != nil {
+			fmt.Printf("Error closing body: %v\n", err)
+		}
+	}(resp.Body) // Ensure the response body is closed
+
+	// 5. Read and print the response
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		fmt.Printf("Error reading response body: %v\n", err)
+		return
+	}
+
+	err = json.Unmarshal(body, &out)
+	if err != nil {
+		return nil, err
 	}
 	return
 }
