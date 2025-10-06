@@ -105,12 +105,7 @@ func (s service) RetryAccountCreation(ctx context.Context, request RetryAccountC
 		return "", pkgError.SQLError[any](errors.New("Profile data not set for the registration type"), request)
 	}
 
-	fmt.Println(fmt.Sprintf("Auth User Body: %v", newUserArgs.Profile))
-
-	fmt.Println(fmt.Sprintf("Auth User Profile: %v", newUserArgs))
-
 	data, err := auth.Http(nil).RegisterUser(ctx, newUserArgs)
-
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}

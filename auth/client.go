@@ -290,6 +290,8 @@ type ProfileRequest struct {
 func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest) (out Data, err error) {
 	out = make(Data)
 	var res api.Response[Data]
+	fmt.Println("Host:", c.baseUrl("api/admin/users"))
+	fmt.Println("Header: Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey)))
 	if res = http.Client[Data](c.log.Entry).
 		Body(param).
 		Header("Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey))).
