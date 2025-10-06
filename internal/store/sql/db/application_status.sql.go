@@ -54,6 +54,29 @@ func (q *Queries) CreateApplicationStatus(ctx context.Context, arg CreateApplica
 	return i, err
 }
 
+const getLastEntryByApplicationId = `-- name: GetLastEntryByApplicationId :one
+SELECT id, application_id, status, user_id, type, description, created_at
+FROM application_statuses
+WHERE application_id = $1
+ORDER BY created_at DESC
+LIMIT 1
+`
+
+func (q *Queries) GetLastEntryByApplicationId(ctx context.Context, applicationID uuid.UUID) (ApplicationStatus, error) {
+	row := q.db.QueryRow(ctx, getLastEntryByApplicationId, applicationID)
+	var i ApplicationStatus
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.Status,
+		&i.UserID,
+		&i.Type,
+		&i.Description,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getUserAssignedApplicationById = `-- name: GetUserAssignedApplicationById :one
 SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id
 FROM application_task_queue
