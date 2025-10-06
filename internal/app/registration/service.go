@@ -1382,19 +1382,21 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 }
 func (s service) TechnicalApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
 	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
-	if application.ApplicationStatus != utils.ApplicationStatusSubmitted && application.ApplicationStatus != utils.ApplicationStatusAwaitingTechnicalReview {
-		return "", pkgError.ValidationError[any](errors.New("Application status must be submitted or Awaiting technical review"), request.TrackingNumber)
-	}
+
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number "), request.TrackingNumber)
 		}
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
+	if application.ApplicationStatus != utils.ApplicationStatusSubmitted && application.ApplicationStatus != utils.ApplicationStatusAwaitingTechnicalReview {
+		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or Awaiting technical review not '%s'", application.ApplicationStatus)), request.TrackingNumber)
+	}
+
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to start transaction"), request)
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
 	}
 
 	defer func() {
@@ -1410,7 +1412,7 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 
 	qtx := s.db.WithTx(tx)
 
-	exists, _ := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
+	/*exists, _ := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
 		ApplicationID: application.ApplicationID,
 		Type:          db.ApplicationTaskQueueTypeTECHNICAL,
 		Status:        db.ApplicationTaskQueueStatusAPPROVED,
@@ -1429,11 +1431,11 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 	})
 	if err != nil {
 		return "", nil
-	}
+	}*/
 
 	newApplicationStatus := utils.ApplicationStatusAwaitingLegalReview
 
-	legalExists, err := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
+	/*legalExists, err := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
 		ApplicationID: application.ApplicationID,
 		Type:          db.ApplicationTaskQueueTypeLEGAL,
 		Status:        db.ApplicationTaskQueueStatusAPPROVED,
@@ -1441,18 +1443,18 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 
 	if legalExists {
 		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
-	}
+	}*/
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     application.ApplicationID,
 		Status: newApplicationStatus,
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status"), request)
+		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
 	}
 
 	err = tx.Commit(ctx)
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction"), request)
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
 	}
 
 	return request.TrackingNumber, nil
@@ -1460,16 +1462,21 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 
 func (s service) LegalApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
 	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
-	if application.ApplicationStatus != utils.ApplicationStatusSubmitted && application.ApplicationStatus != utils.ApplicationStatusAwaitingLegalReview {
-		return "", pkgError.ValidationError[any](errors.New("Application status must be submitted or awaiting legal review"), request.TrackingNumber)
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number! "), request.TrackingNumber)
+		}
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return "", pkgError.SQLError[any](err, request)
+
+	if application.ApplicationStatus != utils.ApplicationStatusSubmitted && application.ApplicationStatus != utils.ApplicationStatusAwaitingLegalReview {
+		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or awaiting legal review not '%s'", application.ApplicationStatus)), request.TrackingNumber)
 	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to start transaction"), request)
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
 	}
 
 	defer func() {
@@ -1485,15 +1492,17 @@ func (s service) LegalApproveApplication(ctx context.Context, request ApproveApp
 
 	qtx := s.db.WithTx(tx)
 
-	exists, err := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
+	/*exists, err := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
 		ApplicationID: application.ApplicationID,
 		Type:          db.ApplicationTaskQueueTypeLEGAL,
 		Status:        db.ApplicationTaskQueueStatusAPPROVED,
 	})
+
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status"), request)
-	}
-	if exists {
+	}*/
+
+	/*if exists {
 		return request.TrackingNumber, nil
 	}
 	_, err = qtx.CreateTask(ctx, db.CreateTaskParams{
@@ -1504,11 +1513,11 @@ func (s service) LegalApproveApplication(ctx context.Context, request ApproveApp
 	})
 	if err != nil {
 		return "", nil
-	}
+	}*/
 
 	newApplicationStatus := utils.ApplicationStatusAwaitingTechnicalReview
 
-	technicalExists, err := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
+	/*technicalExists, err := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
 		ApplicationID: application.ApplicationID,
 		Type:          db.ApplicationTaskQueueTypeTECHNICAL,
 		Status:        db.ApplicationTaskQueueStatusAPPROVED,
@@ -1516,18 +1525,19 @@ func (s service) LegalApproveApplication(ctx context.Context, request ApproveApp
 
 	if technicalExists {
 		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
-	}
+	}*/
+
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     application.ApplicationID,
 		Status: newApplicationStatus,
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status"), request)
+		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
 	}
 
 	err = tx.Commit(ctx)
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction"), request)
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
 	}
 
 	return request.TrackingNumber, nil

@@ -3,6 +3,9 @@ package registry
 import (
 	"context"
 	"errors"
+	"math"
+	"time"
+
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/external"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/notifications"
@@ -11,8 +14,6 @@ import (
 	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
-	"math"
-	"time"
 )
 
 type RegistryServiceImpl interface {
