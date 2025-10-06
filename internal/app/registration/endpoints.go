@@ -23,7 +23,7 @@ func InitializeRoutes(router *mux.Router, svc RegistrationServiceImpl, _transpor
 	_transport.Post(group, "/approve-legal", authorize(httpEncoders.EndpointHandler(svc.LegalApproveApplication)))
 	_transport.Post(group, "/approve-technical", authorize(httpEncoders.EndpointHandler(svc.TechnicalApproveApplication)))
 	_transport.Post(group, "/approve-director", authorize(httpEncoders.EndpointHandler(svc.DirectorApproveApplication)))
-	_transport.Post(group, "/approve-director", authorize(httpEncoders.EndpointHandler(svc.DirectorApproveApplication)))
+	_transport.Post(group, "/retry-account", authorize(httpEncoders.EndpointHandler(svc.RetryAccountCreation)))
 
 	// NEW: Get individual details by tracking number
 	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetRegistrations)))

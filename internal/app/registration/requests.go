@@ -124,6 +124,10 @@ type QueryApplicationRequest struct {
 	Notes          string `json:"notes"`
 }
 
+type RetryAccountCreationRequest struct {
+	TrackingNumber string `json:"trackingNumber"`
+}
+
 func (r DataDisclosureTransferRequest) validate() error {
 
 	if r.TransferDataOutside {

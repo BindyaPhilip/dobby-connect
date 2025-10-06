@@ -53,6 +53,7 @@ type RegistrationServiceImpl interface {
 	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (AttachmentUploadResponse, pkgError.Error)
 	GetEntityDetails(ctx context.Context, request httpRequests.PagedRequest) (EntityRegistrationResponse, pkgError.Error)
 	GetIndividualDetails(ctx context.Context, request httpRequests.PagedRequest) (IndividualRegistrationResponse, pkgError.Error)
+	RetryAccountCreation(ctx context.Context, request RetryAccountCreationRequest) (interface{}, pkgError.Error)
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService) RegistrationServiceImpl {
@@ -72,6 +73,47 @@ type service struct {
 	config       *config.Config
 	docfyService external.DocfyService
 	notifier     notifications.NotificationServiceImpl
+}
+
+func (s service) RetryAccountCreation(ctx context.Context, request RetryAccountCreationRequest) (interface{}, pkgError.Error) {
+
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
+	}
+
+	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DataCollectionPurposeResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number, try again"), request.TrackingNumber)
+		}
+		return nil, pkgError.ValidationError[any](err, request)
+	}
+
+	newUserArgs := auth.RegisterUserRequest{
+		AccountID: BUSINESS_ACCOUNT_ID, Username: registration.Email, Phone: registration.Phone,
+	}
+	if registration.Type == db.RegistrationTypeINDIVIDUAL {
+		if individual, err := s.db.FindIndividualByRegistrationId(ctx, registration.ID); err == nil {
+			newUserArgs.Profile = &auth.ProfileRequest{FirstName: individual.FirstName, LastName: individual.LastName}
+		}
+	} else if entity, err := s.db.FindEntityBasicDetailByRegistrationId(ctx, registration.ID); err == nil {
+		newUserArgs.Profile = &auth.ProfileRequest{FirstName: entity.OrganisationName, LastName: entity.RegistrationNumber}
+	}
+
+	if newUserArgs.Profile == nil {
+		return "", pkgError.SQLError[any](errors.New("Profile data not set for the registration type"), request)
+	}
+
+	fmt.Println(fmt.Sprintf("Auth User Body: %v", newUserArgs))
+
+	data, err := auth.Http(nil).RegisterUser(ctx, newUserArgs)
+
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	return data, nil
 }
 
 func (s service) GetDataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error) {
