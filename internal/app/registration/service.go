@@ -6,9 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/govnet-pdpo/pdpo-core-api/external"
 	"math"
 	"time"
+
+	"github.com/govnet-pdpo/pdpo-core-api/external"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -922,10 +923,32 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 
 		return RegistrationResponse{}, pkgError.ValidationError[any](err, request)
 	}
+
 	var r *uuid.UUID
 	if item.PrimaryRegulatorID.Valid {
 		r = &item.PrimaryRegulatorID.UUID
 	}
+
+	classification, err := s.db.GetClassificationById(ctx, item.ClassificationID)
+	var classificationName *string
+	if err != nil {
+		classificationName = &classification.Description
+	}
+
+	nature, err := s.db.GetNatureOfBusinessById(ctx, item.NatureOfBusinessID)
+	var natureName *string
+	if err != nil {
+		natureName = &nature.Name
+	}
+
+	var regulatorName *string
+	if item.PrimaryRegulatorID.Valid {
+		regulator, err := s.db.GetRegulatorById(ctx, item.PrimaryRegulatorID.UUID)
+		if err != nil {
+			regulatorName = &regulator.Name
+		}
+	}
+
 	res := RegistrationResponse{
 		Email:              item.Email,
 		Phone:              item.Phone,
@@ -938,11 +961,15 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		ClassificationId:   item.ClassificationID,
 		NatureOfBusinessId: item.NatureOfBusinessID,
 		PrimaryRegulatorId: r,
+		Classification:     classificationName,
 		VillageId:          item.VillageID,
 		IsBanking:          item.IsBanking,
 		TrackingNumber:     item.TrackingNumber,
 		ApplicationId:      item.ApplicationID,
+		NatureOfBusiness:   natureName,
+		PrimaryRegulator:   regulatorName,
 	}
+
 	return res, nil
 }
 

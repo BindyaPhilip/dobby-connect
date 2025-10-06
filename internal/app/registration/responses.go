@@ -15,7 +15,7 @@ type RegistrationResponse struct {
 	Email              string     `json:"email"`
 	Phone              string     `json:"phone"`
 	ClassificationId   uuid.UUID  `json:"classificationId"`
-	Classification     string     `json:"classification"`
+	Classification     *string    `json:"classification"`
 	PrimaryRegulatorId *uuid.UUID `json:"primaryRegulatorId"`
 	PrimaryRegulator   *string    `json:"primaryRegulator"`
 	IsBanking          bool       `json:"isBanking"`
@@ -24,7 +24,7 @@ type RegistrationResponse struct {
 	StreetAddress      string     `json:"streetAddress"`
 	Category           string     `json:"category"`
 	NatureOfBusinessId uuid.UUID  `json:"natureOfBusinessId"`
-	NatureOfBusiness   string     `json:"natureOfBusiness"`
+	NatureOfBusiness   *string    `json:"natureOfBusiness"`
 	Type               string     `json:"type"`
 	CreatedAt          string     `json:"createdAt"`
 	UpdatedAt          string     `json:"updatedAt"`
