@@ -7,10 +7,12 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
+	"fmt"
 	"strings"
 
 	"github.com/go-kit/kit/auth/jwt"
 	"github.com/go-kit/kit/endpoint"
+	"github.com/google/uuid"
 	errorz "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 	"github.com/kod2ulz/gostart/api"
 	"github.com/kod2ulz/gostart/collections"
@@ -271,6 +273,31 @@ func (c *httpClient) UserCan(token string, permissions ...string) endpoint.Endpo
 			return user, nil
 		}
 	}
+}
+
+type RegisterUserRequest struct {
+	Username  string          `json:"username"`
+	Phone     string          `json:"phone"`
+	AccountID uuid.UUID       `json:"accountId"`
+	Profile   *ProfileRequest `json:"profile"`
+}
+
+type ProfileRequest struct {
+	FirstName string `json:"firstName,omitempty"`
+	LastName  string `json:"lastName,omitempty"`
+}
+
+func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest) (out Data, err error) {
+	out = make(Data)
+	var res api.Response[Data]
+	if res = http.Client[Data](c.log.Entry).
+		Header("Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey))).
+		Post(ctx, c.baseUrl("admin/users")); res.HasError() {
+		return out, ErrorRealmUnavailable(res.Error, "failed to create user %s")
+	} else if parseErr := res.ParseDataTo(&out); parseErr != nil {
+		return out, ErrorVerificationFailed(parseErr, "failed to parse %T to %T", res.Data, out)
+	}
+	return
 }
 
 func Authorize(client SessionVerifier, next endpoint.Endpoint) endpoint.Endpoint {

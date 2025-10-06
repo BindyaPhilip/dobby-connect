@@ -4,13 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
+	"log"
 	"math"
 	"strings"
 	"time"
 
+	"github.com/govnet-pdpo/pdpo-core-api/auth"
 	"github.com/govnet-pdpo/pdpo-core-api/external"
+	"github.com/pkg/errors"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -54,6 +56,9 @@ type RegistrationServiceImpl interface {
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService) RegistrationServiceImpl {
+	if err := initBusinessAccount(db.Queries, context.TODO()); err != nil {
+		log.Fatal(err)
+	}
 	return &service{
 		db:           db,
 		config:       config,
@@ -1533,7 +1538,15 @@ func (s service) NextTrackingNumberInSequence(ctx context.Context, prefix string
 	}
 	return id, nil
 }
+
 func (s service) DirectorApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("user not autenticated"), nil)
+	} /*else if !user.HasRealm(auth.REALM_ADMIN) {
+		return "", pkgError.InternalError[any](fmt.Errorf("you're not authorized for this action"), nil)
+	}*/
+
 	// Get registration first and check for errors
 	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
@@ -1696,8 +1709,24 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		return "", nil
 	}
 
-	err = tx.Commit(ctx)
+	newUserArgs := auth.RegisterUserRequest{
+		AccountID: BUSINESS_ACCOUNT_ID, Username: registration.Email, Phone: registration.Phone,
+	}
+	if registration.Type == db.RegistrationTypeINDIVIDUAL {
+		if individual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID); err == nil {
+			newUserArgs.Profile = &auth.ProfileRequest{FirstName: individual.FirstName, LastName: individual.LastName}
+		}
+	} else if entity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, registration.ID); err == nil {
+		newUserArgs.Profile = &auth.ProfileRequest{FirstName: entity.OrganisationName, LastName: entity.RegistrationNumber}
+	}
+	_, err = auth.Http(nil).RegisterUser(ctx, newUserArgs)
+
 	if err != nil {
+		// roll back user
+		if er2 := tx.Rollback(ctx); er2 != nil {
+			return "", pkgError.SQLError[any](errors.Wrap(err, er2.Error()), request)
+		}
+	} else if err = tx.Commit(ctx); err != nil {
 		resultErr = pkgError.SQLError[any](errors.New("unable to commit transaction"), request)
 		return "", resultErr
 	}
