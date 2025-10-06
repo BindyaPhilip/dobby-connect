@@ -1591,10 +1591,10 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	qtx := s.db.WithTx(tx)
 
 	// Create director task
-	_, err = qtx.CreateTask(ctx, db.CreateTaskParams{
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: registration.ApplicationID,
-		Type:          db.ApplicationTaskQueueTypeDIRECTOR,
-		Status:        db.ApplicationTaskQueueStatusAPPROVED,
+		Type:          "DIRECTOR",
+		Status:        request.Status,
 		UserID:        utils.StringToUUID(request.UserID),
 	})
 	if err != nil {

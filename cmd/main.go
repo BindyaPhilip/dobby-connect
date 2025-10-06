@@ -61,7 +61,7 @@ func main() {
 
 	err = runMigration(cfg.Storage.DSN)
 	if err != nil {
-		//log.Fatal(err, "error running migrations: "+err.Error())
+		log.Fatal(err, "error running migrations: "+err.Error())
 	}
 
 	go func() {
