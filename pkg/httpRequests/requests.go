@@ -10,6 +10,7 @@ type PagedRequest struct {
 	Search         string      `json:"search"`
 	Type           string      `json:"type"`
 	Query          interface{} `json:"query"`
+	ParentId       string      `json:"parentId"`
 }
 
 type Pagination struct {

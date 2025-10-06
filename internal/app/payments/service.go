@@ -25,6 +25,7 @@ type PaymentServiceImpl interface {
 	GetPaymentByTransactionID(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
 	GetPaymentPRNStatus(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
 	ListPayments(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgErrors.Error)
+	GetPaymentByApplicationId(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
 }
 
 type serviceImpl struct {
@@ -110,6 +111,12 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 			}
 			return nil, pkgErrors.InternalError[PaymentRequest](fmt.Errorf("failed to create payment link, please try again later"), request)
 		}
+		if _, err := s.db.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+			Status: "PENDING",
+			ID:     payment.ApplicationID,
+		}); err != nil {
+			return nil, pkgErrors.InternalError[PaymentRequest](fmt.Errorf("error updating payment record"), request)
+		}
 		if _, err := s.db.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "SENT",
 			ID:     payment.ID,
@@ -121,7 +128,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 		}, nil
 	}
 	amount := utils.FloatToNumeric(request.Amount)
-	transactionId := fmt.Sprintf("TX%s", strconv.FormatInt(time.Now().Unix(), 64))
+	transactionId := fmt.Sprintf("TX%s", strconv.Itoa(int(time.Now().Unix())))
 	paymentRecord := db.CreatePaymentParams{
 		ApplicationID:  applicationId,
 		Msisdn:         request.Msisdn,
@@ -135,6 +142,12 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 	if _, err := s.db.CreatePayment(ctx, paymentRecord); err != nil {
 		return nil, pkgErrors.SQLError[PaymentRequest](err, request)
 	}
+	if _, err := s.db.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		Status: "PENDING",
+		ID:     paymentRecord.ApplicationID,
+	}); err != nil {
+		return nil, pkgErrors.InternalError[PaymentRequest](fmt.Errorf("error updating payment record"), request)
+	}
 	return paymentRecord, nil
 }
 
@@ -143,7 +156,52 @@ func (s *serviceImpl) GetPaymentByTransactionID(ctx context.Context, request htt
 	if err != nil {
 		return nil, pkgErrors.SQLError[PaymentRequest](err, request)
 	}
-	return payment, nil
+	amount := utils.NumericToFloat(payment.Amount)
+	reason := payment.Reason.String
+	mnoTransactionId := payment.MnoTransactionID.String
+	result := map[string]interface{}{
+		"id":               payment.ID,
+		"applicationId":    payment.ApplicationID,
+		"msisdn":           payment.Msisdn,
+		"prn":              payment.Prn,
+		"amount":           amount,
+		"transactionId":    payment.TransactionID,
+		"mnoTransactionId": mnoTransactionId,
+		"status":           payment.Status,
+		"createdAt":        payment.CreatedAt,
+		"updatedAt":        payment.UpdatedAt,
+		"trackingNumber":   payment.TrackingNumber,
+		"paymentMethod":    payment.PaymentMethod,
+		"reason":           reason,
+	}
+	return result, nil
+}
+
+func (s *serviceImpl) GetPaymentByApplicationId(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error) {
+	applicationId, _ := uuid.Parse(request.Query.(string))
+	payment, err := s.db.FindPaymentByApplicationId(ctx, applicationId)
+	if err != nil {
+		return nil, pkgErrors.SQLError[PaymentRequest](err, request)
+	}
+	amount := utils.NumericToFloat(payment.Amount)
+	reason := payment.Reason.String
+	mnoTransactionId := payment.MnoTransactionID.String
+	result := map[string]interface{}{
+		"id":               payment.ID,
+		"applicationId":    payment.ApplicationID,
+		"msisdn":           payment.Msisdn,
+		"prn":              payment.Prn,
+		"amount":           amount,
+		"transactionId":    payment.TransactionID,
+		"mnoTransactionId": mnoTransactionId,
+		"status":           payment.Status,
+		"createdAt":        payment.CreatedAt,
+		"updatedAt":        payment.UpdatedAt,
+		"trackingNumber":   payment.TrackingNumber,
+		"paymentMethod":    payment.PaymentMethod,
+		"reason":           reason,
+	}
+	return result, nil
 }
 
 func (s *serviceImpl) ListPayments(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgErrors.Error) {
