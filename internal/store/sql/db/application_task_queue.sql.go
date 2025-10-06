@@ -66,36 +66,6 @@ func (q *Queries) CreateApplicationTaskQueue(ctx context.Context, arg CreateAppl
 	return i, err
 }
 
-const getLastEntryByTypeAndApplicationIdAndStatus = `-- name: GetLastEntryByTypeAndApplicationIdAndStatus :one
-SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id
-FROM application_task_queue
-WHERE type = $1 AND application_id = $2 AND status = $3
-ORDER BY created_at DESC
-LIMIT 1
-`
-
-type GetLastEntryByTypeAndApplicationIdAndStatusParams struct {
-	Type          ApplicationTaskQueueType   `json:"type"`
-	ApplicationID uuid.UUID                  `json:"applicationId"`
-	Status        ApplicationTaskQueueStatus `json:"status"`
-}
-
-func (q *Queries) GetLastEntryByTypeAndApplicationIdAndStatus(ctx context.Context, arg GetLastEntryByTypeAndApplicationIdAndStatusParams) (ApplicationTaskQueue, error) {
-	row := q.db.QueryRow(ctx, getLastEntryByTypeAndApplicationIdAndStatus, arg.Type, arg.ApplicationID, arg.Status)
-	var i ApplicationTaskQueue
-	err := row.Scan(
-		&i.ID,
-		&i.ApplicationID,
-		&i.FromUserID,
-		&i.Type,
-		&i.Status,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.ToUserID,
-	)
-	return i, err
-}
-
 const updateTaskAndRelease = `-- name: UpdateTaskAndRelease :exec
 UPDATE application_task_queue
 SET status = $2, updated_at = now()
