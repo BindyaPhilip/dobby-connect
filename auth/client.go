@@ -291,6 +291,7 @@ func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest
 	out = make(Data)
 	var res api.Response[Data]
 	if res = http.Client[Data](c.log.Entry).
+		Body(param).
 		Header("Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey))).
 		Post(ctx, c.baseUrl("api/admin/users")); res.HasError() {
 		return out, ErrorRealmUnavailable(res.Error, "failed to create user %s")
