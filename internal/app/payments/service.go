@@ -110,6 +110,12 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 			}
 			return nil, pkgErrors.InternalError[PaymentRequest](fmt.Errorf("failed to create payment link, please try again later"), request)
 		}
+		if _, err := s.db.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+			Status: "PENDING",
+			ID:     payment.ApplicationID,
+		}); err != nil {
+			return nil, pkgErrors.InternalError[PaymentRequest](fmt.Errorf("error updating payment record"), request)
+		}
 		if _, err := s.db.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "SENT",
 			ID:     payment.ID,
@@ -134,6 +140,12 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 	}
 	if _, err := s.db.CreatePayment(ctx, paymentRecord); err != nil {
 		return nil, pkgErrors.SQLError[PaymentRequest](err, request)
+	}
+	if _, err := s.db.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		Status: "PENDING",
+		ID:     paymentRecord.ApplicationID,
+	}); err != nil {
+		return nil, pkgErrors.InternalError[PaymentRequest](fmt.Errorf("error updating payment record"), request)
 	}
 	return paymentRecord, nil
 }
