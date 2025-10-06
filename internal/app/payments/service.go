@@ -121,7 +121,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 		}, nil
 	}
 	amount := utils.FloatToNumeric(request.Amount)
-	transactionId := fmt.Sprintf("TX%s", strconv.FormatInt(time.Now().Unix(), 64))
+	transactionId := fmt.Sprintf("TX%s", strconv.Itoa(int(time.Now().Unix())))
 	paymentRecord := db.CreatePaymentParams{
 		ApplicationID:  applicationId,
 		Msisdn:         request.Msisdn,
