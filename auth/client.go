@@ -159,6 +159,14 @@ func (c *httpClient) baseUrl(path ...string) (out string) {
 	return strings.Trim(out, "/")
 }
 
+func (c *httpClient) hostUrl(path ...string) (out string) {
+	out = c.host
+	if len(path) > 0 {
+		out += "/" + strings.Trim(strings.Join(path, "/"), "/")
+	}
+	return strings.Trim(out, "/")
+}
+
 type Data map[string]any
 
 func (c *httpClient) fetchKey(ctx context.Context, key string) (out RealmKey, er errorz.Error) {
@@ -290,12 +298,12 @@ type ProfileRequest struct {
 func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest) (out Data, err error) {
 	out = make(Data)
 	var res api.Response[Data]
-	fmt.Println("Host:", c.baseUrl("api/admin/users"))
+	fmt.Println("Host:", c.hostUrl("api/admin/users"))
 	fmt.Println("Header: Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey)))
 	if res = http.Client[Data](c.log.Entry).
 		Body(param).
 		Header("Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey))).
-		Post(ctx, c.baseUrl("api/admin/users")); res.HasError() {
+		Post(ctx, c.hostUrl("api/admin/users")); res.HasError() {
 		return out, ErrorRealmUnavailable(res.Error, "failed to create user %s")
 	} else if parseErr := res.ParseDataTo(&out); parseErr != nil {
 		return out, ErrorVerificationFailed(parseErr, "failed to parse %T to %T", res.Data, out)
