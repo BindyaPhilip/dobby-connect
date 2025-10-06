@@ -1613,6 +1613,9 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	if registration.Type == db.RegistrationTypeINDIVIDUAL {
 		individual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID)
 		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return "", pkgError.ValidationError[any](errors.New("Individual details not found "), request.TrackingNumber)
+			}
 			resultErr = pkgError.SQLError[any](err, nil)
 			return "", resultErr
 		}
@@ -1621,6 +1624,9 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	} else {
 		entity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, registration.ID)
 		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return "", pkgError.ValidationError[any](errors.New("Entity details not found! "), request.TrackingNumber)
+			}
 			resultErr = pkgError.SQLError[any](err, nil)
 			return "", resultErr
 		}
@@ -1719,6 +1725,11 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	} else if entity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, registration.ID); err == nil {
 		newUserArgs.Profile = &auth.ProfileRequest{FirstName: entity.OrganisationName, LastName: entity.RegistrationNumber}
 	}
+
+	if newUserArgs.Profile == nil {
+		return "", pkgError.SQLError[any](errors.New("Profile data not set! "), request)
+	}
+
 	_, err = auth.Http(nil).RegisterUser(ctx, newUserArgs)
 
 	if err != nil {
