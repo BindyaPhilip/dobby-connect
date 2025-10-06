@@ -156,7 +156,25 @@ func (s *serviceImpl) GetPaymentByTransactionID(ctx context.Context, request htt
 	if err != nil {
 		return nil, pkgErrors.SQLError[PaymentRequest](err, request)
 	}
-	return payment, nil
+	amount := utils.NumericToFloat(payment.Amount)
+	reason := payment.Reason.String
+	mnoTransactionId := payment.MnoTransactionID.String
+	result := map[string]interface{}{
+		"id":               payment.ID,
+		"applicationId":    payment.ApplicationID,
+		"msisdn":           payment.Msisdn,
+		"prn":              payment.Prn,
+		"amount":           amount,
+		"transactionId":    payment.TransactionID,
+		"mnoTransactionId": mnoTransactionId,
+		"status":           payment.Status,
+		"createdAt":        payment.CreatedAt,
+		"updatedAt":        payment.UpdatedAt,
+		"trackingNumber":   payment.TrackingNumber,
+		"paymentMethod":    payment.PaymentMethod,
+		"reason":           reason,
+	}
+	return result, nil
 }
 
 func (s *serviceImpl) GetPaymentByApplicationId(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error) {
@@ -165,7 +183,25 @@ func (s *serviceImpl) GetPaymentByApplicationId(ctx context.Context, request htt
 	if err != nil {
 		return nil, pkgErrors.SQLError[PaymentRequest](err, request)
 	}
-	return payment, nil
+	amount := utils.NumericToFloat(payment.Amount)
+	reason := payment.Reason.String
+	mnoTransactionId := payment.MnoTransactionID.String
+	result := map[string]interface{}{
+		"id":               payment.ID,
+		"applicationId":    payment.ApplicationID,
+		"msisdn":           payment.Msisdn,
+		"prn":              payment.Prn,
+		"amount":           amount,
+		"transactionId":    payment.TransactionID,
+		"mnoTransactionId": mnoTransactionId,
+		"status":           payment.Status,
+		"createdAt":        payment.CreatedAt,
+		"updatedAt":        payment.UpdatedAt,
+		"trackingNumber":   payment.TrackingNumber,
+		"paymentMethod":    payment.PaymentMethod,
+		"reason":           reason,
+	}
+	return result, nil
 }
 
 func (s *serviceImpl) ListPayments(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgErrors.Error) {
