@@ -1684,7 +1684,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		"trackingNo":   request.TrackingNumber,
 	})
 	if err != nil {
-		resultErr = pkgError.SQLError[any](errors.New("unable to generate certificate"), request)
+		resultErr = pkgError.SQLError[any](err, request)
 		return "", resultErr
 	}
 
