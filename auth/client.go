@@ -292,7 +292,7 @@ func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest
 	var res api.Response[Data]
 	if res = http.Client[Data](c.log.Entry).
 		Header("Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey))).
-		Post(ctx, c.baseUrl("admin/users")); res.HasError() {
+		Post(ctx, c.baseUrl("api/admin/users")); res.HasError() {
 		return out, ErrorRealmUnavailable(res.Error, "failed to create user %s")
 	} else if parseErr := res.ParseDataTo(&out); parseErr != nil {
 		return out, ErrorVerificationFailed(parseErr, "failed to parse %T to %T", res.Data, out)
