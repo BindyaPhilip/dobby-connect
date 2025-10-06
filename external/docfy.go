@@ -10,7 +10,7 @@ import (
 )
 
 type DocfyService interface {
-	GenerateBinaryDocument(ctx context.Context, template string, trackingNo string, data interface{}) (io.ReadCloser, error)
+	GenerateBinaryDocument(ctx context.Context, template string, trackingNo string, data interface{}) (string, error)
 	GenerateBase64Document(ctx context.Context, template string, trackingNo string, data interface{}) (*string, error)
 }
 
@@ -25,10 +25,8 @@ func NewDocfyService() DocfyService {
 	}
 }
 
-func (c *docfyService) GenerateBinaryDocument(ctx context.Context, template string, trackingNo string, data interface{}) (io.ReadCloser, error) {
-	url := fmt.Sprintf("%sdocuments/preview-document", c.baseUrl)
-
-	fmt.Println(url)
+func (c *docfyService) GenerateBinaryDocument(ctx context.Context, template string, trackingNo string, data interface{}) (string, error) {
+	url := fmt.Sprintf("%sdocuments/create-document", c.baseUrl)
 
 	reqBody := map[string]interface{}{
 		"templateName": template,
@@ -38,30 +36,43 @@ func (c *docfyService) GenerateBinaryDocument(ctx context.Context, template stri
 
 	marshaledBody, err := json.Marshal(reqBody)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	req, err := http.NewRequest("POST", url, bytes.NewReader(marshaledBody))
+	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewReader(marshaledBody))
 	if err != nil {
-		return nil, err
+		return "", err
 	}
+	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
+	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		defer resp.Body.Close()
 		bodyBytes, err := io.ReadAll(resp.Body)
 		if err != nil {
-			panic(err)
+			return "", fmt.Errorf("failed to read error response: %v", err)
 		}
-		bodyString := string(bodyBytes)
-
-		return nil, fmt.Errorf("failed to generate doc %v", bodyString)
+		return "", fmt.Errorf("failed to generate document (status %d): %s", resp.StatusCode, string(bodyBytes))
 	}
 
-	return resp.Body, nil
+	// Parse the successful response
+	var response struct {
+		Data struct {
+			DocumentName string `json:"documentName"`
+			RefNumber    string `json:"refNumber"`
+			CreatedAt    string `json:"createdAt"`
+		} `json:"data"`
+		Message string `json:"message"`
+	}
+
+	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
+		return "", fmt.Errorf("failed to parse response: %v", err)
+	}
+
+	return response.Data.DocumentName, nil
 }
 
 func (c *docfyService) GenerateBase64Document(ctx context.Context, template string, trackingNo string, data interface{}) (*string, error) {

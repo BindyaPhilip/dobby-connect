@@ -97,3 +97,107 @@ func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) 
 	)
 	return i, err
 }
+
+const listRegistry = `-- name: ListRegistry :many
+SELECT
+    id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type
+FROM registry r
+WHERE (
+    $1::text IS NULL OR
+    CONCAT_WS(
+            ' ',
+            r.email,
+            r.phone,
+            r.street_address,
+            r.category
+    ) ILIKE '%' || $1::text || '%'
+    )
+  AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)
+  AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $3::timestamp)
+ORDER BY r.created_at DESC
+LIMIT $4::int OFFSET $5::int
+`
+
+type ListRegistryParams struct {
+	Column1 string    `json:"column1"`
+	Column2 time.Time `json:"column2"`
+	Column3 time.Time `json:"column3"`
+	Column4 int32     `json:"column4"`
+	Column5 int32     `json:"column5"`
+}
+
+func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]Registry, error) {
+	rows, err := q.db.Query(ctx, listRegistry,
+		arg.Column1,
+		arg.Column2,
+		arg.Column3,
+		arg.Column4,
+		arg.Column5,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Registry
+	for rows.Next() {
+		var i Registry
+		if err := rows.Scan(
+			&i.ID,
+			&i.RegistrationNumber,
+			&i.Name,
+			&i.Email,
+			&i.Phone,
+			&i.ClassificationID,
+			&i.PrimaryRegulatorID,
+			&i.IsBanking,
+			&i.VillageID,
+			&i.StreetAddress,
+			&i.Category,
+			&i.NatureOfBusinessID,
+			&i.DateOfEffect,
+			&i.ApplicationID,
+			&i.Status,
+			&i.CommencementDate,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Type,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRegistryCount = `-- name: ListRegistryCount :one
+SELECT COUNT(*) AS total
+FROM registry r
+WHERE (
+    $1::text IS NULL OR
+    CONCAT_WS(
+            ' ',
+            r.email,
+            r.phone,
+            r.street_address,
+            r.category
+    ) ILIKE '%' || $1::text || '%'
+    )
+  AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)
+  AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $3::timestamp)
+`
+
+type ListRegistryCountParams struct {
+	Column1 string    `json:"column1"`
+	Column2 time.Time `json:"column2"`
+	Column3 time.Time `json:"column3"`
+}
+
+func (q *Queries) ListRegistryCount(ctx context.Context, arg ListRegistryCountParams) (int64, error) {
+	row := q.db.QueryRow(ctx, listRegistryCount, arg.Column1, arg.Column2, arg.Column3)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
+}

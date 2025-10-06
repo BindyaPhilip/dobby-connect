@@ -1545,34 +1545,42 @@ func (s service) NextTrackingNumberInSequence(ctx context.Context, prefix string
 	}
 	return id, nil
 }
-
 func (s service) DirectorApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
+	// Get registration first and check for errors
 	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
-	if registration.ApplicationStatus != utils.ApplicationStatusAwaitingDirectorReview {
-		return "", pkgError.ValidationError[any](errors.New("Application status must be awaiting director review"), request.TrackingNumber)
-	}
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("application not found"), request.TrackingNumber)
+		}
 		return "", pkgError.SQLError[any](err, request)
+	}
+
+	// Validate application status
+	if registration.ApplicationStatus != utils.ApplicationStatusAwaitingDirectorReview {
+		return "", pkgError.ValidationError[any](errors.New("application status must be awaiting director review"), request.TrackingNumber)
 	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to start transaction"), request)
+		return "", pkgError.SQLError[any](errors.New("unable to start transaction"), request)
 	}
 
+	// Use a named return variable for proper error handling in defer
+	var resultErr pkgError.Error
 	defer func() {
 		if r := recover(); r != nil {
 			_ = tx.Rollback(ctx)
 			fmt.Println("Recovered in f", r)
 			panic(r)
-		} else if err != nil {
-			fmt.Println("Rolling back transaction:", err)
+		} else if resultErr != nil {
+			fmt.Println("Rolling back transaction:", resultErr)
 			_ = tx.Rollback(ctx)
 		}
 	}()
 
 	qtx := s.db.WithTx(tx)
 
+	// Create director task
 	_, err = qtx.CreateTask(ctx, db.CreateTaskParams{
 		ApplicationID: registration.ApplicationID,
 		Type:          db.ApplicationTaskQueueTypeDIRECTOR,
@@ -1580,57 +1588,49 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		UserID:        utils.StringToUUID(request.UserID),
 	})
 	if err != nil {
-		return "", nil
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
 	}
 
+	// Update application status
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     registration.ApplicationID,
 		Status: utils.ApplicationStatusApproved,
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status"), request)
+		resultErr = pkgError.SQLError[any](errors.New("unable to update application status"), request)
+		return "", resultErr
 	}
+
 	today := time.Now()
-	//expiry := today.AddDate(1, 0, 0)
-	//
-	//licenseNo, err := qtx.SelectUpdateNextTrackingNumberInSequence(
-	//	ctx,
-	//	db.SelectUpdateNextTrackingNumberInSequenceParams{
-	//		Column1:  time.Now().Format("200601"),
-	//		Column2:  time.Now().Format("0102"),
-	//		SeqUsage: "PDPO_CERTIFICATE",
-	//		Lpad:     4,
-	//	},
-	//)
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to create tracking number"), request)
-	}
+	expiry := today.AddDate(1, 0, 0)
+
+	// Get applicant details
 	var Name, RegistrationNumber string
-
 	if registration.Type == db.RegistrationTypeINDIVIDUAL {
-		individual, err := s.db.FindIndividualByRegistrationId(ctx, registration.ID)
+		individual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID)
 		if err != nil {
-			return "", pkgError.SQLError[any](err, nil)
-
+			resultErr = pkgError.SQLError[any](err, nil)
+			return "", resultErr
 		}
 		RegistrationNumber = individual.IDNumber
-		Name = fmt.Sprintf("%s %s", individual.LastName, individual.LastName)
+		Name = fmt.Sprintf("%s %s", individual.FirstName, individual.LastName)
 	} else {
-		entity, err := s.db.FindEntityBasicDetailByRegistrationId(ctx, registration.ID)
+		entity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, registration.ID)
 		if err != nil {
-			return "", pkgError.SQLError[any](err, nil)
-
+			resultErr = pkgError.SQLError[any](err, nil)
+			return "", resultErr
 		}
 		Name = entity.OrganisationName
 		RegistrationNumber = entity.RegistrationNumber
-
 	}
 
-	_, err = qtx.CreateRegistry(ctx, db.CreateRegistryParams{
+	// Create registry entry
+	registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
 		ApplicationID:      registration.ApplicationID,
 		RegistrationNumber: RegistrationNumber,
 		Type:               registration.Type,
-		Status:             db.RegistryStatusPROBATIONARYREGISTERED,
+		Status:             db.RegistryStatusREGISTERED,
 		Name:               Name,
 		Email:              registration.Email,
 		Phone:              registration.Phone,
@@ -1645,22 +1645,86 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		DateOfEffect:       today,
 	})
 	if err != nil {
-		return "", nil
+		resultErr = pkgError.SQLError[any](errors.New("unable to create registry entry"), request)
+		return "", resultErr
 	}
 
-	// Generate certificate
-	//certificateNumber, err := s.docfyService.GenerateBinaryDocument(ctx, "CERTIFICATE_OF_REGISTRATION", regno,
-	//{
-	//
-	//})
+	// Determine registration type for certificate
+	registrationType := "Data Collector / Data Processor / Data Controller"
+	if registration.Type == db.RegistrationTypeINDIVIDUAL {
+		registrationType = "Individual Data Controller"
+	}
+
+	// Create license record
+	license, err := qtx.CreateLicense(ctx, db.CreateLicenseParams{
+		ApplicationID: registration.ApplicationID,
+		RegistryID:    registry.ID,
+		IssueDate:     today,
+		ExpiryDate:    expiry,
+	})
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to generate certificate"), request)
+		resultErr = pkgError.SQLError[any](errors.New("unable to create license record"), request)
+		return "", resultErr
+	}
+
+	// Generate certificate with dynamic data
+	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "CERTIFICATE_OF_REGISTRATION", license.LicenseNumber.String, map[string]interface{}{
+		"data": map[string]interface{}{
+			"actName":     "Data Protection and Privacy Act, 2019",
+			"companyName": Name,
+			"issueDate": map[string]interface{}{
+				"day":     fmt.Sprintf("%d", today.Day()),
+				"month":   today.Month().String(),
+				"ordinal": getDayOrdinal(today.Day()),
+				"year":    fmt.Sprintf("%d", today.Year()),
+			},
+			"registrationNumber": license.LicenseNumber.String,
+			"registrationType":   registrationType,
+			"signatoryTitle":     "National Personal Data Protection Director",
+			"validityPeriod":     "twelve months",
+		},
+		"description": fmt.Sprintf("Data Protection and Privacy Act Certificate for %s", Name),
+		"folderName":  fmt.Sprintf("PDPO-%s-%d", today.Month().String(), today.Year()),
+		"formNo":      "4",
+		"meta": map[string]interface{}{
+			"certificateType": "Data Protection Registration",
+			"year":            fmt.Sprintf("%d", today.Year()),
+		},
+		"regulationNo": "19(2)",
+		"trackingNo":   request.TrackingNumber,
+	})
+	if err != nil {
+		resultErr = pkgError.SQLError[any](errors.New("unable to generate certificate"), request)
+		return "", resultErr
+	}
+
+	_, err = qtx.UpdateLicenseFileName(ctx, db.UpdateLicenseFileNameParams{
+		Filename: utils.StringToNullString(fileName),
+		ID:       license.ID,
+	})
+	if err != nil {
+		return "", nil
 	}
 
 	err = tx.Commit(ctx)
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction"), request)
+		resultErr = pkgError.SQLError[any](errors.New("unable to commit transaction"), request)
+		return "", resultErr
 	}
 
 	return request.TrackingNumber, nil
+}
+
+// Helper function to get day ordinal
+func getDayOrdinal(day int) string {
+	switch day {
+	case 1, 21, 31:
+		return "st"
+	case 2, 22:
+		return "nd"
+	case 3, 23:
+		return "rd"
+	default:
+		return "th"
+	}
 }

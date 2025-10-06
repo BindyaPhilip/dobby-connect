@@ -1,1 +1,106 @@
+-- name: CreateLicense :one
+INSERT INTO licenses (registry_id,
+                      application_id,
+                      license_number,
+                      issue_date,
+                      expiry_date)
+VALUES ($1, $2, generate_license_number(), $3, $4)
+RETURNING *;
 
+-- name: GetLicenseByID :one
+SELECT *
+FROM licenses
+WHERE id = $1;
+
+-- name: GetLicenseByApplicationID :one
+SELECT *
+FROM licenses
+WHERE application_id = $1;
+
+-- name: GetLicenseByLicenseNumber :one
+SELECT *
+FROM licenses
+WHERE license_number = $1;
+
+-- name: GetLicensesByLicenseID :many
+SELECT *
+FROM licenses
+WHERE registry_id = $1
+ORDER BY created_at DESC;
+
+-- name: UpdateLicenseExpiry :one
+UPDATE licenses
+SET expiry_date = $2,
+    updated_at  = now()
+WHERE id = $1
+RETURNING *;
+
+-- name: UpdateLicenseFileName :one
+UPDATE licenses
+SET fileName = $2,
+    updated_at  = now()
+WHERE id = $1
+RETURNING *;
+
+-- name: RenewLicense :one
+UPDATE licenses
+SET issue_date  = $2,
+    expiry_date = $3,
+    status      = 'ACTIVE',
+    updated_at  = now()
+WHERE id = $1
+RETURNING *;
+
+-- name: GetActiveLicenses :many
+SELECT *
+FROM licenses
+WHERE status = 'ACTIVE'
+ORDER BY expiry_date ASC;
+
+-- name: GetExpiringLicenses :many
+SELECT *
+FROM licenses
+WHERE expiry_date BETWEEN $1 AND $2
+  AND status = 'ACTIVE'
+ORDER BY expiry_date ASC;
+
+-- name: DeleteLicense :exec
+DELETE
+FROM licenses
+WHERE id = $1;
+
+-- name: ListLicense :many
+SELECT
+    r.name as name,
+    l.*
+FROM licenses l
+JOIN registry r ON l.registry_id = r.id
+WHERE (
+    $1::text IS NULL OR
+    CONCAT_WS(
+            ' ',
+            l.license_number,
+            r.phone,
+            r.street_address,
+            r.category
+    ) ILIKE '%' || $1::text || '%'
+    ) AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)
+  AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $3::timestamp)
+ORDER BY l.created_at DESC
+LIMIT $4::int OFFSET $5::int;
+
+-- name: ListLicenseCount :one
+SELECT COUNT(*) AS total
+FROM registry r
+WHERE (
+    $1::text IS NULL OR
+    CONCAT_WS(
+            ' ',
+            r.email,
+            r.phone,
+            r.street_address,
+            r.category
+    ) ILIKE '%' || $1::text || '%'
+    )
+  AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)
+  AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $3::timestamp);
