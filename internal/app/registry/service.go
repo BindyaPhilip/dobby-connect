@@ -1,0 +1,189 @@
+package registry
+
+import (
+	"context"
+	"errors"
+	"github.com/govnet-pdpo/pdpo-core-api/config"
+	"github.com/govnet-pdpo/pdpo-core-api/external"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/notifications"
+	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
+	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
+	"math"
+	"time"
+)
+
+type RegistryServiceImpl interface {
+	GetRegistry(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	GetLicenses(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+}
+
+func NewRegistryServiceImpl(db *internalSql.SqlDB, config *config.Config) RegistryServiceImpl {
+	return &service{
+		db:     db,
+		config: config,
+	}
+}
+
+type service struct {
+	db           *internalSql.SqlDB
+	config       *config.Config
+	docfyService external.DocfyService
+	notifier     notifications.NotificationServiceImpl
+}
+
+func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	pagination := httpRequests.Pagination{}
+
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
+	}
+
+	if limit < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
+	}
+
+	pagination.Page = int(page)
+	pagination.Limit = int(limit)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.ListRegistrationsCount(ctx, db.ListRegistrationsCountParams{
+		Column1: request.Search,
+		Column2: startDate,
+		Column3: endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListRegistry(ctx, db.ListRegistryParams{
+		Column1: request.Search,
+		Column2: startDate,
+		Column3: endDate,
+		Column4: limit,
+		Column5: (page - 1) * limit,
+	})
+
+	if err != nil {
+		return pagination, pkgError.SQLError[any](err, nil)
+	}
+
+	res := make([]RegistryResponse, 0)
+
+	for _, item := range data {
+
+		res = append(res, RegistryResponse{
+			ID:                 item.ID,
+			RegistrationNumber: item.RegistrationNumber,
+			Name:               item.Name,
+			Email:              item.Email,
+			Phone:              item.Phone,
+			ClassificationID:   item.ClassificationID,
+			//PrimaryRegulatorID:item.PrimaryRegulatorID,
+			IsBanking:          item.IsBanking,
+			VillageID:          item.VillageID,
+			StreetAddress:      item.StreetAddress,
+			Category:           item.Category,
+			NatureOfBusinessID: item.NatureOfBusinessID,
+			DateOfEffect:       item.DateOfEffect.Format(time.DateOnly),
+			ApplicationID:      item.ApplicationID,
+			Status:             string(item.Status),
+			CommencementDate:   item.CommencementDate.Format(time.DateOnly),
+			CreatedAt:          item.CreatedAt.Format(time.DateOnly),
+			UpdatedAt:          item.UpdatedAt.Format(time.DateOnly),
+			Type:               string(item.Type),
+		})
+	}
+
+	pagination.Rows = res
+
+	return pagination, nil
+}
+
+func (s service) GetLicenses(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	pagination := httpRequests.Pagination{}
+
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
+	}
+
+	if limit < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
+	}
+
+	pagination.Page = int(page)
+	pagination.Limit = int(limit)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.ListLicenseCount(ctx, db.ListLicenseCountParams{
+		Column1: request.Search,
+		Column2: startDate,
+		Column3: endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListLicense(ctx, db.ListLicenseParams{
+		Column1: request.Search,
+		Column2: startDate,
+		Column3: endDate,
+		Column4: limit,
+		Column5: (page - 1) * limit,
+	})
+
+	if err != nil {
+		return pagination, pkgError.SQLError[any](err, nil)
+	}
+
+	res := make([]LicenseResponse, 0)
+
+	for _, item := range data {
+
+		res = append(res, LicenseResponse{
+			ID:            item.ID,
+			Name:          item.Name,
+			RegistryID:    item.RegistryID,
+			ApplicationID: item.ApplicationID,
+			IsActive:      item.ExpiryDate.After(time.Now()),
+			IssueDate:     item.IssueDate.Format(time.DateOnly),
+			ExpiryDate:    item.ExpiryDate.Format(time.DateOnly),
+			CreatedAt:     item.CreatedAt.Format(time.DateTime),
+			UpdatedAt:     item.UpdatedAt.Format(time.DateTime),
+			LicenseNumber: item.LicenseNumber.String,
+			Filename:      item.Filename.String,
+		})
+	}
+
+	pagination.Rows = res
+
+	return pagination, nil
+}

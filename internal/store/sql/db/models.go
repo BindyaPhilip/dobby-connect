@@ -327,13 +327,20 @@ type LawsForDataCollection struct {
 }
 
 type License struct {
-	ID            uuid.UUID `json:"id"`
-	RegistryID    uuid.UUID `json:"registryId"`
-	ApplicationID uuid.UUID `json:"applicationId"`
-	IssueDate     time.Time `json:"issueDate"`
-	ExpiryDate    time.Time `json:"expiryDate"`
-	CreatedAt     time.Time `json:"createdAt"`
-	UpdatedAt     time.Time `json:"updatedAt"`
+	ID            uuid.UUID      `json:"id"`
+	RegistryID    uuid.UUID      `json:"registryId"`
+	ApplicationID uuid.UUID      `json:"applicationId"`
+	IssueDate     time.Time      `json:"issueDate"`
+	ExpiryDate    time.Time      `json:"expiryDate"`
+	CreatedAt     time.Time      `json:"createdAt"`
+	UpdatedAt     time.Time      `json:"updatedAt"`
+	LicenseNumber sql.NullString `json:"licenseNumber"`
+	Filename      sql.NullString `json:"filename"`
+}
+
+type LicenseTrackingMetum struct {
+	ID             int32  `json:"id"`
+	LastResetMonth string `json:"lastResetMonth"`
 }
 
 type NatureOfBusiness struct {
@@ -510,15 +517,4 @@ type Regulator struct {
 	Status    string    `json:"status"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
-}
-
-type TrackingNumber struct {
-	ID              uuid.UUID `json:"id"`
-	SeqPrefix       string    `json:"seqPrefix"`
-	SeqInfix        string    `json:"seqInfix"`
-	SeqUsage        string    `json:"seqUsage"`
-	SeqNumber       int32     `json:"seqNumber"`
-	GeneratedNumber string    `json:"generatedNumber"`
-	CreatedAt       time.Time `json:"createdAt"`
-	UpdatedAt       time.Time `json:"updatedAt"`
 }
