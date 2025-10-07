@@ -252,17 +252,21 @@ func (q *Queries) GetLicensesByLicenseID(ctx context.Context, registryID uuid.UU
 const listLicense = `-- name: ListLicense :many
 SELECT
     r.name as name,
+    r.registration_number,
     l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename
 FROM licenses l
 JOIN registry r ON l.registry_id = r.id
 WHERE (
-    $1::text IS NULL OR
+    $1::text = '' OR
     CONCAT_WS(
             ' ',
             l.license_number,
             r.phone,
             r.street_address,
-            r.category
+            r.category,
+            r.registration_number,
+            r.email,
+            r.name
     ) ILIKE '%' || $1::text || '%'
     ) AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)
   AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $3::timestamp)
@@ -279,16 +283,17 @@ type ListLicenseParams struct {
 }
 
 type ListLicenseRow struct {
-	Name          string         `json:"name"`
-	ID            uuid.UUID      `json:"id"`
-	RegistryID    uuid.UUID      `json:"registryId"`
-	ApplicationID uuid.UUID      `json:"applicationId"`
-	IssueDate     time.Time      `json:"issueDate"`
-	ExpiryDate    time.Time      `json:"expiryDate"`
-	CreatedAt     time.Time      `json:"createdAt"`
-	UpdatedAt     time.Time      `json:"updatedAt"`
-	LicenseNumber sql.NullString `json:"licenseNumber"`
-	Filename      sql.NullString `json:"filename"`
+	Name               string         `json:"name"`
+	RegistrationNumber string         `json:"registrationNumber"`
+	ID                 uuid.UUID      `json:"id"`
+	RegistryID         uuid.UUID      `json:"registryId"`
+	ApplicationID      uuid.UUID      `json:"applicationId"`
+	IssueDate          time.Time      `json:"issueDate"`
+	ExpiryDate         time.Time      `json:"expiryDate"`
+	CreatedAt          time.Time      `json:"createdAt"`
+	UpdatedAt          time.Time      `json:"updatedAt"`
+	LicenseNumber      sql.NullString `json:"licenseNumber"`
+	Filename           sql.NullString `json:"filename"`
 }
 
 func (q *Queries) ListLicense(ctx context.Context, arg ListLicenseParams) ([]ListLicenseRow, error) {
@@ -308,6 +313,7 @@ func (q *Queries) ListLicense(ctx context.Context, arg ListLicenseParams) ([]Lis
 		var i ListLicenseRow
 		if err := rows.Scan(
 			&i.Name,
+			&i.RegistrationNumber,
 			&i.ID,
 			&i.RegistryID,
 			&i.ApplicationID,
@@ -332,13 +338,16 @@ const listLicenseCount = `-- name: ListLicenseCount :one
 SELECT COUNT(*) AS total
 FROM registry r
 WHERE (
-    $1::text IS NULL OR
+    $1::text = '' OR
     CONCAT_WS(
             ' ',
             r.email,
             r.phone,
             r.street_address,
-            r.category
+            r.category,
+            r.registration_number,
+            r.email,
+            r.name
     ) ILIKE '%' || $1::text || '%'
     )
   AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)

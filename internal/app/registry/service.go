@@ -170,17 +170,18 @@ func (s service) GetLicenses(ctx context.Context, request httpRequests.PagedRequ
 	for _, item := range data {
 
 		res = append(res, LicenseResponse{
-			ID:            item.ID,
-			Name:          item.Name,
-			RegistryID:    item.RegistryID,
-			ApplicationID: item.ApplicationID,
-			IsActive:      item.ExpiryDate.After(time.Now()),
-			IssueDate:     item.IssueDate.Format(time.DateOnly),
-			ExpiryDate:    item.ExpiryDate.Format(time.DateOnly),
-			CreatedAt:     item.CreatedAt.Format(time.DateTime),
-			UpdatedAt:     item.UpdatedAt.Format(time.DateTime),
-			LicenseNumber: item.LicenseNumber.String,
-			Filename:      item.Filename.String,
+			ID:                 item.ID,
+			Name:               item.Name,
+			RegistryID:         item.RegistryID,
+			ApplicationID:      item.ApplicationID,
+			IsActive:           item.ExpiryDate.After(time.Now()),
+			IssueDate:          item.IssueDate.Format(time.DateOnly),
+			ExpiryDate:         item.ExpiryDate.Format(time.DateOnly),
+			CreatedAt:          item.CreatedAt.Format(time.DateTime),
+			UpdatedAt:          item.UpdatedAt.Format(time.DateTime),
+			LicenseNumber:      item.LicenseNumber.String,
+			Filename:           item.Filename.String,
+			RegistrationNumber: item.RegistrationNumber,
 		})
 	}
 
