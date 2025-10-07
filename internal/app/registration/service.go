@@ -1768,6 +1768,10 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 				Position:    "TopRight",
 				Size:        5},
 		}})
+	if err != nil {
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
+	}
 
 	_, err = qtx.UpdateLicenseFileName(ctx, db.UpdateLicenseFileNameParams{
 		Filename: utils.StringToNullString(fileName),
