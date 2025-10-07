@@ -9,9 +9,30 @@ import (
 	"net/http"
 )
 
+type PropertyItem struct {
+	Type        string `json:"type"`
+	PropertyKey string `json:"propertyKey"`
+	Position    string `json:"position"`
+	Size        int    `json:"size"`
+}
+type SignDocumentRequest struct {
+	FileKey       string         `json:"fileKey"`
+	ResponseType  string         `json:"responseType"`
+	PropertyItems []PropertyItem `json:"propertyItems"`
+}
+
+type DocumentResponse struct {
+	Data struct {
+		DocumentName string `json:"documentName"`
+		RefNumber    string `json:"refNumber"`
+		CreatedAt    string `json:"createdAt"`
+	} `json:"data"`
+	Message string `json:"message"`
+}
+
 type DocfyService interface {
 	GenerateBinaryDocument(ctx context.Context, template string, trackingNo string, data interface{}) (string, error)
-	GenerateBase64Document(ctx context.Context, template string, trackingNo string, data interface{}) (*string, error)
+	SignDocument(ctx context.Context, request SignDocumentRequest) (string, error)
 }
 
 type docfyService struct {
@@ -59,14 +80,7 @@ func (c *docfyService) GenerateBinaryDocument(ctx context.Context, template stri
 	}
 
 	// Parse the successful response
-	var response struct {
-		Data struct {
-			DocumentName string `json:"documentName"`
-			RefNumber    string `json:"refNumber"`
-			CreatedAt    string `json:"createdAt"`
-		} `json:"data"`
-		Message string `json:"message"`
-	}
+	var response DocumentResponse
 
 	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
 		return "", fmt.Errorf("failed to parse response: %v", err)
@@ -75,54 +89,39 @@ func (c *docfyService) GenerateBinaryDocument(ctx context.Context, template stri
 	return response.Data.DocumentName, nil
 }
 
-func (c *docfyService) GenerateBase64Document(ctx context.Context, template string, trackingNo string, data interface{}) (*string, error) {
-	url := fmt.Sprintf("%sdocuments/preview-document", c.baseUrl)
+func (c *docfyService) SignDocument(ctx context.Context, request SignDocumentRequest) (string, error) {
+	url := fmt.Sprintf("%s/sign", c.baseUrl)
 
-	fmt.Println(url)
-
-	reqBody := map[string]interface{}{
-		"templateName": template,
-		"description":  trackingNo,
-		"responseType": "base64",
-		"data":         data,
-	}
-
-	marshaledBody, err := json.Marshal(reqBody)
+	marshaledBody, err := json.Marshal(request)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	req, err := http.NewRequest("POST", url, bytes.NewReader(marshaledBody))
+	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewReader(marshaledBody))
+	if err != nil {
+		return "", err
+	}
 	req.Header.Set("Content-Type", "application/json")
-	if err != nil {
-		return nil, err
-	}
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
 		bodyBytes, err := io.ReadAll(resp.Body)
 		if err != nil {
-			panic(err)
+			return "", fmt.Errorf("failed to read error response: %v", err)
 		}
-		bodyString := string(bodyBytes)
-		return nil, fmt.Errorf("failed to generate doc %v", bodyString)
+		return "", fmt.Errorf("failed to generate document (status %d): %s", resp.StatusCode, string(bodyBytes))
 	}
 
-	resBody := map[string]interface{}{}
-	err = json.NewDecoder(resp.Body).Decode(&resBody)
-	if err != nil {
-		return nil, err
-	}
-	if resBody["base64String"] == "" || resBody["base64String"] == nil {
-		return nil, fmt.Errorf("no data in response")
+	// Parse the successful response
+	var response DocumentResponse
+
+	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
+		return "", fmt.Errorf("failed to parse response: %v", err)
 	}
 
-	document := fmt.Sprintf("%s", resBody["base64String"])
-
-	return &document, nil
+	return response.Data.DocumentName, nil
 }
