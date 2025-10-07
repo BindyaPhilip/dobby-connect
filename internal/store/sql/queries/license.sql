@@ -8,9 +8,11 @@ VALUES ($1, $2, generate_license_number(), $3, $4)
 RETURNING *;
 
 -- name: GetLicenseByID :one
-SELECT *
-FROM licenses
-WHERE id = $1;
+SELECT r.name as name,
+       l.*
+FROM licenses l
+         JOIN registry r ON l.registry_id = r.id
+WHERE l.id = $1;
 
 -- name: GetLicenseByApplicationID :one
 SELECT *
@@ -22,7 +24,7 @@ SELECT *
 FROM licenses
 WHERE license_number = $1;
 
--- name: GetLicensesByLicenseID :many
+-- name: GetLicensesByRegistryID :many
 SELECT *
 FROM licenses
 WHERE registry_id = $1
@@ -37,8 +39,8 @@ RETURNING *;
 
 -- name: UpdateLicenseFileName :one
 UPDATE licenses
-SET fileName = $2,
-    updated_at  = now()
+SET fileName   = $2,
+    updated_at = now()
 WHERE id = $1
 RETURNING *;
 
@@ -61,7 +63,6 @@ ORDER BY expiry_date ASC;
 SELECT *
 FROM licenses
 WHERE expiry_date BETWEEN $1 AND $2
-  AND status = 'ACTIVE'
 ORDER BY expiry_date ASC;
 
 -- name: DeleteLicense :exec
@@ -75,7 +76,7 @@ SELECT
     r.registration_number,
     l.*
 FROM licenses l
-JOIN registry r ON l.registry_id = r.id
+         JOIN registry r ON l.registry_id = r.id
 WHERE (
     $1::text = '' OR
     CONCAT_WS(
@@ -88,7 +89,8 @@ WHERE (
             r.email,
             r.name
     ) ILIKE '%' || $1::text || '%'
-    ) AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)
+    )
+  AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)
   AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $3::timestamp)
 ORDER BY l.created_at DESC
 LIMIT $4::int OFFSET $5::int;

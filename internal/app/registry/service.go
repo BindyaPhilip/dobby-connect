@@ -17,6 +17,7 @@ import (
 type RegistryServiceImpl interface {
 	GetRegistry(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetLicenses(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	GetEntityLicenses(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error)
 }
 
 func NewRegistryServiceImpl(db *internalSql.SqlDB, config *config.Config) RegistryServiceImpl {
@@ -92,6 +93,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 			Phone:              item.Phone,
 			ClassificationID:   item.ClassificationID,
 			//PrimaryRegulatorID:item.PrimaryRegulatorID,
+			TrackingNumber:     item.TrackingNumber.String,
 			IsBanking:          item.IsBanking,
 			VillageID:          item.VillageID,
 			StreetAddress:      item.StreetAddress,
@@ -184,4 +186,25 @@ func (s service) GetLicenses(ctx context.Context, request httpRequests.PagedRequ
 	pagination.Rows = res
 
 	return pagination, nil
+}
+
+func (s service) GetEntityLicenses(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error) {
+	licenseID := utils.StringToUUID(request.Query.(string))
+	item, err := s.db.GetLicenseByID(ctx, licenseID)
+	if err != nil {
+		return LicenseResponse{}, pkgError.NotFoundError[any](err, "License for this query not found")
+	}
+	return LicenseResponse{
+		ID:            item.ID,
+		Name:          item.Name,
+		RegistryID:    item.RegistryID,
+		ApplicationID: item.ApplicationID,
+		IsActive:      item.ExpiryDate.After(time.Now()),
+		IssueDate:     item.IssueDate.Format(time.DateOnly),
+		ExpiryDate:    item.ExpiryDate.Format(time.DateOnly),
+		CreatedAt:     item.CreatedAt.Format(time.DateTime),
+		UpdatedAt:     item.UpdatedAt.Format(time.DateTime),
+		LicenseNumber: item.LicenseNumber.String,
+		Filename:      item.Filename.String,
+	}, nil
 }

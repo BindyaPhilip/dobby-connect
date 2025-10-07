@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -29,10 +30,12 @@ INSERT INTO registry (
     date_of_effect,
     application_id,
     status,
+
+                      tracking_number,
     commencement_date
 ) VALUES (
-             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16
-         ) RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type
+             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17
+         ) RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, tracking_number
 `
 
 type CreateRegistryParams struct {
@@ -51,6 +54,7 @@ type CreateRegistryParams struct {
 	DateOfEffect       time.Time        `json:"dateOfEffect"`
 	ApplicationID      uuid.UUID        `json:"applicationId"`
 	Status             RegistryStatus   `json:"status"`
+	TrackingNumber     sql.NullString   `json:"trackingNumber"`
 	CommencementDate   time.Time        `json:"commencementDate"`
 }
 
@@ -71,6 +75,7 @@ func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) 
 		arg.DateOfEffect,
 		arg.ApplicationID,
 		arg.Status,
+		arg.TrackingNumber,
 		arg.CommencementDate,
 	)
 	var i Registry
@@ -94,13 +99,14 @@ func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Type,
+		&i.TrackingNumber,
 	)
 	return i, err
 }
 
 const listRegistry = `-- name: ListRegistry :many
 SELECT
-    id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type
+    id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, tracking_number
 FROM registry r
 WHERE (
     $1::text IS NULL OR
@@ -161,6 +167,7 @@ func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]R
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Type,
+			&i.TrackingNumber,
 		); err != nil {
 			return nil, err
 		}

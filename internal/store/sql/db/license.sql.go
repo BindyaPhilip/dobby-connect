@@ -104,7 +104,6 @@ const getExpiringLicenses = `-- name: GetExpiringLicenses :many
 SELECT id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename
 FROM licenses
 WHERE expiry_date BETWEEN $1 AND $2
-  AND status = 'ACTIVE'
 ORDER BY expiry_date ASC
 `
 
@@ -167,15 +166,31 @@ func (q *Queries) GetLicenseByApplicationID(ctx context.Context, applicationID u
 }
 
 const getLicenseByID = `-- name: GetLicenseByID :one
-SELECT id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename
-FROM licenses
-WHERE id = $1
+SELECT r.name as name,
+       l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename
+FROM licenses l
+         JOIN registry r ON l.registry_id = r.id
+WHERE l.id = $1
 `
 
-func (q *Queries) GetLicenseByID(ctx context.Context, id uuid.UUID) (License, error) {
+type GetLicenseByIDRow struct {
+	Name          string         `json:"name"`
+	ID            uuid.UUID      `json:"id"`
+	RegistryID    uuid.UUID      `json:"registryId"`
+	ApplicationID uuid.UUID      `json:"applicationId"`
+	IssueDate     time.Time      `json:"issueDate"`
+	ExpiryDate    time.Time      `json:"expiryDate"`
+	CreatedAt     time.Time      `json:"createdAt"`
+	UpdatedAt     time.Time      `json:"updatedAt"`
+	LicenseNumber sql.NullString `json:"licenseNumber"`
+	Filename      sql.NullString `json:"filename"`
+}
+
+func (q *Queries) GetLicenseByID(ctx context.Context, id uuid.UUID) (GetLicenseByIDRow, error) {
 	row := q.db.QueryRow(ctx, getLicenseByID, id)
-	var i License
+	var i GetLicenseByIDRow
 	err := row.Scan(
+		&i.Name,
 		&i.ID,
 		&i.RegistryID,
 		&i.ApplicationID,
@@ -212,15 +227,15 @@ func (q *Queries) GetLicenseByLicenseNumber(ctx context.Context, licenseNumber s
 	return i, err
 }
 
-const getLicensesByLicenseID = `-- name: GetLicensesByLicenseID :many
+const getLicensesByRegistryID = `-- name: GetLicensesByRegistryID :many
 SELECT id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename
 FROM licenses
 WHERE registry_id = $1
 ORDER BY created_at DESC
 `
 
-func (q *Queries) GetLicensesByLicenseID(ctx context.Context, registryID uuid.UUID) ([]License, error) {
-	rows, err := q.db.Query(ctx, getLicensesByLicenseID, registryID)
+func (q *Queries) GetLicensesByRegistryID(ctx context.Context, registryID uuid.UUID) ([]License, error) {
+	rows, err := q.db.Query(ctx, getLicensesByRegistryID, registryID)
 	if err != nil {
 		return nil, err
 	}
@@ -252,11 +267,12 @@ func (q *Queries) GetLicensesByLicenseID(ctx context.Context, registryID uuid.UU
 const listLicense = `-- name: ListLicense :many
 SELECT
     r.name as name,
+    r.registration_number,
     l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename
 FROM licenses l
-JOIN registry r ON l.registry_id = r.id
+         JOIN registry r ON l.registry_id = r.id
 WHERE (
-    $1::text IS NULL OR
+    $1::text = '' OR
     CONCAT_WS(
             ' ',
             l.license_number,
@@ -264,9 +280,11 @@ WHERE (
             r.street_address,
             r.category,
             r.registration_number,
-            r.email
+            r.email,
+            r.name
     ) ILIKE '%' || $1::text || '%'
-    ) AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)
+    )
+  AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)
   AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $3::timestamp)
 ORDER BY l.created_at DESC
 LIMIT $4::int OFFSET $5::int
@@ -281,16 +299,17 @@ type ListLicenseParams struct {
 }
 
 type ListLicenseRow struct {
-	Name          string         `json:"name"`
-	ID            uuid.UUID      `json:"id"`
-	RegistryID    uuid.UUID      `json:"registryId"`
-	ApplicationID uuid.UUID      `json:"applicationId"`
-	IssueDate     time.Time      `json:"issueDate"`
-	ExpiryDate    time.Time      `json:"expiryDate"`
-	CreatedAt     time.Time      `json:"createdAt"`
-	UpdatedAt     time.Time      `json:"updatedAt"`
-	LicenseNumber sql.NullString `json:"licenseNumber"`
-	Filename      sql.NullString `json:"filename"`
+	Name               string         `json:"name"`
+	RegistrationNumber string         `json:"registrationNumber"`
+	ID                 uuid.UUID      `json:"id"`
+	RegistryID         uuid.UUID      `json:"registryId"`
+	ApplicationID      uuid.UUID      `json:"applicationId"`
+	IssueDate          time.Time      `json:"issueDate"`
+	ExpiryDate         time.Time      `json:"expiryDate"`
+	CreatedAt          time.Time      `json:"createdAt"`
+	UpdatedAt          time.Time      `json:"updatedAt"`
+	LicenseNumber      sql.NullString `json:"licenseNumber"`
+	Filename           sql.NullString `json:"filename"`
 }
 
 func (q *Queries) ListLicense(ctx context.Context, arg ListLicenseParams) ([]ListLicenseRow, error) {
@@ -310,6 +329,7 @@ func (q *Queries) ListLicense(ctx context.Context, arg ListLicenseParams) ([]Lis
 		var i ListLicenseRow
 		if err := rows.Scan(
 			&i.Name,
+			&i.RegistrationNumber,
 			&i.ID,
 			&i.RegistryID,
 			&i.ApplicationID,
@@ -334,13 +354,16 @@ const listLicenseCount = `-- name: ListLicenseCount :one
 SELECT COUNT(*) AS total
 FROM registry r
 WHERE (
-    $1::text IS NULL OR
+    $1::text = '' OR
     CONCAT_WS(
             ' ',
             r.email,
             r.phone,
             r.street_address,
-            r.category
+            r.category,
+            r.registration_number,
+            r.email,
+            r.name
     ) ILIKE '%' || $1::text || '%'
     )
   AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)
@@ -425,8 +448,8 @@ func (q *Queries) UpdateLicenseExpiry(ctx context.Context, arg UpdateLicenseExpi
 
 const updateLicenseFileName = `-- name: UpdateLicenseFileName :one
 UPDATE licenses
-SET fileName = $2,
-    updated_at  = now()
+SET fileName   = $2,
+    updated_at = now()
 WHERE id = $1
 RETURNING id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename
 `
