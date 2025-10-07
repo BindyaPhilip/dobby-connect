@@ -6,14 +6,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/govnet-pdpo/pdpo-core-api/auth"
+	"github.com/govnet-pdpo/pdpo-core-api/external"
+	"github.com/pkg/errors"
 	"log"
 	"math"
 	"strings"
 	"time"
-
-	"github.com/govnet-pdpo/pdpo-core-api/auth"
-	"github.com/govnet-pdpo/pdpo-core-api/external"
-	"github.com/pkg/errors"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -57,7 +55,6 @@ type RegistrationServiceImpl interface {
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) RegistrationServiceImpl {
-func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService) RegistrationServiceImpl {
 	if err := initBusinessAccount(db.Queries, context.TODO()); err != nil {
 		log.Fatal(err)
 	}
@@ -1571,7 +1568,6 @@ func (s service) NextTrackingNumberInSequence(ctx context.Context, prefix string
 	return id, nil
 }
 
-
 func formatUgandanNumber(phone string) string {
 	// Remove any existing spaces or dashes
 	cleaned := strings.ReplaceAll(phone, " ", "")
@@ -1656,28 +1652,35 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 
 	// Get applicant details
 	var Name, RegistrationNumber string
+	newUserArgs := auth.RegisterUserRequest{
+		AccountID: BUSINESS_ACCOUNT_ID, Username: registration.Email, Phone: registration.Phone,
+	}
 	if registration.Type == db.RegistrationTypeINDIVIDUAL {
-		individual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID)
-		if err != nil {
+		if individual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID); err == nil {
+			newUserArgs.Profile = &auth.ProfileRequest{FirstName: individual.FirstName, LastName: individual.LastName}
+			RegistrationNumber = individual.IDNumber
+			Name = fmt.Sprintf("%s %s", individual.FirstName, individual.LastName)
+		} else {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return "", pkgError.ValidationError[any](errors.New("Individual details not found "), request.TrackingNumber)
 			}
 			resultErr = pkgError.SQLError[any](err, nil)
 			return "", resultErr
 		}
-		RegistrationNumber = individual.IDNumber
-		Name = fmt.Sprintf("%s %s", individual.FirstName, individual.LastName)
+
 	} else {
-		entity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, registration.ID)
-		if err != nil {
+		if entity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, registration.ID); err == nil {
+			Name = entity.OrganisationName
+			RegistrationNumber = entity.RegistrationNumber
+			newUserArgs.Profile = &auth.ProfileRequest{FirstName: entity.OrganisationName, LastName: entity.RegistrationNumber}
+		} else {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return "", pkgError.ValidationError[any](errors.New("Entity details not found! "), request.TrackingNumber)
 			}
 			resultErr = pkgError.SQLError[any](err, nil)
 			return "", resultErr
 		}
-		Name = entity.OrganisationName
-		RegistrationNumber = entity.RegistrationNumber
+
 	}
 
 	// Create registry entry
@@ -1761,17 +1764,6 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		return "", nil
 	}
 
-	newUserArgs := auth.RegisterUserRequest{
-		AccountID: BUSINESS_ACCOUNT_ID, Username: registration.Email, Phone: registration.Phone,
-	}
-	if registration.Type == db.RegistrationTypeINDIVIDUAL {
-		if individual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID); err == nil {
-			newUserArgs.Profile = &auth.ProfileRequest{FirstName: individual.FirstName, LastName: individual.LastName}
-		}
-	} else if entity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, registration.ID); err == nil {
-		newUserArgs.Profile = &auth.ProfileRequest{FirstName: entity.OrganisationName, LastName: entity.RegistrationNumber}
-	}
-
 	if newUserArgs.Profile == nil {
 		return "", pkgError.SQLError[any](errors.New("Profile data not set! "), request)
 	}
@@ -1779,16 +1771,14 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	_, err = auth.Http(nil).RegisterUser(ctx, newUserArgs)
 
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
-		Template: external.TemplateVerifyAccount,
+		Template: external.TemplateLicenseApproved,
 		Recipients: []external.Recipient{{
 			Name:  Name,
 			Email: registration.Email,
 			Phone: formatUgandanNumber(registration.Phone),
 		}},
 		Data: map[string]any{
-			"verificationUrl": "",
-			"code.encoded.t1": "76754343",
-			"expiresAt":       "thursday",
+			"name": Name,
 		},
 		Attachments: []string{fmt.Sprintf("govnet-labs-nitau-pdpo/%s", fileName)},
 	})

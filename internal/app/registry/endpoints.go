@@ -13,7 +13,7 @@ func InitializeRoutes(router *mux.Router, svc RegistryServiceImpl, _transport ht
 
 	// NEW: Get individual details by tracking number
 	_transport.GetWithQuery(group, "", httpEncoders.EndpointHandler(svc.GetRegistry))
-	_transport.GetWithQuery(group, "/licenses", httpEncoders.EndpointHandler(svc.GetLicenses))
+	_transport.GetWithQuery(group, "/{id}/licenses", httpEncoders.EndpointHandler(svc.GetLicenses))
 
 	return group
 }

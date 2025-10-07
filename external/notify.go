@@ -15,7 +15,7 @@ const (
 	RouteToEmail          = "email"
 	RouteToSMS            = "sms"
 
-	TemplateVerifyAccount    = "auth.signup.verify.completed"
+	TemplateLicenseApproved  = "license.approved"
 	TemplateOtp              = "otp"
 	TemplatePasswordReset    = "password-reset"
 	TemplateAccountActivated = "account-activated"
@@ -72,8 +72,6 @@ func (c *notificationClient) Send(ctx context.Context, payload NotificationPaylo
 	if err != nil {
 		return err
 	}
-	fmt.Println(url)
-	fmt.Println(payload)
 	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewReader(marshaledBody))
 	if err != nil {
 		return err
