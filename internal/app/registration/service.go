@@ -4,14 +4,16 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"github.com/govnet-pdpo/pdpo-core-api/auth"
+	"log"
 	"math"
 	"strings"
 	"time"
 
+	"github.com/govnet-pdpo/pdpo-core-api/auth"
 	"github.com/govnet-pdpo/pdpo-core-api/external"
+	"github.com/pkg/errors"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -51,9 +53,14 @@ type RegistrationServiceImpl interface {
 	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (AttachmentUploadResponse, pkgError.Error)
 	GetEntityDetails(ctx context.Context, request httpRequests.PagedRequest) (EntityRegistrationResponse, pkgError.Error)
 	GetIndividualDetails(ctx context.Context, request httpRequests.PagedRequest) (IndividualRegistrationResponse, pkgError.Error)
+	RetryAccountCreation(ctx context.Context, request RetryAccountCreationRequest) (interface{}, pkgError.Error)
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) RegistrationServiceImpl {
+func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService) RegistrationServiceImpl {
+	if err := initBusinessAccount(db.Queries, context.TODO()); err != nil {
+		log.Fatal(err)
+	}
 	return &service{
 		db:                 db,
 		config:             config,
@@ -67,6 +74,44 @@ type service struct {
 	config             *config.Config
 	docfyService       external.DocfyService
 	notificationClient external.NotificationClient
+}
+
+func (s service) RetryAccountCreation(ctx context.Context, request RetryAccountCreationRequest) (interface{}, pkgError.Error) {
+
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
+	}
+
+	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DataCollectionPurposeResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number, try again"), request.TrackingNumber)
+		}
+		return nil, pkgError.ValidationError[any](err, request)
+	}
+
+	newUserArgs := auth.RegisterUserRequest{
+		AccountID: BUSINESS_ACCOUNT_ID, Username: registration.Email, Phone: registration.Phone,
+	}
+	if registration.Type == db.RegistrationTypeINDIVIDUAL {
+		if individual, err := s.db.FindIndividualByRegistrationId(ctx, registration.ID); err == nil {
+			newUserArgs.Profile = &auth.ProfileRequest{FirstName: individual.FirstName, LastName: individual.LastName}
+		}
+	} else if entity, err := s.db.FindEntityBasicDetailByRegistrationId(ctx, registration.ID); err == nil {
+		newUserArgs.Profile = &auth.ProfileRequest{FirstName: entity.OrganisationName, LastName: entity.RegistrationNumber}
+	}
+
+	if newUserArgs.Profile == nil {
+		return "", pkgError.SQLError[any](errors.New("Profile data not set for the registration type"), request)
+	}
+
+	data, err := auth.Http(nil).RegisterUser(ctx, newUserArgs)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	return data, nil
 }
 
 func (s service) GetDataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error) {
@@ -1383,19 +1428,35 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 }
 func (s service) TechnicalApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
 	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
-	if application.ApplicationStatus != utils.ApplicationStatusSubmitted && application.ApplicationStatus != utils.ApplicationStatusAwaitingTechnicalReview {
-		return "", pkgError.ValidationError[any](errors.New("Application status must be submitted or Awaiting technical review"), request.TrackingNumber)
-	}
+	request.Status = utils.ApplicationStatusApproved
+
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number "), request.TrackingNumber)
 		}
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
+	if application.ApplicationStatus != utils.ApplicationStatusSubmitted && application.ApplicationStatus != utils.ApplicationStatusAwaitingTechnicalReview {
+		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or Awaiting technical review not '%s'", application.ApplicationStatus)), request.TrackingNumber)
+	}
+
+	newApplicationStatus := utils.ApplicationStatusAwaitingLegalReview
+
+	lastEntry, err := s.db.GetLastEntryByApplicationId(ctx, application.ApplicationID)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](err, request)
+		}
+	} else {
+		if lastEntry.Status == utils.StatusApproved && lastEntry.Type == "LEGAL" {
+			newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
+		}
+	}
+
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to start transaction"), request)
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
 	}
 
 	defer func() {
@@ -1411,44 +1472,20 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 
 	qtx := s.db.WithTx(tx)
 
-	exists, _ := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: application.ApplicationID,
-		Type:          db.ApplicationTaskQueueTypeTECHNICAL,
-		Status:        db.ApplicationTaskQueueStatusAPPROVED,
-	})
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return "", pkgError.SQLError[any](err, request)
-	}
-	if exists {
-		return request.TrackingNumber, nil
-	}
-	_, err = qtx.CreateTask(ctx, db.CreateTaskParams{
-		ApplicationID: application.ApplicationID,
-		Type:          db.ApplicationTaskQueueTypeTECHNICAL,
-		Status:        db.ApplicationTaskQueueStatusAPPROVED,
+		Status:        strings.ToUpper(request.Status),
+		Type:          "TECHNICAL",
 		UserID:        utils.StringToUUID(request.UserID),
-	})
-	if err != nil {
-		return "", nil
-	}
-
-	newApplicationStatus := utils.ApplicationStatusAwaitingLegalReview
-
-	legalExists, err := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
-		ApplicationID: application.ApplicationID,
-		Type:          db.ApplicationTaskQueueTypeLEGAL,
-		Status:        db.ApplicationTaskQueueStatusAPPROVED,
+		Description:   sql.NullString{String: request.Description, Valid: len(request.Description) > 0},
 	})
 
-	if legalExists {
-		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
-	}
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     application.ApplicationID,
-		Status: newApplicationStatus,
+		Status: strings.ToUpper(newApplicationStatus),
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status"), request)
+		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
 	}
 
 	err = tx.Commit(ctx)
@@ -1465,16 +1502,22 @@ func (s service) LegalApproveApplication(ctx context.Context, request ApproveApp
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
 	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
-	if application.ApplicationStatus != utils.ApplicationStatusSubmitted && application.ApplicationStatus != utils.ApplicationStatusAwaitingLegalReview {
-		return "", pkgError.ValidationError[any](errors.New("Application status must be submitted or awaiting legal review"), request.TrackingNumber)
+	request.Status = utils.ApplicationStatusApproved
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number! "), request.TrackingNumber)
+		}
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return "", pkgError.SQLError[any](err, request)
+
+	if application.ApplicationStatus != utils.ApplicationStatusSubmitted && application.ApplicationStatus != utils.ApplicationStatusAwaitingLegalReview {
+		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or awaiting legal review not '%s'", application.ApplicationStatus)), request.TrackingNumber)
 	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to start transaction"), request)
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
 	}
 
 	defer func() {
@@ -1488,51 +1531,40 @@ func (s service) LegalApproveApplication(ctx context.Context, request ApproveApp
 		}
 	}()
 
-	qtx := s.db.WithTx(tx)
-
-	exists, err := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
-		ApplicationID: application.ApplicationID,
-		Type:          db.ApplicationTaskQueueTypeLEGAL,
-		Status:        db.ApplicationTaskQueueStatusAPPROVED,
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status"), request)
-	}
-	if exists {
-		return request.TrackingNumber, nil
-	}
-	_, err = qtx.CreateTask(ctx, db.CreateTaskParams{
-		ApplicationID: application.ApplicationID,
-		Type:          db.ApplicationTaskQueueTypeLEGAL,
-		Status:        db.ApplicationTaskQueueStatusAPPROVED,
-		UserID:        utils.StringToUUID(request.UserID),
-	})
-	if err != nil {
-		return "", nil
-	}
-
 	newApplicationStatus := utils.ApplicationStatusAwaitingTechnicalReview
 
-	technicalExists, err := qtx.ExistsTaskByApplicationIdTypeAndStatus(ctx, db.ExistsTaskByApplicationIdTypeAndStatusParams{
+	lastEntry, err := s.db.GetLastEntryByApplicationId(ctx, application.ApplicationID)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](err, request)
+		}
+	} else {
+		if lastEntry.Status == utils.StatusApproved && lastEntry.Type == "TECHNICAL" {
+			newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
+		}
+	}
+
+	qtx := s.db.WithTx(tx)
+
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: application.ApplicationID,
-		Type:          db.ApplicationTaskQueueTypeTECHNICAL,
-		Status:        db.ApplicationTaskQueueStatusAPPROVED,
+		Status:        strings.ToUpper(request.Status),
+		Type:          "LEGAL",
+		UserID:        utils.StringToUUID(request.UserID),
+		Description:   sql.NullString{String: request.Description, Valid: len(request.Description) > 0},
 	})
 
-	if technicalExists {
-		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
-	}
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     application.ApplicationID,
-		Status: newApplicationStatus,
+		Status: strings.ToUpper(newApplicationStatus),
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status"), request)
+		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
 	}
 
 	err = tx.Commit(ctx)
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction"), request)
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
 	}
 
 	return request.TrackingNumber, nil
@@ -1551,6 +1583,7 @@ func (s service) NextTrackingNumberInSequence(ctx context.Context, prefix string
 	return id, nil
 }
 
+
 func formatUgandanNumber(phone string) string {
 	// Remove any existing spaces or dashes
 	cleaned := strings.ReplaceAll(phone, " ", "")
@@ -1565,6 +1598,13 @@ func formatUgandanNumber(phone string) string {
 	return "+256" + cleaned
 }
 func (s service) DirectorApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("user not autenticated"), nil)
+	} /*else if !user.HasRealm(auth.REALM_ADMIN) {
+		return "", pkgError.InternalError[any](fmt.Errorf("you're not authorized for this action"), nil)
+	}*/
+
 	// Get registration first and check for errors
 	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
@@ -1578,6 +1618,8 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	if registration.ApplicationStatus != utils.ApplicationStatusAwaitingDirectorReview {
 		return "", pkgError.ValidationError[any](errors.New("application status must be awaiting director review"), request.TrackingNumber)
 	}
+
+	request.Status = utils.ApplicationStatusApproved
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
@@ -1600,10 +1642,10 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	qtx := s.db.WithTx(tx)
 
 	// Create director task
-	_, err = qtx.CreateTask(ctx, db.CreateTaskParams{
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: registration.ApplicationID,
-		Type:          db.ApplicationTaskQueueTypeDIRECTOR,
-		Status:        db.ApplicationTaskQueueStatusAPPROVED,
+		Type:          "DIRECTOR",
+		Status:        request.Status,
 		UserID:        utils.StringToUUID(request.UserID),
 	})
 	if err != nil {
@@ -1629,6 +1671,9 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	if registration.Type == db.RegistrationTypeINDIVIDUAL {
 		individual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID)
 		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return "", pkgError.ValidationError[any](errors.New("Individual details not found "), request.TrackingNumber)
+			}
 			resultErr = pkgError.SQLError[any](err, nil)
 			return "", resultErr
 		}
@@ -1637,6 +1682,9 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	} else {
 		entity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, registration.ID)
 		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return "", pkgError.ValidationError[any](errors.New("Entity details not found! "), request.TrackingNumber)
+			}
 			resultErr = pkgError.SQLError[any](err, nil)
 			return "", resultErr
 		}
@@ -1713,7 +1761,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		"trackingNo":   request.TrackingNumber,
 	})
 	if err != nil {
-		resultErr = pkgError.SQLError[any](errors.New("unable to generate certificate"), request)
+		resultErr = pkgError.SQLError[any](err, request)
 		return "", resultErr
 	}
 
@@ -1724,6 +1772,23 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	if err != nil {
 		return "", nil
 	}
+
+	newUserArgs := auth.RegisterUserRequest{
+		AccountID: BUSINESS_ACCOUNT_ID, Username: registration.Email, Phone: registration.Phone,
+	}
+	if registration.Type == db.RegistrationTypeINDIVIDUAL {
+		if individual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID); err == nil {
+			newUserArgs.Profile = &auth.ProfileRequest{FirstName: individual.FirstName, LastName: individual.LastName}
+		}
+	} else if entity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, registration.ID); err == nil {
+		newUserArgs.Profile = &auth.ProfileRequest{FirstName: entity.OrganisationName, LastName: entity.RegistrationNumber}
+	}
+
+	if newUserArgs.Profile == nil {
+		return "", pkgError.SQLError[any](errors.New("Profile data not set! "), request)
+	}
+
+	_, err = auth.Http(nil).RegisterUser(ctx, newUserArgs)
 
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateVerifyAccount,
@@ -1746,6 +1811,12 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 
 	err = tx.Commit(ctx)
 	if err != nil {
+		fmt.Println("Error registering user:" + err.Error())
+		// roll back user
+		if er2 := tx.Rollback(ctx); er2 != nil {
+			return "", pkgError.SQLError[any](errors.Wrap(err, er2.Error()), request)
+		}
+	} else if err = tx.Commit(ctx); err != nil {
 		resultErr = pkgError.SQLError[any](errors.New("unable to commit transaction"), request)
 		return "", resultErr
 	}

@@ -82,7 +82,9 @@ WHERE (
             l.license_number,
             r.phone,
             r.street_address,
-            r.category
+            r.category,
+            r.registration_number,
+            r.email
     ) ILIKE '%' || $1::text || '%'
     ) AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)
   AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $3::timestamp)

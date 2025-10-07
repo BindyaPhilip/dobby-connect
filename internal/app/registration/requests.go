@@ -114,12 +114,18 @@ type SubmitApplicationRequest struct {
 
 type ApproveApplicationRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
+	Status         string `json:"status"`
 	UserID         string `json:"userID"`
+	Description    string `json:"description"`
 }
 
 type QueryApplicationRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
 	Notes          string `json:"notes"`
+}
+
+type RetryAccountCreationRequest struct {
+	TrackingNumber string `json:"trackingNumber"`
 }
 
 func (r DataDisclosureTransferRequest) validate() error {

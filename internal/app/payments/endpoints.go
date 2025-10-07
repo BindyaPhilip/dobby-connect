@@ -15,5 +15,6 @@ func InitializeRoutes(router *mux.Router, svc PaymentServiceImpl, _transport htt
 	_transport.GetWithQuery(group, "/status/{query}", httpEncoders.EndpointHandler(svc.GetPaymentByTransactionID))
 	_transport.GetWithQuery(group, "/prn/check/{query}", httpEncoders.EndpointHandler(svc.GetPaymentPRNStatus))
 	_transport.GetWithQuery(group, "", httpEncoders.EndpointHandler(svc.ListPayments))
+	_transport.GetWithQuery(group, "/application/{query}", httpEncoders.EndpointHandler(svc.GetPaymentByApplicationId))
 	return group
 }

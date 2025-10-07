@@ -1,16 +1,21 @@
 package auth
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
+	"fmt"
+	"io"
+	gohttp "net/http"
 	"strings"
 
 	"github.com/go-kit/kit/auth/jwt"
 	"github.com/go-kit/kit/endpoint"
+	"github.com/google/uuid"
 	errorz "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 	"github.com/kod2ulz/gostart/api"
 	"github.com/kod2ulz/gostart/collections"
@@ -157,6 +162,14 @@ func (c *httpClient) baseUrl(path ...string) (out string) {
 	return strings.Trim(out, "/")
 }
 
+func (c *httpClient) hostUrl(path ...string) (out string) {
+	out = c.host
+	if len(path) > 0 {
+		out += "/" + strings.Trim(strings.Join(path, "/"), "/")
+	}
+	return strings.Trim(out, "/")
+}
+
 type Data map[string]any
 
 func (c *httpClient) fetchKey(ctx context.Context, key string) (out RealmKey, er errorz.Error) {
@@ -271,6 +284,65 @@ func (c *httpClient) UserCan(token string, permissions ...string) endpoint.Endpo
 			return user, nil
 		}
 	}
+}
+
+type RegisterUserRequest struct {
+	Username  string          `json:"username"`
+	Phone     string          `json:"phone"`
+	AccountID uuid.UUID       `json:"accountId"`
+	Profile   *ProfileRequest `json:"profile"`
+}
+
+type ProfileRequest struct {
+	FirstName string `json:"firstName,omitempty"`
+	LastName  string `json:"lastName,omitempty"`
+}
+
+func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest) (out Data, err error) {
+	out = make(Data)
+	fmt.Println("Host:", c.hostUrl("api/admin/users"))
+	fmt.Println("Header: Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey)))
+	jsonBody, err := json.Marshal(param)
+	if err != nil {
+		fmt.Printf("Error marshalling JSON: %v\n", err)
+		return
+	}
+	req, err := gohttp.NewRequest("POST", c.hostUrl("api/admin/users"), bytes.NewBuffer(jsonBody))
+	if err != nil {
+		fmt.Printf("Error creating request: %v\n", err)
+		return
+	}
+
+	// 3. Set custom headers
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey))) // Example custom header
+
+	// 4. Create an HTTP client and send the request
+	client := &gohttp.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		fmt.Printf("Error sending request: %v\n", err)
+		return
+	}
+	defer func(Body io.ReadCloser) {
+		err := Body.Close()
+		if err != nil {
+			fmt.Printf("Error closing body: %v\n", err)
+		}
+	}(resp.Body) // Ensure the response body is closed
+
+	// 5. Read and print the response
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		fmt.Printf("Error reading response body: %v\n", err)
+		return
+	}
+
+	err = json.Unmarshal(body, &out)
+	if err != nil {
+		return nil, err
+	}
+	return
 }
 
 func Authorize(client SessionVerifier, next endpoint.Endpoint) endpoint.Endpoint {
