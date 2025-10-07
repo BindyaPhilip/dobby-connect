@@ -93,7 +93,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 			Phone:              item.Phone,
 			ClassificationID:   item.ClassificationID,
 			//PrimaryRegulatorID:item.PrimaryRegulatorID,
-			TrackingNumber:     item.TrackingNumber.String,
+			TrackingNumber:     item.TrackingNumber,
 			IsBanking:          item.IsBanking,
 			VillageID:          item.VillageID,
 			StreetAddress:      item.StreetAddress,

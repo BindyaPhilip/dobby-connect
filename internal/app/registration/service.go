@@ -1687,7 +1687,6 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
 		ApplicationID:      registration.ApplicationID,
 		RegistrationNumber: RegistrationNumber,
-		TrackingNumber:     utils.StringToNullString(request.TrackingNumber),
 		Type:               registration.Type,
 		Status:             db.RegistryStatusREGISTERED,
 		Name:               Name,

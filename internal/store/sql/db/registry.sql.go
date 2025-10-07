@@ -7,35 +7,30 @@ package db
 
 import (
 	"context"
-	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
 )
 
 const createRegistry = `-- name: CreateRegistry :one
-INSERT INTO registry (
-    registration_number,
+INSERT INTO registry (registration_number,
                       type,
-    name,
-    email,
-    phone,
-    classification_id,
-    primary_regulator_id,
-    is_banking,
-    village_id,
-    street_address,
-    category,
-    nature_of_business_id,
-    date_of_effect,
-    application_id,
-    status,
-
-                      tracking_number,
-    commencement_date
-) VALUES (
-             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17
-         ) RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, tracking_number
+                      name,
+                      email,
+                      phone,
+                      classification_id,
+                      primary_regulator_id,
+                      is_banking,
+                      village_id,
+                      street_address,
+                      category,
+                      nature_of_business_id,
+                      date_of_effect,
+                      application_id,
+                      status,
+                      commencement_date)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type
 `
 
 type CreateRegistryParams struct {
@@ -54,7 +49,6 @@ type CreateRegistryParams struct {
 	DateOfEffect       time.Time        `json:"dateOfEffect"`
 	ApplicationID      uuid.UUID        `json:"applicationId"`
 	Status             RegistryStatus   `json:"status"`
-	TrackingNumber     sql.NullString   `json:"trackingNumber"`
 	CommencementDate   time.Time        `json:"commencementDate"`
 }
 
@@ -75,7 +69,6 @@ func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) 
 		arg.DateOfEffect,
 		arg.ApplicationID,
 		arg.Status,
-		arg.TrackingNumber,
 		arg.CommencementDate,
 	)
 	var i Registry
@@ -99,15 +92,15 @@ func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Type,
-		&i.TrackingNumber,
 	)
 	return i, err
 }
 
 const listRegistry = `-- name: ListRegistry :many
-SELECT
-    id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, tracking_number
+SELECT r.id, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.is_banking, r.village_id, r.street_address, r.category, r.nature_of_business_id, r.date_of_effect, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at, r.type,
+       a.tracking_number as tracking_number
 FROM registry r
+         JOIN applications a ON a.id = r.application_id
 WHERE (
     $1::text IS NULL OR
     CONCAT_WS(
@@ -132,7 +125,30 @@ type ListRegistryParams struct {
 	Column5 int32     `json:"column5"`
 }
 
-func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]Registry, error) {
+type ListRegistryRow struct {
+	ID                 uuid.UUID        `json:"id"`
+	RegistrationNumber string           `json:"registrationNumber"`
+	Name               string           `json:"name"`
+	Email              string           `json:"email"`
+	Phone              string           `json:"phone"`
+	ClassificationID   uuid.UUID        `json:"classificationId"`
+	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
+	IsBanking          bool             `json:"isBanking"`
+	VillageID          uuid.UUID        `json:"villageId"`
+	StreetAddress      string           `json:"streetAddress"`
+	Category           string           `json:"category"`
+	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
+	DateOfEffect       time.Time        `json:"dateOfEffect"`
+	ApplicationID      uuid.UUID        `json:"applicationId"`
+	Status             RegistryStatus   `json:"status"`
+	CommencementDate   time.Time        `json:"commencementDate"`
+	CreatedAt          time.Time        `json:"createdAt"`
+	UpdatedAt          time.Time        `json:"updatedAt"`
+	Type               RegistrationType `json:"type"`
+	TrackingNumber     string           `json:"trackingNumber"`
+}
+
+func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]ListRegistryRow, error) {
 	rows, err := q.db.Query(ctx, listRegistry,
 		arg.Column1,
 		arg.Column2,
@@ -144,9 +160,9 @@ func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]R
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Registry
+	var items []ListRegistryRow
 	for rows.Next() {
-		var i Registry
+		var i ListRegistryRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.RegistrationNumber,
