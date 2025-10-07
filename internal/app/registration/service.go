@@ -1729,6 +1729,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	// Generate certificate with dynamic data
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "CERTIFICATE_OF_REGISTRATION", license.LicenseNumber.String, map[string]interface{}{
 		"data": map[string]interface{}{
+			"img":         "https://govnet-labs-nitau-pdpo.s3.waw.io.cloud.ovh.net/Ivory_Signature.png",
 			"actName":     "Data Protection and Privacy Act, 2019",
 			"companyName": Name,
 			"issueDate": map[string]interface{}{
@@ -1756,6 +1757,17 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		resultErr = pkgError.SQLError[any](err, request)
 		return "", resultErr
 	}
+
+	fileName, err = s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
+		FileKey:      fileName,
+		ResponseType: "json",
+		PropertyItems: []external.PropertyItem{
+			{
+				Type:        "qr",
+				PropertyKey: fmt.Sprintf("https://docfy.pdpo.labs.govnet.ug/api/storage/preview/%s", fileName),
+				Position:    "TopRight",
+				Size:        5},
+		}})
 
 	_, err = qtx.UpdateLicenseFileName(ctx, db.UpdateLicenseFileNameParams{
 		Filename: utils.StringToNullString(fileName),
