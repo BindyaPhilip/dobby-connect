@@ -24,10 +24,12 @@ type Handler struct {
 }
 
 func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
-	docfy := external.NewDocfyService()
+
+	docfy := external.NewDocfyService(config.App.Docfy.BaseUrl)
+	notify := external.NewNotificationClient(config.App.Notify.BaseUrl)
 	handler := &Handler{
 		RegistryService:       registry.NewRegistryServiceImpl(db, config),
-		RegistrationService:   registration.NewRegistrationServiceImpl(db, config, docfy),
+		RegistrationService:   registration.NewRegistrationServiceImpl(db, config, docfy, notify),
 		ConfigurationsService: configurations.NewConfigurationsServiceImpl(db, config),
 		PaymentsService:       payments.NewPaymentServiceImpl(db, config, logger),
 	}

@@ -9,6 +9,7 @@ type PagedRequest struct {
 	TrackingNumber string      `json:"trackingNumber"`
 	Search         string      `json:"search"`
 	Type           string      `json:"type"`
+	RegistryID     interface{} `json:"registryID"`
 	Query          interface{} `json:"query"`
 	ParentId       string      `json:"parentId"`
 }

@@ -5,18 +5,16 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"github.com/govnet-pdpo/pdpo-core-api/auth"
+	"github.com/govnet-pdpo/pdpo-core-api/external"
+	"github.com/pkg/errors"
 	"log"
 	"math"
 	"strings"
 	"time"
 
-	"github.com/govnet-pdpo/pdpo-core-api/auth"
-	"github.com/govnet-pdpo/pdpo-core-api/external"
-	"github.com/pkg/errors"
-
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
-	"github.com/govnet-pdpo/pdpo-core-api/internal/app/notifications"
 	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
@@ -56,23 +54,23 @@ type RegistrationServiceImpl interface {
 	RetryAccountCreation(ctx context.Context, request RetryAccountCreationRequest) (interface{}, pkgError.Error)
 }
 
-func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService) RegistrationServiceImpl {
+func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) RegistrationServiceImpl {
 	if err := initBusinessAccount(db.Queries, context.TODO()); err != nil {
 		log.Fatal(err)
 	}
 	return &service{
-		db:           db,
-		config:       config,
-		docfyService: docfyService,
-		notifier:     notifications.NewNotificationServiceImpl(db, config),
+		db:                 db,
+		config:             config,
+		docfyService:       docfyService,
+		notificationClient: notificationClient,
 	}
 }
 
 type service struct {
-	db           *internalSql.SqlDB
-	config       *config.Config
-	docfyService external.DocfyService
-	notifier     notifications.NotificationServiceImpl
+	db                 *internalSql.SqlDB
+	config             *config.Config
+	docfyService       external.DocfyService
+	notificationClient external.NotificationClient
 }
 
 func (s service) RetryAccountCreation(ctx context.Context, request RetryAccountCreationRequest) (interface{}, pkgError.Error) {
@@ -598,7 +596,7 @@ func (s service) createApplication(ctx context.Context, appType, prefix string) 
 	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
 		Prefix: prefix,
 		Type:   appType,
-		Status: string(utils.ApplicationStatusDraft),
+		Status: utils.ApplicationStatusDraft,
 	})
 
 	if err != nil {
@@ -1477,13 +1475,17 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 
 	err = tx.Commit(ctx)
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction"), request)
 	}
 
 	return request.TrackingNumber, nil
 }
 
 func (s service) LegalApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
 	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
 	request.Status = utils.ApplicationStatusApproved
 
@@ -1566,6 +1568,19 @@ func (s service) NextTrackingNumberInSequence(ctx context.Context, prefix string
 	return id, nil
 }
 
+func formatUgandanNumber(phone string) string {
+	// Remove any existing spaces or dashes
+	cleaned := strings.ReplaceAll(phone, " ", "")
+	cleaned = strings.ReplaceAll(cleaned, "-", "")
+
+	// Remove leading zero if present
+	if strings.HasPrefix(cleaned, "0") {
+		cleaned = cleaned[1:]
+	}
+
+	// Add Uganda country code
+	return "+256" + cleaned
+}
 func (s service) DirectorApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
@@ -1637,34 +1652,42 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 
 	// Get applicant details
 	var Name, RegistrationNumber string
+	newUserArgs := auth.RegisterUserRequest{
+		AccountID: BUSINESS_ACCOUNT_ID, Username: registration.Email, Phone: registration.Phone,
+	}
 	if registration.Type == db.RegistrationTypeINDIVIDUAL {
-		individual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID)
-		if err != nil {
+		if individual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID); err == nil {
+			newUserArgs.Profile = &auth.ProfileRequest{FirstName: individual.FirstName, LastName: individual.LastName}
+			RegistrationNumber = individual.IDNumber
+			Name = fmt.Sprintf("%s %s", individual.FirstName, individual.LastName)
+		} else {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return "", pkgError.ValidationError[any](errors.New("Individual details not found "), request.TrackingNumber)
 			}
 			resultErr = pkgError.SQLError[any](err, nil)
 			return "", resultErr
 		}
-		RegistrationNumber = individual.IDNumber
-		Name = fmt.Sprintf("%s %s", individual.FirstName, individual.LastName)
+
 	} else {
-		entity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, registration.ID)
-		if err != nil {
+		if entity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, registration.ID); err == nil {
+			Name = entity.OrganisationName
+			RegistrationNumber = entity.RegistrationNumber
+			newUserArgs.Profile = &auth.ProfileRequest{FirstName: entity.OrganisationName, LastName: entity.RegistrationNumber}
+		} else {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return "", pkgError.ValidationError[any](errors.New("Entity details not found! "), request.TrackingNumber)
 			}
 			resultErr = pkgError.SQLError[any](err, nil)
 			return "", resultErr
 		}
-		Name = entity.OrganisationName
-		RegistrationNumber = entity.RegistrationNumber
+
 	}
 
 	// Create registry entry
 	registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
 		ApplicationID:      registration.ApplicationID,
 		RegistrationNumber: RegistrationNumber,
+		TrackingNumber:     utils.StringToNullString(request.TrackingNumber),
 		Type:               registration.Type,
 		Status:             db.RegistryStatusREGISTERED,
 		Name:               Name,
@@ -1743,23 +1766,30 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		return "", nil
 	}
 
-	newUserArgs := auth.RegisterUserRequest{
-		AccountID: BUSINESS_ACCOUNT_ID, Username: registration.Email, Phone: registration.Phone,
-	}
-	if registration.Type == db.RegistrationTypeINDIVIDUAL {
-		if individual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID); err == nil {
-			newUserArgs.Profile = &auth.ProfileRequest{FirstName: individual.FirstName, LastName: individual.LastName}
-		}
-	} else if entity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, registration.ID); err == nil {
-		newUserArgs.Profile = &auth.ProfileRequest{FirstName: entity.OrganisationName, LastName: entity.RegistrationNumber}
-	}
-
 	if newUserArgs.Profile == nil {
 		return "", pkgError.SQLError[any](errors.New("Profile data not set! "), request)
 	}
 
 	_, err = auth.Http(nil).RegisterUser(ctx, newUserArgs)
 
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
+		Template: external.TemplateLicenseApproved,
+		Recipients: []external.Recipient{{
+			Name:  Name,
+			Email: registration.Email,
+			Phone: formatUgandanNumber(registration.Phone),
+		}},
+		Data: map[string]any{
+			"name": Name,
+		},
+		Attachments: []string{fmt.Sprintf("govnet-labs-nitau-pdpo/%s", fileName)},
+	})
+	if err != nil {
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
+	}
+
+	err = tx.Commit(ctx)
 	if err != nil {
 		fmt.Println("Error registering user:" + err.Error())
 		// roll back user

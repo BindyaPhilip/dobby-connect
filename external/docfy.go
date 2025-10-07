@@ -18,10 +18,10 @@ type docfyService struct {
 	baseUrl string
 }
 
-func NewDocfyService() DocfyService {
+func NewDocfyService(baseUrl string) DocfyService {
 
 	return &docfyService{
-		baseUrl: "https://docfy.pdpo.labs.govnet.ug/api",
+		baseUrl: baseUrl,
 	}
 }
 

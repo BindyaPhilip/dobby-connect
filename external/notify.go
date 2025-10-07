@@ -1,0 +1,95 @@
+package external
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"github.com/google/uuid"
+	"io"
+	"net/http"
+)
+
+const (
+	ExchangeNotifications = "notify"
+	RouteToEmail          = "email"
+	RouteToSMS            = "sms"
+
+	TemplateLicenseApproved  = "license.approved"
+	TemplateOtp              = "otp"
+	TemplatePasswordReset    = "password-reset"
+	TemplateAccountActivated = "account-activated"
+)
+
+type Medium string
+
+const (
+	SMSMedium      Medium = "sms"
+	EmailMedium    Medium = "email"
+	WhatsAppMedium Medium = "whatsapp"
+)
+
+type Recipient struct {
+	ID      uuid.UUID `json:"id,omitempty" validator:"omitempty"`
+	Name    string    `json:"name,omitempty" validator:"omitempty"`
+	Phone   string    `json:"phone,omitempty" validator:"omitempty"`
+	Email   string    `json:"email,omitempty" validator:"omitempty,email"`
+	Country string    `json:"country,omitempty" validator:"omitempty,iso3166_1_alpha2"`
+
+	Retries int `json:"retries,omitempty"`
+}
+
+type NotificationPayload struct {
+	MessageID   *uuid.UUID     `json:"messageID,omitempty"`
+	Template    string         `json:"template"`
+	Recipients  []Recipient    `json:"recipients" validate:"required,min=1"`
+	CC          []Recipient    `json:"cc,omitempty" `
+	BCC         []Recipient    `json:"bcc,omitempty" `
+	Mediums     []Medium       `json:"mediums"`
+	Data        map[string]any `json:"data,omitempty"`
+	Attachments []string       `json:"attachments,omitempty"`
+}
+
+type notificationClient struct {
+	baseUrl string
+}
+
+type NotificationClient interface {
+	Send(ctx context.Context, payload NotificationPayload) error
+}
+
+func NewNotificationClient(baseUrl string) NotificationClient {
+
+	return &notificationClient{
+		baseUrl: baseUrl,
+	}
+}
+
+func (c *notificationClient) Send(ctx context.Context, payload NotificationPayload) error {
+	url := fmt.Sprintf("%s/messenger/send", c.baseUrl)
+
+	marshaledBody, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewReader(marshaledBody))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		bodyBytes, err := io.ReadAll(resp.Body)
+		if err != nil {
+			return fmt.Errorf("failed to read error response: %v", err)
+		}
+		return fmt.Errorf("failed to send message(status %d): %s", resp.StatusCode, string(bodyBytes))
+	}
+	return nil
+}

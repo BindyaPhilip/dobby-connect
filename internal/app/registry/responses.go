@@ -16,6 +16,7 @@ type RegistryResponse struct {
 	Name               string    `json:"name"`
 	Email              string    `json:"email"`
 	Phone              string    `json:"phone"`
+	TrackingNumber     string    `json:"trackingNumber"`
 	ClassificationID   uuid.UUID `json:"classificationId"`
 	PrimaryRegulatorID uuid.UUID `json:"primaryRegulatorId"`
 	IsBanking          bool      `json:"isBanking"`

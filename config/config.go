@@ -143,6 +143,13 @@ type AppConfig struct {
 	Permissions struct {
 		Enabled bool `yaml:"enabled"`
 	}
+	Notify struct {
+		BaseUrl string `yaml:"baseUrl"`
+	}
+
+	Docfy struct {
+		BaseUrl string `yaml:"baseUrl"`
+	}
 	AsymmetricKey         []byte `yaml:"asymmetricKey"`
 	GeneralAuthPrivateKey string `yaml:"general_auth_private_key"`
 	AdminAuthPrivateKey   string `yaml:"admin_auth_private_key"`
