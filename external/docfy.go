@@ -18,15 +18,15 @@ type docfyService struct {
 	baseUrl string
 }
 
-func NewDocfyService() DocfyService {
+func NewDocfyService(baseUrl string) DocfyService {
 
 	return &docfyService{
-		baseUrl: "http://docfy.pdpo.labs.govnet.ug/api/",
+		baseUrl: baseUrl,
 	}
 }
 
 func (c *docfyService) GenerateBinaryDocument(ctx context.Context, template string, trackingNo string, data interface{}) (string, error) {
-	url := fmt.Sprintf("%sdocuments/create-document", c.baseUrl)
+	url := fmt.Sprintf("%s/documents/create-document", c.baseUrl)
 
 	reqBody := map[string]interface{}{
 		"templateName": template,

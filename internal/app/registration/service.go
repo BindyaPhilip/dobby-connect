@@ -6,14 +6,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/govnet-pdpo/pdpo-core-api/auth"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/govnet-pdpo/pdpo-core-api/external"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
-	"github.com/govnet-pdpo/pdpo-core-api/internal/app/notifications"
 	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
@@ -52,20 +53,20 @@ type RegistrationServiceImpl interface {
 	GetIndividualDetails(ctx context.Context, request httpRequests.PagedRequest) (IndividualRegistrationResponse, pkgError.Error)
 }
 
-func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService) RegistrationServiceImpl {
+func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) RegistrationServiceImpl {
 	return &service{
-		db:           db,
-		config:       config,
-		docfyService: docfyService,
-		notifier:     notifications.NewNotificationServiceImpl(db, config),
+		db:                 db,
+		config:             config,
+		docfyService:       docfyService,
+		notificationClient: notificationClient,
 	}
 }
 
 type service struct {
-	db           *internalSql.SqlDB
-	config       *config.Config
-	docfyService external.DocfyService
-	notifier     notifications.NotificationServiceImpl
+	db                 *internalSql.SqlDB
+	config             *config.Config
+	docfyService       external.DocfyService
+	notificationClient external.NotificationClient
 }
 
 func (s service) GetDataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error) {
@@ -551,7 +552,7 @@ func (s service) createApplication(ctx context.Context, appType, prefix string) 
 	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
 		Prefix: prefix,
 		Type:   appType,
-		Status: string(utils.ApplicationStatusDraft),
+		Status: utils.ApplicationStatusDraft,
 	})
 
 	if err != nil {
@@ -1459,6 +1460,10 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 }
 
 func (s service) LegalApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
 	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
 	if application.ApplicationStatus != utils.ApplicationStatusSubmitted && application.ApplicationStatus != utils.ApplicationStatusAwaitingLegalReview {
 		return "", pkgError.ValidationError[any](errors.New("Application status must be submitted or awaiting legal review"), request.TrackingNumber)
@@ -1544,6 +1549,20 @@ func (s service) NextTrackingNumberInSequence(ctx context.Context, prefix string
 		return "", err
 	}
 	return id, nil
+}
+
+func formatUgandanNumber(phone string) string {
+	// Remove any existing spaces or dashes
+	cleaned := strings.ReplaceAll(phone, " ", "")
+	cleaned = strings.ReplaceAll(cleaned, "-", "")
+
+	// Remove leading zero if present
+	if strings.HasPrefix(cleaned, "0") {
+		cleaned = cleaned[1:]
+	}
+
+	// Add Uganda country code
+	return "+256" + cleaned
 }
 func (s service) DirectorApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
 	// Get registration first and check for errors
@@ -1704,6 +1723,25 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	})
 	if err != nil {
 		return "", nil
+	}
+
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
+		Template: external.TemplateVerifyAccount,
+		Recipients: []external.Recipient{{
+			Name:  Name,
+			Email: registration.Email,
+			Phone: formatUgandanNumber(registration.Phone),
+		}},
+		Data: map[string]any{
+			"verificationUrl": "",
+			"code.encoded.t1": "76754343",
+			"expiresAt":       "thursday",
+		},
+		Attachments: []string{fmt.Sprintf("govnet-labs-nitau-pdpo/%s", fileName)},
+	})
+	if err != nil {
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
 	}
 
 	err = tx.Commit(ctx)

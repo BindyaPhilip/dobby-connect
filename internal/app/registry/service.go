@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
-	"github.com/govnet-pdpo/pdpo-core-api/external"
-	"github.com/govnet-pdpo/pdpo-core-api/internal/app/notifications"
 	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
@@ -28,10 +26,8 @@ func NewRegistryServiceImpl(db *internalSql.SqlDB, config *config.Config) Regist
 }
 
 type service struct {
-	db           *internalSql.SqlDB
-	config       *config.Config
-	docfyService external.DocfyService
-	notifier     notifications.NotificationServiceImpl
+	db     *internalSql.SqlDB
+	config *config.Config
 }
 
 func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
