@@ -1681,6 +1681,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		DateOfEffect:       today,
 	})
 	if err != nil {
+		fmt.Println("Error creating registry entity:", err)
 		resultErr = pkgError.SQLError[any](errors.New("unable to create registry entry"), request)
 		return "", resultErr
 	}
