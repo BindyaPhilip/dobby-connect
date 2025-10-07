@@ -33,15 +33,16 @@ type RegistryResponse struct {
 }
 
 type LicenseResponse struct {
-	ID            uuid.UUID `json:"id"`
-	Name          string    `json:"name"`
-	RegistryID    uuid.UUID `json:"registryId"`
-	ApplicationID uuid.UUID `json:"applicationId"`
-	IsActive      bool      `json:"isActive"`
-	IssueDate     string    `json:"issueDate"`
-	ExpiryDate    string    `json:"expiryDate"`
-	CreatedAt     string    `json:"createdAt"`
-	UpdatedAt     string    `json:"updatedAt"`
-	LicenseNumber string    `json:"licenseNumber"`
-	Filename      string    `json:"filename"`
+	ID                 uuid.UUID `json:"id"`
+	Name               string    `json:"name"`
+	RegistryID         uuid.UUID `json:"registryId"`
+	ApplicationID      uuid.UUID `json:"applicationId"`
+	IsActive           bool      `json:"isActive"`
+	IssueDate          string    `json:"issueDate"`
+	ExpiryDate         string    `json:"expiryDate"`
+	CreatedAt          string    `json:"createdAt"`
+	UpdatedAt          string    `json:"updatedAt"`
+	LicenseNumber      string    `json:"licenseNumber"`
+	Filename           string    `json:"filename"`
+	RegistrationNumber string    `json:"registrationNumber"`
 }

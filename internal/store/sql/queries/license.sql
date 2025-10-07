@@ -72,11 +72,12 @@ WHERE id = $1;
 -- name: ListLicense :many
 SELECT
     r.name as name,
+    r.registration_number,
     l.*
 FROM licenses l
 JOIN registry r ON l.registry_id = r.id
 WHERE (
-    $1::text IS NULL OR
+    $1::text = '' OR
     CONCAT_WS(
             ' ',
             l.license_number,
@@ -84,7 +85,8 @@ WHERE (
             r.street_address,
             r.category,
             r.registration_number,
-            r.email
+            r.email,
+            r.name
     ) ILIKE '%' || $1::text || '%'
     ) AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)
   AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $3::timestamp)
@@ -95,13 +97,16 @@ LIMIT $4::int OFFSET $5::int;
 SELECT COUNT(*) AS total
 FROM registry r
 WHERE (
-    $1::text IS NULL OR
+    $1::text = '' OR
     CONCAT_WS(
             ' ',
             r.email,
             r.phone,
             r.street_address,
-            r.category
+            r.category,
+            r.registration_number,
+            r.email,
+            r.name
     ) ILIKE '%' || $1::text || '%'
     )
   AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)
