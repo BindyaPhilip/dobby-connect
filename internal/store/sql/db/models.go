@@ -517,7 +517,6 @@ type Registry struct {
 	CreatedAt          time.Time        `json:"createdAt"`
 	UpdatedAt          time.Time        `json:"updatedAt"`
 	Type               RegistrationType `json:"type"`
-	TrackingNumber     sql.NullString   `json:"trackingNumber"`
 }
 
 type Regulator struct {
