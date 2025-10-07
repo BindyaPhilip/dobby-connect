@@ -18,6 +18,7 @@ type PropertyItem struct {
 type SignDocumentRequest struct {
 	FileKey       string         `json:"fileKey"`
 	ResponseType  string         `json:"responseType"`
+	FileName      string         `json:"fileName"`
 	PropertyItems []PropertyItem `json:"propertyItems"`
 }
 

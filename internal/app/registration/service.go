@@ -1758,13 +1758,15 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		return "", resultErr
 	}
 
+	newFileName := fmt.Sprintf("signed_%s", fileName)
 	fileName, err = s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
 		FileKey:      fileName,
+		FileName:     newFileName,
 		ResponseType: "json",
 		PropertyItems: []external.PropertyItem{
 			{
 				Type:        "qr",
-				PropertyKey: fmt.Sprintf("https://docfy.pdpo.labs.govnet.ug/api/storage/preview/%s", fileName),
+				PropertyKey: fmt.Sprintf("https://docfy.pdpo.labs.govnet.ug/api/storage/preview/%s", newFileName),
 				Position:    "TopRight",
 				Size:        5},
 		}})
@@ -1774,7 +1776,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	}
 
 	_, err = qtx.UpdateLicenseFileName(ctx, db.UpdateLicenseFileNameParams{
-		Filename: utils.StringToNullString(fileName),
+		Filename: utils.StringToNullString(newFileName),
 		ID:       license.ID,
 	})
 	if err != nil {
