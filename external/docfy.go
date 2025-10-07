@@ -116,12 +116,17 @@ func (c *docfyService) SignDocument(ctx context.Context, request SignDocumentReq
 		return "", fmt.Errorf("failed to generate document (status %d): %s", resp.StatusCode, string(bodyBytes))
 	}
 
+	type SuccessResponse struct {
+		Data    string `json:"data"`
+		Message string `json:"message"`
+	}
+
 	// Parse the successful response
-	var response DocumentResponse
+	var response SuccessResponse
 
 	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
 		return "", fmt.Errorf("failed to parse response: %v", err)
 	}
 
-	return response.Data.DocumentName, nil
+	return response.Data, nil
 }
