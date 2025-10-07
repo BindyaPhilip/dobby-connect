@@ -403,8 +403,9 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		IsBanking:          request.IsBanking,
 		StreetAddress:      request.StreetAddress,
 		Category:           request.Category,
+		Type:               db.RegistrationTypeINDIVIDUAL,
 		PrimaryRegulatorID: uuid.NullUUID{UUID: primaryRegulatorId, Valid: len(request.PrimaryRegulatorId) > 6},
-	}, db.RegistrationTypeINDIVIDUAL)
+	})
 
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
@@ -553,8 +554,9 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 		IsBanking:          request.IsBanking,
 		StreetAddress:      request.StreetAddress,
 		Category:           request.Category,
+		Type:               db.RegistrationTypeENTITY,
 		PrimaryRegulatorID: uuid.NullUUID{UUID: primaryRegulatorId, Valid: len(request.PrimaryRegulatorId) > 6},
-	}, db.RegistrationTypeENTITY)
+	})
 
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
@@ -607,27 +609,13 @@ func (s service) createApplication(ctx context.Context, appType, prefix string) 
 	return app, nil
 }
 
-func (s service) createRegistration(ctx context.Context, createRegistrationParams db.CreateRegistrationParams, _type db.RegistrationType) (db.Registration, error) {
+func (s service) createRegistration(ctx context.Context, createRegistrationParams db.CreateRegistrationParams) (db.CreateRegistrationRow, error) {
 	data, err := s.db.CreateRegistration(ctx, createRegistrationParams)
 	if err != nil {
-		return db.Registration{}, pkgError.SQLError[any](err, nil)
+		return db.CreateRegistrationRow{}, pkgError.SQLError[any](err, nil)
 	}
 
-	return db.Registration{
-		ApplicationID:      data.ApplicationID,
-		Type:               _type,
-		VillageID:          data.VillageID,
-		ClassificationID:   data.ClassificationID,
-		NatureOfBusinessID: data.NatureOfBusinessID,
-		IsBanking:          data.IsBanking,
-		StreetAddress:      data.StreetAddress,
-		Category:           data.Category,
-		ID:                 data.ID,
-		UpdatedAt:          data.UpdatedAt,
-		Phone:              data.Phone,
-		Email:              data.Email,
-		PrimaryRegulatorID: data.PrimaryRegulatorID,
-	}, nil
+	return data, nil
 }
 
 func (s service) processVillageId(ctx context.Context, villageId uuid.UUID) (uuid.UUID, error) {
