@@ -110,6 +110,7 @@ type AttachmentUploadRequest struct {
 }
 type SubmitApplicationRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
+	Comment        string `json:"comment"`
 }
 
 type ApproveApplicationRequest struct {
