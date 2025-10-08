@@ -132,7 +132,7 @@ type QueryData struct {
 }
 
 type QueryApplicationRequest struct {
-	ApplicationID string    `json:"applicationID"`
+	ApplicationID string    `json:"applicationId"`
 	Comment       string    `json:"comment"`
 	Data          QueryData `json:"data"`
 }
