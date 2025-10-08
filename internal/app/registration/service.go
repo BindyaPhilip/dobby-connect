@@ -5,13 +5,14 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"github.com/govnet-pdpo/pdpo-core-api/auth"
-	"github.com/govnet-pdpo/pdpo-core-api/external"
-	"github.com/pkg/errors"
 	"log"
 	"math"
 	"strings"
 	"time"
+
+	"github.com/govnet-pdpo/pdpo-core-api/auth"
+	"github.com/govnet-pdpo/pdpo-core-api/external"
+	"github.com/pkg/errors"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -1422,7 +1423,7 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 		Description:   sql.NullString{String: request.Comment, Valid: len(request.Comment) > 0},
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
+		return "", pkgError.SQLError[any](errors.New("Creating application status error: "+err.Error()), request)
 	}
 
 	err = tx.Commit(ctx)
