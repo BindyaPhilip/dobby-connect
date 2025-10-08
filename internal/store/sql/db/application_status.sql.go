@@ -113,15 +113,20 @@ func (q *Queries) GetUserAssignedApplicationById(ctx context.Context, arg GetUse
 	return i, err
 }
 
-const listApplicationByStatus = `-- name: ListApplicationByStatus :many
+const listApplicationStatusByIDAndStatus = `-- name: ListApplicationStatusByIDAndStatus :many
 SELECT id, application_id, status, user_id, type, description, created_at, data
 FROM application_statuses
-WHERE status = $1::text
+WHERE application_id = $1::uuid AND status = $2::text
 ORDER BY created_at DESC
 `
 
-func (q *Queries) ListApplicationByStatus(ctx context.Context, dollar_1 string) ([]ApplicationStatus, error) {
-	rows, err := q.db.Query(ctx, listApplicationByStatus, dollar_1)
+type ListApplicationStatusByIDAndStatusParams struct {
+	Column1 uuid.UUID `json:"column1"`
+	Column2 string    `json:"column2"`
+}
+
+func (q *Queries) ListApplicationStatusByIDAndStatus(ctx context.Context, arg ListApplicationStatusByIDAndStatusParams) ([]ApplicationStatus, error) {
+	rows, err := q.db.Query(ctx, listApplicationStatusByIDAndStatus, arg.Column1, arg.Column2)
 	if err != nil {
 		return nil, err
 	}

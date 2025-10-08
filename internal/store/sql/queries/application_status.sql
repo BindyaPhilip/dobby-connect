@@ -8,10 +8,10 @@ INSERT INTO application_statuses (application_id,
 VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
--- name: ListApplicationByStatus :many
+-- name: ListApplicationStatusByIDAndStatus :many
 SELECT *
 FROM application_statuses
-WHERE status = $1::text
+WHERE application_id = $1::uuid AND status = $2::text
 ORDER BY created_at DESC;
 
 -- name: GetUserAssignedApplicationById :one
