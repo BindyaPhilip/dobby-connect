@@ -31,8 +31,8 @@ func InitializeRoutes(router *mux.Router, svc RegistrationServiceImpl, _transpor
 
 	// NEW: Get individual details by tracking number
 	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetRegistrations)))
-	_transport.GetWithQuery(group, "/queries", authorize(httpEncoders.EndpointHandler(svc.GetQueryResponse)))
-	_transport.GetWithQuery(group, "/queries/latest", authorize(httpEncoders.EndpointHandler(svc.GetLatestQueryResponse)))
+	_transport.GetWithQuery(group, "/queries/{query}", authorize(httpEncoders.EndpointHandler(svc.GetQueryResponse)))
+	_transport.GetWithQuery(group, "/queries/latest/{query}", authorize(httpEncoders.EndpointHandler(svc.GetLatestQueryResponse)))
 	_transport.GetWithQuery(group, "/details", authorize(httpEncoders.EndpointHandler(svc.GetRegistrationResponse)))
 	_transport.GetWithQuery(group, "/entity-details", authorize(httpEncoders.EndpointHandler(svc.GetEntityDetails)))
 	_transport.GetWithQuery(group, "/individual-details", authorize(httpEncoders.EndpointHandler(svc.GetIndividualDetails)))
