@@ -1934,12 +1934,8 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 }
 
 func (s service) GetQueryResponse(ctx context.Context, request httpRequests.PagedRequest) ([]QueryResponse, pkgError.Error) {
-	if request.ApplicationID == "" {
-		return make([]QueryResponse, 0), pkgError.ValidationError[any](errors.New("ApplicationID is required!"), nil)
-
-	}
 	data, err := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
-		utils.StringToUUID(request.ApplicationID), utils.ApplicationStatusQueried,
+		utils.StringToUUID(request.Query.(string)), utils.ApplicationStatusQueried,
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1971,11 +1967,7 @@ func (s service) GetQueryResponse(ctx context.Context, request httpRequests.Page
 }
 
 func (s service) GetLatestQueryResponse(ctx context.Context, request httpRequests.PagedRequest) (QueryResponse, pkgError.Error) {
-	if request.ApplicationID == "" {
-		return QueryResponse{}, pkgError.ValidationError[any](errors.New("ApplicationID is required!"), nil)
-
-	}
-	d, err := s.db.GetLastEntryByApplicationId(ctx, utils.StringToUUID(request.ApplicationID))
+	d, err := s.db.GetLastEntryByApplicationId(ctx, utils.StringToUUID(request.Query.(string)))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return QueryResponse{}, nil
