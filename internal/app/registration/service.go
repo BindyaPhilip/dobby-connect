@@ -1422,7 +1422,7 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 		Description:   sql.NullString{String: request.Comment, Valid: len(request.Comment) > 0},
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
+		return "", pkgError.SQLError[any](err, request)
 	}
 
 	err = tx.Commit(ctx)
