@@ -1,6 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
-ALTER TABLE application_statuses ADD column data JSONB NOT NULL default NULL;
+ALTER TABLE application_statuses ADD column data JSONB NULL;
 -- +goose StatementEnd
 
 -- +goose Down
