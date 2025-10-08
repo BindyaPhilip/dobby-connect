@@ -1376,12 +1376,16 @@ func (s service) GetIndividualDetails(ctx context.Context, request httpRequests.
 }
 
 func (s service) SubmitApplication(ctx context.Context, request SubmitApplicationRequest) (string, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
 	application, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
-	if application.ApplicationStatus != utils.ApplicationStatusDraft {
-		return "", pkgError.ValidationError[any](fmt.Errorf("application is not in draft status"), request)
+	if application.ApplicationStatus != utils.ApplicationStatusQueried {
+		return "", pkgError.ValidationError[any](fmt.Errorf("application is not in queried status"), request)
 	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
@@ -1404,11 +1408,23 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 	qtx := s.db.WithTx(tx)
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     application.ApplicationID,
-		Status: utils.ApplicationStatusAwaitingPayment,
+		Status: utils.ApplicationStatusSubmitted,
 	})
+
 	if err != nil {
 		return "", nil
 	}
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: application.ApplicationID,
+		Status:        utils.ApplicationStatusSubmitted,
+		Type:          "USER",
+		UserID:        user.ID(),
+		Description:   sql.NullString{String: request.Comment, Valid: len(request.Comment) > 0},
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
+	}
+
 	err = tx.Commit(ctx)
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
@@ -1470,6 +1486,9 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 		UserID:        utils.StringToUUID(request.UserID),
 		Description:   sql.NullString{String: request.Description, Valid: len(request.Description) > 0},
 	})
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
+	}
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     application.ApplicationID,
@@ -1544,6 +1563,9 @@ func (s service) LegalApproveApplication(ctx context.Context, request ApproveApp
 		UserID:        utils.StringToUUID(request.UserID),
 		Description:   sql.NullString{String: request.Description, Valid: len(request.Description) > 0},
 	})
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
+	}
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     application.ApplicationID,
