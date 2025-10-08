@@ -1,6 +1,8 @@
 package registration
 
-import "github.com/google/uuid"
+import (
+	"github.com/google/uuid"
+)
 
 type ApiResponse struct {
 	Status  int         `json:"status"`
@@ -123,4 +125,15 @@ type DataDisclosureTransferResponse struct {
 	Bodies              []DisclosureBodyAndPurposeResponse    `json:"bodies"`
 	TransferDataOutside bool                                  `json:"transferDataOutside"`
 	Countries           []DisclosureCountryAndPurposeResponse `json:"countries"`
+}
+
+type QueryResponse struct {
+	ID            uuid.UUID `json:"id"`
+	ApplicationID uuid.UUID `json:"applicationId"`
+	Status        string    `json:"status"`
+	UserID        uuid.UUID `json:"userId"`
+	Type          string    `json:"type"`
+	Comment       string    `json:"comment"`
+	CreatedAt     string    `json:"createdAt"`
+	Data          QueryData `json:"data"`
 }

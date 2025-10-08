@@ -107,6 +107,78 @@ func (q *Queries) CreateRegistration(ctx context.Context, arg CreateRegistration
 	return i, err
 }
 
+const getRegistrationByApplicationID = `-- name: GetRegistrationByApplicationID :one
+SELECT
+    r.id AS id,
+    a.id AS application_id,
+    r.email,
+    r.type,
+    r.phone,
+    r.classification_id,
+    r.primary_regulator_id,
+    r.is_banking,
+    r.village_id,
+    r.street_address,
+    r.category,
+    r.nature_of_business_id,
+    r.updated_at AS business_updated_at,
+    a.tracking_number,
+    a.type AS application_type,
+    a.status AS application_status,
+    a.created_at AS application_created_at,
+    a.updated_at AS application_updated_at
+FROM registrations r
+         JOIN applications a ON a.id = r.application_id
+WHERE a.id = $1::uuid
+`
+
+type GetRegistrationByApplicationIDRow struct {
+	ID                   uuid.UUID        `json:"id"`
+	ApplicationID        uuid.UUID        `json:"applicationId"`
+	Email                string           `json:"email"`
+	Type                 RegistrationType `json:"type"`
+	Phone                string           `json:"phone"`
+	ClassificationID     uuid.UUID        `json:"classificationId"`
+	PrimaryRegulatorID   uuid.NullUUID    `json:"primaryRegulatorId"`
+	IsBanking            bool             `json:"isBanking"`
+	VillageID            uuid.UUID        `json:"villageId"`
+	StreetAddress        string           `json:"streetAddress"`
+	Category             string           `json:"category"`
+	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
+	BusinessUpdatedAt    time.Time        `json:"businessUpdatedAt"`
+	TrackingNumber       string           `json:"trackingNumber"`
+	ApplicationType      string           `json:"applicationType"`
+	ApplicationStatus    string           `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time        `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time        `json:"applicationUpdatedAt"`
+}
+
+func (q *Queries) GetRegistrationByApplicationID(ctx context.Context, dollar_1 uuid.UUID) (GetRegistrationByApplicationIDRow, error) {
+	row := q.db.QueryRow(ctx, getRegistrationByApplicationID, dollar_1)
+	var i GetRegistrationByApplicationIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.Email,
+		&i.Type,
+		&i.Phone,
+		&i.ClassificationID,
+		&i.PrimaryRegulatorID,
+		&i.IsBanking,
+		&i.VillageID,
+		&i.StreetAddress,
+		&i.Category,
+		&i.NatureOfBusinessID,
+		&i.BusinessUpdatedAt,
+		&i.TrackingNumber,
+		&i.ApplicationType,
+		&i.ApplicationStatus,
+		&i.ApplicationCreatedAt,
+		&i.ApplicationUpdatedAt,
+	)
+	return i, err
+}
+
 const getRegistrationByTrackingNumber = `-- name: GetRegistrationByTrackingNumber :one
 SELECT
     r.id AS id,

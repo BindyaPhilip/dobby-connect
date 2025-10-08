@@ -10,25 +10,25 @@ import (
 	"database/sql"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 )
 
 const createApplicationStatus = `-- name: CreateApplicationStatus :one
-INSERT INTO application_statuses (
-    application_id,
-    type,
-    user_id,
-    status,
-    description
-) VALUES (
-             $1, $2, $3, $4,$5
-         )
-RETURNING id, application_id, status, user_id, type, description, created_at
+INSERT INTO application_statuses (application_id,
+                                  type,
+                                  user_id,
+                                  data,
+                                  status,
+                                  description)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, application_id, status, user_id, type, description, created_at, data
 `
 
 type CreateApplicationStatusParams struct {
 	ApplicationID uuid.UUID      `json:"applicationId"`
 	Type          string         `json:"type"`
 	UserID        uuid.UUID      `json:"userId"`
+	Data          pgtype.JSONB   `json:"data"`
 	Status        string         `json:"status"`
 	Description   sql.NullString `json:"description"`
 }
@@ -38,6 +38,7 @@ func (q *Queries) CreateApplicationStatus(ctx context.Context, arg CreateApplica
 		arg.ApplicationID,
 		arg.Type,
 		arg.UserID,
+		arg.Data,
 		arg.Status,
 		arg.Description,
 	)
@@ -50,12 +51,13 @@ func (q *Queries) CreateApplicationStatus(ctx context.Context, arg CreateApplica
 		&i.Type,
 		&i.Description,
 		&i.CreatedAt,
+		&i.Data,
 	)
 	return i, err
 }
 
 const getLastEntryByApplicationId = `-- name: GetLastEntryByApplicationId :one
-SELECT id, application_id, status, user_id, type, description, created_at
+SELECT id, application_id, status, user_id, type, description, created_at, data
 FROM application_statuses
 WHERE application_id = $1
 ORDER BY created_at DESC
@@ -73,6 +75,7 @@ func (q *Queries) GetLastEntryByApplicationId(ctx context.Context, applicationID
 		&i.Type,
 		&i.Description,
 		&i.CreatedAt,
+		&i.Data,
 	)
 	return i, err
 }
@@ -80,7 +83,10 @@ func (q *Queries) GetLastEntryByApplicationId(ctx context.Context, applicationID
 const getUserAssignedApplicationById = `-- name: GetUserAssignedApplicationById :one
 SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id
 FROM application_task_queue
-WHERE application_id = $1 AND type = $2 AND to_user_id = $3 AND status = 'ASSIGNED'
+WHERE application_id = $1
+  AND type = $2
+  AND to_user_id = $3
+  AND status = 'ASSIGNED'
 ORDER BY created_at DESC
 LIMIT 1
 `
@@ -105,4 +111,40 @@ func (q *Queries) GetUserAssignedApplicationById(ctx context.Context, arg GetUse
 		&i.ToUserID,
 	)
 	return i, err
+}
+
+const listApplicationByStatus = `-- name: ListApplicationByStatus :many
+SELECT id, application_id, status, user_id, type, description, created_at, data
+FROM application_statuses
+WHERE status = $1::text
+ORDER BY created_at DESC
+`
+
+func (q *Queries) ListApplicationByStatus(ctx context.Context, dollar_1 string) ([]ApplicationStatus, error) {
+	rows, err := q.db.Query(ctx, listApplicationByStatus, dollar_1)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ApplicationStatus
+	for rows.Next() {
+		var i ApplicationStatus
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.Status,
+			&i.UserID,
+			&i.Type,
+			&i.Description,
+			&i.CreatedAt,
+			&i.Data,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

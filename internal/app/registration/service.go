@@ -38,6 +38,10 @@ type RegistrationServiceImpl interface {
 	TechnicalApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error)
 	LegalApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error)
 	DirectorApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error)
+	QueryLegalApplication(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error)
+	QueryTechnicalApplication(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error)
+	QueryDirectorApplication(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error)
+	RespondQuery(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error)
 
 	// New get methods - only tracking number as parameter
 	GetRegistrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
@@ -52,6 +56,7 @@ type RegistrationServiceImpl interface {
 	GetEntityDetails(ctx context.Context, request httpRequests.PagedRequest) (EntityRegistrationResponse, pkgError.Error)
 	GetIndividualDetails(ctx context.Context, request httpRequests.PagedRequest) (IndividualRegistrationResponse, pkgError.Error)
 	RetryAccountCreation(ctx context.Context, request RetryAccountCreationRequest) (interface{}, pkgError.Error)
+	GetQueryResponse(ctx context.Context, request httpRequests.PagedRequest) ([]QueryResponse, pkgError.Error)
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) RegistrationServiceImpl {
@@ -1581,6 +1586,90 @@ func formatUgandanNumber(phone string) string {
 	// Add Uganda country code
 	return "+256" + cleaned
 }
+func (s service) QueryLegalApplication(ctx context.Context, req QueryApplicationRequest) (string, pkgError.Error) {
+	return s.QueryApplication(ctx, req, "LEGAL")
+}
+func (s service) QueryTechnicalApplication(ctx context.Context, req QueryApplicationRequest) (string, pkgError.Error) {
+	return s.QueryApplication(ctx, req, "TECHNICAL")
+}
+
+func (s service) QueryDirectorApplication(ctx context.Context, req QueryApplicationRequest) (string, pkgError.Error) {
+	return s.QueryApplication(ctx, req, "DIRECTOR")
+}
+
+func (s service) RespondQuery(ctx context.Context, req QueryApplicationRequest) (string, pkgError.Error) {
+	return s.QueryApplication(ctx, req, "USER")
+}
+func (s service) QueryApplication(ctx context.Context, req QueryApplicationRequest, userType string) (string, pkgError.Error) {
+	var user auth.User
+	if err := user.ContextLoad(ctx); err != nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+	applicationID := utils.StringToUUID(req.ApplicationID)
+	registration, err := s.db.GetRegistrationByApplicationID(ctx, applicationID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("invalid application id"), req.ApplicationID)
+		}
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to fetch application: %w", err), req)
+	}
+
+	// Validate status before querying
+	if registration.ApplicationStatus == utils.ApplicationStatusDraft ||
+		registration.ApplicationStatus == utils.ApplicationStatusAwaitingPayment || registration.ApplicationStatus == utils.ApplicationStatusQueried {
+		return "", pkgError.ValidationError[any](
+			fmt.Errorf("application with status '%s' can't be queried", registration.ApplicationStatus),
+			registration.TrackingNumber,
+		)
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), req)
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			fmt.Println("Recovered in QueryApplication:", r)
+			panic(r)
+		} else if err != nil {
+			fmt.Println("Rolling back transaction:", err)
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+	newStatus := utils.ApplicationStatusQueried
+
+	data, err := json.Marshal(req.Data)
+
+	// 1. Create application status record
+	if _, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: applicationID,
+		Status:        newStatus,
+		Type:          userType,
+		UserID:        user.UID,
+		Data:          utils.ByteArrayToJsonB(data),
+		Description:   sql.NullString{String: req.Comment, Valid: len(req.Comment) > 0},
+	}); err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to create application status: %w", err), req)
+	}
+
+	// 2. Update main application status
+	if _, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     applicationID,
+		Status: strings.ToUpper(newStatus),
+	}); err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to update application status: %w", err), req)
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to commit transaction: %w", err), req)
+	}
+
+	return registration.TrackingNumber, nil
+}
+
 func (s service) DirectorApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
@@ -1653,7 +1742,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	// Get applicant details
 	var Name, RegistrationNumber string
 	newUserArgs := auth.RegisterUserRequest{
-		AccountID: BUSINESS_ACCOUNT_ID, Username: registration.Email, Phone: registration.Phone,
+		AccountID: BUSINESS_ACCOUNT_ID, Username: registration.Email, Phone: formatUgandanNumber(registration.Phone),
 	}
 	if registration.Type == db.RegistrationTypeINDIVIDUAL {
 		if individual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID); err == nil {
@@ -1691,7 +1780,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		Status:             db.RegistryStatusREGISTERED,
 		Name:               Name,
 		Email:              registration.Email,
-		Phone:              registration.Phone,
+		Phone:              formatUgandanNumber(registration.Phone),
 		ClassificationID:   registration.ClassificationID,
 		PrimaryRegulatorID: registration.PrimaryRegulatorID,
 		IsBanking:          registration.IsBanking,
@@ -1819,6 +1908,37 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	}
 
 	return request.TrackingNumber, nil
+}
+
+func (s service) GetQueryResponse(ctx context.Context, request httpRequests.PagedRequest) ([]QueryResponse, pkgError.Error) {
+	data, err := s.db.ListApplicationByStatus(ctx, utils.ApplicationStatusQueried)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return make([]QueryResponse, 0), nil
+		}
+
+		return nil, pkgError.SQLError[any](err, nil)
+	}
+
+	response := make([]QueryResponse, 0)
+	for _, d := range data {
+		var data QueryData
+		if err := json.Unmarshal(d.Data.Bytes, &data); err != nil {
+			return nil, pkgError.ValidationError[any](err, "Failed to convert data")
+		}
+		response = append(response, QueryResponse{
+			ID:            d.ID,
+			ApplicationID: d.ApplicationID,
+			Status:        d.Status,
+			UserID:        d.UserID,
+			Type:          d.Type,
+			Comment:       d.Description.String,
+			Data:          data,
+			CreatedAt:     d.CreatedAt.Format(time.DateOnly),
+		})
+	}
+
+	return response, nil
 }
 
 // Helper function to get day ordinal
