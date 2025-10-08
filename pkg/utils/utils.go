@@ -207,6 +207,16 @@ func TxOptions() pgx.TxOptions {
 	}
 }
 
+func ByteArrayToJsonB(ba []byte) pgtype.JSONB {
+	var otherTitles pgtype.JSONB
+	err := otherTitles.Set(ba)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	return otherTitles
+}
+
 func StringSliceToJsonB(slices []string) pgtype.JSONB {
 	otherTitlesBytes, err := json.Marshal(slices)
 	if err != nil {

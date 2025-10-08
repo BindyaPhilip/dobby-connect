@@ -119,13 +119,22 @@ type ApproveApplicationRequest struct {
 	Description    string `json:"description"`
 }
 
-type QueryApplicationRequest struct {
-	TrackingNumber string `json:"trackingNumber"`
-	Notes          string `json:"notes"`
-}
-
 type RetryAccountCreationRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
+}
+
+type QueryData struct {
+	Sections []struct {
+		Message string   `json:"message"`
+		Section string   `json:"section"`
+		Fields  []string `json:"fields"`
+	} `json:"sections"`
+}
+
+type QueryApplicationRequest struct {
+	ApplicationID string    `json:"applicationID"`
+	Comment       string    `json:"comment"`
+	Data          QueryData `json:"data"`
 }
 
 func (r DataDisclosureTransferRequest) validate() error {

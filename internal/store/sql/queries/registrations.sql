@@ -112,3 +112,27 @@ SELECT
 FROM registrations r
          JOIN applications a ON a.id = r.application_id
 WHERE a.tracking_number = $1::text;
+
+-- name: GetRegistrationByApplicationID :one
+SELECT
+    r.id AS id,
+    a.id AS application_id,
+    r.email,
+    r.type,
+    r.phone,
+    r.classification_id,
+    r.primary_regulator_id,
+    r.is_banking,
+    r.village_id,
+    r.street_address,
+    r.category,
+    r.nature_of_business_id,
+    r.updated_at AS business_updated_at,
+    a.tracking_number,
+    a.type AS application_type,
+    a.status AS application_status,
+    a.created_at AS application_created_at,
+    a.updated_at AS application_updated_at
+FROM registrations r
+         JOIN applications a ON a.id = r.application_id
+WHERE a.id = $1::uuid;

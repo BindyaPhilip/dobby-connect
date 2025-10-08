@@ -218,6 +218,7 @@ type ApplicationStatus struct {
 	Type          string         `json:"type"`
 	Description   sql.NullString `json:"description"`
 	CreatedAt     time.Time      `json:"createdAt"`
+	Data          pgtype.JSONB   `json:"data"`
 }
 
 type ApplicationTaskQueue struct {

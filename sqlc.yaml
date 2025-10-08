@@ -10,4 +10,22 @@ sql:
       sql_package: "pgx/v4"
       emit_json_tags: true
       json_tags_case_style: "camel"
+      overrides:
+        - db_type: "uuid"
+          go_type:
+            import: "github.com/google/uuid"
+            type: "UUID"
+        - db_type: "uuid"
+          nullable: true
+          go_type:
+            import: "github.com/google/uuid"
+            type: "NullUUID"
+        - db_type: "timestamptz"
+          go_type:
+            import: "time"
+            type: "Time"
+        - db_type: "date"
+          go_type:
+            import: "time"
+            type: "Time"
       
