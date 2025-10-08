@@ -479,8 +479,9 @@ func (s service) GetRegistrations(ctx context.Context, request httpRequests.Page
 
 	count, err := s.db.ListRegistrationsCount(ctx, db.ListRegistrationsCountParams{
 		Column1: request.Search,
-		Column2: startDate,
-		Column3: endDate,
+		Column2: request.Status,
+		Column3: startDate,
+		Column4: endDate,
 	})
 
 	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
@@ -488,10 +489,11 @@ func (s service) GetRegistrations(ctx context.Context, request httpRequests.Page
 
 	data, err := s.db.ListRegistrations(ctx, db.ListRegistrationsParams{
 		Column1: request.Search,
-		Column2: startDate,
-		Column3: endDate,
-		Column4: limit,
-		Column5: (page - 1) * limit,
+		Column2: request.Status,
+		Column3: startDate,
+		Column4: endDate,
+		Column5: limit,
+		Column6: (page - 1) * limit,
 	})
 
 	if err != nil {
@@ -1381,6 +1383,7 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 	if err := user.ContextLoad(ctx); err != nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
+
 	application, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
@@ -1396,14 +1399,7 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 	}
 
 	defer func() {
-		if r := recover(); r != nil {
-			_ = tx.Rollback(ctx)
-			fmt.Println("Recovered in f", r)
-			panic(r)
-		} else if err != nil {
-			fmt.Println("Rolling back transaction:", err)
-			_ = tx.Rollback(ctx)
-		}
+		_ = tx.Rollback(ctx)
 	}()
 
 	qtx := s.db.WithTx(tx)
@@ -1413,13 +1409,21 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 	})
 
 	if err != nil {
-		return "", nil
+		return "", pkgError.SQLError[any](errors.New("Updating status error: "+err.Error()), request)
 	}
+
+	var data pgtype.JSONB
+	err = data.Set(nil)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: application.ApplicationID,
 		Status:        utils.ApplicationStatusSubmitted,
 		Type:          "USER",
 		UserID:        user.ID(),
+		Data:          data,
 		Description:   sql.NullString{String: request.Comment, Valid: len(request.Comment) > 0},
 	})
 	if err != nil {
@@ -1480,10 +1484,17 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 
 	qtx := s.db.WithTx(tx)
 
+	var data pgtype.JSONB
+	err = data.Set(nil)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: application.ApplicationID,
 		Status:        strings.ToUpper(request.Status),
 		Type:          "TECHNICAL",
+		Data:          data,
 		UserID:        utils.StringToUUID(request.UserID),
 		Description:   sql.NullString{String: request.Description, Valid: len(request.Description) > 0},
 	})
@@ -1532,14 +1543,7 @@ func (s service) LegalApproveApplication(ctx context.Context, request ApproveApp
 	}
 
 	defer func() {
-		if r := recover(); r != nil {
-			_ = tx.Rollback(ctx)
-			fmt.Println("Recovered in f", r)
-			panic(r)
-		} else if err != nil {
-			fmt.Println("Rolling back transaction:", err)
-			_ = tx.Rollback(ctx)
-		}
+		_ = tx.Rollback(ctx)
 	}()
 
 	newApplicationStatus := utils.ApplicationStatusAwaitingTechnicalReview
@@ -1557,13 +1561,20 @@ func (s service) LegalApproveApplication(ctx context.Context, request ApproveApp
 
 	qtx := s.db.WithTx(tx)
 
+	var data pgtype.JSONB
+	err = data.Set(nil)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: application.ApplicationID,
 		Status:        strings.ToUpper(request.Status),
 		Type:          "LEGAL",
 		UserID:        utils.StringToUUID(request.UserID),
+		Data:          data,
 		Description:   sql.NullString{String: request.Description, Valid: len(request.Description) > 0},
 	})
+
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
 	}
@@ -1736,12 +1747,19 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		}
 	}()
 
+	var data pgtype.JSONB
+	err = data.Set(nil)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
 	qtx := s.db.WithTx(tx)
 
 	// Create director task
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: registration.ApplicationID,
 		Type:          "DIRECTOR",
+		Data:          data,
 		Status:        request.Status,
 		UserID:        utils.StringToUUID(request.UserID),
 	})

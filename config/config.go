@@ -170,8 +170,9 @@ type StorageConfig struct {
 }
 
 type LoggingConfig struct {
-	Enabled bool   `yaml:"enabled"`
-	File    string `yaml:"file"`
+	Enabled  bool   `yaml:"enabled"`
+	File     string `yaml:"file"`
+	LogLevel string `yaml:"logLevel"`
 }
 
 type ExternalServiceConfig struct {

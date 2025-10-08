@@ -24,32 +24,37 @@ SELECT r.*,
 FROM registry r
          JOIN applications a ON a.id = r.application_id
 WHERE (
-    $1::text IS NULL OR
+    $1::text = '' OR
     CONCAT_WS(
             ' ',
             r.email,
             r.phone,
             r.street_address,
-            r.category
+            r.category,
+            a.tracking_number
     ) ILIKE '%' || $1::text || '%'
     )
-  AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)
-  AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $3::timestamp)
+  AND ($2::text = '' OR a.status = $2::text)
+  AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $3::timestamp)
+  AND ($4::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $4::timestamp)
 ORDER BY r.created_at DESC
-LIMIT $4::int OFFSET $5::int;
+LIMIT $5::int OFFSET $6::int;
 
 -- name: ListRegistryCount :one
 SELECT COUNT(*) AS total
 FROM registry r
+         JOIN applications a ON a.id = r.application_id
 WHERE (
-    $1::text IS NULL OR
+    $1::text = '' OR
     CONCAT_WS(
             ' ',
             r.email,
             r.phone,
             r.street_address,
-            r.category
+            r.category,
+            a.tracking_number
     ) ILIKE '%' || $1::text || '%'
     )
-  AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)
-  AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $3::timestamp);
+  AND ($2::text = '' OR a.status = $2::text)
+  AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $3::timestamp)
+  AND ($4::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $4::timestamp);

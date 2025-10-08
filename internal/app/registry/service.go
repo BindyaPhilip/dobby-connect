@@ -62,8 +62,9 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 
 	count, err := s.db.ListRegistrationsCount(ctx, db.ListRegistrationsCountParams{
 		Column1: request.Search,
-		Column2: startDate,
-		Column3: endDate,
+		Column2: request.Status,
+		Column3: startDate,
+		Column4: endDate,
 	})
 
 	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
@@ -71,10 +72,11 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 
 	data, err := s.db.ListRegistry(ctx, db.ListRegistryParams{
 		Column1: request.Search,
-		Column2: startDate,
-		Column3: endDate,
-		Column4: limit,
-		Column5: (page - 1) * limit,
+		Column2: request.Status,
+		Column3: startDate,
+		Column4: endDate,
+		Column5: limit,
+		Column6: (page - 1) * limit,
 	})
 
 	if err != nil {

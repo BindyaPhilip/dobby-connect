@@ -64,10 +64,11 @@ WHERE (
                   a.status
           ) ILIKE '%' || $1::text || '%'
           )
-  AND ($2::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $2::timestamp)
-  AND ($3::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $3::timestamp)
+  AND ($2::text = '' OR a.status = $2::text)
+  AND ($3::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $3::timestamp)
+  AND ($4::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $4::timestamp)
 ORDER BY a.created_at DESC
-LIMIT $4::int OFFSET $5::int;
+LIMIT $5::int OFFSET $6::int;
 
 -- name: ListRegistrationsCount :one
 SELECT COUNT(*) AS total
@@ -86,8 +87,9 @@ WHERE (
                   a.status
           ) ILIKE '%' || $1::text || '%'
           )
-  AND ($2::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $2::timestamp)
-  AND ($3::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $3::timestamp);
+  AND ($2::text = '' OR a.status = $2::text)
+  AND ($3::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $3::timestamp)
+  AND ($4::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $4::timestamp);
 
 -- name: GetRegistrationByTrackingNumber :one
 SELECT
