@@ -57,6 +57,7 @@ type RegistrationServiceImpl interface {
 	GetIndividualDetails(ctx context.Context, request httpRequests.PagedRequest) (IndividualRegistrationResponse, pkgError.Error)
 	RetryAccountCreation(ctx context.Context, request RetryAccountCreationRequest) (interface{}, pkgError.Error)
 	GetQueryResponse(ctx context.Context, request httpRequests.PagedRequest) ([]QueryResponse, pkgError.Error)
+	GetLatestQueryResponse(ctx context.Context, request httpRequests.PagedRequest) (QueryResponse, pkgError.Error)
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) RegistrationServiceImpl {
@@ -1911,7 +1912,13 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 }
 
 func (s service) GetQueryResponse(ctx context.Context, request httpRequests.PagedRequest) ([]QueryResponse, pkgError.Error) {
-	data, err := s.db.ListApplicationByStatus(ctx, utils.ApplicationStatusQueried)
+	if request.ApplicationID == "" {
+		return make([]QueryResponse, 0), pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+
+	}
+	data, err := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
+		utils.StringToUUID(request.ApplicationID), utils.ApplicationStatusQueried,
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return make([]QueryResponse, 0), nil
@@ -1939,6 +1946,36 @@ func (s service) GetQueryResponse(ctx context.Context, request httpRequests.Page
 	}
 
 	return response, nil
+}
+
+func (s service) GetLatestQueryResponse(ctx context.Context, request httpRequests.PagedRequest) (QueryResponse, pkgError.Error) {
+	if request.ApplicationID == "" {
+		return QueryResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+
+	}
+	d, err := s.db.GetLastEntryByApplicationId(ctx, utils.StringToUUID(request.ApplicationID))
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return QueryResponse{}, nil
+		}
+
+		return QueryResponse{}, pkgError.SQLError[any](err, nil)
+	}
+	var data QueryData
+	if err := json.Unmarshal(d.Data.Bytes, &data); err != nil {
+		return QueryResponse{}, pkgError.ValidationError[any](err, "Failed to convert data")
+	}
+
+	return QueryResponse{
+		ID:            d.ID,
+		ApplicationID: d.ApplicationID,
+		Status:        d.Status,
+		UserID:        d.UserID,
+		Type:          d.Type,
+		Comment:       d.Description.String,
+		Data:          data,
+		CreatedAt:     d.CreatedAt.Format(time.DateOnly),
+	}, nil
 }
 
 // Helper function to get day ordinal
