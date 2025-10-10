@@ -1706,6 +1706,20 @@ func (s service) QueryApplication(ctx context.Context, req QueryApplicationReque
 		return "", pkgError.SQLError[any](fmt.Errorf("failed to update application status: %w", err), req)
 	}
 
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
+		Template: external.TemplateApplicationQueried,
+		Recipients: []external.Recipient{{
+			Email: registration.Email,
+			Phone: formatUgandanNumber(registration.Phone),
+		}},
+		Data: map[string]any{
+			"trackingNo": registration.TrackingNumber,
+		},
+	})
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, "Failed to send notification")
+	}
+
 	if err = tx.Commit(ctx); err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("failed to commit transaction: %w", err), req)
 	}
