@@ -172,6 +172,10 @@ func (c *httpClient) hostUrl(path ...string) (out string) {
 
 type Data map[string]any
 
+type RegisteredUser struct {
+	ID uuid.UUID `json:"id"`
+}
+
 func (c *httpClient) fetchKey(ctx context.Context, key string) (out RealmKey, er errorz.Error) {
 	var data Data
 	var res api.Response[Data]
@@ -298,8 +302,8 @@ type ProfileRequest struct {
 	LastName  string `json:"lastName,omitempty"`
 }
 
-func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest) (out Data, err error) {
-	out = make(Data)
+func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest) (out RegisteredUser, err error) {
+	out = RegisteredUser{}
 	fmt.Println("Host:", c.hostUrl("api/admin/users"))
 	fmt.Println("Header: Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey)))
 	jsonBody, err := json.Marshal(param)
@@ -340,7 +344,7 @@ func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest
 
 	err = json.Unmarshal(body, &out)
 	if err != nil {
-		return nil, err
+		return RegisteredUser{}, err
 	}
 	return
 }

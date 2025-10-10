@@ -14,6 +14,7 @@ import (
 
 const createRegistry = `-- name: CreateRegistry :one
 INSERT INTO registry (registration_number,
+                      user_id,
                       type,
                       name,
                       email,
@@ -29,12 +30,13 @@ INSERT INTO registry (registration_number,
                       application_id,
                       status,
                       commencement_date)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
-RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id
 `
 
 type CreateRegistryParams struct {
 	RegistrationNumber string           `json:"registrationNumber"`
+	UserID             uuid.NullUUID    `json:"userId"`
 	Type               RegistrationType `json:"type"`
 	Name               string           `json:"name"`
 	Email              string           `json:"email"`
@@ -55,6 +57,7 @@ type CreateRegistryParams struct {
 func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) (Registry, error) {
 	row := q.db.QueryRow(ctx, createRegistry,
 		arg.RegistrationNumber,
+		arg.UserID,
 		arg.Type,
 		arg.Name,
 		arg.Email,
@@ -92,12 +95,13 @@ func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Type,
+		&i.UserID,
 	)
 	return i, err
 }
 
 const listRegistry = `-- name: ListRegistry :many
-SELECT r.id, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.is_banking, r.village_id, r.street_address, r.category, r.nature_of_business_id, r.date_of_effect, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at, r.type,
+SELECT r.id, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.is_banking, r.village_id, r.street_address, r.category, r.nature_of_business_id, r.date_of_effect, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at, r.type, r.user_id,
        a.tracking_number as tracking_number
 FROM registry r
          JOIN applications a ON a.id = r.application_id
@@ -148,6 +152,7 @@ type ListRegistryRow struct {
 	CreatedAt          time.Time        `json:"createdAt"`
 	UpdatedAt          time.Time        `json:"updatedAt"`
 	Type               RegistrationType `json:"type"`
+	UserID             uuid.NullUUID    `json:"userId"`
 	TrackingNumber     string           `json:"trackingNumber"`
 }
 
@@ -187,6 +192,7 @@ func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]L
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Type,
+			&i.UserID,
 			&i.TrackingNumber,
 		); err != nil {
 			return nil, err

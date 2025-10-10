@@ -1800,10 +1800,12 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		}
 
 	}
+	registeredUser, err := auth.Http(nil).RegisterUser(ctx, newUserArgs)
 
 	// Create registry entry
 	registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
 		ApplicationID:      registration.ApplicationID,
+		UserID:             utils.NullUUID(registeredUser.ID),
 		RegistrationNumber: RegistrationNumber,
 		Type:               registration.Type,
 		Status:             db.RegistryStatusREGISTERED,
@@ -1835,6 +1837,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	// Create license record
 	license, err := qtx.CreateLicense(ctx, db.CreateLicenseParams{
 		ApplicationID: registration.ApplicationID,
+		UserID:        utils.NullUUID(registeredUser.ID),
 		RegistryID:    registry.ID,
 		IssueDate:     today,
 		ExpiryDate:    expiry,
@@ -1904,8 +1907,6 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	if newUserArgs.Profile == nil {
 		return "", pkgError.SQLError[any](errors.New("Profile data not set! "), request)
 	}
-
-	_, err = auth.Http(nil).RegisterUser(ctx, newUserArgs)
 
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateLicenseApproved,

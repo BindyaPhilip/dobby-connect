@@ -345,6 +345,7 @@ type License struct {
 	UpdatedAt     time.Time      `json:"updatedAt"`
 	LicenseNumber sql.NullString `json:"licenseNumber"`
 	Filename      sql.NullString `json:"filename"`
+	UserID        uuid.NullUUID  `json:"userId"`
 }
 
 type LicenseTrackingMetum struct {
@@ -518,6 +519,7 @@ type Registry struct {
 	CreatedAt          time.Time        `json:"createdAt"`
 	UpdatedAt          time.Time        `json:"updatedAt"`
 	Type               RegistrationType `json:"type"`
+	UserID             uuid.NullUUID    `json:"userId"`
 }
 
 type Regulator struct {
