@@ -30,3 +30,6 @@ FROM application_statuses
 WHERE application_id = $1
 ORDER BY created_at DESC
 LIMIT 1;
+
+-- name: ExistsByApplicationIdTypeAndStatus :one
+SELECT EXISTS(SELECT 1 FROM application_statuses WHERE application_id = @application_id AND "type" = @user_type AND status = @status);
