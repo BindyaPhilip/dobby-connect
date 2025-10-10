@@ -1403,9 +1403,21 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 	}()
 
 	qtx := s.db.WithTx(tx)
+	lastEntry, err := qtx.GetLastEntryByApplicationId(ctx, application.ApplicationID)
+	newApplicationStatus := utils.ApplicationStatusAwaitingLegalReview
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.SQLError[any](err, request)
+		}
+	} else {
+		if lastEntry.Type == "TECHNICAL" {
+			newApplicationStatus = utils.ApplicationStatusAwaitingTechnicalReview
+		}
+	}
+
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     application.ApplicationID,
-		Status: utils.ApplicationStatusSubmitted,
+		Status: newApplicationStatus,
 	})
 
 	if err != nil {
@@ -1420,7 +1432,7 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: application.ApplicationID,
-		Status:        utils.ApplicationStatusSubmitted,
+		Status:        newApplicationStatus,
 		Type:          "USER",
 		UserID:        user.ID(),
 		Data:          data,
@@ -1455,17 +1467,6 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 
 	newApplicationStatus := utils.ApplicationStatusAwaitingLegalReview
 
-	lastEntry, err := s.db.GetLastEntryByApplicationId(ctx, application.ApplicationID)
-	if err != nil {
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](err, request)
-		}
-	} else {
-		if lastEntry.Status == utils.StatusApproved && lastEntry.Type == "LEGAL" {
-			newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
-		}
-	}
-
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
@@ -1483,6 +1484,15 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 	}()
 
 	qtx := s.db.WithTx(tx)
+	exists, err := qtx.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
+		ApplicationID: application.ApplicationID,
+		UserType:      "LEGAL",
+		Status:        utils.ApplicationStatusApproved,
+	})
+
+	if exists {
+		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
+	}
 
 	var data pgtype.JSONB
 	err = data.Set(nil)
@@ -1548,18 +1558,16 @@ func (s service) LegalApproveApplication(ctx context.Context, request ApproveApp
 
 	newApplicationStatus := utils.ApplicationStatusAwaitingTechnicalReview
 
-	lastEntry, err := s.db.GetLastEntryByApplicationId(ctx, application.ApplicationID)
-	if err != nil {
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](err, request)
-		}
-	} else {
-		if lastEntry.Status == utils.StatusApproved && lastEntry.Type == "TECHNICAL" {
-			newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
-		}
-	}
-
 	qtx := s.db.WithTx(tx)
+	exists, err := qtx.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
+		ApplicationID: application.ApplicationID,
+		UserType:      "TECHNICAL",
+		Status:        utils.ApplicationStatusApproved,
+	})
+
+	if exists {
+		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
+	}
 
 	var data pgtype.JSONB
 	err = data.Set(nil)
