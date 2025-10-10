@@ -188,14 +188,8 @@ func (s service) SaveChildrenDataCollection(ctx context.Context, request DataCat
 	}
 
 	defer func() {
-		if r := recover(); r != nil {
-			_ = tx.Rollback(ctx)
-			fmt.Println("Recovered in f", r)
-			panic(r)
-		} else if err != nil {
-			fmt.Println("Rolling back transaction:", err)
-			_ = tx.Rollback(ctx)
-		}
+		fmt.Println("Rolling back transaction:", err)
+		_ = tx.Rollback(ctx)
 	}()
 
 	qtx := s.db.WithTx(tx)
@@ -310,13 +304,8 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 	}
 
 	defer func() {
-		if r := recover(); r != nil {
-			_ = tx.Rollback(ctx)
-			panic(r)
-		} else if err != nil {
-			fmt.Println("Rolling back transaction:", err)
-			_ = tx.Rollback(ctx)
-		}
+		fmt.Println("Rolling back transaction:", err)
+		_ = tx.Rollback(ctx)
 	}()
 
 	qtx := s.db.WithTx(tx)
@@ -735,14 +724,8 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 	}
 
 	defer func() {
-		if r := recover(); r != nil {
-			_ = tx.Rollback(ctx)
-			fmt.Println("Recovered in f", r)
-			panic(r)
-		} else if err != nil {
-			fmt.Println("Rolling back transaction:", err)
-			_ = tx.Rollback(ctx)
-		}
+		fmt.Println("Rolling back transaction:", err)
+		_ = tx.Rollback(ctx)
 	}()
 
 	qtx := s.db.WithTx(tx)
@@ -818,14 +801,8 @@ func (s service) SaveSecurityMeasures(ctx context.Context, request SecurityMeasu
 	}
 
 	defer func() {
-		if r := recover(); r != nil {
-			_ = tx.Rollback(ctx)
-			fmt.Println("Recovered in f", r)
-			panic(r)
-		} else if err != nil {
-			fmt.Println("Rolling back transaction:", err)
-			_ = tx.Rollback(ctx)
-		}
+		fmt.Println("Rolling back transaction:", err)
+		_ = tx.Rollback(ctx)
 	}()
 
 	qtx := s.db.WithTx(tx)
@@ -901,14 +878,8 @@ func (s service) SaveAttachments(ctx context.Context, request AttachmentUploadRe
 	}
 
 	defer func() {
-		if r := recover(); r != nil {
-			_ = tx.Rollback(ctx)
-			fmt.Println("Recovered in f", r)
-			panic(r)
-		} else if err != nil {
-			fmt.Println("Rolling back transaction:", err)
-			_ = tx.Rollback(ctx)
-		}
+		fmt.Println("Rolling back transaction:", err)
+		_ = tx.Rollback(ctx)
 	}()
 
 	qtx := s.db.WithTx(tx)
@@ -1473,14 +1444,8 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 	}
 
 	defer func() {
-		if r := recover(); r != nil {
-			_ = tx.Rollback(ctx)
-			fmt.Println("Recovered in f", r)
-			panic(r)
-		} else if err != nil {
-			fmt.Println("Rolling back transaction:", err)
-			_ = tx.Rollback(ctx)
-		}
+		fmt.Println("Rolling back transaction:", err)
+		_ = tx.Rollback(ctx)
 	}()
 
 	qtx := s.db.WithTx(tx)
