@@ -1395,7 +1395,13 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 	}
 
 	defer func() {
-		_ = tx.Rollback(ctx)
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+			fmt.Println("Rolling back transaction:", err)
+			_ = tx.Rollback(ctx)
+		}
 	}()
 
 	qtx := s.db.WithTx(tx)
@@ -1461,7 +1467,26 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or Awaiting technical review not '%s'", application.ApplicationStatus)), request.TrackingNumber)
 	}
 
+	checkTech, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
+		ApplicationID: application.ApplicationID,
+		UserType:      "TECHNICAL",
+		Status:        utils.ApplicationStatusApproved,
+	})
+	if checkTech {
+		///TODO Check if it was bounced back by director, other wise block 2nd approval
+		return request.TrackingNumber, pkgError.ValidationError[any](errors.New("Technical already approved the application. "), request)
+	}
+
 	newApplicationStatus := utils.ApplicationStatusAwaitingLegalReview
+	checkLegal, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
+		ApplicationID: application.ApplicationID,
+		UserType:      "LEGAL",
+		Status:        utils.ApplicationStatusApproved,
+	})
+
+	if checkLegal {
+		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
+	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
@@ -1479,15 +1504,6 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 	}()
 
 	qtx := s.db.WithTx(tx)
-	exists, err := qtx.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
-		ApplicationID: application.ApplicationID,
-		UserType:      "LEGAL",
-		Status:        utils.ApplicationStatusApproved,
-	})
-
-	if exists {
-		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
-	}
 
 	var data pgtype.JSONB
 	err = data.Set(nil)
@@ -1542,28 +1558,42 @@ func (s service) LegalApproveApplication(ctx context.Context, request ApproveApp
 		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or awaiting legal review not '%s'", application.ApplicationStatus)), request.TrackingNumber)
 	}
 
+	checkLegal, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
+		ApplicationID: application.ApplicationID,
+		UserType:      "LEGAL",
+		Status:        utils.ApplicationStatusApproved,
+	})
+	if checkLegal {
+		///TODO Check if it was bounced back by director, other wise block 2nd approval
+		return request.TrackingNumber, pkgError.ValidationError[any](errors.New("Legal already approved the application. "), request)
+	}
+
+	newApplicationStatus := utils.ApplicationStatusAwaitingTechnicalReview
+	checkTech, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
+		ApplicationID: application.ApplicationID,
+		UserType:      "TECHNICAL",
+		Status:        utils.ApplicationStatusApproved,
+	})
+	if checkTech {
+		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
+	}
+
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
 	}
 
 	defer func() {
-		_ = tx.Rollback(ctx)
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+			fmt.Println("Rolling back transaction:", err)
+			_ = tx.Rollback(ctx)
+		}
 	}()
 
-	newApplicationStatus := utils.ApplicationStatusAwaitingTechnicalReview
-
 	qtx := s.db.WithTx(tx)
-	exists, err := qtx.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
-		ApplicationID: application.ApplicationID,
-		UserType:      "TECHNICAL",
-		Status:        utils.ApplicationStatusApproved,
-	})
-
-	if exists {
-		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
-	}
-
 	var data pgtype.JSONB
 	err = data.Set(nil)
 	if err != nil {
