@@ -27,7 +27,6 @@ func InitializeRoutes(router *mux.Router, svc RegistrationServiceImpl, _transpor
 	_transport.Post(group, "/query-director", authorize(httpEncoders.EndpointHandler(svc.QueryDirectorApplication)))
 	_transport.Post(group, "/query-legal", authorize(httpEncoders.EndpointHandler(svc.QueryLegalApplication)))
 	_transport.Post(group, "/query-technical", authorize(httpEncoders.EndpointHandler(svc.QueryTechnicalApplication)))
-	_transport.Post(group, "/respond-query", authorize(httpEncoders.EndpointHandler(svc.RespondQuery)))
 
 	// NEW: Get individual details by tracking number
 	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetRegistrations)))

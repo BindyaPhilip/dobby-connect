@@ -1,10 +1,11 @@
 -- name: CreateLicense :one
 INSERT INTO licenses (registry_id,
+                      user_id,
                       application_id,
                       license_number,
                       issue_date,
                       expiry_date)
-VALUES ($1, $2, generate_license_number(), $3, $4)
+VALUES ($1, $2,$3, generate_license_number(), $4, $5)
 RETURNING *;
 
 -- name: GetLicenseByID :one
