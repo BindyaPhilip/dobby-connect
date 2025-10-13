@@ -248,6 +248,7 @@ func (s service) GetEntityCurrentLicense(ctx context.Context, request httpReques
 	if err != nil {
 		return LicenseResponse{}, pkgError.NotFoundError[any](err, fmt.Sprintf("License for this query not found %s", user.ID().String()))
 	}
+	fmt.Println(item)
 	return LicenseResponse{
 		ID:            item.ID,
 		Name:          item.Name,
