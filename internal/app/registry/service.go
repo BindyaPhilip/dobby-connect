@@ -246,7 +246,7 @@ func (s service) GetEntityCurrentLicense(ctx context.Context, request httpReques
 	fmt.Printf("USER ID is %s", user.ID().String())
 	item, err := s.db.GetLastLicenseByUserID(ctx, utils.NullUUID(user.ID()))
 	if err != nil {
-		return LicenseResponse{}, pkgError.NotFoundError[any](err, "License for this query not found")
+		return LicenseResponse{}, pkgError.NotFoundError[any](err, fmt.Sprintf("License for this query not found %s", user.ID().String()))
 	}
 	return LicenseResponse{
 		ID:            item.ID,
