@@ -178,6 +178,7 @@ func (s service) GetLicenses(ctx context.Context, request httpRequests.PagedRequ
 			Name:               item.Name,
 			RegistryID:         item.RegistryID,
 			ApplicationID:      item.ApplicationID,
+			UserID:             item.UserID.UUID,
 			IsActive:           item.ExpiryDate.After(time.Now()),
 			IssueDate:          item.IssueDate.Format(time.DateOnly),
 			ExpiryDate:         item.ExpiryDate.Format(time.DateOnly),
@@ -242,7 +243,7 @@ func (s service) GetEntityCurrentLicense(ctx context.Context, request httpReques
 	if err := user.ContextLoad(ctx); err != nil {
 		return LicenseResponse{}, pkgError.AuthError[any](fmt.Errorf("user not authorized"), "Unauthorized")
 	}
-	fmt.Printf("USER ID is %s", utils.NullUUID(user.ID()))
+	fmt.Printf("USER ID is %s", user.ID().String())
 	item, err := s.db.GetLastLicenseByUserID(ctx, utils.NullUUID(user.ID()))
 	if err != nil {
 		return LicenseResponse{}, pkgError.NotFoundError[any](err, "License for this query not found")
