@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/govnet-pdpo/pdpo-core-api/auth"
+	"go.uber.org/zap"
 	"math"
 	"time"
 
@@ -24,16 +25,18 @@ type RegistryServiceImpl interface {
 	RenewLicense(ctx context.Context, request RenewLicenseRequest) (RenewLicenseResponse, pkgError.Error)
 }
 
-func NewRegistryServiceImpl(db *internalSql.SqlDB, config *config.Config) RegistryServiceImpl {
+func NewRegistryServiceImpl(db *internalSql.SqlDB, config *config.Config, logger *zap.Logger) RegistryServiceImpl {
 	return &service{
 		db:     db,
 		config: config,
+		logger: logger,
 	}
 }
 
 type service struct {
 	db     *internalSql.SqlDB
 	config *config.Config
+	logger *zap.Logger
 }
 
 func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
@@ -243,6 +246,7 @@ func (s service) GetEntityCurrentLicense(ctx context.Context, request httpReques
 	if err := user.ContextLoad(ctx); err != nil {
 		return LicenseResponse{}, pkgError.AuthError[any](fmt.Errorf("user not authorized"), "Unauthorized")
 	}
+	s.logger.Info("User", zap.Any("User", user))
 	fmt.Printf("USER ID is %s", user.ID().String())
 	item, err := s.db.GetLastLicenseByUserID(ctx, utils.NullUUID(user.ID()))
 	if err != nil {
