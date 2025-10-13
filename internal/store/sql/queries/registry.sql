@@ -19,6 +19,25 @@ INSERT INTO registry (registration_number,
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 RETURNING *;
 
+-- name: UpdateRegistryByRegistrationNumber :one
+UPDATE registry
+SET
+    name = $2,
+    email = $3,
+    phone = $4,
+    classification_id = $5,
+    primary_regulator_id = $6,
+    is_banking = $7,
+    village_id = $8,
+    street_address = $9,
+    category = $10,
+    nature_of_business_id = $11,
+    application_id = $12,
+    status = $13,
+    updated_at = CURRENT_TIMESTAMP
+WHERE registration_number = $1
+RETURNING *;
+
 -- name: ListRegistry :many
 SELECT r.*,
        a.tracking_number as tracking_number

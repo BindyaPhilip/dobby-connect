@@ -276,6 +276,84 @@ func (q *Queries) ListRegistryCount(ctx context.Context, arg ListRegistryCountPa
 	return total, err
 }
 
+const updateRegistryByRegistrationNumber = `-- name: UpdateRegistryByRegistrationNumber :one
+UPDATE registry
+SET
+    name = $2,
+    email = $3,
+    phone = $4,
+    classification_id = $5,
+    primary_regulator_id = $6,
+    is_banking = $7,
+    village_id = $8,
+    street_address = $9,
+    category = $10,
+    nature_of_business_id = $11,
+    application_id = $12,
+    status = $13,
+    updated_at = CURRENT_TIMESTAMP
+WHERE registration_number = $1
+RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id
+`
+
+type UpdateRegistryByRegistrationNumberParams struct {
+	RegistrationNumber string         `json:"registrationNumber"`
+	Name               string         `json:"name"`
+	Email              string         `json:"email"`
+	Phone              string         `json:"phone"`
+	ClassificationID   uuid.UUID      `json:"classificationId"`
+	PrimaryRegulatorID uuid.NullUUID  `json:"primaryRegulatorId"`
+	IsBanking          bool           `json:"isBanking"`
+	VillageID          uuid.UUID      `json:"villageId"`
+	StreetAddress      string         `json:"streetAddress"`
+	Category           string         `json:"category"`
+	NatureOfBusinessID uuid.UUID      `json:"natureOfBusinessId"`
+	ApplicationID      uuid.UUID      `json:"applicationId"`
+	Status             RegistryStatus `json:"status"`
+}
+
+func (q *Queries) UpdateRegistryByRegistrationNumber(ctx context.Context, arg UpdateRegistryByRegistrationNumberParams) (Registry, error) {
+	row := q.db.QueryRow(ctx, updateRegistryByRegistrationNumber,
+		arg.RegistrationNumber,
+		arg.Name,
+		arg.Email,
+		arg.Phone,
+		arg.ClassificationID,
+		arg.PrimaryRegulatorID,
+		arg.IsBanking,
+		arg.VillageID,
+		arg.StreetAddress,
+		arg.Category,
+		arg.NatureOfBusinessID,
+		arg.ApplicationID,
+		arg.Status,
+	)
+	var i Registry
+	err := row.Scan(
+		&i.ID,
+		&i.RegistrationNumber,
+		&i.Name,
+		&i.Email,
+		&i.Phone,
+		&i.ClassificationID,
+		&i.PrimaryRegulatorID,
+		&i.IsBanking,
+		&i.VillageID,
+		&i.StreetAddress,
+		&i.Category,
+		&i.NatureOfBusinessID,
+		&i.DateOfEffect,
+		&i.ApplicationID,
+		&i.Status,
+		&i.CommencementDate,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Type,
+		&i.UserID,
+	)
+	return i, err
+}
+
 const updateRegistryName = `-- name: UpdateRegistryName :one
 UPDATE registry SET name = $1 WHERE id = $2 RETURNING id
 `
