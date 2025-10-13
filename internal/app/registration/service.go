@@ -394,7 +394,7 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 	var applicationID uuid.UUID
 	var trackingNumber string
 	if request.TrackingNumber == "" {
-		application, err := s.createApplication(ctx, "REGISTRATION", "RG")
+		application, err := s.createApplication(ctx, utils.ApplicationTypeRegistration, "RG")
 		applicationID = application.ID
 		trackingNumber = application.TrackingNumber
 		if err != nil {
@@ -560,7 +560,7 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 	var applicationID uuid.UUID
 	var trackingNumber string
 	if request.TrackingNumber == "" {
-		application, err := s.createApplication(ctx, "REGISTRATION", "RG")
+		application, err := s.createApplication(ctx, utils.ApplicationTypeRegistration, "RG")
 		applicationID = application.ID
 		trackingNumber = application.TrackingNumber
 		if err != nil {
@@ -1838,6 +1838,11 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	today := time.Now()
 	expiry := today.AddDate(1, 0, 0)
 
+	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
 	// Get applicant details
 	var Name, RegistrationNumber string
 	newUserArgs := auth.RegisterUserRequest{
@@ -1870,45 +1875,74 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		}
 
 	}
-	registeredUser, err := auth.Http(nil).RegisterUser(ctx, newUserArgs)
+	var (
+		registryID uuid.UUID
+		userID     uuid.NullUUID
+	)
 
-	// Create registry entry
-	registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
-		ApplicationID:      registration.ApplicationID,
-		UserID:             utils.NullUUID(registeredUser.ID),
-		RegistrationNumber: RegistrationNumber,
-		Type:               registration.Type,
-		Status:             db.RegistryStatusREGISTERED,
-		Name:               Name,
-		Email:              registration.Email,
-		Phone:              formatUgandanNumber(registration.Phone),
-		ClassificationID:   registration.ClassificationID,
-		PrimaryRegulatorID: registration.PrimaryRegulatorID,
-		IsBanking:          registration.IsBanking,
-		VillageID:          registration.VillageID,
-		StreetAddress:      registration.StreetAddress,
-		Category:           registration.Category,
-		NatureOfBusinessID: registration.NatureOfBusinessID,
-		CommencementDate:   today,
-		DateOfEffect:       today,
-	})
-	if err != nil {
-		fmt.Println("Error creating registry entity:", err)
-		resultErr = pkgError.SQLError[any](errors.New("unable to create registry entry"), request)
-		return "", resultErr
-	}
+	if app.Type == utils.ApplicationTypeRegistration {
+		registeredUser, err := auth.Http(nil).RegisterUser(ctx, newUserArgs)
 
-	// Determine registration type for certificate
-	registrationType := "Data Collector / Data Processor / Data Controller"
-	if registration.Type == db.RegistrationTypeINDIVIDUAL {
-		registrationType = "Individual Data Controller"
+		// Create registry entry
+		registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
+			ApplicationID:      registration.ApplicationID,
+			UserID:             utils.NullUUID(registeredUser.ID),
+			RegistrationNumber: RegistrationNumber,
+			Type:               registration.Type,
+			Status:             db.RegistryStatusREGISTERED,
+			Name:               Name,
+			Email:              registration.Email,
+			Phone:              formatUgandanNumber(registration.Phone),
+			ClassificationID:   registration.ClassificationID,
+			PrimaryRegulatorID: registration.PrimaryRegulatorID,
+			IsBanking:          registration.IsBanking,
+			VillageID:          registration.VillageID,
+			StreetAddress:      registration.StreetAddress,
+			Category:           registration.Category,
+			NatureOfBusinessID: registration.NatureOfBusinessID,
+			CommencementDate:   today,
+			DateOfEffect:       today,
+		})
+		registryID = registry.ID
+		userID = registry.UserID
+
+		if err != nil {
+			fmt.Println("Error creating registry entity:", err)
+			resultErr = pkgError.SQLError[any](errors.New("unable to create registry entry"), request)
+			return "", resultErr
+		}
+
+	} else {
+		registry, err := qtx.UpdateRegistryByRegistrationNumber(ctx, db.UpdateRegistryByRegistrationNumberParams{
+			ApplicationID:      app.ID,
+			RegistrationNumber: RegistrationNumber,
+			Status:             db.RegistryStatusREGISTERED,
+			Name:               Name,
+			Email:              registration.Email,
+			Phone:              formatUgandanNumber(registration.Phone),
+			ClassificationID:   registration.ClassificationID,
+			PrimaryRegulatorID: registration.PrimaryRegulatorID,
+			IsBanking:          registration.IsBanking,
+			VillageID:          registration.VillageID,
+			StreetAddress:      registration.StreetAddress,
+			Category:           registration.Category,
+			NatureOfBusinessID: registration.NatureOfBusinessID,
+		})
+		registryID = registry.ID
+		userID = registry.UserID
+
+		if err != nil {
+			fmt.Println("Error creating registry entity:", err)
+			resultErr = pkgError.SQLError[any](errors.New("unable to create registry entry"), request)
+			return "", resultErr
+		}
 	}
 
 	// Create license record
 	license, err := qtx.CreateLicense(ctx, db.CreateLicenseParams{
-		ApplicationID: registration.ApplicationID,
-		UserID:        utils.NullUUID(registeredUser.ID),
-		RegistryID:    registry.ID,
+		ApplicationID: app.ID,
+		UserID:        userID,
+		RegistryID:    registryID,
 		IssueDate:     today,
 		ExpiryDate:    expiry,
 	})
@@ -1930,7 +1964,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 				"year":    fmt.Sprintf("%d", today.Year()),
 			},
 			"registrationNumber": license.LicenseNumber.String,
-			"registrationType":   registrationType,
+			"registrationType":   registration.Category,
 			"signatoryTitle":     "National Personal Data Protection Director",
 			"validityPeriod":     "twelve months",
 		},

@@ -280,7 +280,7 @@ func (s service) RenewLicense(ctx context.Context, request RenewLicenseRequest) 
 	}
 	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
 		Prefix: "RN",
-		Type:   "RENEWAL",
+		Type:   utils.ApplicationTypeRenewal,
 		Status: utils.ApplicationStatusDraft,
 	})
 
