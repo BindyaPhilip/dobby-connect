@@ -105,7 +105,7 @@ func StringToUUID(value string) uuid.UUID {
 }
 
 func NullUUID(value uuid.UUID) uuid.NullUUID {
-	return uuid.NullUUID{UUID: value, Valid: value != uuid.Nil}
+	return uuid.NullUUID{UUID: value, Valid: true}
 }
 
 func StringToTime(value string) time.Time {
