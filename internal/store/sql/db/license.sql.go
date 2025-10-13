@@ -192,24 +192,27 @@ func (q *Queries) GetLicenseByApplicationID(ctx context.Context, applicationID u
 
 const getLicenseByID = `-- name: GetLicenseByID :one
 SELECT r.name as name,
+       a.tracking_number trackingNumber,
        l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename, l.user_id
 FROM licenses l
          JOIN registry r ON l.registry_id = r.id
+         JOIN applications a ON a.id = l.application_id
 WHERE l.id = $1
 `
 
 type GetLicenseByIDRow struct {
-	Name          string         `json:"name"`
-	ID            uuid.UUID      `json:"id"`
-	RegistryID    uuid.UUID      `json:"registryId"`
-	ApplicationID uuid.UUID      `json:"applicationId"`
-	IssueDate     time.Time      `json:"issueDate"`
-	ExpiryDate    time.Time      `json:"expiryDate"`
-	CreatedAt     time.Time      `json:"createdAt"`
-	UpdatedAt     time.Time      `json:"updatedAt"`
-	LicenseNumber sql.NullString `json:"licenseNumber"`
-	Filename      sql.NullString `json:"filename"`
-	UserID        uuid.NullUUID  `json:"userId"`
+	Name           string         `json:"name"`
+	Trackingnumber string         `json:"trackingnumber"`
+	ID             uuid.UUID      `json:"id"`
+	RegistryID     uuid.UUID      `json:"registryId"`
+	ApplicationID  uuid.UUID      `json:"applicationId"`
+	IssueDate      time.Time      `json:"issueDate"`
+	ExpiryDate     time.Time      `json:"expiryDate"`
+	CreatedAt      time.Time      `json:"createdAt"`
+	UpdatedAt      time.Time      `json:"updatedAt"`
+	LicenseNumber  sql.NullString `json:"licenseNumber"`
+	Filename       sql.NullString `json:"filename"`
+	UserID         uuid.NullUUID  `json:"userId"`
 }
 
 func (q *Queries) GetLicenseByID(ctx context.Context, id uuid.UUID) (GetLicenseByIDRow, error) {
@@ -217,6 +220,7 @@ func (q *Queries) GetLicenseByID(ctx context.Context, id uuid.UUID) (GetLicenseB
 	var i GetLicenseByIDRow
 	err := row.Scan(
 		&i.Name,
+		&i.Trackingnumber,
 		&i.ID,
 		&i.RegistryID,
 		&i.ApplicationID,

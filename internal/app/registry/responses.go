@@ -47,3 +47,8 @@ type LicenseResponse struct {
 	Filename           string    `json:"filename"`
 	RegistrationNumber string    `json:"registrationNumber"`
 }
+
+type RenewLicenseResponse struct {
+	TrackingNumber    string `json:"trackingNumber"`
+	OldTrackingNumber string `json:"oldTrackingNumber"`
+}

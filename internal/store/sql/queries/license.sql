@@ -10,9 +10,11 @@ RETURNING *;
 
 -- name: GetLicenseByID :one
 SELECT r.name as name,
+       a.tracking_number trackingNumber,
        l.*
 FROM licenses l
          JOIN registry r ON l.registry_id = r.id
+         JOIN applications a ON a.id = l.application_id
 WHERE l.id = $1;
 
 -- name: GetActiveLicenseByRegistryID :one

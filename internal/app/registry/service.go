@@ -21,6 +21,7 @@ type RegistryServiceImpl interface {
 	GetLicenses(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetEntityLicenseByID(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error)
 	GetEntityCurrentLicense(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error)
+	RenewLicense(ctx context.Context, request RenewLicenseRequest) (RenewLicenseResponse, pkgError.Error)
 }
 
 func NewRegistryServiceImpl(db *internalSql.SqlDB, config *config.Config) RegistryServiceImpl {
@@ -256,5 +257,39 @@ func (s service) GetEntityCurrentLicense(ctx context.Context, request httpReques
 		UpdatedAt:     item.UpdatedAt.Format(time.DateTime),
 		LicenseNumber: item.LicenseNumber.String,
 		Filename:      item.Filename.String,
+	}, nil
+}
+
+func (s service) RenewLicense(ctx context.Context, request RenewLicenseRequest) (RenewLicenseResponse, pkgError.Error) {
+	licenseID := utils.StringToUUID(request.LicenseID)
+
+	license, err := s.db.GetLicenseByID(ctx, licenseID)
+	if err != nil {
+		return RenewLicenseResponse{}, pkgError.NotFoundError[any](err, request)
+	}
+
+	now := time.Now()
+	// Check if the license was issued at least 12 months ago
+	renewalThreshold := license.IssueDate.AddDate(1, 0, 0) // 1 year after issue date
+
+	if now.Before(renewalThreshold) {
+		return RenewLicenseResponse{}, pkgError.ValidationError[any](
+			fmt.Errorf("license can only be renewed 12 months after issue date"),
+			request,
+		)
+	}
+	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
+		Prefix: "RN",
+		Type:   "RENEWAL",
+		Status: utils.ApplicationStatusDraft,
+	})
+
+	if err != nil {
+		return RenewLicenseResponse{}, pkgError.SQLError[any](err, nil)
+	}
+
+	return RenewLicenseResponse{
+		TrackingNumber:    app.TrackingNumber,
+		OldTrackingNumber: license.Trackingnumber,
 	}, nil
 }
