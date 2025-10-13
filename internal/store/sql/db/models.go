@@ -489,6 +489,14 @@ type RegistrationDataCollectionPurpose struct {
 	UpdatedAt              sql.NullTime `json:"updatedAt"`
 }
 
+type RegistrationRenewal struct {
+	ID            uuid.UUID `json:"id"`
+	RegistryID    uuid.UUID `json:"registryId"`
+	ApplicationID uuid.UUID `json:"applicationId"`
+	CreatedAt     time.Time `json:"createdAt"`
+	UpdatedAt     time.Time `json:"updatedAt"`
+}
+
 type RegistrationSecurityMeasure struct {
 	ID               uuid.UUID    `json:"id"`
 	RegistrationID   uuid.UUID    `json:"registrationId"`

@@ -41,6 +41,9 @@ WHERE (
 ORDER BY r.created_at DESC
 LIMIT $5::int OFFSET $6::int;
 
+-- name: UpdateRegistryName :one
+UPDATE registry SET name = $1 WHERE id = $2 RETURNING id;
+
 -- name: ListRegistryCount :one
 SELECT COUNT(*) AS total
 FROM registry r
@@ -59,3 +62,6 @@ WHERE (
   AND ($2::text = '' OR a.status = $2::text)
   AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $3::timestamp)
   AND ($4::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $4::timestamp);
+
+-- name: GetRegistryEntityByUserId :one
+SELECT * FROM registry WHERE user_id = $1;

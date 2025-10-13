@@ -56,53 +56,56 @@ func (q *Queries) CreateLicense(ctx context.Context, arg CreateLicenseParams) (L
 	return i, err
 }
 
-const deleteLicense = `-- name: DeleteLicense :exec
-DELETE
-FROM licenses
-WHERE id = $1
-`
-
-func (q *Queries) DeleteLicense(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, deleteLicense, id)
-	return err
-}
-
-const getActiveLicenses = `-- name: GetActiveLicenses :many
+const getActiveLicenseByRegistryID = `-- name: GetActiveLicenseByRegistryID :one
 SELECT id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename, user_id
 FROM licenses
-WHERE status = 'ACTIVE'
-ORDER BY expiry_date ASC
+WHERE registry_id = $1
+  AND CURRENT_DATE BETWEEN issue_date AND expiry_date
+LIMIT 1
 `
 
-func (q *Queries) GetActiveLicenses(ctx context.Context) ([]License, error) {
-	rows, err := q.db.Query(ctx, getActiveLicenses)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []License
-	for rows.Next() {
-		var i License
-		if err := rows.Scan(
-			&i.ID,
-			&i.RegistryID,
-			&i.ApplicationID,
-			&i.IssueDate,
-			&i.ExpiryDate,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.LicenseNumber,
-			&i.Filename,
-			&i.UserID,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
+func (q *Queries) GetActiveLicenseByRegistryID(ctx context.Context, registryID uuid.UUID) (License, error) {
+	row := q.db.QueryRow(ctx, getActiveLicenseByRegistryID, registryID)
+	var i License
+	err := row.Scan(
+		&i.ID,
+		&i.RegistryID,
+		&i.ApplicationID,
+		&i.IssueDate,
+		&i.ExpiryDate,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.LicenseNumber,
+		&i.Filename,
+		&i.UserID,
+	)
+	return i, err
+}
+
+const getActiveLicenseByUserID = `-- name: GetActiveLicenseByUserID :one
+SELECT id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename, user_id
+FROM licenses
+WHERE user_id = $1
+  AND CURRENT_DATE BETWEEN issue_date AND expiry_date
+LIMIT 1
+`
+
+func (q *Queries) GetActiveLicenseByUserID(ctx context.Context, userID uuid.NullUUID) (License, error) {
+	row := q.db.QueryRow(ctx, getActiveLicenseByUserID, userID)
+	var i License
+	err := row.Scan(
+		&i.ID,
+		&i.RegistryID,
+		&i.ApplicationID,
+		&i.IssueDate,
+		&i.ExpiryDate,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.LicenseNumber,
+		&i.Filename,
+		&i.UserID,
+	)
+	return i, err
 }
 
 const getExpiringLicenses = `-- name: GetExpiringLicenses :many
@@ -394,40 +397,6 @@ func (q *Queries) ListLicenseCount(ctx context.Context, arg ListLicenseCountPara
 	var total int64
 	err := row.Scan(&total)
 	return total, err
-}
-
-const renewLicense = `-- name: RenewLicense :one
-UPDATE licenses
-SET issue_date  = $2,
-    expiry_date = $3,
-    status      = 'ACTIVE',
-    updated_at  = now()
-WHERE id = $1
-RETURNING id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename, user_id
-`
-
-type RenewLicenseParams struct {
-	ID         uuid.UUID `json:"id"`
-	IssueDate  time.Time `json:"issueDate"`
-	ExpiryDate time.Time `json:"expiryDate"`
-}
-
-func (q *Queries) RenewLicense(ctx context.Context, arg RenewLicenseParams) (License, error) {
-	row := q.db.QueryRow(ctx, renewLicense, arg.ID, arg.IssueDate, arg.ExpiryDate)
-	var i License
-	err := row.Scan(
-		&i.ID,
-		&i.RegistryID,
-		&i.ApplicationID,
-		&i.IssueDate,
-		&i.ExpiryDate,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.LicenseNumber,
-		&i.Filename,
-		&i.UserID,
-	)
-	return i, err
 }
 
 const updateLicenseExpiry = `-- name: UpdateLicenseExpiry :one
