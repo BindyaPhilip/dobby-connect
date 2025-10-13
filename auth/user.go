@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"log"
 	"time"
 
 	"github.com/google/uuid"
@@ -131,7 +130,6 @@ func (u *User) InContext(ctx context.Context) context.Context {
 
 func (u *User) ContextLoad(ctx context.Context) error {
 	var o = User{}
-	log.Println(ctx)
 	if val := ctx.Value(o.ContextKey()); val == nil {
 		return errors.Errorf("context missing vlue with key %T", &o)
 	} else if v, ok := val.(*User); !ok {
