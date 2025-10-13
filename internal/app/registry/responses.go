@@ -37,6 +37,7 @@ type LicenseResponse struct {
 	ID                 uuid.UUID `json:"id"`
 	Name               string    `json:"name"`
 	RegistryID         uuid.UUID `json:"registryId"`
+	UserID             uuid.UUID `json:"userId"`
 	ApplicationID      uuid.UUID `json:"applicationId"`
 	IsActive           bool      `json:"isActive"`
 	IssueDate          string    `json:"issueDate"`
