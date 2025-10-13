@@ -10,6 +10,8 @@ import (
 
 func InitializeRoutes(router *mux.Router, svc RegistrationServiceImpl, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) http.Handler {
 	group := router.PathPrefix("/registration").Subrouter()
+	_transport.Post(group, "/renew-entity-details", authorize(httpEncoders.EndpointHandler(svc.SaveEntityOrganizationDetailsRenewal)))
+	_transport.Post(group, "/renew-individual-details", authorize(httpEncoders.EndpointHandler(svc.SaveIndividualDetailsRenewal)))
 	_transport.Post(group, "/entity-details", authorize(httpEncoders.EndpointHandler(svc.SaveEntityOrganizationDetails)))
 	_transport.Post(group, "/individual-details", authorize(httpEncoders.EndpointHandler(svc.SaveIndividualDetails)))
 	_transport.Post(group, "/dpo-details", authorize(httpEncoders.EndpointHandler(svc.SaveDpoDetails)))

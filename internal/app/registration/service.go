@@ -28,6 +28,8 @@ import (
 type RegistrationServiceImpl interface {
 	SaveEntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, pkgError.Error)
 	SaveIndividualDetails(ctx context.Context, request IndividualRegistrationRequest) (string, pkgError.Error)
+	SaveIndividualDetailsRenewal(ctx context.Context, request IndividualRegistrationRequest) (string, pkgError.Error)
+	SaveEntityOrganizationDetailsRenewal(ctx context.Context, request EntityRegistrationRequest) (string, pkgError.Error)
 	SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) (string, pkgError.Error)
 	SaveDataCategories(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error)
 	SaveChildrenDataCollection(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error)
@@ -597,6 +599,176 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 	}
 
 	return application.TrackingNumber, nil
+}
+
+func (s service) SaveIndividualDetailsRenewal(ctx context.Context, request IndividualRegistrationRequest) (string, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return "", pkgError.AuthError[any](fmt.Errorf("user not authorized"), "Unauthorized")
+	}
+
+	registeredEntity, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	if activeLicense, err := s.db.GetActiveLicenseByRegistryID(ctx, registeredEntity.ID); err == nil && activeLicense.ID != uuid.Nil {
+		return "", pkgError.ValidationError[any](errors.New("You already have an active license"), request)
+	} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	villageId := utils.StringToUUID(request.VillageId)
+	villageId_, err := s.processVillageId(ctx, villageId)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	if registeredEntity.Type != db.RegistrationTypeINDIVIDUAL {
+		return "", pkgError.ValidationError[any](errors.New("Cannot change registry type"), request)
+	}
+
+	if registeredEntity.RegistrationNumber != request.IdNumber {
+		return "", pkgError.ValidationError[any](errors.New("Cannot change your ID number"), request)
+	}
+
+	classificationId := utils.StringToUUID(request.ClassificationId)
+	natureOfBusinessId := utils.StringToUUID(request.NatureOfBusinessId)
+	primaryRegulatorId := utils.StringToUUID(request.PrimaryRegulatorId)
+
+	application, err := s.createApplication(ctx, "RENEWAL", "RN")
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	registration, err := s.createRegistration(ctx, db.CreateRegistrationParams{
+		ApplicationID:      application.ID,
+		Email:              request.Email,
+		Phone:              request.Phone,
+		ClassificationID:   classificationId,
+		NatureOfBusinessID: natureOfBusinessId,
+		VillageID:          villageId_,
+		IsBanking:          request.IsBanking,
+		StreetAddress:      request.StreetAddress,
+		Category:           request.Category,
+		Type:               db.RegistrationTypeINDIVIDUAL,
+		PrimaryRegulatorID: uuid.NullUUID{UUID: primaryRegulatorId, Valid: len(request.PrimaryRegulatorId) > 6},
+	})
+
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	byRegId, err := s.db.FindIndividualByRegistrationId(ctx, registration.ID)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.SQLError[any](err, nil)
+		}
+		err := s.createIndividualBasicDetails(ctx, registration.ID, request)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+	} else {
+		_, err = s.db.UpdateIndividualBasicDetails(ctx, db.UpdateIndividualBasicDetailsParams{
+			ID:        byRegId.ID,
+			IDNumber:  request.IdNumber,
+			IDType:    request.IdType,
+			FirstName: request.FirstName,
+			LastName:  request.LastName,
+		})
+	}
+
+	return application.TrackingNumber, nil
+
+	return application.TrackingNumber, nil
+}
+
+func (s service) SaveEntityOrganizationDetailsRenewal(ctx context.Context, request EntityRegistrationRequest) (string, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+
+	registeredEntity, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	if activeLicense, err := s.db.GetActiveLicenseByRegistryID(ctx, registeredEntity.ID); err == nil && activeLicense.ID != uuid.Nil {
+		return "", pkgError.ValidationError[any](errors.New("You already have an active license"), request)
+	} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	villageId := utils.StringToUUID(request.VillageId)
+	villageId_, err := s.processVillageId(ctx, villageId)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	if registeredEntity.Type != db.RegistrationTypeENTITY {
+		return "", pkgError.ValidationError[any](errors.New("Cannot change registry type"), request)
+	}
+
+	if registeredEntity.RegistrationNumber != request.RegistrationNumber {
+		return "", pkgError.ValidationError[any](errors.New("Cannot change your registration number"), request)
+	}
+
+	classificationId := utils.StringToUUID(request.ClassificationId)
+	natureOfBusinessId := utils.StringToUUID(request.NatureOfBusinessId)
+	primaryRegulatorId := utils.StringToUUID(request.PrimaryRegulatorId)
+
+	application, err := s.createApplication(ctx, "RENEWAL", "RN")
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	registration, err := s.createRegistration(ctx, db.CreateRegistrationParams{
+		ApplicationID:      application.ID,
+		Email:              request.Email,
+		Phone:              request.Phone,
+		ClassificationID:   classificationId,
+		NatureOfBusinessID: natureOfBusinessId,
+		VillageID:          villageId_,
+		IsBanking:          request.IsBanking,
+		StreetAddress:      request.StreetAddress,
+		Category:           request.Category,
+		Type:               db.RegistrationTypeENTITY,
+		PrimaryRegulatorID: uuid.NullUUID{UUID: primaryRegulatorId, Valid: len(request.PrimaryRegulatorId) > 6},
+	})
+
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	byRegNumber, err := s.db.FindEntityBasicDetailByRegistrationNumber(ctx, request.RegistrationNumber)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.SQLError[any](err, request)
+		}
+	}
+
+	if byRegNumber.ID != uuid.Nil && registration.ID != byRegNumber.RegistrationID {
+		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Registration number %s already submitted", request.RegistrationNumber)), request)
+	}
+
+	byRegId, err := s.db.FindEntityBasicDetailByRegistrationId(ctx, registration.ID)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.SQLError[any](err, nil)
+		}
+		err := s.createEntityBasicDetails(ctx, registration.ID, request)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+	} else {
+		_, err = s.db.UpdateEntityBasicDetails(ctx, db.UpdateEntityBasicDetailsParams{
+			ID:                 byRegId.ID,
+			EntityType:         request.EntityType,
+			RegistrationNumber: request.RegistrationNumber,
+			OrganisationName:   request.OrganizationName,
+		})
+	}
+
+	return application.TrackingNumber, nil
+
 }
 
 func (s service) createApplication(ctx context.Context, appType, prefix string) (db.Application, error) {
@@ -1455,13 +1627,6 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 func (s service) TechnicalApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
 	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
 	request.Status = utils.ApplicationStatusApproved
-
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number "), request.TrackingNumber)
-		}
-		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
-	}
 
 	if application.ApplicationStatus != utils.ApplicationStatusSubmitted && application.ApplicationStatus != utils.ApplicationStatusAwaitingTechnicalReview {
 		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or Awaiting technical review not '%s'", application.ApplicationStatus)), request.TrackingNumber)

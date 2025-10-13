@@ -15,6 +15,20 @@ FROM licenses l
          JOIN registry r ON l.registry_id = r.id
 WHERE l.id = $1;
 
+-- name: GetActiveLicenseByRegistryID :one
+SELECT *
+FROM licenses
+WHERE registry_id = $1
+  AND CURRENT_DATE BETWEEN issue_date AND expiry_date
+LIMIT 1;
+
+-- name: GetActiveLicenseByUserID :one
+SELECT *
+FROM licenses
+WHERE user_id = $1
+  AND CURRENT_DATE BETWEEN issue_date AND expiry_date
+LIMIT 1;
+
 -- name: GetLicenseByApplicationID :one
 SELECT *
 FROM licenses
@@ -45,20 +59,6 @@ SET fileName   = $2,
 WHERE id = $1
 RETURNING *;
 
--- name: RenewLicense :one
-UPDATE licenses
-SET issue_date  = $2,
-    expiry_date = $3,
-    status      = 'ACTIVE',
-    updated_at  = now()
-WHERE id = $1
-RETURNING *;
-
--- name: GetActiveLicenses :many
-SELECT *
-FROM licenses
-WHERE status = 'ACTIVE'
-ORDER BY expiry_date ASC;
 
 -- name: GetExpiringLicenses :many
 SELECT *
@@ -66,10 +66,6 @@ FROM licenses
 WHERE expiry_date BETWEEN $1 AND $2
 ORDER BY expiry_date ASC;
 
--- name: DeleteLicense :exec
-DELETE
-FROM licenses
-WHERE id = $1;
 
 -- name: ListLicense :many
 SELECT
