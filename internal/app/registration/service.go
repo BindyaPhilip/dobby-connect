@@ -1888,12 +1888,11 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		registeredUser, err := auth.Http(nil).RegisterUser(ctx, newUserArgs)
 		fmt.Println(registeredUser)
 		fmt.Println("THE USER ID IS ")
-		fmt.Println(utils.NullUUID(registeredUser.ID))
-
+		fmt.Println(registeredUser)
 		// Create registry entry
 		registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
 			ApplicationID:      registration.ApplicationID,
-			UserID:             utils.NullUUID(registeredUser.ID),
+			UserID:             utils.NullUUID(utils.StringToUUID(registeredUser.Data.Id)),
 			RegistrationNumber: RegistrationNumber,
 			Type:               registration.Type,
 			Status:             db.RegistryStatusREGISTERED,

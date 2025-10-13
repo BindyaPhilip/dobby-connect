@@ -9,10 +9,6 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
-	"io"
-	gohttp "net/http"
-	"strings"
-
 	"github.com/go-kit/kit/auth/jwt"
 	"github.com/go-kit/kit/endpoint"
 	"github.com/google/uuid"
@@ -25,6 +21,10 @@ import (
 	"github.com/kod2ulz/gostart/utils"
 	"github.com/o1egl/paseto"
 	"github.com/pkg/errors"
+	"io"
+	gohttp "net/http"
+	"strings"
+	"time"
 )
 
 var (
@@ -173,7 +173,129 @@ func (c *httpClient) hostUrl(path ...string) (out string) {
 type Data map[string]any
 
 type RegisteredUser struct {
-	ID uuid.UUID `json:"id"`
+	Id             string      `json:"id"`
+	Realm          string      `json:"realm"`
+	AccountId      string      `json:"accountId"`
+	PersonId       string      `json:"personId"`
+	CountryId      string      `json:"countryId"`
+	Name           interface{} `json:"name"`
+	Username       string      `json:"username"`
+	Phone          string      `json:"phone"`
+	Avatar         interface{} `json:"avatar"`
+	Timezone       interface{} `json:"timezone"`
+	EmailVerified  bool        `json:"emailVerified"`
+	PhoneVerified  bool        `json:"phoneVerified"`
+	ActivatedAt    interface{} `json:"activatedAt"`
+	KeySetAt       interface{} `json:"keySetAt"`
+	BlockedAt      interface{} `json:"blockedAt"`
+	BlockedUntil   interface{} `json:"blockedUntil"`
+	BlockedMessage interface{} `json:"blockedMessage"`
+	CreatedAt      time.Time   `json:"createdAt"`
+	UpdatedAt      time.Time   `json:"updatedAt"`
+	DisabledAt     interface{} `json:"disabledAt"`
+	ArchivedAt     interface{} `json:"archivedAt"`
+	Actions        []string    `json:"actions"`
+	Email          string      `json:"email"`
+	Profile        struct {
+		Id         string      `json:"id"`
+		UserId     string      `json:"userId"`
+		Name       string      `json:"name"`
+		Gender     interface{} `json:"gender"`
+		Bio        interface{} `json:"bio"`
+		AvatarUrl  interface{} `json:"avatarUrl"`
+		VerifiedAt interface{} `json:"verifiedAt"`
+		CreatedAt  time.Time   `json:"createdAt"`
+		UpdatedAt  time.Time   `json:"updatedAt"`
+		Person     struct {
+			Id            string      `json:"id"`
+			FirstName     string      `json:"firstName"`
+			MiddleNames   interface{} `json:"middleNames"`
+			Sex           string      `json:"sex"`
+			LastName      string      `json:"lastName"`
+			DateBorn      interface{} `json:"dateBorn"`
+			DateDied      interface{} `json:"dateDied"`
+			VerifiedAt    interface{} `json:"verifiedAt"`
+			DisabledAt    interface{} `json:"disabledAt"`
+			CreatedAt     time.Time   `json:"createdAt"`
+			UpdatedAt     time.Time   `json:"updatedAt"`
+			NationalityId string      `json:"nationalityId"`
+		} `json:"person"`
+	} `json:"profile"`
+	Account struct {
+		Id        string      `json:"id"`
+		Name      string      `json:"name"`
+		Entity    string      `json:"entity"`
+		Realm     string      `json:"realm"`
+		ParentId  interface{} `json:"parentId"`
+		CountryId string      `json:"countryId"`
+		PartyId   string      `json:"partyId"`
+		Access    struct {
+			Origin struct {
+				Agent     string        `json:"agent"`
+				Cidr      []string      `json:"cidr"`
+				Countries []interface{} `json:"countries"`
+			} `json:"origin"`
+			Users struct {
+				Domains        []interface{} `json:"domains"`
+				PasswordPolicy struct {
+					MinLength      int  `json:"minLength"`
+					MaxLength      int  `json:"maxLength"`
+					Expire         bool `json:"expire"`
+					ExpireDuration int  `json:"expireDuration"`
+					Ban            struct {
+						CommonPhrase bool     `json:"commonPhrase"`
+						Dictionaries []string `json:"dictionaries"`
+						Reuse        bool     `json:"reuse"`
+					} `json:"ban"`
+					Require struct {
+						Uppercase bool `json:"uppercase"`
+						Lowercase bool `json:"lowercase"`
+						Numbers   bool `json:"numbers"`
+						Symbols   bool `json:"symbols"`
+					} `json:"require"`
+				} `json:"passwordPolicy"`
+				Logins struct {
+					Fails  int      `json:"fails"`
+					Verify []string `json:"verify"`
+				} `json:"logins"`
+				Sessions struct {
+					Multiple bool `json:"multiple"`
+					Roaming  bool `json:"roaming"`
+					Tokens   struct {
+						Validity    int `json:"validity"`
+						Access      int `json:"access"`
+						Inactive    int `json:"inactive"`
+						Permissions struct {
+							Render string `json:"render"`
+						} `json:"permissions"`
+						Roles struct {
+							Render string `json:"render"`
+						} `json:"roles"`
+					} `json:"tokens"`
+				} `json:"sessions"`
+			} `json:"users"`
+			Portals []string `json:"portals"`
+		} `json:"access"`
+		CreatedBy       string      `json:"createdBy"`
+		CreatedAt       time.Time   `json:"createdAt"`
+		UpdatedAt       time.Time   `json:"updatedAt"`
+		DisabledAt      interface{} `json:"disabledAt"`
+		DisabledUntil   interface{} `json:"disabledUntil"`
+		DisabledMessage interface{} `json:"disabledMessage"`
+	} `json:"account"`
+	Portals []struct {
+		Id        string    `json:"id"`
+		Name      string    `json:"name"`
+		Url       string    `json:"url"`
+		CreatedAt time.Time `json:"createdAt"`
+		UpdatedAt time.Time `json:"updatedAt"`
+	} `json:"portals"`
+}
+type RegistrationResponse struct {
+	Success bool           `json:"success"`
+	Type    string         `json:"type"`
+	Data    RegisteredUser `json:"data"`
+	Time    int            `json:"time"`
 }
 
 func (c *httpClient) fetchKey(ctx context.Context, key string) (out RealmKey, er errorz.Error) {
@@ -302,8 +424,8 @@ type ProfileRequest struct {
 	LastName  string `json:"lastName,omitempty"`
 }
 
-func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest) (out RegisteredUser, err error) {
-	out = RegisteredUser{}
+func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest) (out RegistrationResponse, err error) {
+	out = RegistrationResponse{}
 	fmt.Println("Host:", c.hostUrl("api/admin/users"))
 	fmt.Println("Header: Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey)))
 	jsonBody, err := json.Marshal(param)
@@ -344,7 +466,7 @@ func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest
 
 	err = json.Unmarshal(body, &out)
 	if err != nil {
-		return RegisteredUser{}, err
+		return
 	}
 	return
 }
