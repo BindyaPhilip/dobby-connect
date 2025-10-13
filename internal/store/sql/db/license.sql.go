@@ -82,32 +82,6 @@ func (q *Queries) GetActiveLicenseByRegistryID(ctx context.Context, registryID u
 	return i, err
 }
 
-const getActiveLicenseByUserID = `-- name: GetActiveLicenseByUserID :one
-SELECT id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename, user_id
-FROM licenses
-WHERE user_id = $1
-  AND CURRENT_DATE BETWEEN issue_date AND expiry_date
-LIMIT 1
-`
-
-func (q *Queries) GetActiveLicenseByUserID(ctx context.Context, userID uuid.NullUUID) (License, error) {
-	row := q.db.QueryRow(ctx, getActiveLicenseByUserID, userID)
-	var i License
-	err := row.Scan(
-		&i.ID,
-		&i.RegistryID,
-		&i.ApplicationID,
-		&i.IssueDate,
-		&i.ExpiryDate,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.LicenseNumber,
-		&i.Filename,
-		&i.UserID,
-	)
-	return i, err
-}
-
 const getExpiringLicenses = `-- name: GetExpiringLicenses :many
 SELECT id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename, user_id
 FROM licenses
@@ -149,6 +123,47 @@ func (q *Queries) GetExpiringLicenses(ctx context.Context, arg GetExpiringLicens
 		return nil, err
 	}
 	return items, nil
+}
+
+const getLastLicenseByUserID = `-- name: GetLastLicenseByUserID :one
+SELECT r.name as name,
+       l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename, l.user_id
+FROM licenses l
+         JOIN registry r ON l.registry_id = r.id
+WHERE l.user_id = $1 ORDER BY l.created_at DESC LIMIT 1
+`
+
+type GetLastLicenseByUserIDRow struct {
+	Name          string         `json:"name"`
+	ID            uuid.UUID      `json:"id"`
+	RegistryID    uuid.UUID      `json:"registryId"`
+	ApplicationID uuid.UUID      `json:"applicationId"`
+	IssueDate     time.Time      `json:"issueDate"`
+	ExpiryDate    time.Time      `json:"expiryDate"`
+	CreatedAt     time.Time      `json:"createdAt"`
+	UpdatedAt     time.Time      `json:"updatedAt"`
+	LicenseNumber sql.NullString `json:"licenseNumber"`
+	Filename      sql.NullString `json:"filename"`
+	UserID        uuid.NullUUID  `json:"userId"`
+}
+
+func (q *Queries) GetLastLicenseByUserID(ctx context.Context, userID uuid.NullUUID) (GetLastLicenseByUserIDRow, error) {
+	row := q.db.QueryRow(ctx, getLastLicenseByUserID, userID)
+	var i GetLastLicenseByUserIDRow
+	err := row.Scan(
+		&i.Name,
+		&i.ID,
+		&i.RegistryID,
+		&i.ApplicationID,
+		&i.IssueDate,
+		&i.ExpiryDate,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.LicenseNumber,
+		&i.Filename,
+		&i.UserID,
+	)
+	return i, err
 }
 
 const getLicenseByApplicationID = `-- name: GetLicenseByApplicationID :one
