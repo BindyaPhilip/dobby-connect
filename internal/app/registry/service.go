@@ -3,6 +3,8 @@ package registry
 import (
 	"context"
 	"errors"
+	"fmt"
+	"github.com/govnet-pdpo/pdpo-core-api/auth"
 	"math"
 	"time"
 
@@ -17,7 +19,8 @@ import (
 type RegistryServiceImpl interface {
 	GetRegistry(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetLicenses(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
-	GetEntityLicenses(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error)
+	GetEntityLicenseByID(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error)
+	GetEntityCurrentLicense(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error)
 }
 
 func NewRegistryServiceImpl(db *internalSql.SqlDB, config *config.Config) RegistryServiceImpl {
@@ -193,6 +196,51 @@ func (s service) GetLicenses(ctx context.Context, request httpRequests.PagedRequ
 func (s service) GetEntityLicenses(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error) {
 	licenseID := utils.StringToUUID(request.Query.(string))
 	item, err := s.db.GetLicenseByID(ctx, licenseID)
+	if err != nil {
+		return LicenseResponse{}, pkgError.NotFoundError[any](err, "License for this query not found")
+	}
+	return LicenseResponse{
+		ID:            item.ID,
+		Name:          item.Name,
+		RegistryID:    item.RegistryID,
+		ApplicationID: item.ApplicationID,
+		IsActive:      item.ExpiryDate.After(time.Now()),
+		IssueDate:     item.IssueDate.Format(time.DateOnly),
+		ExpiryDate:    item.ExpiryDate.Format(time.DateOnly),
+		CreatedAt:     item.CreatedAt.Format(time.DateTime),
+		UpdatedAt:     item.UpdatedAt.Format(time.DateTime),
+		LicenseNumber: item.LicenseNumber.String,
+		Filename:      item.Filename.String,
+	}, nil
+}
+
+func (s service) GetEntityLicenseByID(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error) {
+	licenseID := utils.StringToUUID(request.Query.(string))
+	item, err := s.db.GetLicenseByID(ctx, licenseID)
+	if err != nil {
+		return LicenseResponse{}, pkgError.NotFoundError[any](err, "License for this query not found")
+	}
+	return LicenseResponse{
+		ID:            item.ID,
+		Name:          item.Name,
+		RegistryID:    item.RegistryID,
+		ApplicationID: item.ApplicationID,
+		IsActive:      item.ExpiryDate.After(time.Now()),
+		IssueDate:     item.IssueDate.Format(time.DateOnly),
+		ExpiryDate:    item.ExpiryDate.Format(time.DateOnly),
+		CreatedAt:     item.CreatedAt.Format(time.DateTime),
+		UpdatedAt:     item.UpdatedAt.Format(time.DateTime),
+		LicenseNumber: item.LicenseNumber.String,
+		Filename:      item.Filename.String,
+	}, nil
+}
+
+func (s service) GetEntityCurrentLicense(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return LicenseResponse{}, pkgError.AuthError[any](fmt.Errorf("user not authorized"), "Unauthorized")
+	}
+	item, err := s.db.GetLastLicenseByUserID(ctx, utils.NullUUID(user.ID()))
 	if err != nil {
 		return LicenseResponse{}, pkgError.NotFoundError[any](err, "License for this query not found")
 	}
