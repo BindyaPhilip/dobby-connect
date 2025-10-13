@@ -1861,6 +1861,9 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 
 	if app.Type == utils.ApplicationTypeRegistration {
 		registeredUser, err := auth.Http(nil).RegisterUser(ctx, newUserArgs)
+		fmt.Println(registeredUser)
+		fmt.Println("THE USER ID IS ")
+		fmt.Println(utils.NullUUID(registeredUser.ID))
 
 		// Create registry entry
 		registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
