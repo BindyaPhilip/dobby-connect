@@ -12,10 +12,11 @@ func InitializeRoutes(router *mux.Router, svc RegistryServiceImpl, _transport ht
 	group := router.PathPrefix("/registry").Subrouter()
 
 	// NEW: Get individual details by tracking number
-	_transport.GetWithQuery(group, "", httpEncoders.EndpointHandler(svc.GetRegistry))
-	_transport.GetWithQuery(group, "/licenses", httpEncoders.EndpointHandler(svc.GetLicenses))
-	_transport.GetWithQuery(group, "/licenses/{query}", httpEncoders.EndpointHandler(svc.GetEntityLicenseByID))
-	_transport.GetWithQuery(group, "/licenses/current", httpEncoders.EndpointHandler(svc.GetEntityCurrentLicense))
+	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetRegistry)))
+	_transport.GetWithQuery(group, "/licenses", authorize(httpEncoders.EndpointHandler(svc.GetLicenses)))
+	_transport.GetWithQuery(group, "/licenses/{query}", authorize(httpEncoders.EndpointHandler(svc.GetEntityLicenseByID)))
+	_transport.GetWithQuery(group, "/licenses/current", authorize(httpEncoders.EndpointHandler(svc.GetEntityCurrentLicense)))
+	_transport.Post(group, "/licenses/renew", authorize(httpEncoders.EndpointHandler(svc.RenewLicense)))
 
 	return group
 }

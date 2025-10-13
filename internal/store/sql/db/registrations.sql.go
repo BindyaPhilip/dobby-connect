@@ -409,3 +409,111 @@ func (q *Queries) ListRegistrationsCount(ctx context.Context, arg ListRegistrati
 	err := row.Scan(&total)
 	return total, err
 }
+
+const upsertRegistration = `-- name: UpsertRegistration :one
+INSERT INTO registrations (
+    application_id,
+    type,
+    email,
+    phone,
+    classification_id,
+    primary_regulator_id,
+    is_banking,
+    village_id,
+    street_address,
+    category,
+    nature_of_business_id
+) VALUES (
+             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+         )
+ON CONFLICT (application_id) DO UPDATE
+    SET
+        type = EXCLUDED.type,
+        email = EXCLUDED.email,
+        phone = EXCLUDED.phone,
+        classification_id = EXCLUDED.classification_id,
+        primary_regulator_id = EXCLUDED.primary_regulator_id,
+        is_banking = EXCLUDED.is_banking,
+        village_id = EXCLUDED.village_id,
+        street_address = EXCLUDED.street_address,
+        category = EXCLUDED.category,
+        nature_of_business_id = EXCLUDED.nature_of_business_id,
+        updated_at = now()
+RETURNING
+    id,
+    application_id,
+    type,
+    email,
+    phone,
+    classification_id,
+    primary_regulator_id,
+    is_banking,
+    village_id,
+    street_address,
+    category,
+    nature_of_business_id,
+    updated_at
+`
+
+type UpsertRegistrationParams struct {
+	ApplicationID      uuid.UUID        `json:"applicationId"`
+	Type               RegistrationType `json:"type"`
+	Email              string           `json:"email"`
+	Phone              string           `json:"phone"`
+	ClassificationID   uuid.UUID        `json:"classificationId"`
+	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
+	IsBanking          bool             `json:"isBanking"`
+	VillageID          uuid.UUID        `json:"villageId"`
+	StreetAddress      string           `json:"streetAddress"`
+	Category           string           `json:"category"`
+	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
+}
+
+type UpsertRegistrationRow struct {
+	ID                 uuid.UUID        `json:"id"`
+	ApplicationID      uuid.UUID        `json:"applicationId"`
+	Type               RegistrationType `json:"type"`
+	Email              string           `json:"email"`
+	Phone              string           `json:"phone"`
+	ClassificationID   uuid.UUID        `json:"classificationId"`
+	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
+	IsBanking          bool             `json:"isBanking"`
+	VillageID          uuid.UUID        `json:"villageId"`
+	StreetAddress      string           `json:"streetAddress"`
+	Category           string           `json:"category"`
+	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
+	UpdatedAt          time.Time        `json:"updatedAt"`
+}
+
+func (q *Queries) UpsertRegistration(ctx context.Context, arg UpsertRegistrationParams) (UpsertRegistrationRow, error) {
+	row := q.db.QueryRow(ctx, upsertRegistration,
+		arg.ApplicationID,
+		arg.Type,
+		arg.Email,
+		arg.Phone,
+		arg.ClassificationID,
+		arg.PrimaryRegulatorID,
+		arg.IsBanking,
+		arg.VillageID,
+		arg.StreetAddress,
+		arg.Category,
+		arg.NatureOfBusinessID,
+	)
+	var i UpsertRegistrationRow
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.Type,
+		&i.Email,
+		&i.Phone,
+		&i.ClassificationID,
+		&i.PrimaryRegulatorID,
+		&i.IsBanking,
+		&i.VillageID,
+		&i.StreetAddress,
+		&i.Category,
+		&i.NatureOfBusinessID,
+		&i.UpdatedAt,
+	)
+	return i, err
+}

@@ -6,6 +6,7 @@ import (
 
 type EntityRegistrationRequest struct {
 	//For all
+	TrackingNumber     string `json:"trackingNumber"`
 	Email              string `json:"email" validate:"required|email"`
 	Phone              string `json:"phone" validate:"required"`
 	ClassificationId   string `json:"classificationId" validate:"required"`
@@ -23,6 +24,7 @@ type EntityRegistrationRequest struct {
 
 type IndividualRegistrationRequest struct {
 	//For all
+	TrackingNumber     string `json:"trackingNumber"`
 	Email              string `json:"email" validate:"required|email"`
 	Phone              string `json:"phone" validate:"required"`
 	ClassificationId   string `json:"classificationId" validate:"required"`

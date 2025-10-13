@@ -29,6 +29,50 @@ RETURNING
     nature_of_business_id,
     updated_at;
 
+-- name: UpsertRegistration :one
+INSERT INTO registrations (
+    application_id,
+    type,
+    email,
+    phone,
+    classification_id,
+    primary_regulator_id,
+    is_banking,
+    village_id,
+    street_address,
+    category,
+    nature_of_business_id
+) VALUES (
+             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+         )
+ON CONFLICT (application_id) DO UPDATE
+    SET
+        type = EXCLUDED.type,
+        email = EXCLUDED.email,
+        phone = EXCLUDED.phone,
+        classification_id = EXCLUDED.classification_id,
+        primary_regulator_id = EXCLUDED.primary_regulator_id,
+        is_banking = EXCLUDED.is_banking,
+        village_id = EXCLUDED.village_id,
+        street_address = EXCLUDED.street_address,
+        category = EXCLUDED.category,
+        nature_of_business_id = EXCLUDED.nature_of_business_id,
+        updated_at = now()
+RETURNING
+    id,
+    application_id,
+    type,
+    email,
+    phone,
+    classification_id,
+    primary_regulator_id,
+    is_banking,
+    village_id,
+    street_address,
+    category,
+    nature_of_business_id,
+    updated_at;
+
 -- name: ListRegistrations :many
 SELECT
     r.id AS id,

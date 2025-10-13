@@ -12,13 +12,10 @@ import (
 )
 
 const createApplication = `-- name: CreateApplication :one
-INSERT INTO applications (
-    tracking_number,
-    type,
-    status
-) VALUES (
-             generate_tracking_number($1), $2, $3
-         )
+INSERT INTO applications (tracking_number,
+                          type,
+                          status)
+VALUES (generate_tracking_number($1), $2, $3)
 RETURNING
     id,
     tracking_number,
@@ -48,10 +45,34 @@ func (q *Queries) CreateApplication(ctx context.Context, arg CreateApplicationPa
 	return i, err
 }
 
+const getApplicationByTrackingNumber = `-- name: GetApplicationByTrackingNumber :one
+SELECT id,
+       tracking_number,
+       type,
+       status,
+       created_at,
+       updated_at
+FROM applications
+WHERE tracking_number = $1
+`
+
+func (q *Queries) GetApplicationByTrackingNumber(ctx context.Context, trackingNumber string) (Application, error) {
+	row := q.db.QueryRow(ctx, getApplicationByTrackingNumber, trackingNumber)
+	var i Application
+	err := row.Scan(
+		&i.ID,
+		&i.TrackingNumber,
+		&i.Type,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateApplicationStatus = `-- name: UpdateApplicationStatus :one
 UPDATE applications
-SET
-    status = $2,
+SET status     = $2,
     updated_at = NOW()
 WHERE id = $1
 RETURNING
