@@ -1659,6 +1659,10 @@ func formatUgandanNumber(phone string) string {
 	// Remove leading zero if present
 	if strings.HasPrefix(cleaned, "0") {
 		cleaned = cleaned[1:]
+	} else if strings.HasPrefix(cleaned, "+256") {
+		return cleaned
+	} else if strings.HasPrefix(cleaned, "256") {
+		return "+" + cleaned
 	}
 
 	// Add Uganda country code
