@@ -3,7 +3,7 @@
 CREATE TABLE registration_renewals
 (
     id             UUID        DEFAULT gen_random_uuid() NOT NULL
-        CONSTRAINT license_pkey PRIMARY KEY,
+        CONSTRAINT registration_renewal_pkey PRIMARY KEY,
     registry_id    UUID                                  NOT NULL,
     application_id UUID                                  NOT NULL,
     created_at     timestamptz DEFAULT now()             NOT NULL,
