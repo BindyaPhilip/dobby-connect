@@ -9,6 +9,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/payments"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/registration"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/registry"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/user"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpEncoders"
 	"go.uber.org/zap"
@@ -19,6 +20,7 @@ type Handler struct {
 	ConfigurationsService configurations.ServiceImp
 	PaymentsService       payments.PaymentServiceImpl
 	RegistryService       registry.RegistryServiceImpl
+	UserService           user.UserServiceImpl
 
 	// another service
 }
@@ -32,6 +34,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		RegistrationService:   registration.NewRegistrationServiceImpl(db, config, docfy, notify),
 		ConfigurationsService: configurations.NewConfigurationsServiceImpl(db, config),
 		PaymentsService:       payments.NewPaymentServiceImpl(db, config, logger),
+		UserService:           user.NewUserServiceImpl(db, config),
 	}
 
 	handler._initRoutines(db, logger, config)
@@ -44,6 +47,7 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	configurations.InitializeRoutes(router, h.ConfigurationsService, _transport, authorize)
 	payments.InitializeRoutes(router, h.PaymentsService, _transport, authorize)
 	registry.InitializeRoutes(router, h.RegistryService, _transport, authorize)
+	user.InitializeRoutes(router, h.UserService, _transport, authorize)
 }
 
 func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config) {
