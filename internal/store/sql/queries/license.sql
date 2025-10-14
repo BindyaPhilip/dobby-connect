@@ -10,6 +10,7 @@ RETURNING *;
 
 -- name: GetLicenseByID :one
 SELECT r.name as name,
+       r.registration_number,
        a.tracking_number trackingNumber,
        l.*
 FROM licenses l
@@ -26,6 +27,7 @@ LIMIT 1;
 
 -- name: GetLastLicenseByUserID :one
 SELECT r.name as name,
+       r.registration_number,
        l.*
 FROM licenses l
          JOIN registry r ON l.registry_id = r.id

@@ -226,18 +226,19 @@ func (s service) GetEntityLicenseByID(ctx context.Context, request httpRequests.
 		return LicenseResponse{}, pkgError.NotFoundError[any](err, "License for this query not found")
 	}
 	return LicenseResponse{
-		ID:            item.ID,
-		Name:          item.Name,
-		RegistryID:    item.RegistryID,
-		ApplicationID: item.ApplicationID,
-		UserID:        item.UserID.UUID,
-		IsActive:      item.ExpiryDate.After(time.Now()),
-		IssueDate:     item.IssueDate.Format(time.DateOnly),
-		ExpiryDate:    item.ExpiryDate.Format(time.DateOnly),
-		CreatedAt:     item.CreatedAt.Format(time.DateTime),
-		UpdatedAt:     item.UpdatedAt.Format(time.DateTime),
-		LicenseNumber: item.LicenseNumber.String,
-		Filename:      item.Filename.String,
+		ID:                 item.ID,
+		Name:               item.Name,
+		RegistryID:         item.RegistryID,
+		ApplicationID:      item.ApplicationID,
+		UserID:             item.UserID.UUID,
+		IsActive:           item.ExpiryDate.After(time.Now()),
+		IssueDate:          item.IssueDate.Format(time.DateOnly),
+		ExpiryDate:         item.ExpiryDate.Format(time.DateOnly),
+		CreatedAt:          item.CreatedAt.Format(time.DateTime),
+		UpdatedAt:          item.UpdatedAt.Format(time.DateTime),
+		LicenseNumber:      item.LicenseNumber.String,
+		RegistrationNumber: item.RegistrationNumber,
+		Filename:           item.Filename.String,
 	}, nil
 }
 
@@ -246,26 +247,24 @@ func (s service) GetEntityCurrentLicense(ctx context.Context, request httpReques
 	if err := user.ContextLoad(ctx); err != nil {
 		return LicenseResponse{}, pkgError.AuthError[any](fmt.Errorf("user not authorized"), "Unauthorized")
 	}
-	s.logger.Info("User", zap.Any("User", user))
-	fmt.Printf("USER ID is %s", user.ID().String())
 	item, err := s.db.GetLastLicenseByUserID(ctx, utils.NullUUID(user.ID()))
 	if err != nil {
 		return LicenseResponse{}, pkgError.NotFoundError[any](err, fmt.Sprintf("License for this query not found %s", user.ID().String()))
 	}
-	fmt.Println(item)
 	return LicenseResponse{
-		ID:            item.ID,
-		Name:          item.Name,
-		RegistryID:    item.RegistryID,
-		ApplicationID: item.ApplicationID,
-		UserID:        item.UserID.UUID,
-		IsActive:      item.ExpiryDate.After(time.Now()),
-		IssueDate:     item.IssueDate.Format(time.DateOnly),
-		ExpiryDate:    item.ExpiryDate.Format(time.DateOnly),
-		CreatedAt:     item.CreatedAt.Format(time.DateTime),
-		UpdatedAt:     item.UpdatedAt.Format(time.DateTime),
-		LicenseNumber: item.LicenseNumber.String,
-		Filename:      item.Filename.String,
+		ID:                 item.ID,
+		Name:               item.Name,
+		RegistryID:         item.RegistryID,
+		ApplicationID:      item.ApplicationID,
+		UserID:             item.UserID.UUID,
+		IsActive:           item.ExpiryDate.After(time.Now()),
+		IssueDate:          item.IssueDate.Format(time.DateOnly),
+		ExpiryDate:         item.ExpiryDate.Format(time.DateOnly),
+		CreatedAt:          item.CreatedAt.Format(time.DateTime),
+		UpdatedAt:          item.UpdatedAt.Format(time.DateTime),
+		LicenseNumber:      item.LicenseNumber.String,
+		RegistrationNumber: item.RegistrationNumber,
+		Filename:           item.Filename.String,
 	}, nil
 }
 
