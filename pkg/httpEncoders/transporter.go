@@ -100,6 +100,7 @@ func DecodePagedQueryRequest(_ context.Context, req *http.Request) (request any,
 	out.FromQuery(queryParams.Get, "search")
 	out.FromQuery(queryParams.Get, "status")
 	out.FromQuery(queryParams.Get, "type")
+	out.FromQuery(queryParams.Get, "userId")
 	return out, nil
 }
 

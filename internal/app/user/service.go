@@ -9,8 +9,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
+	"github.com/jackc/pgx/v4"
 )
 
 type UserServiceImpl interface {
@@ -25,26 +28,48 @@ type service struct {
 }
 
 func (s service) GetSignature(context context.Context, request httpRequests.PagedRequest) (SignatureResponse, pkgError.Error) {
-	userIdStr := request.Query.(string)
+	userIdStr := request.UserId
 	if userIdStr == "" {
 		return SignatureResponse{}, pkgError.ValidationError[any](errors.New("userId is required"), request)
 	}
 
-	_, err := uuid.Parse(userIdStr)
+	userId, err := uuid.Parse(userIdStr)
+	if err != nil {
+		return SignatureResponse{}, pkgError.ValidationError[any](err, request)
+	}
+
+	signature, err := s.db.FindActiveSignaturesByUserId(context, userId)
+	if err != nil {
+
+		if errors.Is(err, pgx.ErrNoRows) {
+			return SignatureResponse{}, pkgError.ValidationError[any](errors.New("User has no active signature set up "), request)
+		}
+
+		return SignatureResponse{}, pkgError.ValidationError[any](err, request)
+	}
+
+	return SignatureResponse{
+		UserId:    userIdStr,
+		FileName:  signature.FileName,
+		CreatedAt: signature.CreatedAt.Time.Format(time.DateTime),
+	}, nil
+}
+
+func (s service) NewSignature(context context.Context, request SignatureRequest) (SignatureResponse, pkgError.Error) {
+
+	signature, err := s.db.CreateUserSignature(context, db.CreateUserSignatureParams{
+		UserID:   utils.StringToUUID(request.UserId),
+		FileName: request.FileName,
+	})
+
 	if err != nil {
 		return SignatureResponse{}, pkgError.ValidationError[any](err, request)
 	}
 
 	return SignatureResponse{
-		UserId: userIdStr,
-	}, nil
-}
-
-func (s service) NewSignature(context context.Context, request SignatureRequest) (SignatureResponse, pkgError.Error) {
-	return SignatureResponse{
-		UserId:    request.UserId,
-		FileName:  request.FileName,
-		CreatedAt: time.Now().Format("2006-01-02 15:04:05"),
+		UserId:    signature.UserID.String(),
+		FileName:  signature.FileName,
+		CreatedAt: signature.CreatedAt.Time.Format(time.DateTime),
 	}, nil
 }
 

@@ -12,6 +12,7 @@ type PagedRequest struct {
 	RegistryID     interface{} `json:"registryID"`
 	Query          interface{} `json:"query"`
 	ParentId       string      `json:"parentId"`
+	UserId         string      `json:"userId"`
 	ApplicationID  string      `json:"applicationID"`
 }
 
