@@ -1774,6 +1774,16 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		return "", pkgError.InternalError[any](fmt.Errorf("you're not authorized for this action"), nil)
 	}*/
 
+	signature, err := s.db.FindActiveSignaturesByUserId(ctx, user.ID())
+	if err != nil {
+
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](fmt.Errorf("No signature configured for you! "), nil)
+		}
+
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil)
+	}
+
 	// Get registration first and check for errors
 	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
@@ -1960,7 +1970,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	// Generate certificate with dynamic data
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "CERTIFICATE_OF_REGISTRATION", license.LicenseNumber.String, map[string]interface{}{
 		"data": map[string]interface{}{
-			"img":         "https://govnet-labs-nitau-pdpo.s3.waw.io.cloud.ovh.net/Ivory_Signature.png",
+			"img":         fmt.Sprintf("%s/storage/preview?fileName=%s", s.config.App.Docfy.BaseUrl, signature.FileName),
 			"actName":     "Data Protection and Privacy Act, 2019",
 			"companyName": Name,
 			"issueDate": map[string]interface{}{
@@ -1997,7 +2007,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		PropertyItems: []external.PropertyItem{
 			{
 				Type:        "qr",
-				PropertyKey: fmt.Sprintf("https://docfy.pdpo.labs.govnet.ug/api/storage/preview/%s", newFileName),
+				PropertyKey: fmt.Sprintf("%s/storage/preview/%s", s.config.App.Docfy.BaseUrl, newFileName),
 				Position:    "TopRight",
 				Size:        5},
 		}})
