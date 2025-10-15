@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/auth"
 	"go.uber.org/zap"
 	"math"
@@ -67,7 +68,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 		endDate = utils.StringToTime(endDate_)
 	}
 
-	count, err := s.db.ListRegistrationsCount(ctx, db.ListRegistrationsCountParams{
+	count, err := s.db.ListRegistryCount(ctx, db.ListRegistryCountParams{
 		Column1: request.Search,
 		Column2: request.Status,
 		Column3: startDate,
@@ -125,7 +126,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 
 func (s service) GetLicenses(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 	pagination := httpRequests.Pagination{}
-
+	userID := utils.StringToUUID(request.UserId)
 	limit := request.Limit
 	page := request.Page
 	if page < 1 {
@@ -152,20 +153,24 @@ func (s service) GetLicenses(ctx context.Context, request httpRequests.PagedRequ
 	}
 
 	count, err := s.db.ListLicenseCount(ctx, db.ListLicenseCountParams{
-		Column1: request.Search,
-		Column2: startDate,
-		Column3: endDate,
+		Search:    request.Search,
+		StartDate: startDate,
+		EndDate:   endDate,
+		HasUserID: userID != uuid.Nil,
+		UserID:    utils.NullUUID(userID),
 	})
 
 	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
 	pagination.TotalRows = count
 
 	data, err := s.db.ListLicense(ctx, db.ListLicenseParams{
-		Column1: request.Search,
-		Column2: startDate,
-		Column3: endDate,
-		Column4: limit,
-		Column5: (page - 1) * limit,
+		Search:    request.Search,
+		StartDate: startDate,
+		EndDate:   endDate,
+		HasUserID: userID != uuid.Nil,
+		UserID:    utils.NullUUID(userID),
+		Limit:     limit,
+		Offset:    (page - 1) * limit,
 	})
 
 	if err != nil {
@@ -198,7 +203,7 @@ func (s service) GetLicenses(ctx context.Context, request httpRequests.PagedRequ
 	return pagination, nil
 }
 
-func (s service) GetEntityLicenses(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error) {
+func (s service) GetLicenseByID(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error) {
 	licenseID := utils.StringToUUID(request.Query.(string))
 	item, err := s.db.GetLicenseByID(ctx, licenseID)
 	if err != nil {
@@ -276,16 +281,16 @@ func (s service) RenewLicense(ctx context.Context, request RenewLicenseRequest) 
 		return RenewLicenseResponse{}, pkgError.NotFoundError[any](err, request)
 	}
 
-	now := time.Now()
+	//now := time.Now()
 	// Check if the license was issued at least 12 months ago
-	renewalThreshold := license.IssueDate.AddDate(1, 0, 0) // 1 year after issue date
-
-	if now.Before(renewalThreshold) {
-		return RenewLicenseResponse{}, pkgError.ValidationError[any](
-			fmt.Errorf("license can only be renewed 12 months after issue date"),
-			request,
-		)
-	}
+	//renewalThreshold := license.IssueDate.AddDate(1, 0, 0) // 1 year after issue date
+	//
+	//if now.Before(renewalThreshold) {
+	//	return RenewLicenseResponse{}, pkgError.ValidationError[any](
+	//		fmt.Errorf("license can only be renewed 12 months after issue date"),
+	//		request,
+	//	)
+	//}
 	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
 		Prefix: "RN",
 		Type:   utils.ApplicationTypeRenewal,

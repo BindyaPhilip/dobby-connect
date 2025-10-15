@@ -490,22 +490,34 @@ func (s service) GetRegistrations(ctx context.Context, request httpRequests.Page
 	}
 
 	count, err := s.db.ListRegistrationsCount(ctx, db.ListRegistrationsCountParams{
-		Column1: request.Search,
-		Column2: request.Status,
-		Column3: startDate,
-		Column4: endDate,
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasType:   request.Type != "",
+		Type:      request.Type,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		HasUserID: request.UserId != "",
+		UserID:    utils.NullUUID(utils.StringToUUID(request.UserId)),
+		StartDate: startDate,
+		EndDate:   endDate,
 	})
 
 	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
 	pagination.TotalRows = count
 
 	data, err := s.db.ListRegistrations(ctx, db.ListRegistrationsParams{
-		Column1: request.Search,
-		Column2: request.Status,
-		Column3: startDate,
-		Column4: endDate,
-		Column5: limit,
-		Column6: (page - 1) * limit,
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasType:   request.Type != "",
+		Type:      request.Type,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		HasUserID: request.UserId != "",
+		UserID:    utils.NullUUID(utils.StringToUUID(request.UserId)),
+		StartDate: startDate,
+		EndDate:   endDate,
+		Limit:     limit,
+		Offset:    (page - 1) * limit,
 	})
 
 	if err != nil {
@@ -626,11 +638,16 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 }
 
 func (s service) createApplication(ctx context.Context, appType, prefix string) (db.Application, error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return db.Application{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
 
 	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
 		Prefix: prefix,
 		Type:   appType,
 		Status: utils.ApplicationStatusDraft,
+		UserID: utils.NullUUID(user.ID()),
 	})
 
 	if err != nil {
@@ -1776,7 +1793,6 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 
 	signature, err := s.db.FindActiveSignaturesByUserId(ctx, user.ID())
 	if err != nil {
-
 		if errors.Is(err, pgx.ErrNoRows) {
 			return "", pkgError.ValidationError[any](fmt.Errorf("No signature configured for you! "), nil)
 		}
@@ -1896,9 +1912,6 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 
 	if app.Type == utils.ApplicationTypeRegistration {
 		registeredUser, err := auth.Http(nil).RegisterUser(ctx, newUserArgs)
-		fmt.Println(registeredUser)
-		fmt.Println("THE USER ID IS ")
-		fmt.Println(registeredUser)
 		// Create registry entry
 		registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
 			ApplicationID:      registration.ApplicationID,
