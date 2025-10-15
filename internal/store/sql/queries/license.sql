@@ -79,7 +79,7 @@ SELECT
 FROM licenses l
          JOIN registry r ON l.registry_id = r.id
 WHERE (
-    $1::text = '' OR
+    @search::text = '' OR
     CONCAT_WS(
             ' ',
             l.license_number,
@@ -89,28 +89,41 @@ WHERE (
             r.registration_number,
             r.email,
             r.name
-    ) ILIKE '%' || $1::text || '%'
+    ) ILIKE '%' || @search::text || '%'
     )
-  AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)
-  AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $3::timestamp)
+  AND(
+    (NOT COALESCE(@has_user_id::boolean, false)
+        OR (
+         l.user_id = @user_id
+         ))
+    )
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR r.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp)
 ORDER BY l.created_at DESC
-LIMIT $4::int OFFSET $5::int;
+LIMIT $1 OFFSET $2;
 
 -- name: ListLicenseCount :one
 SELECT COUNT(*) AS total
-FROM registry r
+FROM licenses l
+         JOIN registry r ON l.registry_id = r.id
 WHERE (
-    $1::text = '' OR
+    @search::text = '' OR
     CONCAT_WS(
             ' ',
-            r.email,
+            l.license_number,
             r.phone,
             r.street_address,
             r.category,
             r.registration_number,
             r.email,
             r.name
-    ) ILIKE '%' || $1::text || '%'
+    ) ILIKE '%' || @search::text || '%'
     )
-  AND ($2::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $2::timestamp)
-  AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $3::timestamp);
+  AND(
+    (NOT COALESCE(@has_user_id::boolean, false)
+        OR (
+         l.user_id = @user_id
+         ))
+    )
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR r.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp);

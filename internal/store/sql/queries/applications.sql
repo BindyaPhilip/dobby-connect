@@ -1,21 +1,17 @@
 -- name: CreateApplication :one
 INSERT INTO applications (tracking_number,
                           type,
-                          status)
-VALUES (generate_tracking_number($1), $2, $3)
+                          status,user_id)
+VALUES (generate_tracking_number($1), $2, $3, $4)
 RETURNING
-    id,
-    tracking_number,
-    type,
-    status,
-    created_at,
-    updated_at;
+    *;
 
 -- name: GetApplicationByTrackingNumber :one
 SELECT id,
        tracking_number,
        type,
        status,
+       user_id,
        created_at,
        updated_at
 FROM applications
@@ -27,9 +23,4 @@ SET status     = $2,
     updated_at = NOW()
 WHERE id = $1
 RETURNING
-    id,
-    tracking_number,
-    type,
-    status,
-    created_at,
-    updated_at;
+    *;
