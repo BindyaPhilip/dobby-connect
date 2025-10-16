@@ -12,9 +12,9 @@ where name = $1 and entity = $2 and realm = $3
 `
 
 type FindAuthAccountIDParams struct {
-	Realm string `json:"realm"`
-	Entity   string `json:"entity"`
-	Name string `json:"name"`
+	Realm  string `json:"realm"`
+	Entity string `json:"entity"`
+	Name   string `json:"name"`
 }
 
 func (q *Queries) FindAuthAccountID(ctx context.Context, arg FindAuthAccountIDParams) ([]uuid.UUID, error) {

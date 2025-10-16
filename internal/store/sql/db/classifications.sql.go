@@ -8,19 +8,14 @@ package db
 import (
 	"context"
 	"database/sql"
-	"time"
 
 	"github.com/google/uuid"
 )
 
 const createClassification = `-- name: CreateClassification :one
 INSERT INTO classifications (code, description, status, parent_id)
-VALUES ($1, $2, $3, $4) RETURNING id,
-    description,
-    status,
-    parent_id,
-    created_at,
-    updated_at
+VALUES ($1, $2, $3, $4)
+RETURNING id, description, status, parent_id, created_at, updated_at, code
 `
 
 type CreateClassificationParams struct {
@@ -30,23 +25,14 @@ type CreateClassificationParams struct {
 	ParentID    uuid.NullUUID  `json:"parentId"`
 }
 
-type CreateClassificationRow struct {
-	ID          uuid.UUID     `json:"id"`
-	Description string        `json:"description"`
-	Status      string        `json:"status"`
-	ParentID    uuid.NullUUID `json:"parentId"`
-	CreatedAt   time.Time     `json:"createdAt"`
-	UpdatedAt   time.Time     `json:"updatedAt"`
-}
-
-func (q *Queries) CreateClassification(ctx context.Context, arg CreateClassificationParams) (CreateClassificationRow, error) {
+func (q *Queries) CreateClassification(ctx context.Context, arg CreateClassificationParams) (Classification, error) {
 	row := q.db.QueryRow(ctx, createClassification,
 		arg.Code,
 		arg.Description,
 		arg.Status,
 		arg.ParentID,
 	)
-	var i CreateClassificationRow
+	var i Classification
 	err := row.Scan(
 		&i.ID,
 		&i.Description,
@@ -54,35 +40,22 @@ func (q *Queries) CreateClassification(ctx context.Context, arg CreateClassifica
 		&i.ParentID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Code,
 	)
 	return i, err
 }
 
 const getClassificationById = `-- name: GetClassificationById :one
-SELECT id,
-       description,
-       status,
-       parent_id,
-       created_at,
-       updated_at
+SELECT id, description, status, parent_id, created_at, updated_at, code
 FROM classifications
 WHERE id = $1
 LIMIT 1
 `
 
-type GetClassificationByIdRow struct {
-	ID          uuid.UUID     `json:"id"`
-	Description string        `json:"description"`
-	Status      string        `json:"status"`
-	ParentID    uuid.NullUUID `json:"parentId"`
-	CreatedAt   time.Time     `json:"createdAt"`
-	UpdatedAt   time.Time     `json:"updatedAt"`
-}
-
 // Get a classification by its ID
-func (q *Queries) GetClassificationById(ctx context.Context, id uuid.UUID) (GetClassificationByIdRow, error) {
+func (q *Queries) GetClassificationById(ctx context.Context, id uuid.UUID) (Classification, error) {
 	row := q.db.QueryRow(ctx, getClassificationById, id)
-	var i GetClassificationByIdRow
+	var i Classification
 	err := row.Scan(
 		&i.ID,
 		&i.Description,
@@ -90,6 +63,7 @@ func (q *Queries) GetClassificationById(ctx context.Context, id uuid.UUID) (GetC
 		&i.ParentID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Code,
 	)
 	return i, err
 }
@@ -100,7 +74,7 @@ SELECT id,
        status,
        parent_id,
        created_at,
-       updated_at
+       updated_at,code
 FROM classifications
 WHERE (
           $1::uuid = '00000000-0000-0000-0000-000000000000' -- no filter, get all
@@ -109,25 +83,16 @@ WHERE (
 ORDER BY description
 `
 
-type ListClassificationsRow struct {
-	ID          uuid.UUID     `json:"id"`
-	Description string        `json:"description"`
-	Status      string        `json:"status"`
-	ParentID    uuid.NullUUID `json:"parentId"`
-	CreatedAt   time.Time     `json:"createdAt"`
-	UpdatedAt   time.Time     `json:"updatedAt"`
-}
-
 // Get all classifications, optionally filtered by parent_id
-func (q *Queries) ListClassifications(ctx context.Context, dollar_1 uuid.UUID) ([]ListClassificationsRow, error) {
+func (q *Queries) ListClassifications(ctx context.Context, dollar_1 uuid.UUID) ([]Classification, error) {
 	rows, err := q.db.Query(ctx, listClassifications, dollar_1)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListClassificationsRow
+	var items []Classification
 	for rows.Next() {
-		var i ListClassificationsRow
+		var i Classification
 		if err := rows.Scan(
 			&i.ID,
 			&i.Description,
@@ -135,6 +100,7 @@ func (q *Queries) ListClassifications(ctx context.Context, dollar_1 uuid.UUID) (
 			&i.ParentID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Code,
 		); err != nil {
 			return nil, err
 		}
@@ -144,4 +110,43 @@ func (q *Queries) ListClassifications(ctx context.Context, dollar_1 uuid.UUID) (
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateClassification = `-- name: UpdateClassification :one
+UPDATE classifications
+SET code        = $2,
+    description = $3,
+    status      = $4,
+    parent_id   = $5
+WHERE id = $1
+RETURNING id, description, status, parent_id, created_at, updated_at, code
+`
+
+type UpdateClassificationParams struct {
+	ID          uuid.UUID      `json:"id"`
+	Code        sql.NullString `json:"code"`
+	Description string         `json:"description"`
+	Status      string         `json:"status"`
+	ParentID    uuid.NullUUID  `json:"parentId"`
+}
+
+func (q *Queries) UpdateClassification(ctx context.Context, arg UpdateClassificationParams) (Classification, error) {
+	row := q.db.QueryRow(ctx, updateClassification,
+		arg.ID,
+		arg.Code,
+		arg.Description,
+		arg.Status,
+		arg.ParentID,
+	)
+	var i Classification
+	err := row.Scan(
+		&i.ID,
+		&i.Description,
+		&i.Status,
+		&i.ParentID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Code,
+	)
+	return i, err
 }

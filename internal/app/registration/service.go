@@ -1667,19 +1667,6 @@ func (s service) LegalApproveApplication(ctx context.Context, request ApproveApp
 	return request.TrackingNumber, nil
 }
 
-func (s service) NextTrackingNumberInSequence(ctx context.Context, prefix string, infix string, usage string) (string, error) {
-	id, err := s.db.SelectUpdateNextTrackingNumberInSequence(ctx, db.SelectUpdateNextTrackingNumberInSequenceParams{
-		Column1:  prefix,
-		Column2:  infix,
-		SeqUsage: usage,
-		Lpad:     4,
-	})
-	if err != nil {
-		return "", err
-	}
-	return id, nil
-}
-
 func formatUgandanNumber(phone string) string {
 	// Remove any existing spaces or dashes
 	cleaned := strings.ReplaceAll(phone, " ", "")

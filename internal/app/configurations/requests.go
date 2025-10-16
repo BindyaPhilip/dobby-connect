@@ -5,7 +5,8 @@ import "github.com/google/uuid"
 type ClassificationsRequest struct {
 	Id          uuid.UUID `json:"id"`
 	Description string    `json:"description" validate:"required"`
-	ParentId    string    `json:"parentId"`
+	ParentId    uuid.UUID `json:"parentId"`
+	Code        string    `json:"code"`
 }
 
 type RegulatorRequest struct {
@@ -21,35 +22,35 @@ type NatureOfBusinessRequest struct {
 type DpoTitleRequest struct {
 	Id          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
-	Description *string   `json:"description"`
+	Description string    `json:"description"`
 	Status      string    `json:"status"`
 }
 
 type ProfessionalQualificationRequest struct {
 	Id          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
-	Description *string   `json:"description"`
+	Description string    `json:"description"`
 	Status      string    `json:"status"`
 }
 
 type ProfessionalCertificationRequest struct {
 	Id          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
-	Description *string   `json:"description"`
+	Description string    `json:"description"`
 	Status      string    `json:"status"`
 }
 
 type ProfessionalMembershipRequest struct {
 	Id          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
-	Description *string   `json:"description"`
+	Description string    `json:"description"`
 	Status      string    `json:"status"`
 }
 
 type DataToBeCollectedRequest struct {
 	Id            uuid.UUID   `json:"id"`
 	Name          string      `json:"name"`
-	Description   *string     `json:"description"`
+	Description   string      `json:"description"`
 	SelectionType string      `json:"selectionType"`
 	Options       interface{} `json:"options"`
 }
@@ -57,7 +58,7 @@ type DataToBeCollectedRequest struct {
 type LawsForDataCollectionRequest struct {
 	Id          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
-	Description *string   `json:"description"`
+	Description string    `json:"description"`
 	Status      string    `json:"status"`
 }
 

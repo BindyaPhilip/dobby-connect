@@ -11,6 +11,25 @@ import (
 	"github.com/google/uuid"
 )
 
+const createNatureOfBusiness = `-- name: CreateNatureOfBusiness :one
+INSERT INTO nature_of_businesses (name)
+VALUES ($1)
+RETURNING id, name, status, created_at, updated_at
+`
+
+func (q *Queries) CreateNatureOfBusiness(ctx context.Context, name string) (NatureOfBusiness, error) {
+	row := q.db.QueryRow(ctx, createNatureOfBusiness, name)
+	var i NatureOfBusiness
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getNatureOfBusinessById = `-- name: GetNatureOfBusinessById :one
 SELECT
     id,
@@ -71,4 +90,29 @@ func (q *Queries) ListNatureOfBusinesses(ctx context.Context) ([]NatureOfBusines
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateNatureOfBusiness = `-- name: UpdateNatureOfBusiness :one
+UPDATE nature_of_businesses
+SET name = $2
+WHERE id = $1
+RETURNING id, name, status, created_at, updated_at
+`
+
+type UpdateNatureOfBusinessParams struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+}
+
+func (q *Queries) UpdateNatureOfBusiness(ctx context.Context, arg UpdateNatureOfBusinessParams) (NatureOfBusiness, error) {
+	row := q.db.QueryRow(ctx, updateNatureOfBusiness, arg.ID, arg.Name)
+	var i NatureOfBusiness
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }

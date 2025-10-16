@@ -20,13 +20,7 @@ INSERT INTO professional_qualifications (
 ) VALUES (
              $1, $2, $3
          )
-RETURNING
-    id,
-    name,
-    description,
-    status,
-    created_at,
-    updated_at
+RETURNING id, name, description, status, created_at, updated_at
 `
 
 type CreateProfessionalQualificationParams struct {
@@ -139,13 +133,7 @@ SET
     status = $4,
     updated_at = NOW()
 WHERE id = $1
-RETURNING
-    id,
-    name,
-    description,
-    status,
-    created_at,
-    updated_at
+RETURNING id, name, description, status, created_at, updated_at
 `
 
 type UpdateProfessionalQualificationParams struct {

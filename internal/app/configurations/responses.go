@@ -6,6 +6,7 @@ type ClassificationResponse struct {
 	Description       string        `json:"description"`
 	Id                uuid.UUID     `json:"id"`
 	ParentId          uuid.NullUUID `json:"parentId"`
+	Code              string        `json:"code"`
 	ParentDescription *string       `json:"parentDescription"`
 }
 
@@ -22,35 +23,35 @@ type NatureOfBusinessResponse struct {
 type DpoTitleResponse struct {
 	Id          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
-	Description *string   `json:"description"`
+	Description string    `json:"description"`
 	Status      string    `json:"status"`
 }
 
 type ProfessionalQualificationResponse struct {
 	Id          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
-	Description *string   `json:"description"`
+	Description string    `json:"description"`
 	Status      string    `json:"status"`
 }
 
 type ProfessionalCertificationResponse struct {
 	Id          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
-	Description *string   `json:"description"`
+	Description string    `json:"description"`
 	Status      string    `json:"status"`
 }
 
 type ProfessionalMembershipResponse struct {
 	Id          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
-	Description *string   `json:"description"`
+	Description string    `json:"description"`
 	Status      string    `json:"status"`
 }
 
 type DataToBeCollectedResponse struct {
 	Id            uuid.UUID   `json:"id"`
 	Name          string      `json:"name"`
-	Description   *string     `json:"description"`
+	Description   string      `json:"description"`
 	SelectionType string      `json:"selectionType"`
 	Options       interface{} `json:"options"`
 }
@@ -58,7 +59,7 @@ type DataToBeCollectedResponse struct {
 type LawsForDataCollectionResponse struct {
 	Id          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
-	Description *string   `json:"description"`
+	Description string    `json:"description"`
 	Status      string    `json:"status"`
 }
 
