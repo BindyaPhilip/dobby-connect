@@ -241,7 +241,7 @@ func (s service) AddDataCollections(ctx context.Context, request DataToBeCollect
 		Upper:         request.Name,
 		Description:   utils.StringToNullString(request.Description),
 		Column3:       utils.StringSliceToJsonB(request.Options),
-		Status:        "Active",
+		Status:        "ACTIVE",
 		SelectionType: request.SelectionType,
 		Scope:         request.Scope,
 	})
