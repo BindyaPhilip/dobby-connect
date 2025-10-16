@@ -18,7 +18,7 @@ INSERT INTO pdpo_dpo_titles (
     description,
     status
 ) VALUES (
-             $1, $2, $3
+             $1, $2, COALESCE($3, 'ACTIVE')
          )
 RETURNING id, name, description, status, created_at, updated_at
 `
@@ -26,11 +26,11 @@ RETURNING id, name, description, status, created_at, updated_at
 type CreatePdpoDpoTitleParams struct {
 	Name        string         `json:"name"`
 	Description sql.NullString `json:"description"`
-	Status      string         `json:"status"`
+	Column3     interface{}    `json:"column3"`
 }
 
 func (q *Queries) CreatePdpoDpoTitle(ctx context.Context, arg CreatePdpoDpoTitleParams) (PdpoDpoTitle, error) {
-	row := q.db.QueryRow(ctx, createPdpoDpoTitle, arg.Name, arg.Description, arg.Status)
+	row := q.db.QueryRow(ctx, createPdpoDpoTitle, arg.Name, arg.Description, arg.Column3)
 	var i PdpoDpoTitle
 	err := row.Scan(
 		&i.ID,
@@ -88,7 +88,7 @@ UPDATE pdpo_dpo_titles
 SET
     name = $2,
     description = $3,
-    status = $4,
+    status = COALESCE($4, 'ACTIVE'),
     updated_at = NOW()
 WHERE id = $1
 RETURNING id, name, description, status, created_at, updated_at

@@ -4,7 +4,7 @@ INSERT INTO pdpo_dpo_titles (
     description,
     status
 ) VALUES (
-             $1, $2, $3
+             $1, $2, COALESCE($3, 'ACTIVE')
          )
 RETURNING *;
 
@@ -13,7 +13,7 @@ UPDATE pdpo_dpo_titles
 SET
     name = $2,
     description = $3,
-    status = $4,
+    status = COALESCE($4, 'ACTIVE'),
     updated_at = NOW()
 WHERE id = $1
 RETURNING *;

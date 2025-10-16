@@ -131,7 +131,7 @@ func (s service) AddDpoTitles(ctx context.Context, request DpoTitleRequest) (Dpo
 		title, err = s.db.CreatePdpoDpoTitle(ctx, db.CreatePdpoDpoTitleParams{
 			Name:        request.Name,
 			Description: utils.StringToNullString(request.Description),
-			Status:      request.Status,
+			Column3:     request.Status,
 		})
 	} else {
 		title, err = s.db.UpdatePdpoDpoTitle(ctx, db.UpdatePdpoDpoTitleParams{
