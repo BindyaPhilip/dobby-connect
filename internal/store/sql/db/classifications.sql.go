@@ -7,19 +7,64 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
 )
 
-const getClassificationById = `-- name: GetClassificationById :one
-SELECT
-    id,
+const createClassification = `-- name: CreateClassification :one
+INSERT INTO classifications (code, description, status, parent_id)
+VALUES ($1, $2, $3, $4) RETURNING id,
     description,
     status,
     parent_id,
     created_at,
     updated_at
+`
+
+type CreateClassificationParams struct {
+	Code        sql.NullString `json:"code"`
+	Description string         `json:"description"`
+	Status      string         `json:"status"`
+	ParentID    uuid.NullUUID  `json:"parentId"`
+}
+
+type CreateClassificationRow struct {
+	ID          uuid.UUID     `json:"id"`
+	Description string        `json:"description"`
+	Status      string        `json:"status"`
+	ParentID    uuid.NullUUID `json:"parentId"`
+	CreatedAt   time.Time     `json:"createdAt"`
+	UpdatedAt   time.Time     `json:"updatedAt"`
+}
+
+func (q *Queries) CreateClassification(ctx context.Context, arg CreateClassificationParams) (CreateClassificationRow, error) {
+	row := q.db.QueryRow(ctx, createClassification,
+		arg.Code,
+		arg.Description,
+		arg.Status,
+		arg.ParentID,
+	)
+	var i CreateClassificationRow
+	err := row.Scan(
+		&i.ID,
+		&i.Description,
+		&i.Status,
+		&i.ParentID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getClassificationById = `-- name: GetClassificationById :one
+SELECT id,
+       description,
+       status,
+       parent_id,
+       created_at,
+       updated_at
 FROM classifications
 WHERE id = $1
 LIMIT 1
@@ -50,13 +95,12 @@ func (q *Queries) GetClassificationById(ctx context.Context, id uuid.UUID) (GetC
 }
 
 const listClassifications = `-- name: ListClassifications :many
-SELECT
-    id,
-    description,
-    status,
-    parent_id,
-    created_at,
-    updated_at
+SELECT id,
+       description,
+       status,
+       parent_id,
+       created_at,
+       updated_at
 FROM classifications
 WHERE (
           $1::uuid = '00000000-0000-0000-0000-000000000000' -- no filter, get all

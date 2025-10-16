@@ -11,7 +11,7 @@ type EntityRegistrationRequest struct {
 	Phone              string `json:"phone" validate:"required"`
 	ClassificationId   string `json:"classificationId" validate:"required"`
 	PrimaryRegulatorId string `json:"primaryRegulatorId" validate:"required"`
-	IsBanking          bool   `json:"isBanking" validate:"required"`
+	IsBanking          bool   `json:"isBanking"`
 	VillageId          string `json:"villageId" validate:"required"`
 	StreetAddress      string `json:"streetAddress" validate:"required"`
 	Category           string `json:"category" validate:"required"`
@@ -29,7 +29,7 @@ type IndividualRegistrationRequest struct {
 	Phone              string `json:"phone" validate:"required"`
 	ClassificationId   string `json:"classificationId" validate:"required"`
 	PrimaryRegulatorId string `json:"primaryRegulatorId" validate:"required"`
-	IsBanking          bool   `json:"isBanking" validate:"required"`
+	IsBanking          bool   `json:"isBanking"`
 	VillageId          string `json:"villageId" validate:"required"`
 	StreetAddress      string `json:"streetAddress" validate:"required"`
 	Category           string `json:"category" validate:"required"`
