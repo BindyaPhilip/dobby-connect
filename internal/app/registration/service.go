@@ -824,10 +824,11 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 	}
 
 	for i, disclosureCountry := range request.Countries {
-		exists, err := qtx.ExistsAdminUnitById(ctx, utils.StringToUUID(disclosureCountry.CountryID))
-		if !exists {
-			return "", pkgError.ValidationError[any](fmt.Errorf("Country with id %s doesn't exist", disclosureCountry.CountryID), request)
-		}
+		//TODO: Validate country id later
+		//exists, err := qtx.ExistsAdminUnitById(ctx, utils.StringToUUID(disclosureCountry.CountryID))
+		//if !exists {
+		//	return "", pkgError.ValidationError[any](fmt.Errorf("Country with id %s doesn't exist", disclosureCountry.CountryID), request)
+		//}
 
 		_, err = qtx.CreateDataDisclosureCountryPurposeDescription(ctx, db.CreateDataDisclosureCountryPurposeDescriptionParams{
 			RegistrationID: application.ID,
