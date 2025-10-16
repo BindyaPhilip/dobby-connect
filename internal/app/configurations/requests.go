@@ -48,11 +48,11 @@ type ProfessionalMembershipRequest struct {
 }
 
 type DataToBeCollectedRequest struct {
-	Id            uuid.UUID   `json:"id"`
-	Name          string      `json:"name"`
-	Description   string      `json:"description"`
-	SelectionType string      `json:"selectionType"`
-	Options       interface{} `json:"options"`
+	Name          string   `json:"name"`
+	Description   string   `json:"description"`
+	SelectionType string   `json:"selectionType"`
+	Options       []string `json:"options"`
+	Scope         string   `json:"scope"`
 }
 
 type LawsForDataCollectionRequest struct {

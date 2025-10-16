@@ -189,6 +189,32 @@ func (q *Queries) ListDataDisclosurePurposesByStatus(ctx context.Context, status
 	return items, nil
 }
 
+const updateDataDisclosurePurpose = `-- name: UpdateDataDisclosurePurpose :one
+UPDATE data_disclosure_purpose
+SET status = $2,name = $3, updated_at = NOW()
+WHERE id = $1
+RETURNING id, name, status, created_at, updated_at
+`
+
+type UpdateDataDisclosurePurposeParams struct {
+	ID     uuid.UUID `json:"id"`
+	Status string    `json:"status"`
+	Name   string    `json:"name"`
+}
+
+func (q *Queries) UpdateDataDisclosurePurpose(ctx context.Context, arg UpdateDataDisclosurePurposeParams) (DataDisclosurePurpose, error) {
+	row := q.db.QueryRow(ctx, updateDataDisclosurePurpose, arg.ID, arg.Status, arg.Name)
+	var i DataDisclosurePurpose
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateDataDisclosurePurposeStatus = `-- name: UpdateDataDisclosurePurposeStatus :one
 UPDATE data_disclosure_purpose
 SET status = $2, updated_at = NOW()

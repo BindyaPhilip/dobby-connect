@@ -3,8 +3,6 @@ package configurations
 import (
 	"context"
 	"errors"
-	"fmt"
-
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
@@ -69,7 +67,7 @@ func (s service) AddClassifications(ctx context.Context, request Classifications
 	}
 
 	if err != nil {
-		return ClassificationResponse{}, pkgErrors.InternalError[any](err, nil)
+		return ClassificationResponse{}, pkgErrors.SQLError[any](err, request)
 	}
 
 	return ClassificationResponse{
@@ -95,7 +93,7 @@ func (s service) AddRegulators(ctx context.Context, request RegulatorRequest) (R
 		})
 	}
 	if err != nil {
-		return RegulatorResponse{}, nil
+		return RegulatorResponse{}, pkgErrors.SQLError[any](err, request)
 	}
 	return RegulatorResponse{
 		Id:   regulator.ID,
@@ -115,7 +113,7 @@ func (s service) AddNatureOfBusiness(ctx context.Context, request NatureOfBusine
 		})
 	}
 	if err != nil {
-		return NatureOfBusinessResponse{}, nil
+		return NatureOfBusinessResponse{}, pkgErrors.SQLError[any](err, request)
 	}
 	return NatureOfBusinessResponse{
 		Id:   nob.ID,
@@ -141,7 +139,7 @@ func (s service) AddDpoTitles(ctx context.Context, request DpoTitleRequest) (Dpo
 		})
 	}
 	if err != nil {
-		return DpoTitleResponse{}, nil
+		return DpoTitleResponse{}, pkgErrors.SQLError[any](err, request)
 	}
 	return DpoTitleResponse{
 		Id:          title.ID,
@@ -169,7 +167,7 @@ func (s service) AddProfessionalQualifications(ctx context.Context, request Prof
 		})
 	}
 	if err != nil {
-		return ProfessionalQualificationResponse{}, nil
+		return ProfessionalQualificationResponse{}, pkgErrors.SQLError[any](err, request)
 	}
 	return ProfessionalQualificationResponse{
 		Id:          qualification.ID,
@@ -197,7 +195,7 @@ func (s service) AddProfessionalCertifications(ctx context.Context, request Prof
 		})
 	}
 	if err != nil {
-		return ProfessionalCertificationResponse{}, nil
+		return ProfessionalCertificationResponse{}, pkgErrors.SQLError[any](err, request)
 	}
 	return ProfessionalCertificationResponse{
 		Id:          certification.ID,
@@ -225,7 +223,7 @@ func (s service) AddProfessionalMemberships(ctx context.Context, request Profess
 		})
 	}
 	if err != nil {
-		return ProfessionalMembershipResponse{}, nil
+		return ProfessionalMembershipResponse{}, pkgErrors.SQLError[any](err, request)
 	}
 	return ProfessionalMembershipResponse{
 		Id:          membership.ID,
@@ -236,23 +234,91 @@ func (s service) AddProfessionalMemberships(ctx context.Context, request Profess
 }
 
 func (s service) AddDataCollections(ctx context.Context, request DataToBeCollectedRequest) (DataToBeCollectedResponse, pkgErrors.Error) {
-	//TODO implement me
-	panic("implement me")
+	data, err := s.db.CreateDataCollection(ctx, db.CreateDataCollectionParams{
+		Upper:         request.Name,
+		Description:   utils.StringToNullString(request.Description),
+		Column3:       utils.StringSliceToJsonB(request.Options),
+		Status:        "Active",
+		SelectionType: request.SelectionType,
+		Scope:         request.Scope,
+	})
+
+	if err != nil {
+		return DataToBeCollectedResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return DataToBeCollectedResponse{
+		Id:            data.ID,
+		Name:          data.Name,
+		Description:   data.Description.String,
+		SelectionType: data.SelectionType,
+		Options:       data.Options,
+	}, nil
 }
 
 func (s service) AddDataDisclosurePersonBodies(ctx context.Context, request DataDisclosurePersonBodyRequest) (DataDisclosurePersonBodyResponse, pkgErrors.Error) {
-	//TODO implement me
-	panic("implement me")
+	var body db.DataDisclosurePersonBody
+	var err error
+	if request.Id == uuid.Nil {
+		body, err = s.db.CreateDataDisclosurePersonBody(ctx, db.CreateDataDisclosurePersonBodyParams{
+			Name:   request.Name,
+			Status: "Active",
+		})
+	} else {
+		body, err = s.db.UpdateDataDisclosurePersonBody(ctx, db.UpdateDataDisclosurePersonBodyParams{
+			ID:   request.Id,
+			Name: request.Name,
+		})
+	}
+	if err != nil {
+		return DataDisclosurePersonBodyResponse{}, nil
+	}
+	return DataDisclosurePersonBodyResponse{
+		Id:   body.ID,
+		Name: body.Name,
+	}, nil
 }
 
 func (s service) AddLawsForDataCollection(ctx context.Context, request LawsForDataCollectionRequest) (LawsForDataCollectionResponse, pkgErrors.Error) {
-	//TODO implement me
-	panic("implement me")
+	var lawsForDataCollection db.LawsForDataCollection
+	var err error
+	lawsForDataCollection, err = s.db.CreateLawForDataCollection(ctx, db.CreateLawForDataCollectionParams{
+		Upper:       request.Name,
+		Description: utils.StringToNullString(request.Description),
+		Column3:     "Active",
+	})
+
+	if err != nil {
+		return LawsForDataCollectionResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return LawsForDataCollectionResponse{
+		Id:          lawsForDataCollection.ID,
+		Name:        lawsForDataCollection.Name,
+		Description: lawsForDataCollection.Description.String,
+		Status:      lawsForDataCollection.Status,
+	}, nil
 }
 
 func (s service) AddDataDisclosurePurposes(ctx context.Context, request DataDisclosurePurposeRequest) (DataDisclosurePurposeResponse, pkgErrors.Error) {
-	//TODO implement me
-	panic("implement me")
+	var disclosurePurpose db.DataDisclosurePurpose
+	var err error
+	if request.Id == uuid.Nil {
+		disclosurePurpose, err = s.db.CreateDataDisclosurePurpose(ctx, db.CreateDataDisclosurePurposeParams{
+			Name:   request.Name,
+			Status: "Active",
+		})
+	} else {
+		disclosurePurpose, err = s.db.UpdateDataDisclosurePurpose(ctx, db.UpdateDataDisclosurePurposeParams{
+			ID:   request.Id,
+			Name: request.Name,
+		})
+	}
+	if err != nil {
+		return DataDisclosurePurposeResponse{}, nil
+	}
+	return DataDisclosurePurposeResponse{
+		Id:   disclosurePurpose.ID,
+		Name: disclosurePurpose.Name,
+	}, nil
 }
 
 func (s service) LawsForDataCollection(ctx context.Context, request httpRequests.PagedRequest) ([]LawsForDataCollectionResponse, pkgErrors.Error) {
@@ -440,15 +506,6 @@ func (s service) Classifications(ctx context.Context, request httpRequests.Paged
 			Description: d.Description,
 			Id:          d.ID,
 			ParentId:    d.ParentID,
-		}
-
-		if d.ParentID.Valid {
-			parent, err := s.resolveParent(ctx, d.ParentID.UUID)
-			if err == nil {
-				row.ParentDescription = &parent.Description
-			} else {
-				fmt.Println(err.Error())
-			}
 		}
 
 		response = append(response, row)

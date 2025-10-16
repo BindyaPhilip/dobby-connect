@@ -3,6 +3,13 @@ INSERT INTO data_disclosure_purpose (name, status)
 VALUES ($1, $2)
 RETURNING *;
 
+-- name: UpdateDataDisclosurePurpose :one
+UPDATE data_disclosure_purpose
+SET status = $2,name = $3, updated_at = NOW()
+WHERE id = $1
+RETURNING *;
+
+
 -- name: ExistsDataDisclosurePurposeById :one
 SELECT EXISTS(SELECT 1 FROM data_disclosure_purpose WHERE id = $1 AND status = 'ACTIVE');
 
