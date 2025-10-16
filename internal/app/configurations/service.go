@@ -50,6 +50,9 @@ func (s service) AddClassifications(ctx context.Context, request Classifications
 		classification db.Classification
 		err            error
 	)
+	if request.Id != "" && request.Id == request.ParentId {
+		return ClassificationResponse{}, pkgErrors.ValidationError[any](errors.New("No self parenting allowed"), request)
+	}
 
 	if request.Id == "" {
 		classification, err = s.db.CreateClassification(ctx, db.CreateClassificationParams{
@@ -506,6 +509,7 @@ func (s service) Classifications(ctx context.Context, request httpRequests.Paged
 			Description: d.Description,
 			Id:          d.ID,
 			ParentId:    d.ParentID,
+			Code:        d.Code.String,
 		}
 
 		response = append(response, row)

@@ -683,9 +683,6 @@ func (s service) processVillageId(ctx context.Context, villageId uuid.UUID) (uui
 func (s service) createAdminUnit(ctx context.Context, villageId uuid.UUID) (uuid.UUID, error) {
 
 	marshal, _ := json.Marshal(villageId)
-
-	fmt.Println("Creating Admin Unit", villageId)
-
 	data, err := s.db.CreateAdminUnit(ctx, db.CreateAdminUnitParams{
 		ID:   villageId,
 		Name: "Admin Unit " + villageId.String(),
@@ -824,15 +821,14 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 	}
 
 	for i, disclosureCountry := range request.Countries {
-		//TODO: Validate country id later
-		//exists, err := qtx.ExistsAdminUnitById(ctx, utils.StringToUUID(disclosureCountry.CountryID))
-		//if !exists {
-		//	return "", pkgError.ValidationError[any](fmt.Errorf("Country with id %s doesn't exist", disclosureCountry.CountryID), request)
-		//}
+		countryID, err := s.processVillageId(ctx, utils.StringToUUID(disclosureCountry.CountryID))
+		if err != nil {
+			return "", pkgError.ValidationError[any](errors.New("Unable to handle selected village "), request)
+		}
 
 		_, err = qtx.CreateDataDisclosureCountryPurposeDescription(ctx, db.CreateDataDisclosureCountryPurposeDescriptionParams{
 			RegistrationID: application.ID,
-			CountryID:      utils.StringToUUID(disclosureCountry.CountryID),
+			CountryID:      countryID,
 			Description:    utils.StringToNullString(disclosureCountry.Description),
 			Purpose:        disclosureCountry.Purpose,
 		})
