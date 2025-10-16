@@ -427,16 +427,17 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		return "", pkgError.SQLError[any](err, request)
 	}
 
-	byRegNumber, err := s.db.FindIndividualByIdNumber(ctx, request.IdNumber)
-	if err != nil {
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.SQLError[any](err, request)
-		}
-	}
-
-	if byRegNumber.ID != uuid.Nil && registration.ID != byRegNumber.RegistrationID {
-		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Identity number %s already submitted", request.IdNumber)), request)
-	}
+	//FIXME: We could not pass here because we couldn't create another entity details for renewal
+	//byRegNumber, err := s.db.FindIndividualByIdNumber(ctx, request.IdNumber)
+	//if err != nil {
+	//	if !errors.Is(err, pgx.ErrNoRows) {
+	//		return "", pkgError.SQLError[any](err, request)
+	//	}
+	//}
+	//
+	//if byRegNumber.ID != uuid.Nil && registration.ID != byRegNumber.RegistrationID {
+	//	return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Identity number %s already submitted", request.IdNumber)), request)
+	//}
 
 	byRegId, err := s.db.FindIndividualByRegistrationId(ctx, registration.ID)
 	if err != nil {
@@ -614,16 +615,18 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 		return "", pkgError.SQLError[any](err, request)
 	}
 
-	byRegNumber, err := s.db.FindEntityBasicDetailByRegistrationNumber(ctx, request.RegistrationNumber)
-	if err != nil {
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.SQLError[any](err, request)
-		}
-	}
+	//FIXME: We could not pass here because we couldn't create another entity details for renewal
 
-	if byRegNumber.ID != uuid.Nil && registration.ID != byRegNumber.RegistrationID {
-		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Registration number %s already submitted", request.RegistrationNumber)), request)
-	}
+	//byRegNumber, err := s.db.FindEntityBasicDetailByRegistrationNumber(ctx, request.RegistrationNumber)
+	//if err != nil {
+	//	if !errors.Is(err, pgx.ErrNoRows) {
+	//		return "", pkgError.SQLError[any](err, request)
+	//	}
+	//}
+	//
+	//if byRegNumber.ID != uuid.Nil && registration.ID != byRegNumber.RegistrationID {
+	//	return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Registration number %s already submitted", request.RegistrationNumber)), request)
+	//}
 
 	byRegId, err := s.db.FindEntityBasicDetailByRegistrationId(ctx, registration.ID)
 	if err != nil {
