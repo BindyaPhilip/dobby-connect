@@ -349,7 +349,6 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 			ProfessionalMembershipID: utils.StringToUUID(memberShipId),
 		})
 		if err != nil {
-			fmt.Println(err)
 			return "", pkgError.SQLError[any](errors.New("Unable to save dpo membership "), request)
 		}
 	}
