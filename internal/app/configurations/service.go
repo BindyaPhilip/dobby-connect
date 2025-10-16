@@ -51,18 +51,18 @@ func (s service) AddClassifications(ctx context.Context, request Classifications
 		err            error
 	)
 
-	if request.Id == uuid.Nil {
+	if request.Id == "" {
 		classification, err = s.db.CreateClassification(ctx, db.CreateClassificationParams{
 			Code:        utils.StringToNullString(request.Code),
 			Description: request.Description,
-			ParentID:    utils.NullUUID(request.ParentId),
+			ParentID:    utils.NullUUID(utils.StringToUUID(request.ParentId)),
 		})
 	} else {
 		classification, err = s.db.UpdateClassification(ctx, db.UpdateClassificationParams{
-			ID:          request.Id,
+			ID:          utils.StringToUUID(request.Id),
 			Code:        utils.StringToNullString(request.Code),
 			Description: request.Description,
-			ParentID:    utils.NullUUID(request.ParentId),
+			ParentID:    utils.NullUUID(utils.StringToUUID(request.ParentId)),
 		})
 	}
 
@@ -81,14 +81,14 @@ func (s service) AddClassifications(ctx context.Context, request Classifications
 func (s service) AddRegulators(ctx context.Context, request RegulatorRequest) (RegulatorResponse, pkgErrors.Error) {
 	var regulator db.Regulator
 	var err error
-	if request.Id == uuid.Nil {
+	if request.Id == "" {
 		regulator, err = s.db.CreateRegulator(ctx, db.CreateRegulatorParams{
 			Name:   request.Name,
 			Status: "Active",
 		})
 	} else {
 		regulator, err = s.db.UpdateRegulator(ctx, db.UpdateRegulatorParams{
-			ID:   request.Id,
+			ID:   utils.StringToUUID(request.Id),
 			Name: request.Name,
 		})
 	}
@@ -104,11 +104,11 @@ func (s service) AddRegulators(ctx context.Context, request RegulatorRequest) (R
 func (s service) AddNatureOfBusiness(ctx context.Context, request NatureOfBusinessRequest) (NatureOfBusinessResponse, pkgErrors.Error) {
 	var nob db.NatureOfBusiness
 	var err error
-	if request.Id == uuid.Nil {
+	if request.Id == "" {
 		nob, err = s.db.CreateNatureOfBusiness(ctx, request.Name)
 	} else {
 		nob, err = s.db.UpdateNatureOfBusiness(ctx, db.UpdateNatureOfBusinessParams{
-			ID:   request.Id,
+			ID:   utils.StringToUUID(request.Id),
 			Name: request.Name,
 		})
 	}
@@ -124,7 +124,7 @@ func (s service) AddNatureOfBusiness(ctx context.Context, request NatureOfBusine
 func (s service) AddDpoTitles(ctx context.Context, request DpoTitleRequest) (DpoTitleResponse, pkgErrors.Error) {
 	var title db.PdpoDpoTitle
 	var err error
-	if request.Id == uuid.Nil {
+	if request.Id == "" {
 		title, err = s.db.CreatePdpoDpoTitle(ctx, db.CreatePdpoDpoTitleParams{
 			Name:        request.Name,
 			Description: utils.StringToNullString(request.Description),
@@ -132,7 +132,7 @@ func (s service) AddDpoTitles(ctx context.Context, request DpoTitleRequest) (Dpo
 		})
 	} else {
 		title, err = s.db.UpdatePdpoDpoTitle(ctx, db.UpdatePdpoDpoTitleParams{
-			ID:          request.Id,
+			ID:          utils.StringToUUID(request.Id),
 			Name:        request.Name,
 			Description: utils.StringToNullString(request.Description),
 			Status:      request.Status,
@@ -152,7 +152,7 @@ func (s service) AddDpoTitles(ctx context.Context, request DpoTitleRequest) (Dpo
 func (s service) AddProfessionalQualifications(ctx context.Context, request ProfessionalQualificationRequest) (ProfessionalQualificationResponse, pkgErrors.Error) {
 	var qualification db.ProfessionalQualification
 	var err error
-	if request.Id == uuid.Nil {
+	if request.Id == "" {
 		qualification, err = s.db.CreateProfessionalQualification(ctx, db.CreateProfessionalQualificationParams{
 			Name:        request.Name,
 			Description: utils.StringToNullString(request.Description),
@@ -160,7 +160,7 @@ func (s service) AddProfessionalQualifications(ctx context.Context, request Prof
 		})
 	} else {
 		qualification, err = s.db.UpdateProfessionalQualification(ctx, db.UpdateProfessionalQualificationParams{
-			ID:          request.Id,
+			ID:          utils.StringToUUID(request.Id),
 			Name:        request.Name,
 			Description: utils.StringToNullString(request.Description),
 			Status:      request.Status,
@@ -180,7 +180,7 @@ func (s service) AddProfessionalQualifications(ctx context.Context, request Prof
 func (s service) AddProfessionalCertifications(ctx context.Context, request ProfessionalCertificationRequest) (ProfessionalCertificationResponse, pkgErrors.Error) {
 	var certification db.ProfessionalCertification
 	var err error
-	if request.Id == uuid.Nil {
+	if request.Id == "" {
 		certification, err = s.db.CreateProfessionalCertification(ctx, db.CreateProfessionalCertificationParams{
 			Name:        request.Name,
 			Description: utils.StringToNullString(request.Description),
@@ -188,7 +188,7 @@ func (s service) AddProfessionalCertifications(ctx context.Context, request Prof
 		})
 	} else {
 		certification, err = s.db.UpdateProfessionalCertification(ctx, db.UpdateProfessionalCertificationParams{
-			ID:          request.Id,
+			ID:          utils.StringToUUID(request.Id),
 			Name:        request.Name,
 			Description: utils.StringToNullString(request.Description),
 			Status:      request.Status,
@@ -208,7 +208,7 @@ func (s service) AddProfessionalCertifications(ctx context.Context, request Prof
 func (s service) AddProfessionalMemberships(ctx context.Context, request ProfessionalMembershipRequest) (ProfessionalMembershipResponse, pkgErrors.Error) {
 	var membership db.ProfessionalMembership
 	var err error
-	if request.Id == uuid.Nil {
+	if request.Id == "" {
 		membership, err = s.db.CreateProfessionalMembership(ctx, db.CreateProfessionalMembershipParams{
 			Name:        request.Name,
 			Description: utils.StringToNullString(request.Description),
@@ -216,7 +216,7 @@ func (s service) AddProfessionalMemberships(ctx context.Context, request Profess
 		})
 	} else {
 		membership, err = s.db.UpdateProfessionalMembership(ctx, db.UpdateProfessionalMembershipParams{
-			ID:          request.Id,
+			ID:          utils.StringToUUID(request.Id),
 			Name:        request.Name,
 			Description: utils.StringToNullString(request.Description),
 			Status:      request.Status,
@@ -258,14 +258,14 @@ func (s service) AddDataCollections(ctx context.Context, request DataToBeCollect
 func (s service) AddDataDisclosurePersonBodies(ctx context.Context, request DataDisclosurePersonBodyRequest) (DataDisclosurePersonBodyResponse, pkgErrors.Error) {
 	var body db.DataDisclosurePersonBody
 	var err error
-	if request.Id == uuid.Nil {
+	if request.Id == "" {
 		body, err = s.db.CreateDataDisclosurePersonBody(ctx, db.CreateDataDisclosurePersonBodyParams{
 			Name:   request.Name,
 			Status: "Active",
 		})
 	} else {
 		body, err = s.db.UpdateDataDisclosurePersonBody(ctx, db.UpdateDataDisclosurePersonBodyParams{
-			ID:   request.Id,
+			ID:   utils.StringToUUID(request.Id),
 			Name: request.Name,
 		})
 	}
@@ -301,14 +301,14 @@ func (s service) AddLawsForDataCollection(ctx context.Context, request LawsForDa
 func (s service) AddDataDisclosurePurposes(ctx context.Context, request DataDisclosurePurposeRequest) (DataDisclosurePurposeResponse, pkgErrors.Error) {
 	var disclosurePurpose db.DataDisclosurePurpose
 	var err error
-	if request.Id == uuid.Nil {
+	if request.Id == "" {
 		disclosurePurpose, err = s.db.CreateDataDisclosurePurpose(ctx, db.CreateDataDisclosurePurposeParams{
 			Name:   request.Name,
 			Status: "Active",
 		})
 	} else {
 		disclosurePurpose, err = s.db.UpdateDataDisclosurePurpose(ctx, db.UpdateDataDisclosurePurposeParams{
-			ID:   request.Id,
+			ID:   utils.StringToUUID(request.Id),
 			Name: request.Name,
 		})
 	}
