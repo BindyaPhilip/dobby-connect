@@ -3,7 +3,6 @@ package configurations
 import (
 	"context"
 	"errors"
-	"fmt"
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
@@ -53,9 +52,6 @@ func (s service) AddClassifications(ctx context.Context, request Classifications
 	)
 
 	if request.Id == "" {
-		fmt.Println(utils.StringToNullString(request.Code))
-		fmt.Println(request.Description)
-		fmt.Println(utils.NullUUID(utils.StringToUUID(request.ParentId)))
 		classification, err = s.db.CreateClassification(ctx, db.CreateClassificationParams{
 			Code:        utils.StringToNullString(request.Code),
 			Description: request.Description,
