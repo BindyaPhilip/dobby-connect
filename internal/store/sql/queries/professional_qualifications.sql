@@ -6,13 +6,7 @@ INSERT INTO professional_qualifications (
 ) VALUES (
              $1, $2, $3
          )
-RETURNING
-    id,
-    name,
-    description,
-    status,
-    created_at,
-    updated_at;
+RETURNING *;
 
 -- name: UpdateProfessionalQualification :one
 UPDATE professional_qualifications
@@ -22,13 +16,7 @@ SET
     status = $4,
     updated_at = NOW()
 WHERE id = $1
-RETURNING
-    id,
-    name,
-    description,
-    status,
-    created_at,
-    updated_at;
+RETURNING *;
 
 
 -- name: ListProfessionalQualifications :many

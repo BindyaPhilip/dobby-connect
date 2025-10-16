@@ -1,3 +1,14 @@
+-- name: CreateNatureOfBusiness :one
+INSERT INTO nature_of_businesses (name)
+VALUES ($1)
+RETURNING *;
+
+-- name: UpdateNatureOfBusiness :one
+UPDATE nature_of_businesses
+SET name = $2
+WHERE id = $1
+RETURNING *;
+
 -- name: ListNatureOfBusinesses :many
 SELECT
     id,

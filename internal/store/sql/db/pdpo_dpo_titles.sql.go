@@ -20,13 +20,7 @@ INSERT INTO pdpo_dpo_titles (
 ) VALUES (
              $1, $2, $3
          )
-RETURNING
-    id,
-    name,
-    description,
-    status,
-    created_at,
-    updated_at
+RETURNING id, name, description, status, created_at, updated_at
 `
 
 type CreatePdpoDpoTitleParams struct {
@@ -50,14 +44,7 @@ func (q *Queries) CreatePdpoDpoTitle(ctx context.Context, arg CreatePdpoDpoTitle
 }
 
 const listPdpoDpoTitles = `-- name: ListPdpoDpoTitles :many
-SELECT
-    id,
-    name,
-    description,
-    status,
-    created_at,
-    updated_at
-FROM pdpo_dpo_titles
+SELECT id, name, description, status, created_at, updated_at FROM pdpo_dpo_titles
 WHERE (
           $1::text IS NULL OR
           CONCAT(
@@ -104,13 +91,7 @@ SET
     status = $4,
     updated_at = NOW()
 WHERE id = $1
-RETURNING
-    id,
-    name,
-    description,
-    status,
-    created_at,
-    updated_at
+RETURNING id, name, description, status, created_at, updated_at
 `
 
 type UpdatePdpoDpoTitleParams struct {

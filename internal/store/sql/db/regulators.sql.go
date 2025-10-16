@@ -11,13 +11,36 @@ import (
 	"github.com/google/uuid"
 )
 
+const createRegulator = `-- name: CreateRegulator :one
+INSERT INTO regulators (name, status)
+VALUES ($1, $2)
+RETURNING id, name, status, created_at, updated_at
+`
+
+type CreateRegulatorParams struct {
+	Name   string `json:"name"`
+	Status string `json:"status"`
+}
+
+func (q *Queries) CreateRegulator(ctx context.Context, arg CreateRegulatorParams) (Regulator, error) {
+	row := q.db.QueryRow(ctx, createRegulator, arg.Name, arg.Status)
+	var i Regulator
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getRegulatorById = `-- name: GetRegulatorById :one
-SELECT
-    id,
-    name,
-    status,
-    created_at,
-    updated_at
+SELECT id,
+       name,
+       status,
+       created_at,
+       updated_at
 FROM regulators
 WHERE id = $1
 LIMIT 1
@@ -37,12 +60,11 @@ func (q *Queries) GetRegulatorById(ctx context.Context, id uuid.UUID) (Regulator
 }
 
 const listRegulators = `-- name: ListRegulators :many
-SELECT
-    id,
-    name,
-    status,
-    created_at,
-    updated_at
+SELECT id,
+       name,
+       status,
+       created_at,
+       updated_at
 FROM regulators
 ORDER BY name
 `
@@ -71,4 +93,29 @@ func (q *Queries) ListRegulators(ctx context.Context) ([]Regulator, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateRegulator = `-- name: UpdateRegulator :one
+UPDATE regulators
+SET name = $2
+WHERE id = $1
+RETURNING id, name, status, created_at, updated_at
+`
+
+type UpdateRegulatorParams struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+}
+
+func (q *Queries) UpdateRegulator(ctx context.Context, arg UpdateRegulatorParams) (Regulator, error) {
+	row := q.db.QueryRow(ctx, updateRegulator, arg.ID, arg.Name)
+	var i Regulator
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }

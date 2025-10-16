@@ -48,38 +48,191 @@ type service struct {
 }
 
 func (s service) AddClassifications(ctx context.Context, request ClassificationsRequest) (ClassificationResponse, pkgErrors.Error) {
-	//TODO implement me
-	panic("implement me")
+	var (
+		classification db.Classification
+		err            error
+	)
+
+	if request.Id == uuid.Nil {
+		classification, err = s.db.CreateClassification(ctx, db.CreateClassificationParams{
+			Code:        utils.StringToNullString(request.Code),
+			Description: request.Description,
+			ParentID:    utils.NullUUID(request.ParentId),
+		})
+	} else {
+		classification, err = s.db.UpdateClassification(ctx, db.UpdateClassificationParams{
+			ID:          request.Id,
+			Code:        utils.StringToNullString(request.Code),
+			Description: request.Description,
+			ParentID:    utils.NullUUID(request.ParentId),
+		})
+	}
+
+	if err != nil {
+		return ClassificationResponse{}, pkgErrors.InternalError[any](err, nil)
+	}
+
+	return ClassificationResponse{
+		Id:          classification.ID,
+		ParentId:    classification.ParentID,
+		Code:        classification.Code.String,
+		Description: classification.Description,
+	}, nil
 }
 
 func (s service) AddRegulators(ctx context.Context, request RegulatorRequest) (RegulatorResponse, pkgErrors.Error) {
-	//TODO implement me
-	panic("implement me")
+	var regulator db.Regulator
+	var err error
+	if request.Id == uuid.Nil {
+		regulator, err = s.db.CreateRegulator(ctx, db.CreateRegulatorParams{
+			Name:   request.Name,
+			Status: "Active",
+		})
+	} else {
+		regulator, err = s.db.UpdateRegulator(ctx, db.UpdateRegulatorParams{
+			ID:   request.Id,
+			Name: request.Name,
+		})
+	}
+	if err != nil {
+		return RegulatorResponse{}, nil
+	}
+	return RegulatorResponse{
+		Id:   regulator.ID,
+		Name: regulator.Name,
+	}, nil
 }
 
 func (s service) AddNatureOfBusiness(ctx context.Context, request NatureOfBusinessRequest) (NatureOfBusinessResponse, pkgErrors.Error) {
-	//TODO implement me
-	panic("implement me")
+	var nob db.NatureOfBusiness
+	var err error
+	if request.Id == uuid.Nil {
+		nob, err = s.db.CreateNatureOfBusiness(ctx, request.Name)
+	} else {
+		nob, err = s.db.UpdateNatureOfBusiness(ctx, db.UpdateNatureOfBusinessParams{
+			ID:   request.Id,
+			Name: request.Name,
+		})
+	}
+	if err != nil {
+		return NatureOfBusinessResponse{}, nil
+	}
+	return NatureOfBusinessResponse{
+		Id:   nob.ID,
+		Name: nob.Name,
+	}, nil
 }
 
 func (s service) AddDpoTitles(ctx context.Context, request DpoTitleRequest) (DpoTitleResponse, pkgErrors.Error) {
-	//TODO implement me
-	panic("implement me")
+	var title db.PdpoDpoTitle
+	var err error
+	if request.Id == uuid.Nil {
+		title, err = s.db.CreatePdpoDpoTitle(ctx, db.CreatePdpoDpoTitleParams{
+			Name:        request.Name,
+			Description: utils.StringToNullString(request.Description),
+			Status:      request.Status,
+		})
+	} else {
+		title, err = s.db.UpdatePdpoDpoTitle(ctx, db.UpdatePdpoDpoTitleParams{
+			ID:          request.Id,
+			Name:        request.Name,
+			Description: utils.StringToNullString(request.Description),
+			Status:      request.Status,
+		})
+	}
+	if err != nil {
+		return DpoTitleResponse{}, nil
+	}
+	return DpoTitleResponse{
+		Id:          title.ID,
+		Name:        title.Name,
+		Description: title.Description.String,
+		Status:      title.Status,
+	}, nil
 }
 
 func (s service) AddProfessionalQualifications(ctx context.Context, request ProfessionalQualificationRequest) (ProfessionalQualificationResponse, pkgErrors.Error) {
-	//TODO implement me
-	panic("implement me")
+	var qualification db.ProfessionalQualification
+	var err error
+	if request.Id == uuid.Nil {
+		qualification, err = s.db.CreateProfessionalQualification(ctx, db.CreateProfessionalQualificationParams{
+			Name:        request.Name,
+			Description: utils.StringToNullString(request.Description),
+			Status:      request.Status,
+		})
+	} else {
+		qualification, err = s.db.UpdateProfessionalQualification(ctx, db.UpdateProfessionalQualificationParams{
+			ID:          request.Id,
+			Name:        request.Name,
+			Description: utils.StringToNullString(request.Description),
+			Status:      request.Status,
+		})
+	}
+	if err != nil {
+		return ProfessionalQualificationResponse{}, nil
+	}
+	return ProfessionalQualificationResponse{
+		Id:          qualification.ID,
+		Name:        qualification.Name,
+		Description: qualification.Description.String,
+		Status:      qualification.Status,
+	}, nil
 }
 
 func (s service) AddProfessionalCertifications(ctx context.Context, request ProfessionalCertificationRequest) (ProfessionalCertificationResponse, pkgErrors.Error) {
-	//TODO implement me
-	panic("implement me")
+	var certification db.ProfessionalCertification
+	var err error
+	if request.Id == uuid.Nil {
+		certification, err = s.db.CreateProfessionalCertification(ctx, db.CreateProfessionalCertificationParams{
+			Name:        request.Name,
+			Description: utils.StringToNullString(request.Description),
+			Column3:     request.Status,
+		})
+	} else {
+		certification, err = s.db.UpdateProfessionalCertification(ctx, db.UpdateProfessionalCertificationParams{
+			ID:          request.Id,
+			Name:        request.Name,
+			Description: utils.StringToNullString(request.Description),
+			Status:      request.Status,
+		})
+	}
+	if err != nil {
+		return ProfessionalCertificationResponse{}, nil
+	}
+	return ProfessionalCertificationResponse{
+		Id:          certification.ID,
+		Name:        certification.Name,
+		Description: certification.Description.String,
+		Status:      certification.Status,
+	}, nil
 }
 
 func (s service) AddProfessionalMemberships(ctx context.Context, request ProfessionalMembershipRequest) (ProfessionalMembershipResponse, pkgErrors.Error) {
-	//TODO implement me
-	panic("implement me")
+	var membership db.ProfessionalMembership
+	var err error
+	if request.Id == uuid.Nil {
+		membership, err = s.db.CreateProfessionalMembership(ctx, db.CreateProfessionalMembershipParams{
+			Name:        request.Name,
+			Description: utils.StringToNullString(request.Description),
+			Column3:     request.Status,
+		})
+	} else {
+		membership, err = s.db.UpdateProfessionalMembership(ctx, db.UpdateProfessionalMembershipParams{
+			ID:          request.Id,
+			Name:        request.Name,
+			Description: utils.StringToNullString(request.Description),
+			Status:      request.Status,
+		})
+	}
+	if err != nil {
+		return ProfessionalMembershipResponse{}, nil
+	}
+	return ProfessionalMembershipResponse{
+		Id:          membership.ID,
+		Name:        membership.Name,
+		Description: membership.Description.String,
+		Status:      membership.Status,
+	}, nil
 }
 
 func (s service) AddDataCollections(ctx context.Context, request DataToBeCollectedRequest) (DataToBeCollectedResponse, pkgErrors.Error) {
@@ -122,17 +275,11 @@ func (s service) LawsForDataCollection(ctx context.Context, request httpRequests
 	response := make([]LawsForDataCollectionResponse, 0)
 
 	for _, i := range data {
-
-		var desc *string
-		if i.Description.Valid {
-			desc = &i.Description.String
-		}
-
 		response = append(response, LawsForDataCollectionResponse{
 			Id:          i.ID,
 			Name:        i.Name,
 			Status:      i.Status,
-			Description: desc,
+			Description: i.Description.String,
 		})
 	}
 
@@ -162,17 +309,12 @@ func (s service) DataCollections(ctx context.Context, request httpRequests.Paged
 	}
 	for _, item := range data {
 
-		var desc *string
-		if item.Description.Valid {
-			desc = &item.Description.String
-		}
-
 		response = append(response, DataToBeCollectedResponse{
 			Id:            item.ID,
 			Name:          item.Name,
 			SelectionType: item.SelectionType,
 			Options:       item.Options,
-			Description:   desc,
+			Description:   item.Description.String,
 		})
 	}
 
@@ -194,16 +336,10 @@ func (s service) ProfessionalMemberships(ctx context.Context, request httpReques
 	}
 
 	for _, item := range data {
-
-		var description *string
-		if item.Description.Valid {
-			description = &item.Description.String
-		}
-
 		response = append(response, ProfessionalMembershipResponse{
 			Id:          item.ID,
 			Name:        item.Name,
-			Description: description,
+			Description: item.Description.String,
 			Status:      item.Status,
 		})
 	}
@@ -226,16 +362,10 @@ func (s service) ProfessionalCertifications(ctx context.Context, request httpReq
 	}
 
 	for _, item := range data {
-
-		var description *string
-		if item.Description.Valid {
-			description = &item.Description.String
-		}
-
 		response = append(response, ProfessionalCertificationResponse{
 			Id:          item.ID,
 			Name:        item.Name,
-			Description: description,
+			Description: item.Description.String,
 			Status:      item.Status,
 		})
 	}
@@ -259,15 +389,10 @@ func (s service) ProfessionalQualifications(ctx context.Context, request httpReq
 
 	for _, item := range data {
 
-		var description *string
-		if item.Description.Valid {
-			description = &item.Description.String
-		}
-
 		response = append(response, ProfessionalQualificationResponse{
 			Id:          item.ID,
 			Name:        item.Name,
-			Description: description,
+			Description: item.Description.String,
 			Status:      item.Status,
 		})
 	}
@@ -288,15 +413,10 @@ func (s service) DpoTitles(ctx context.Context, request httpRequests.PagedReques
 
 	for _, item := range data {
 
-		var description *string
-		if item.Description.Valid {
-			description = &item.Description.String
-		}
-
 		response = append(response, DpoTitleResponse{
 			Id:          item.ID,
 			Name:        item.Name,
-			Description: description,
+			Description: item.Description.String,
 			Status:      item.Status,
 		})
 	}
