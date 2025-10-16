@@ -274,6 +274,10 @@ func (s service) GetEntityCurrentLicense(ctx context.Context, request httpReques
 }
 
 func (s service) RenewLicense(ctx context.Context, request RenewLicenseRequest) (RenewLicenseResponse, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return RenewLicenseResponse{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
 	licenseID := utils.StringToUUID(request.LicenseID)
 
 	license, err := s.db.GetLicenseByID(ctx, licenseID)
@@ -291,18 +295,32 @@ func (s service) RenewLicense(ctx context.Context, request RenewLicenseRequest) 
 	//		request,
 	//	)
 	//}
-	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
-		Prefix: "RN",
-		Type:   utils.ApplicationTypeRenewal,
-		Status: utils.ApplicationStatusDraft,
-	})
 
+	app, err := s.db.GetApplicationByUserIdStatusAndType(ctx,
+		db.GetApplicationByUserIdStatusAndTypeParams{
+			UserID: utils.NullUUID(user.ID()),
+			Status: utils.ApplicationStatusDraft,
+			Type:   utils.ApplicationTypeRenewal,
+		},
+	)
+	TrackingNumber := ""
 	if err != nil {
-		return RenewLicenseResponse{}, pkgError.SQLError[any](err, nil)
+		app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
+			Prefix: "RN",
+			Type:   utils.ApplicationTypeRenewal,
+			Status: utils.ApplicationStatusDraft,
+			UserID: utils.NullUUID(user.ID()),
+		})
+		if err != nil {
+			return RenewLicenseResponse{}, pkgError.SQLError[any](err, nil)
+		}
+		TrackingNumber = app.TrackingNumber
+	} else {
+		TrackingNumber = app.TrackingNumber
 	}
 
 	return RenewLicenseResponse{
-		TrackingNumber:    app.TrackingNumber,
+		TrackingNumber:    TrackingNumber,
 		OldTrackingNumber: license.Trackingnumber,
 	}, nil
 }

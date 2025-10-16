@@ -85,6 +85,49 @@ func (q *Queries) GetApplicationByTrackingNumber(ctx context.Context, trackingNu
 	return i, err
 }
 
+const getApplicationByUserIdStatusAndType = `-- name: GetApplicationByUserIdStatusAndType :one
+SELECT id,
+       tracking_number,
+       type,
+       status,
+       user_id,
+       created_at,
+       updated_at
+FROM applications
+WHERE user_id = $1 AND status = $2 AND type = $3
+`
+
+type GetApplicationByUserIdStatusAndTypeParams struct {
+	UserID uuid.NullUUID `json:"userId"`
+	Status string        `json:"status"`
+	Type   string        `json:"type"`
+}
+
+type GetApplicationByUserIdStatusAndTypeRow struct {
+	ID             uuid.UUID     `json:"id"`
+	TrackingNumber string        `json:"trackingNumber"`
+	Type           string        `json:"type"`
+	Status         string        `json:"status"`
+	UserID         uuid.NullUUID `json:"userId"`
+	CreatedAt      time.Time     `json:"createdAt"`
+	UpdatedAt      time.Time     `json:"updatedAt"`
+}
+
+func (q *Queries) GetApplicationByUserIdStatusAndType(ctx context.Context, arg GetApplicationByUserIdStatusAndTypeParams) (GetApplicationByUserIdStatusAndTypeRow, error) {
+	row := q.db.QueryRow(ctx, getApplicationByUserIdStatusAndType, arg.UserID, arg.Status, arg.Type)
+	var i GetApplicationByUserIdStatusAndTypeRow
+	err := row.Scan(
+		&i.ID,
+		&i.TrackingNumber,
+		&i.Type,
+		&i.Status,
+		&i.UserID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateApplicationStatus = `-- name: UpdateApplicationStatus :one
 UPDATE applications
 SET status     = $2,
