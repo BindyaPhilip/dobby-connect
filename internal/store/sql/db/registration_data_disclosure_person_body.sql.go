@@ -37,7 +37,8 @@ func (q *Queries) CreateDataDisclosurePersonBody(ctx context.Context, arg Create
 
 const deactivateDataDisclosurePersonBody = `-- name: DeactivateDataDisclosurePersonBody :one
 UPDATE data_disclosure_person_body
-SET status = 'INACTIVE', updated_at = NOW()
+SET status     = 'INACTIVE',
+    updated_at = NOW()
 WHERE id = $1
 RETURNING id, name, status, created_at, updated_at
 `
@@ -56,7 +57,8 @@ func (q *Queries) DeactivateDataDisclosurePersonBody(ctx context.Context, id uui
 }
 
 const deleteDataDisclosurePersonBody = `-- name: DeleteDataDisclosurePersonBody :exec
-DELETE FROM data_disclosure_person_body
+DELETE
+FROM data_disclosure_person_body
 WHERE id = $1
 `
 
@@ -77,7 +79,8 @@ func (q *Queries) ExistsDataDisclosurePersonBodyById(ctx context.Context, id uui
 }
 
 const getActiveDataDisclosurePersonBodies = `-- name: GetActiveDataDisclosurePersonBodies :many
-SELECT id, name, status, created_at, updated_at FROM data_disclosure_person_body
+SELECT id, name, status, created_at, updated_at
+FROM data_disclosure_person_body
 WHERE status = 'ACTIVE'
 ORDER BY created_at DESC
 `
@@ -109,7 +112,8 @@ func (q *Queries) GetActiveDataDisclosurePersonBodies(ctx context.Context) ([]Da
 }
 
 const getDataDisclosurePersonBody = `-- name: GetDataDisclosurePersonBody :one
-SELECT id, name, status, created_at, updated_at FROM data_disclosure_person_body
+SELECT id, name, status, created_at, updated_at
+FROM data_disclosure_person_body
 WHERE id = $1
 `
 
@@ -127,7 +131,8 @@ func (q *Queries) GetDataDisclosurePersonBody(ctx context.Context, id uuid.UUID)
 }
 
 const listDataDisclosurePersonBodies = `-- name: ListDataDisclosurePersonBodies :many
-SELECT id, name, status, created_at, updated_at FROM data_disclosure_person_body
+SELECT id, name, status, created_at, updated_at
+FROM data_disclosure_person_body
 ORDER BY created_at DESC
 `
 
@@ -158,7 +163,8 @@ func (q *Queries) ListDataDisclosurePersonBodies(ctx context.Context) ([]DataDis
 }
 
 const listDataDisclosurePersonBodiesByStatus = `-- name: ListDataDisclosurePersonBodiesByStatus :many
-SELECT id, name, status, created_at, updated_at FROM data_disclosure_person_body
+SELECT id, name, status, created_at, updated_at
+FROM data_disclosure_person_body
 WHERE status = $1
 ORDER BY created_at DESC
 `
@@ -189,20 +195,23 @@ func (q *Queries) ListDataDisclosurePersonBodiesByStatus(ctx context.Context, st
 	return items, nil
 }
 
-const updateDataDisclosurePersonBodyStatus = `-- name: UpdateDataDisclosurePersonBodyStatus :one
+const updateDataDisclosurePersonBody = `-- name: UpdateDataDisclosurePersonBody :one
 UPDATE data_disclosure_person_body
-SET status = $2, updated_at = NOW()
+SET status     = $2,
+    name=$3,
+    updated_at = NOW()
 WHERE id = $1
 RETURNING id, name, status, created_at, updated_at
 `
 
-type UpdateDataDisclosurePersonBodyStatusParams struct {
+type UpdateDataDisclosurePersonBodyParams struct {
 	ID     uuid.UUID `json:"id"`
 	Status string    `json:"status"`
+	Name   string    `json:"name"`
 }
 
-func (q *Queries) UpdateDataDisclosurePersonBodyStatus(ctx context.Context, arg UpdateDataDisclosurePersonBodyStatusParams) (DataDisclosurePersonBody, error) {
-	row := q.db.QueryRow(ctx, updateDataDisclosurePersonBodyStatus, arg.ID, arg.Status)
+func (q *Queries) UpdateDataDisclosurePersonBody(ctx context.Context, arg UpdateDataDisclosurePersonBodyParams) (DataDisclosurePersonBody, error) {
+	row := q.db.QueryRow(ctx, updateDataDisclosurePersonBody, arg.ID, arg.Status, arg.Name)
 	var i DataDisclosurePersonBody
 	err := row.Scan(
 		&i.ID,

@@ -3,11 +3,10 @@ package configurations
 import "github.com/google/uuid"
 
 type ClassificationResponse struct {
-	Description       string        `json:"description"`
-	Id                uuid.UUID     `json:"id"`
-	ParentId          uuid.NullUUID `json:"parentId"`
-	Code              string        `json:"code"`
-	ParentDescription *string       `json:"parentDescription"`
+	Id          uuid.UUID     `json:"id"`
+	Code        string        `json:"code"`
+	Description string        `json:"description"`
+	ParentId    uuid.NullUUID `json:"parentId"`
 }
 
 type RegulatorResponse struct {
