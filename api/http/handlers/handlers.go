@@ -5,6 +5,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/api/http/middleware"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/external"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/complaince"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/configurations"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/payments"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/registration"
@@ -18,6 +19,7 @@ import (
 type Handler struct {
 	RegistrationService   registration.RegistrationServiceImpl
 	ConfigurationsService configurations.ServiceImp
+	ComplainceService     complaince.ComplainceServiceImpl
 	PaymentsService       payments.PaymentServiceImpl
 	RegistryService       registry.RegistryServiceImpl
 	UserService           user.UserServiceImpl
@@ -31,6 +33,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 	notify := external.NewNotificationClient(config.App.Notify.BaseUrl)
 	handler := &Handler{
 		RegistryService:       registry.NewRegistryServiceImpl(db, config, logger),
+		ComplainceService:     complaince.NewComplainceServiceImpl(db, config, docfy, notify),
 		RegistrationService:   registration.NewRegistrationServiceImpl(db, config, docfy, notify),
 		ConfigurationsService: configurations.NewConfigurationsServiceImpl(db, config),
 		PaymentsService:       payments.NewPaymentServiceImpl(db, config, logger),
@@ -43,6 +46,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 
 func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
 	// init routes
+	complaince.InitializeRoutes(router, h.ComplainceService, _transport, authorize)
 	registration.InitializeRoutes(router, h.RegistrationService, _transport, authorize)
 	configurations.InitializeRoutes(router, h.ConfigurationsService, _transport, authorize)
 	payments.InitializeRoutes(router, h.PaymentsService, _transport, authorize)
