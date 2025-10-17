@@ -1,4 +1,4 @@
-package registration
+package complaince
 
 import (
 	"github.com/google/uuid"

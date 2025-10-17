@@ -1,4 +1,4 @@
-package registration
+package complaince
 
 import "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 
