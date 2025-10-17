@@ -109,6 +109,97 @@ func (ns NullApplicationTaskQueueType) Value() (driver.Value, error) {
 	return string(ns.ApplicationTaskQueueType), nil
 }
 
+type AuditCategoryTypeEnum string
+
+const (
+	AuditCategoryTypeEnum1stParty AuditCategoryTypeEnum = "1st_party"
+	AuditCategoryTypeEnum2ndParty AuditCategoryTypeEnum = "2nd_party"
+	AuditCategoryTypeEnum3rdParty AuditCategoryTypeEnum = "3rd_party"
+)
+
+func (e *AuditCategoryTypeEnum) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = AuditCategoryTypeEnum(s)
+	case string:
+		*e = AuditCategoryTypeEnum(s)
+	default:
+		return fmt.Errorf("unsupported scan type for AuditCategoryTypeEnum: %T", src)
+	}
+	return nil
+}
+
+type NullAuditCategoryTypeEnum struct {
+	AuditCategoryTypeEnum AuditCategoryTypeEnum `json:"auditCategoryTypeEnum"`
+	Valid                 bool                  `json:"valid"` // Valid is true if AuditCategoryTypeEnum is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullAuditCategoryTypeEnum) Scan(value interface{}) error {
+	if value == nil {
+		ns.AuditCategoryTypeEnum, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.AuditCategoryTypeEnum.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullAuditCategoryTypeEnum) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.AuditCategoryTypeEnum), nil
+}
+
+type BreachTypeEnum string
+
+const (
+	BreachTypeEnumUnauthorizedAccess BreachTypeEnum = "unauthorized-access"
+	BreachTypeEnumDataLoss           BreachTypeEnum = "data-loss"
+	BreachTypeEnumSystemIntrusion    BreachTypeEnum = "system-intrusion"
+	BreachTypeEnumMalware            BreachTypeEnum = "malware"
+	BreachTypeEnumPhishing           BreachTypeEnum = "phishing"
+	BreachTypeEnumInsiderThreat      BreachTypeEnum = "insider-threat"
+	BreachTypeEnumPhysicalTheft      BreachTypeEnum = "physical-theft"
+	BreachTypeEnumOther              BreachTypeEnum = "other"
+)
+
+func (e *BreachTypeEnum) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = BreachTypeEnum(s)
+	case string:
+		*e = BreachTypeEnum(s)
+	default:
+		return fmt.Errorf("unsupported scan type for BreachTypeEnum: %T", src)
+	}
+	return nil
+}
+
+type NullBreachTypeEnum struct {
+	BreachTypeEnum BreachTypeEnum `json:"breachTypeEnum"`
+	Valid          bool           `json:"valid"` // Valid is true if BreachTypeEnum is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullBreachTypeEnum) Scan(value interface{}) error {
+	if value == nil {
+		ns.BreachTypeEnum, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.BreachTypeEnum.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullBreachTypeEnum) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.BreachTypeEnum), nil
+}
+
 type RegistrationType string
 
 const (
@@ -194,6 +285,53 @@ func (ns NullRegistryStatus) Value() (driver.Value, error) {
 	return string(ns.RegistryStatus), nil
 }
 
+type SeniorManagementMeetingFrequencyType string
+
+const (
+	SeniorManagementMeetingFrequencyTypeWeekly       SeniorManagementMeetingFrequencyType = "Weekly"
+	SeniorManagementMeetingFrequencyTypeMonthly      SeniorManagementMeetingFrequencyType = "Monthly"
+	SeniorManagementMeetingFrequencyTypeQuarterly    SeniorManagementMeetingFrequencyType = "Quarterly"
+	SeniorManagementMeetingFrequencyTypeSemiAnnually SeniorManagementMeetingFrequencyType = "Semi-Annually"
+	SeniorManagementMeetingFrequencyTypeAnnually     SeniorManagementMeetingFrequencyType = "Annually"
+	SeniorManagementMeetingFrequencyTypeAdHoc        SeniorManagementMeetingFrequencyType = "Ad-hoc"
+	SeniorManagementMeetingFrequencyTypeAsneeded     SeniorManagementMeetingFrequencyType = "As needed"
+)
+
+func (e *SeniorManagementMeetingFrequencyType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = SeniorManagementMeetingFrequencyType(s)
+	case string:
+		*e = SeniorManagementMeetingFrequencyType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for SeniorManagementMeetingFrequencyType: %T", src)
+	}
+	return nil
+}
+
+type NullSeniorManagementMeetingFrequencyType struct {
+	SeniorManagementMeetingFrequencyType SeniorManagementMeetingFrequencyType `json:"seniorManagementMeetingFrequencyType"`
+	Valid                                bool                                 `json:"valid"` // Valid is true if SeniorManagementMeetingFrequencyType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullSeniorManagementMeetingFrequencyType) Scan(value interface{}) error {
+	if value == nil {
+		ns.SeniorManagementMeetingFrequencyType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.SeniorManagementMeetingFrequencyType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullSeniorManagementMeetingFrequencyType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.SeniorManagementMeetingFrequencyType), nil
+}
+
 type AdminUnit struct {
 	ID   uuid.UUID    `json:"id"`
 	Name string       `json:"name"`
@@ -246,6 +384,141 @@ type Classification struct {
 	CreatedAt   time.Time      `json:"createdAt"`
 	UpdatedAt   time.Time      `json:"updatedAt"`
 	Code        sql.NullString `json:"code"`
+}
+
+type Complaince struct {
+	ID             uuid.UUID      `json:"id"`
+	ApplicationID  uuid.UUID      `json:"applicationId"`
+	RegistryID     uuid.UUID      `json:"registryId"`
+	ReportMonth    int64          `json:"reportMonth"`
+	ReportYear     int64          `json:"reportYear"`
+	Overview       string         `json:"overview"`
+	ConclusionText sql.NullString `json:"conclusionText"`
+	CreatedAt      time.Time      `json:"createdAt"`
+	UpdatedAt      time.Time      `json:"updatedAt"`
+}
+
+type ComplainceAttachment struct {
+	ID           uuid.UUID `json:"id"`
+	ComplainceID uuid.UUID `json:"complainceId"`
+	Key          string    `json:"key"`
+	FileName     string    `json:"fileName"`
+}
+
+type ComplainceAudit struct {
+	ID                  uuid.UUID      `json:"id"`
+	ComplainceID        uuid.UUID      `json:"complainceId"`
+	ConductedAudits     bool           `json:"conductedAudits"`
+	KeyFindingsSummary  sql.NullString `json:"keyFindingsSummary"`
+	ImplementedMeasures sql.NullString `json:"implementedMeasures"`
+}
+
+type ComplainceAuditCategory struct {
+	AuditsID                 uuid.UUID             `json:"auditsId"`
+	CategoryType             AuditCategoryTypeEnum `json:"categoryType"`
+	CategoryName             string                `json:"categoryName"`
+	NumberOfAudits           int64                 `json:"numberOfAudits"`
+	ImplementationPercentage int64                 `json:"implementationPercentage"`
+	AuditDocumentPath        sql.NullString        `json:"auditDocumentPath"`
+}
+
+type ComplainceBreach struct {
+	ID                            uuid.UUID      `json:"id"`
+	ComplainceID                  uuid.UUID      `json:"complainceId"`
+	SufferedBreaches              bool           `json:"sufferedBreaches"`
+	FrequentCauseDescription      sql.NullString `json:"frequentCauseDescription"`
+	PreventiveMeasuresImplemented sql.NullString `json:"preventiveMeasuresImplemented"`
+}
+
+type ComplainceBreachDetail struct {
+	BreachesID       uuid.UUID      `json:"breachesId"`
+	BreachType       BreachTypeEnum `json:"breachType"`
+	BreachTypeOther  sql.NullString `json:"breachTypeOther"`
+	NumberOfBreaches int64          `json:"numberOfBreaches"`
+	BreachYear       int64          `json:"breachYear"`
+	ResolvedCount    int64          `json:"resolvedCount"`
+	PendingCount     int64          `json:"pendingCount"`
+}
+
+type ComplainceComplaint struct {
+	ID                         uuid.UUID      `json:"id"`
+	ComplainceID               uuid.UUID      `json:"complainceId"`
+	ReceivedComplaints         bool           `json:"receivedComplaints"`
+	CommonComplaintDescription sql.NullString `json:"commonComplaintDescription"`
+	PreventiveMeasures         sql.NullString `json:"preventiveMeasures"`
+}
+
+type ComplainceComplaintDetail struct {
+	ComplaintsID      uuid.UUID `json:"complaintsId"`
+	NatureOfComplaint string    `json:"natureOfComplaint"`
+	TotalComplaints   int64     `json:"totalComplaints"`
+	ResolvedCount     int64     `json:"resolvedCount"`
+	PendingCount      int64     `json:"pendingCount"`
+}
+
+type ComplainceImpactAssessment struct {
+	ID                         uuid.UUID      `json:"id"`
+	ComplainceID               uuid.UUID      `json:"complainceId"`
+	ConductedAssessments       bool           `json:"conductedAssessments"`
+	KeyFindingsRecommendations sql.NullString `json:"keyFindingsRecommendations"`
+	ImplementedMeasures        sql.NullString `json:"implementedMeasures"`
+}
+
+type ComplainceImpactAssessmentDetail struct {
+	ID                       uuid.UUID `json:"id"`
+	AssessmentID             uuid.UUID `json:"assessmentId"`
+	DataActivity             string    `json:"dataActivity"`
+	AssessmentConclusionDate time.Time `json:"assessmentConclusionDate"`
+	AssessmentDocumentPath   string    `json:"assessmentDocumentPath"`
+}
+
+type ComplainceLeadershipAndOversight struct {
+	ID                               uuid.UUID                            `json:"id"`
+	ComplainceID                     uuid.UUID                            `json:"complainceId"`
+	ReportingLine                    string                               `json:"reportingLine"`
+	HasSeniorManagementAccess        bool                                 `json:"hasSeniorManagementAccess"`
+	SeniorManagementMeetingFrequency SeniorManagementMeetingFrequencyType `json:"seniorManagementMeetingFrequency"`
+	AllocatedResources               sql.NullString                       `json:"allocatedResources"`
+}
+
+type ComplainceLeadershipAndOversightTeamMember struct {
+	ID              uuid.UUID `json:"id"`
+	ComplainceLaoID uuid.UUID `json:"complainceLaoId"`
+	Name            string    `json:"name"`
+	Position        string    `json:"position"`
+}
+
+type ComplaincePdpoRegistration struct {
+	ID           uuid.UUID    `json:"id"`
+	ComplainceID uuid.UUID    `json:"complainceId"`
+	StartDate    time.Time    `json:"startDate"`
+	ExpiryDate   time.Time    `json:"expiryDate"`
+	ChangesMade  pgtype.JSONB `json:"changesMade"`
+}
+
+type ComplaincePolicy struct {
+	ID                        uuid.UUID      `json:"id"`
+	ComplainceID              uuid.UUID      `json:"complainceId"`
+	PoliciesAvailableToStaff  bool           `json:"policiesAvailableToStaff"`
+	PolicyCommunicationMethod sql.NullString `json:"policyCommunicationMethod"`
+}
+
+type ComplaincePolicyDetail struct {
+	ID                 uuid.UUID      `json:"id"`
+	ComplaincePolicyID uuid.UUID      `json:"complaincePolicyId"`
+	PolicyTitle        string         `json:"policyTitle"`
+	IsSelected         bool           `json:"isSelected"`
+	ApprovalDate       time.Time      `json:"approvalDate"`
+	ReviewDate         time.Time      `json:"reviewDate"`
+	TrainingsConducted sql.NullString `json:"trainingsConducted"`
+	Filename           sql.NullString `json:"filename"`
+}
+
+type ComplainceTrainingAwareness struct {
+	ID                       uuid.UUID `json:"id"`
+	ComplainceID             uuid.UUID `json:"complainceId"`
+	PrivacyDayReport         string    `json:"privacyDayReport"`
+	PrivacyDayReportFilename string    `json:"privacyDayReportFilename"`
 }
 
 type DataCollection struct {
@@ -308,6 +581,15 @@ type DpoDetailQualification struct {
 	DpoDetailID                 uuid.UUID `json:"dpoDetailId"`
 	ProfessionalQualificationID uuid.UUID `json:"professionalQualificationId"`
 	AssignedAt                  time.Time `json:"assignedAt"`
+}
+
+type DpoTrainingsAttended struct {
+	ID                  uuid.UUID      `json:"id"`
+	TrainingAwarenessID uuid.UUID      `json:"trainingAwarenessId"`
+	TrainingTitle       string         `json:"trainingTitle"`
+	ConductedBy         string         `json:"conductedBy"`
+	TrainingDate        time.Time      `json:"trainingDate"`
+	EvidencePath        sql.NullString `json:"evidencePath"`
 }
 
 type EntityBasicDetail struct {
@@ -537,6 +819,24 @@ type Regulator struct {
 	Status    string    `json:"status"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type StaffTrainingsConducted struct {
+	ID                     uuid.UUID      `json:"id"`
+	TrainingAwarenessID    uuid.UUID      `json:"trainingAwarenessId"`
+	Department             string         `json:"department"`
+	TotalStaffToTrain      int64          `json:"totalStaffToTrain"`
+	StaffCompletedTraining int64          `json:"staffCompletedTraining"`
+	EvidencePath           sql.NullString `json:"evidencePath"`
+}
+
+type ThirdPartyTraining struct {
+	ID                  uuid.UUID      `json:"id"`
+	TrainingAwarenessID uuid.UUID      `json:"trainingAwarenessId"`
+	ThirdPartyName      string         `json:"thirdPartyName"`
+	TotalToTrain        int64          `json:"totalToTrain"`
+	CompletedTraining   int64          `json:"completedTraining"`
+	EvidencePath        sql.NullString `json:"evidencePath"`
 }
 
 type UserSignature struct {

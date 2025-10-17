@@ -12,7 +12,7 @@ import (
 )
 
 const createAttachment = `-- name: CreateAttachment :one
-INSERT INTO registration_attachments (registration_id, file_name, key) VALUES ($1, $2, $3) RETURNING id
+INSERT INTO registration_attachments (registration_id, file_name, key) VALUES ($1, $2, $3) ON CONFLICT (registration_id, key) DO UPDATE SET filename =EXCLUDED.filename RETURNING id
 `
 
 type CreateAttachmentParams struct {
@@ -157,21 +157,4 @@ func (q *Queries) GetAttachmentsByRegistrationId(ctx context.Context, registrati
 		return nil, err
 	}
 	return items, nil
-}
-
-const updateAttachment = `-- name: UpdateAttachment :exec
-UPDATE registration_attachments
-SET key = $2, file_name = $3
-WHERE id = $1
-`
-
-type UpdateAttachmentParams struct {
-	ID       uuid.UUID `json:"id"`
-	Key      string    `json:"key"`
-	FileName string    `json:"fileName"`
-}
-
-func (q *Queries) UpdateAttachment(ctx context.Context, arg UpdateAttachmentParams) error {
-	_, err := q.db.Exec(ctx, updateAttachment, arg.ID, arg.Key, arg.FileName)
-	return err
 }

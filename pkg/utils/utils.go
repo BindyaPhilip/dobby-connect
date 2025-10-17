@@ -196,6 +196,7 @@ func CleanEmail(email string) string {
 const (
 	ApplicationTypeRegistration string = "REGISTRATION"
 	ApplicationTypeRenewal      string = "RENEWAL"
+	ApplicationTypeComplaince   string = "COMPLAINCE"
 
 	DataCollectionScopeAll              string = "ALL"
 	DataCollectionScopeChildren         string = "CHILDREN"

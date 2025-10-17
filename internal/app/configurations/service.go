@@ -264,7 +264,7 @@ func (s service) AddDataDisclosurePersonBodies(ctx context.Context, request Data
 	if request.Id == "" {
 		body, err = s.db.CreateDataDisclosurePersonBody(ctx, db.CreateDataDisclosurePersonBodyParams{
 			Name:   request.Name,
-			Status: "Active",
+			Status: "ACTIVE",
 		})
 	} else {
 		body, err = s.db.UpdateDataDisclosurePersonBody(ctx, db.UpdateDataDisclosurePersonBodyParams{
@@ -287,7 +287,7 @@ func (s service) AddLawsForDataCollection(ctx context.Context, request LawsForDa
 	lawsForDataCollection, err = s.db.CreateLawForDataCollection(ctx, db.CreateLawForDataCollectionParams{
 		Upper:       request.Name,
 		Description: utils.StringToNullString(request.Description),
-		Column3:     "Active",
+		Column3:     "ACTIVE",
 	})
 
 	if err != nil {
