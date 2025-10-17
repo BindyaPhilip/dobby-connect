@@ -1,0 +1,154 @@
+package registration
+
+import "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
+
+type ComplainceRequest struct {
+	//For all
+	TrackingNumber string `json:"trackingNumber"`
+	ReportMonth    int64  `json:"reportMonth"`
+	ReportYear     int64  `json:"reportYear"`
+	Overview       string `json:"overview"`
+}
+
+type ComplaincePdpoRegistration struct {
+	TrackingNumber string         `json:"trackingNumber"`
+	StartDate      string         `json:"startDate"`
+	ExpiryDate     string         `json:"endDate"`
+	ChangesMade    map[string]any `json:"changesMade"`
+}
+
+type ComplainceDpoTeamMemberRequest struct {
+	Name     string `json:"name"`
+	Position string `json:"position"`
+}
+
+type ComplainceLeadershipAndOversightRequest struct {
+	TrackingNumber                   string                           `json:"trackingNumber"`
+	ReportingLine                    string                           `json:"reportingLine"`
+	HasSeniorManagementAccess        bool                             `json:"hasSeniorManagementAccess"`
+	SeniorManagementMeetingFrequency string                           `json:"seniorManagementMeetingFrequency"`
+	AllocatedResources               string                           `json:"allocatedResources"`
+	TeamMembers                      []ComplainceDpoTeamMemberRequest `json:"teamMembers"`
+}
+
+type ComplaincePolicy struct {
+	PolicyTitle        string `json:"policyTitle"`
+	IsSelected         bool   `json:"isSelected"`
+	ApprovalDate       string `json:"approvalDate"`
+	ReviewDate         string `json:"reviewDate"`
+	TrainingsConducted string `json:"trainingsConducted"`
+	Filename           string `json:"filename"`
+}
+type ComplainceNoticesPolicyProcedureRequest struct {
+	TrackingNumber            string             `json:"trackingNumber"`
+	PoliciesAvailableToStaff  bool               `json:"policiesAvailableToStaff"`
+	PolicyCommunicationMethod string             `json:"policyCommunicationMethod"`
+	Policies                  []ComplaincePolicy `json:"policies"`
+}
+
+type DpoTrainingAttended struct {
+	TrainingTitle string `json:"trainingTitle"`
+	ConductedBy   string `json:"conductedBy"`
+	TrainingDate  string `json:"trainingDate"`
+	EvidencePath  string `json:"evidencePath"`
+}
+
+type DpoStaffTrainingConducted struct {
+	Department             string `json:"department"`
+	TotalStaffToTrain      int64  `json:"totalStaffToTrain"`
+	StaffCompletedTraining int64  `json:"staffCompletedTraining"`
+	EvidencePath           string `json:"evidencePath"`
+}
+
+type ThirdPartyTrainingConducted struct {
+	ThirdPartyName    string `json:"thirdPartyName"`
+	TotalToTrain      int64  `json:"totalToTrain"`
+	CompletedTraining int64  `json:"completedTraining"`
+	EvidencePath      string `json:"evidencePath"`
+}
+
+type ComplainceTrainingAwarenessRequest struct {
+	TrackingNumber               string                        `json:"trackingNumber"`
+	PrivacyDayReport             string                        `json:"privacyDayReport"`
+	PrivacyDayReportFilename     string                        `json:"privacyDayReportFilename"`
+	TrainingsAttended            []DpoTrainingAttended         `json:"trainingsAttended"`
+	StaffTrainingsConducted      []DpoStaffTrainingConducted   `json:"staffTrainingsConducted"`
+	ThirdPartyTrainingsConducted []ThirdPartyTrainingConducted `json:"thirdPartyTrainingsConducted"`
+}
+
+type ComplaintDetailRequest struct {
+	NatureOfComplaint string `json:"natureOfComplaint" validate:"required"`
+	TotalComplaints   int64  `json:"totalComplaints"`
+	ResolvedCount     int64  `json:"resolvedCount"`
+	PendingCount      int64  `json:"pendingCount"`
+}
+
+type ComplianceComplaintRequest struct {
+	TrackingNumber             string                   `json:"trackingNumber"`
+	ReceivedComplaints         bool                     `json:"receivedComplaints"`
+	CommonComplaintDescription string                   `json:"commonComplaintDescription"`
+	PreventiveMeasures         string                   `json:"preventiveMeasures"`
+	ComplaintDetails           []ComplaintDetailRequest `json:"complaintDetails"`
+}
+
+type ComplainceConclusionRequest struct {
+	TrackingNumber string `json:"trackingNumber"`
+	ConclusionText string `json:"conclusionText"`
+}
+
+type AttachmentRequest struct {
+	Key      string `json:"key"`
+	FileName string `json:"fileName"`
+}
+
+type ComplainceAttachmentsRequest struct {
+	TrackingNumber string              `json:"trackingNumber"`
+	Attachments    []AttachmentRequest `json:"attachments" validate:"required"`
+}
+
+type ComplianceBreachRequest struct {
+	TrackingNumber                string                `json:"trackingNumber"`
+	SufferedBreaches              bool                  `json:"sufferedBreaches" binding:"required"`
+	FrequentCauseDescription      string                `json:"frequentCauseDescription,omitempty"`
+	PreventiveMeasuresImplemented string                `json:"preventiveMeasuresImplemented,omitempty"`
+	BreachDetails                 []BreachDetailRequest `json:"breachDetails,omitempty"`
+}
+
+type BreachDetailRequest struct {
+	BreachType       db.BreachTypeEnum `json:"breachType" binding:"required"`
+	BreachTypeOther  string            `json:"breachTypeOther,omitempty"`
+	NumberOfBreaches int64             `json:"numberOfBreaches" binding:"min=0"`
+	BreachYear       int64             `json:"breachYear" binding:"required,min=2000,max=2030"`
+	ResolvedCount    int64             `json:"resolvedCount" binding:"min=0"`
+	PendingCount     int64             `json:"pendingCount" binding:"min=0"`
+}
+
+type ComplianceImpactAssessmentRequest struct {
+	TrackingNumber             string                          `json:"trackingNumber"`
+	ConductedAssessments       bool                            `json:"conductedAssessments"`
+	KeyFindingsRecommendations string                          `json:"keyFindingsRecommendations"`
+	ImplementedMeasures        string                          `json:"implementedMeasures"`
+	AssessmentDetails          []ImpactAssessmentDetailRequest `json:"assessmentDetails"`
+}
+
+type ImpactAssessmentDetailRequest struct {
+	DataActivity             string `json:"dataActivity"`
+	AssessmentConclusionDate string `json:"assessmentConclusionDate"`
+	AssessmentDocumentPath   string `json:"assessmentDocumentPath"`
+}
+
+type ComplianceAuditRequest struct {
+	TrackingNumber      string                         `json:"trackingNumber"`
+	ConductedAudits     bool                           `json:"conductedAudits"`
+	KeyFindingsSummary  string                         `json:"keyFindingsSummary"`
+	ImplementedMeasures string                         `json:"implementedMeasures"`
+	AuditDetails        []ComplianceAuditDetailRequest `json:"auditDetails"`
+}
+
+type ComplianceAuditDetailRequest struct {
+	CategoryType             db.AuditCategoryTypeEnum `json:"categoryType"`
+	CategoryName             string                   `json:"categoryName"`
+	NumberOfAudits           int64                    `json:"numberOfAudits"`
+	ImplementationPercentage int64                    `json:"implementationPercentage"`
+	AuditDocumentPath        string                   `json:"auditDocumentPath"`
+}

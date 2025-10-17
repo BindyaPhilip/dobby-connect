@@ -395,18 +395,18 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 	var trackingNumber string
 	if request.TrackingNumber == "" {
 		application, err := s.createApplication(ctx, utils.ApplicationTypeRegistration, "RG")
-		applicationID = application.ID
-		trackingNumber = application.TrackingNumber
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
+		applicationID = application.ID
+		trackingNumber = application.TrackingNumber
 	} else {
 		application, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
-		applicationID = application.ID
-		trackingNumber = application.TrackingNumber
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
+		applicationID = application.ID
+		trackingNumber = application.TrackingNumber
 	}
 
 	registration, err := s.db.UpsertRegistration(ctx, db.UpsertRegistrationParams{
@@ -583,18 +583,19 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 	var trackingNumber string
 	if request.TrackingNumber == "" {
 		application, err := s.createApplication(ctx, utils.ApplicationTypeRegistration, "RG")
-		applicationID = application.ID
-		trackingNumber = application.TrackingNumber
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
+		applicationID = application.ID
+		trackingNumber = application.TrackingNumber
 	} else {
 		application, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
-		applicationID = application.ID
-		trackingNumber = application.TrackingNumber
+
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
+		applicationID = application.ID
+		trackingNumber = application.TrackingNumber
 	}
 
 	registration, err := s.db.UpsertRegistration(ctx, db.UpsertRegistrationParams{

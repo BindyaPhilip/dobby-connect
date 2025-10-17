@@ -1,0 +1,21 @@
+-- name: UpsertComplainceLeadershipAndOversight :one
+INSERT INTO complaince_leadership_and_oversight (complaince_id, reporting_line, has_senior_management_access, senior_management_meeting_frequency, allocated_resources)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (complaince_id) DO UPDATE
+    SET reporting_line   = EXCLUDED.reporting_line,
+        has_senior_management_access  = EXCLUDED.has_senior_management_access,
+        senior_management_meeting_frequency = EXCLUDED.senior_management_meeting_frequency,
+        allocated_resources = EXCLUDED.allocated_resources
+RETURNING
+    *;
+
+-- name: DeleteComplainceLeadershipTeamMembers :exec
+DELETE FROM complaince_leadership_and_oversight_team_members
+WHERE complaince_lao_id = $1;
+
+-- name: AddComplainceLeadershipTeamMember :one
+INSERT INTO complaince_leadership_and_oversight_team_members
+(complaince_lao_id, name, position)
+VALUES
+    ($1, $2, $3)
+RETURNING *;
