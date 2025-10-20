@@ -56,35 +56,3 @@ WHERE id = $1;
 DELETE
 FROM complaince_impact_assessment_details
 WHERE assessment_id = $1;
-
--- Combined queries for complete impact assessment data
--- name: GetCompleteImpactAssessmentData :many
-SELECT cia.*,
-       ciad.id as detail_id,
-       ciad.data_activity,
-       ciad.assessment_conclusion_date,
-       ciad.assessment_document_path
-FROM complaince_impact_assessments cia
-         LEFT JOIN complaince_impact_assessment_details ciad ON cia.id = ciad.assessment_id
-WHERE cia.complaince_id = $1;
-
--- Analytics queries
--- name: GetImpactAssessmentStats :many
-SELECT COUNT(*)                                                         as total_assessments,
-       COUNT(ciad.id)                                                   as total_activities,
-       AVG(CASE WHEN cia.conducted_assessments THEN 1 ELSE 0 END) * 100 as assessment_rate
-FROM complaince_impact_assessments cia
-         LEFT JOIN complaince_impact_assessment_details ciad ON cia.id = ciad.assessment_id
-WHERE cia.complaince_id = $1
-GROUP BY cia.complaince_id;
-
--- name: GetRecentAssessments :many
-SELECT cia.*,
-       ciad.data_activity,
-       ciad.assessment_conclusion_date
-FROM complaince_impact_assessments cia
-         JOIN complaince_impact_assessment_details ciad ON cia.id = ciad.assessment_id
-WHERE cia.complaince_id = $1
-  AND ciad.assessment_conclusion_date IS NOT NULL
-ORDER BY ciad.assessment_conclusion_date DESC
-LIMIT 10;

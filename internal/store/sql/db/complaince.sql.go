@@ -19,6 +19,7 @@ SELECT r.id         AS id,
        r.report_month,
        r.report_year,
        r.overview,
+       r.conclusion_text,
        a.tracking_number,
        a.type       AS application_type,
        a.status     AS application_status,
@@ -30,16 +31,17 @@ WHERE a.id = $1::uuid
 `
 
 type GetComplainceByApplicationIDRow struct {
-	ID                   uuid.UUID `json:"id"`
-	ApplicationID        uuid.UUID `json:"applicationId"`
-	ReportMonth          int64     `json:"reportMonth"`
-	ReportYear           int64     `json:"reportYear"`
-	Overview             string    `json:"overview"`
-	TrackingNumber       string    `json:"trackingNumber"`
-	ApplicationType      string    `json:"applicationType"`
-	ApplicationStatus    string    `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time `json:"applicationUpdatedAt"`
+	ID                   uuid.UUID      `json:"id"`
+	ApplicationID        uuid.UUID      `json:"applicationId"`
+	ReportMonth          int64          `json:"reportMonth"`
+	ReportYear           int64          `json:"reportYear"`
+	Overview             string         `json:"overview"`
+	ConclusionText       sql.NullString `json:"conclusionText"`
+	TrackingNumber       string         `json:"trackingNumber"`
+	ApplicationType      string         `json:"applicationType"`
+	ApplicationStatus    string         `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time      `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time      `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) GetComplainceByApplicationID(ctx context.Context, dollar_1 uuid.UUID) (GetComplainceByApplicationIDRow, error) {
@@ -51,6 +53,7 @@ func (q *Queries) GetComplainceByApplicationID(ctx context.Context, dollar_1 uui
 		&i.ReportMonth,
 		&i.ReportYear,
 		&i.Overview,
+		&i.ConclusionText,
 		&i.TrackingNumber,
 		&i.ApplicationType,
 		&i.ApplicationStatus,
@@ -66,6 +69,7 @@ SELECT r.id         AS id,
        r.report_month,
        r.report_year,
        r.overview,
+       r.conclusion_text,
        a.tracking_number,
        a.type       AS application_type,
        a.status     AS application_status,
@@ -77,16 +81,17 @@ WHERE a.tracking_number = $1::text
 `
 
 type GetComplainceByTrackingNumberRow struct {
-	ID                   uuid.UUID `json:"id"`
-	ApplicationID        uuid.UUID `json:"applicationId"`
-	ReportMonth          int64     `json:"reportMonth"`
-	ReportYear           int64     `json:"reportYear"`
-	Overview             string    `json:"overview"`
-	TrackingNumber       string    `json:"trackingNumber"`
-	ApplicationType      string    `json:"applicationType"`
-	ApplicationStatus    string    `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time `json:"applicationUpdatedAt"`
+	ID                   uuid.UUID      `json:"id"`
+	ApplicationID        uuid.UUID      `json:"applicationId"`
+	ReportMonth          int64          `json:"reportMonth"`
+	ReportYear           int64          `json:"reportYear"`
+	Overview             string         `json:"overview"`
+	ConclusionText       sql.NullString `json:"conclusionText"`
+	TrackingNumber       string         `json:"trackingNumber"`
+	ApplicationType      string         `json:"applicationType"`
+	ApplicationStatus    string         `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time      `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time      `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) GetComplainceByTrackingNumber(ctx context.Context, dollar_1 string) (GetComplainceByTrackingNumberRow, error) {
@@ -98,6 +103,7 @@ func (q *Queries) GetComplainceByTrackingNumber(ctx context.Context, dollar_1 st
 		&i.ReportMonth,
 		&i.ReportYear,
 		&i.Overview,
+		&i.ConclusionText,
 		&i.TrackingNumber,
 		&i.ApplicationType,
 		&i.ApplicationStatus,

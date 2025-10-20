@@ -13,6 +13,23 @@ import (
 	"github.com/jackc/pgtype"
 )
 
+const getComplaincePdpoRegistrationByComplainceID = `-- name: GetComplaincePdpoRegistrationByComplainceID :one
+SELECT id, complaince_id, start_date, expiry_date, changes_made FROM complaince_pdpo_registration WHERE complaince_id=$1
+`
+
+func (q *Queries) GetComplaincePdpoRegistrationByComplainceID(ctx context.Context, complainceID uuid.UUID) (ComplaincePdpoRegistration, error) {
+	row := q.db.QueryRow(ctx, getComplaincePdpoRegistrationByComplainceID, complainceID)
+	var i ComplaincePdpoRegistration
+	err := row.Scan(
+		&i.ID,
+		&i.ComplainceID,
+		&i.StartDate,
+		&i.ExpiryDate,
+		&i.ChangesMade,
+	)
+	return i, err
+}
+
 const upsertComplaincePdpoRegistration = `-- name: UpsertComplaincePdpoRegistration :one
 INSERT INTO complaince_pdpo_registration (complaince_id, start_date, expiry_date, changes_made)
 VALUES ($1, $2, $3, $4)

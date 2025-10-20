@@ -123,7 +123,8 @@ packages:
 	
 tidy:
 	go mod tidy
-
+start:
+	PRETTY_LOG_PRINT=true go run cmd/main.go
 run: validate-env-file
 	$(shell cat ${dir}/.env | tr -d ' ' | xargs -L 1) go run main.go
 

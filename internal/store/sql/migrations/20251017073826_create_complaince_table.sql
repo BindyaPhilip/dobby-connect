@@ -93,7 +93,7 @@ CREATE TABLE complaince_policy_details
     is_selected          BOOLEAN          DEFAULT FALSE NOT NULL,
     approval_date        DATE                           NOT NULL,
     review_date          DATE                           NOT NULL,
-    trainings_conducted  TEXT,
+    trainings_conducted  BIGINT NOT NULL,
     filename             VARCHAR(255)
 );
 

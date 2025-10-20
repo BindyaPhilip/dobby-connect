@@ -67,9 +67,9 @@ func _() {}
 // @Tags			Payments
 // @Accept			json
 // @Produce		json
-// @Param			query	path		string					true	"Application ID (UUID)"
+// @Param			query	path		string				true	"Application ID (UUID)"
 // @Success		200		{object}	map[string]string	"Payment details"
-// @Failure		404		{object}	map[string]string		"Payment not found"
-// @Failure		500		{object}	map[string]string		"Internal server error"
+// @Failure		404		{object}	map[string]string	"Payment not found"
+// @Failure		500		{object}	map[string]string	"Internal server error"
 // @Router			/payments/application/{query} [get]
 func _() {}

@@ -200,6 +200,52 @@ func (ns NullBreachTypeEnum) Value() (driver.Value, error) {
 	return string(ns.BreachTypeEnum), nil
 }
 
+type InformationCenterResourceType string
+
+const (
+	InformationCenterResourceTypePDF       InformationCenterResourceType = "PDF"
+	InformationCenterResourceTypeTEXT      InformationCenterResourceType = "TEXT"
+	InformationCenterResourceTypeSLIDES    InformationCenterResourceType = "SLIDES"
+	InformationCenterResourceTypeVIDEO     InformationCenterResourceType = "VIDEO"
+	InformationCenterResourceTypeCHECKLIST InformationCenterResourceType = "CHECKLIST"
+	InformationCenterResourceTypeTEMPLATE  InformationCenterResourceType = "TEMPLATE"
+)
+
+func (e *InformationCenterResourceType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = InformationCenterResourceType(s)
+	case string:
+		*e = InformationCenterResourceType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for InformationCenterResourceType: %T", src)
+	}
+	return nil
+}
+
+type NullInformationCenterResourceType struct {
+	InformationCenterResourceType InformationCenterResourceType `json:"informationCenterResourceType"`
+	Valid                         bool                          `json:"valid"` // Valid is true if InformationCenterResourceType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullInformationCenterResourceType) Scan(value interface{}) error {
+	if value == nil {
+		ns.InformationCenterResourceType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.InformationCenterResourceType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullInformationCenterResourceType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.InformationCenterResourceType), nil
+}
+
 type RegistrationType string
 
 const (
@@ -510,7 +556,7 @@ type ComplaincePolicyDetail struct {
 	IsSelected         bool           `json:"isSelected"`
 	ApprovalDate       time.Time      `json:"approvalDate"`
 	ReviewDate         time.Time      `json:"reviewDate"`
-	TrainingsConducted sql.NullString `json:"trainingsConducted"`
+	TrainingsConducted int64          `json:"trainingsConducted"`
 	Filename           sql.NullString `json:"filename"`
 }
 
@@ -607,6 +653,25 @@ type IndividualBasicDetail struct {
 	FirstName      string    `json:"firstName"`
 	LastName       string    `json:"lastName"`
 	RegistrationID uuid.UUID `json:"registrationId"`
+}
+
+type InformationCenterCategory struct {
+	ID        uuid.UUID `json:"id"`
+	Icon      string    `json:"icon"`
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type InformationCenterResource struct {
+	ID          uuid.UUID                     `json:"id"`
+	CategoryID  uuid.UUID                     `json:"categoryId"`
+	Title       string                        `json:"title"`
+	Description string                        `json:"description"`
+	Type        InformationCenterResourceType `json:"type"`
+	Filename    sql.NullString                `json:"filename"`
+	CreatedAt   time.Time                     `json:"createdAt"`
+	UpdatedAt   time.Time                     `json:"updatedAt"`
 }
 
 type LawsForDataCollection struct {

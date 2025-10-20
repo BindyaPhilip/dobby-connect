@@ -36,7 +36,7 @@ type ComplaincePolicy struct {
 	IsSelected         bool   `json:"isSelected"`
 	ApprovalDate       string `json:"approvalDate"`
 	ReviewDate         string `json:"reviewDate"`
-	TrainingsConducted string `json:"trainingsConducted"`
+	TrainingsConducted int64  `json:"trainingsConducted"`
 	Filename           string `json:"filename"`
 }
 type ComplainceNoticesPolicyProcedureRequest struct {

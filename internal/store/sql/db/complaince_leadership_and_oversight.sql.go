@@ -14,9 +14,8 @@ import (
 
 const addComplainceLeadershipTeamMember = `-- name: AddComplainceLeadershipTeamMember :one
 INSERT INTO complaince_leadership_and_oversight_team_members
-(complaince_lao_id, name, position)
-VALUES
-    ($1, $2, $3)
+    (complaince_lao_id, name, position)
+VALUES ($1, $2, $3)
 RETURNING id, complaince_lao_id, name, position
 `
 
@@ -39,7 +38,8 @@ func (q *Queries) AddComplainceLeadershipTeamMember(ctx context.Context, arg Add
 }
 
 const deleteComplainceLeadershipTeamMembers = `-- name: DeleteComplainceLeadershipTeamMembers :exec
-DELETE FROM complaince_leadership_and_oversight_team_members
+DELETE
+FROM complaince_leadership_and_oversight_team_members
 WHERE complaince_lao_id = $1
 `
 
@@ -48,14 +48,64 @@ func (q *Queries) DeleteComplainceLeadershipTeamMembers(ctx context.Context, com
 	return err
 }
 
+const getComplainceLeadershipAndOversightByComplainceID = `-- name: GetComplainceLeadershipAndOversightByComplainceID :one
+SELECT id, complaince_id, reporting_line, has_senior_management_access, senior_management_meeting_frequency, allocated_resources
+FROM complaince_leadership_and_oversight
+WHERE complaince_id = $1
+`
+
+func (q *Queries) GetComplainceLeadershipAndOversightByComplainceID(ctx context.Context, complainceID uuid.UUID) (ComplainceLeadershipAndOversight, error) {
+	row := q.db.QueryRow(ctx, getComplainceLeadershipAndOversightByComplainceID, complainceID)
+	var i ComplainceLeadershipAndOversight
+	err := row.Scan(
+		&i.ID,
+		&i.ComplainceID,
+		&i.ReportingLine,
+		&i.HasSeniorManagementAccess,
+		&i.SeniorManagementMeetingFrequency,
+		&i.AllocatedResources,
+	)
+	return i, err
+}
+
+const getComplainceLeadershipTeamMembersByLeadershipID = `-- name: GetComplainceLeadershipTeamMembersByLeadershipID :many
+SELECT id, complaince_lao_id, name, position FROM complaince_leadership_and_oversight_team_members WHERE complaince_lao_id = $1
+`
+
+func (q *Queries) GetComplainceLeadershipTeamMembersByLeadershipID(ctx context.Context, complainceLaoID uuid.UUID) ([]ComplainceLeadershipAndOversightTeamMember, error) {
+	rows, err := q.db.Query(ctx, getComplainceLeadershipTeamMembersByLeadershipID, complainceLaoID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ComplainceLeadershipAndOversightTeamMember
+	for rows.Next() {
+		var i ComplainceLeadershipAndOversightTeamMember
+		if err := rows.Scan(
+			&i.ID,
+			&i.ComplainceLaoID,
+			&i.Name,
+			&i.Position,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertComplainceLeadershipAndOversight = `-- name: UpsertComplainceLeadershipAndOversight :one
-INSERT INTO complaince_leadership_and_oversight (complaince_id, reporting_line, has_senior_management_access, senior_management_meeting_frequency, allocated_resources)
+INSERT INTO complaince_leadership_and_oversight (complaince_id, reporting_line, has_senior_management_access,
+                                                 senior_management_meeting_frequency, allocated_resources)
 VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (complaince_id) DO UPDATE
-    SET reporting_line   = EXCLUDED.reporting_line,
-        has_senior_management_access  = EXCLUDED.has_senior_management_access,
+    SET reporting_line                      = EXCLUDED.reporting_line,
+        has_senior_management_access        = EXCLUDED.has_senior_management_access,
         senior_management_meeting_frequency = EXCLUDED.senior_management_meeting_frequency,
-        allocated_resources = EXCLUDED.allocated_resources
+        allocated_resources                 = EXCLUDED.allocated_resources
 RETURNING
     id, complaince_id, reporting_line, has_senior_management_access, senior_management_meeting_frequency, allocated_resources
 `

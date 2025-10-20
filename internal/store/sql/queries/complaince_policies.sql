@@ -7,6 +7,12 @@ ON CONFLICT (complaince_id) DO UPDATE
 RETURNING
     *;
 
+-- name: GetComplaincePolicyByComplainceID :one
+    SELECT * FROM complaince_policies where complaince_id = $1;
+
+-- name: GetComplaincePolicyDetailsByPolicyID :many
+SELECT * FROM complaince_policy_details where complaince_policy_id = $1;
+
 -- name: DeleteComplaincePolicyDetails :exec
 DELETE
 FROM complaince_policy_details

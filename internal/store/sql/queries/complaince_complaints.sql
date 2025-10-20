@@ -10,12 +10,12 @@ ON CONFLICT (complaince_id) DO UPDATE
 RETURNING
     *;
 
--- name: GetComplianceComplaintByComplianceID :one
+-- name: GetComplaintByComplianceID :one
 SELECT *
 FROM complaince_complaints
 WHERE complaince_id = $1;
 
--- name: GetComplianceComplaintByID :one
+-- name: GetComplaintByID :one
 SELECT *
 FROM complaince_complaints
 WHERE id = $1;
