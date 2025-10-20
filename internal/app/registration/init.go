@@ -10,11 +10,11 @@ import (
 )
 
 var (
-	env                 = config.Env.Helper("REGISTRATION")
-	BUSINESS_ACCOUNT_REALM = env.GetString("BUSINESS_ACCOUNT_REALM", "BUSINESS")
+	env                     = config.Env.Helper("REGISTRATION")
+	BUSINESS_ACCOUNT_REALM  = env.GetString("BUSINESS_ACCOUNT_REALM", "BUSINESS")
 	BUSINESS_ACCOUNT_ENTITY = env.GetString("BUSINESS_ACCOUNT_ENTITY", "ORGANISATION")
-	BUSINESS_ACCOUNT_NAME = env.GetString("BUSINESS_ACCOUNT_NAME", "Business")
-	BUSINESS_ACCOUNT_ID   = env.Get("BUSINESS_ACCOUNT_ID", uuid.Nil).UUID()
+	BUSINESS_ACCOUNT_NAME   = env.GetString("BUSINESS_ACCOUNT_NAME", "Business")
+	BUSINESS_ACCOUNT_ID     = env.Get("BUSINESS_ACCOUNT_ID", uuid.Nil).UUID()
 )
 
 func initBusinessAccount(dbx *db.Queries, ctx context.Context) (err error) {
@@ -31,4 +31,3 @@ func initBusinessAccount(dbx *db.Queries, ctx context.Context) (err error) {
 	BUSINESS_ACCOUNT_ID = ids[0]
 	return
 }
-

@@ -22,6 +22,10 @@ import (
 	"go.uber.org/zap"
 )
 
+// @title			PDPO API
+// @version		1.0
+// @description	API For PDPO
+// @termsOfService	http://swagger.io/terms/
 func main() {
 	// read the config yaml
 	cfg, err := config.LoadFile("config.yaml")

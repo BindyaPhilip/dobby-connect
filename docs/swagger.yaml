@@ -1,0 +1,1980 @@
+definitions:
+  github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.AuditCategoryTypeEnum:
+    enum:
+    - 1st_party
+    - 2nd_party
+    - 3rd_party
+    type: string
+    x-enum-varnames:
+    - AuditCategoryTypeEnum1stParty
+    - AuditCategoryTypeEnum2ndParty
+    - AuditCategoryTypeEnum3rdParty
+  github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.BreachTypeEnum:
+    enum:
+    - unauthorized-access
+    - data-loss
+    - system-intrusion
+    - malware
+    - phishing
+    - insider-threat
+    - physical-theft
+    - other
+    type: string
+    x-enum-varnames:
+    - BreachTypeEnumUnauthorizedAccess
+    - BreachTypeEnumDataLoss
+    - BreachTypeEnumSystemIntrusion
+    - BreachTypeEnumMalware
+    - BreachTypeEnumPhishing
+    - BreachTypeEnumInsiderThreat
+    - BreachTypeEnumPhysicalTheft
+    - BreachTypeEnumOther
+  internal_app_complaince.AttachmentRequest:
+    properties:
+      fileName:
+        type: string
+      key:
+        type: string
+    type: object
+  internal_app_complaince.BreachDetailRequest:
+    properties:
+      breachType:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.BreachTypeEnum'
+      breachTypeOther:
+        type: string
+      breachYear:
+        maximum: 2030
+        minimum: 2000
+        type: integer
+      numberOfBreaches:
+        minimum: 0
+        type: integer
+      pendingCount:
+        minimum: 0
+        type: integer
+      resolvedCount:
+        minimum: 0
+        type: integer
+    required:
+    - breachType
+    - breachYear
+    type: object
+  internal_app_complaince.ComplainceAttachmentsRequest:
+    properties:
+      attachments:
+        items:
+          $ref: '#/definitions/internal_app_complaince.AttachmentRequest'
+        type: array
+      trackingNumber:
+        type: string
+    required:
+    - attachments
+    type: object
+  internal_app_complaince.ComplainceConclusionRequest:
+    properties:
+      conclusionText:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_complaince.ComplainceDpoTeamMemberRequest:
+    properties:
+      name:
+        type: string
+      position:
+        type: string
+    type: object
+  internal_app_complaince.ComplainceLeadershipAndOversightRequest:
+    properties:
+      allocatedResources:
+        type: string
+      hasSeniorManagementAccess:
+        type: boolean
+      reportingLine:
+        type: string
+      seniorManagementMeetingFrequency:
+        type: string
+      teamMembers:
+        items:
+          $ref: '#/definitions/internal_app_complaince.ComplainceDpoTeamMemberRequest'
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_complaince.ComplainceNoticesPolicyProcedureRequest:
+    properties:
+      policies:
+        items:
+          $ref: '#/definitions/internal_app_complaince.ComplaincePolicy'
+        type: array
+      policiesAvailableToStaff:
+        type: boolean
+      policyCommunicationMethod:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_complaince.ComplaincePdpoRegistration:
+    properties:
+      changesMade:
+        additionalProperties: {}
+        type: object
+      endDate:
+        type: string
+      startDate:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_complaince.ComplaincePolicy:
+    properties:
+      approvalDate:
+        type: string
+      filename:
+        type: string
+      isSelected:
+        type: boolean
+      policyTitle:
+        type: string
+      reviewDate:
+        type: string
+      trainingsConducted:
+        type: string
+    type: object
+  internal_app_complaince.ComplainceRequest:
+    properties:
+      overview:
+        type: string
+      reportMonth:
+        type: integer
+      reportYear:
+        type: integer
+      trackingNumber:
+        description: For all
+        type: string
+    type: object
+  internal_app_complaince.ComplainceTrainingAwarenessRequest:
+    properties:
+      privacyDayReport:
+        type: string
+      privacyDayReportFilename:
+        type: string
+      staffTrainingsConducted:
+        items:
+          $ref: '#/definitions/internal_app_complaince.DpoStaffTrainingConducted'
+        type: array
+      thirdPartyTrainingsConducted:
+        items:
+          $ref: '#/definitions/internal_app_complaince.ThirdPartyTrainingConducted'
+        type: array
+      trackingNumber:
+        type: string
+      trainingsAttended:
+        items:
+          $ref: '#/definitions/internal_app_complaince.DpoTrainingAttended'
+        type: array
+    type: object
+  internal_app_complaince.ComplaintDetailRequest:
+    properties:
+      natureOfComplaint:
+        type: string
+      pendingCount:
+        type: integer
+      resolvedCount:
+        type: integer
+      totalComplaints:
+        type: integer
+    required:
+    - natureOfComplaint
+    type: object
+  internal_app_complaince.ComplianceAuditDetailRequest:
+    properties:
+      auditDocumentPath:
+        type: string
+      categoryName:
+        type: string
+      categoryType:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.AuditCategoryTypeEnum'
+      implementationPercentage:
+        type: integer
+      numberOfAudits:
+        type: integer
+    type: object
+  internal_app_complaince.ComplianceAuditRequest:
+    properties:
+      auditDetails:
+        items:
+          $ref: '#/definitions/internal_app_complaince.ComplianceAuditDetailRequest'
+        type: array
+      conductedAudits:
+        type: boolean
+      implementedMeasures:
+        type: string
+      keyFindingsSummary:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_complaince.ComplianceBreachRequest:
+    properties:
+      breachDetails:
+        items:
+          $ref: '#/definitions/internal_app_complaince.BreachDetailRequest'
+        type: array
+      frequentCauseDescription:
+        type: string
+      preventiveMeasuresImplemented:
+        type: string
+      sufferedBreaches:
+        type: boolean
+      trackingNumber:
+        type: string
+    required:
+    - sufferedBreaches
+    type: object
+  internal_app_complaince.ComplianceComplaintRequest:
+    properties:
+      commonComplaintDescription:
+        type: string
+      complaintDetails:
+        items:
+          $ref: '#/definitions/internal_app_complaince.ComplaintDetailRequest'
+        type: array
+      preventiveMeasures:
+        type: string
+      receivedComplaints:
+        type: boolean
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_complaince.ComplianceImpactAssessmentRequest:
+    properties:
+      assessmentDetails:
+        items:
+          $ref: '#/definitions/internal_app_complaince.ImpactAssessmentDetailRequest'
+        type: array
+      conductedAssessments:
+        type: boolean
+      implementedMeasures:
+        type: string
+      keyFindingsRecommendations:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_complaince.DpoStaffTrainingConducted:
+    properties:
+      department:
+        type: string
+      evidencePath:
+        type: string
+      staffCompletedTraining:
+        type: integer
+      totalStaffToTrain:
+        type: integer
+    type: object
+  internal_app_complaince.DpoTrainingAttended:
+    properties:
+      conductedBy:
+        type: string
+      evidencePath:
+        type: string
+      trainingDate:
+        type: string
+      trainingTitle:
+        type: string
+    type: object
+  internal_app_complaince.ImpactAssessmentDetailRequest:
+    properties:
+      assessmentConclusionDate:
+        type: string
+      assessmentDocumentPath:
+        type: string
+      dataActivity:
+        type: string
+    type: object
+  internal_app_complaince.ThirdPartyTrainingConducted:
+    properties:
+      completedTraining:
+        type: integer
+      evidencePath:
+        type: string
+      thirdPartyName:
+        type: string
+      totalToTrain:
+        type: integer
+    type: object
+  internal_app_configurations.ClassificationResponse:
+    properties:
+      code:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      parentId:
+        $ref: '#/definitions/uuid.NullUUID'
+    type: object
+  internal_app_configurations.ClassificationsRequest:
+    properties:
+      code:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      parentId:
+        type: string
+    required:
+    - description
+    type: object
+  internal_app_configurations.DataDisclosurePersonBodyRequest:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_configurations.DataDisclosurePersonBodyResponse:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_configurations.DataDisclosurePurposeRequest:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_configurations.DataDisclosurePurposeResponse:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_configurations.DataToBeCollectedRequest:
+    properties:
+      description:
+        type: string
+      name:
+        type: string
+      options:
+        items:
+          type: string
+        type: array
+      scope:
+        type: string
+      selectionType:
+        type: string
+    type: object
+  internal_app_configurations.DataToBeCollectedResponse:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      options: {}
+      selectionType:
+        type: string
+    type: object
+  internal_app_configurations.DpoTitleRequest:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.DpoTitleResponse:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.LawsForDataCollectionRequest:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.LawsForDataCollectionResponse:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.NatureOfBusinessRequest:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_configurations.NatureOfBusinessResponse:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_configurations.ProfessionalCertificationRequest:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.ProfessionalCertificationResponse:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.ProfessionalMembershipRequest:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.ProfessionalMembershipResponse:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.ProfessionalQualificationRequest:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.ProfessionalQualificationResponse:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.RegulatorRequest:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_configurations.RegulatorResponse:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_payments.PRNRequest:
+    properties:
+      amount:
+        type: number
+      msisdn:
+        type: string
+      taxHead:
+        type: string
+    required:
+    - amount
+    - msisdn
+    - taxHead
+    type: object
+  internal_app_payments.PaymentRequest:
+    properties:
+      amount:
+        type: number
+      applicationId:
+        type: string
+      msisdn:
+        type: string
+      paymentMethod:
+        type: string
+      prn:
+        type: string
+      redirectURL:
+        type: string
+      trackingNumber:
+        type: string
+      transactionID:
+        type: string
+    required:
+    - amount
+    - applicationId
+    - msisdn
+    - paymentMethod
+    - prn
+    - trackingNumber
+    type: object
+  uuid.NullUUID:
+    properties:
+      uuid:
+        type: string
+      valid:
+        description: Valid is true if UUID is not NULL
+        type: boolean
+    type: object
+info:
+  contact: {}
+  description: API For PDPO
+  termsOfService: http://swagger.io/terms/
+  title: PDPO API
+  version: "1.0"
+paths:
+  /complaince/attachments:
+    post:
+      consumes:
+      - application/json
+      description: Save compliance report attachments
+      parameters:
+      - description: Attachments data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_complaince.ComplainceAttachmentsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Attachments
+      tags:
+      - Compliance
+  /complaince/audits:
+    post:
+      consumes:
+      - application/json
+      description: Save or update compliance audit information
+      parameters:
+      - description: Audit data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_complaince.ComplianceAuditRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Audit Information
+      tags:
+      - Compliance
+  /complaince/breaches:
+    post:
+      consumes:
+      - application/json
+      description: Save or update data breaches information
+      parameters:
+      - description: Data breaches data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_complaince.ComplianceBreachRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Data Breaches Information
+      tags:
+      - Compliance
+  /complaince/complaints:
+    post:
+      consumes:
+      - application/json
+      description: Save or update complaints received and handling
+      parameters:
+      - description: Complaints data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_complaince.ComplianceComplaintRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Complaints Information
+      tags:
+      - Compliance
+  /complaince/conclusion:
+    post:
+      consumes:
+      - application/json
+      description: Save or update compliance report conclusion
+      parameters:
+      - description: Conclusion data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_complaince.ComplainceConclusionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Conclusion
+      tags:
+      - Compliance
+  /complaince/impact-assessment:
+    post:
+      consumes:
+      - application/json
+      description: Save or update data protection impact assessments
+      parameters:
+      - description: Impact assessment data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_complaince.ComplianceImpactAssessmentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Impact Assessment
+      tags:
+      - Compliance
+  /complaince/init:
+    post:
+      consumes:
+      - application/json
+      description: Create a new compliance report or update an existing one
+      parameters:
+      - description: Compliance report data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_complaince.ComplainceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Compliance Report
+      tags:
+      - Compliance
+  /complaince/leadership-and-oversight:
+    post:
+      consumes:
+      - application/json
+      description: Save or update leadership and oversight structure
+      parameters:
+      - description: Leadership and oversight data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_complaince.ComplainceLeadershipAndOversightRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Leadership and Oversight
+      tags:
+      - Compliance
+  /complaince/pdpo-registration:
+    post:
+      consumes:
+      - application/json
+      description: Save or update PDPO registration details for compliance
+      parameters:
+      - description: PDPO registration details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_complaince.ComplaincePdpoRegistration'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save PDPO Registration Details
+      tags:
+      - Compliance
+  /complaince/policies:
+    post:
+      consumes:
+      - application/json
+      description: Save or update policies, notices and procedures
+      parameters:
+      - description: Policies and procedures data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_complaince.ComplainceNoticesPolicyProcedureRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Policies and Procedures
+      tags:
+      - Compliance
+  /complaince/training-awareness:
+    post:
+      consumes:
+      - application/json
+      description: Save or update training and awareness programs
+      parameters:
+      - description: Training and awareness data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_complaince.ComplainceTrainingAwarenessRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Training and Awareness
+      tags:
+      - Compliance
+  /configurations/classifications:
+    get:
+      consumes:
+      - application/json
+      description: Get list of classifications with optional parent filtering
+      parameters:
+      - description: Parent classification ID for filtering
+        in: query
+        name: parentId
+        type: string
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of classifications
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.ClassificationResponse'
+            type: array
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Classifications
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new classification or update an existing one
+      parameters:
+      - description: Classification data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.ClassificationsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated classification
+          schema:
+            $ref: '#/definitions/internal_app_configurations.ClassificationResponse'
+        "400":
+          description: Invalid request (e.g., self-parenting)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Classification
+      tags:
+      - Configurations
+  /configurations/data-disclosure-bodies:
+    get:
+      consumes:
+      - application/json
+      description: Get list of data disclosure bodies/persons
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of data disclosure bodies
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.DataDisclosurePersonBodyResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Data Disclosure Bodies
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new data disclosure body or update an existing one
+      parameters:
+      - description: Data disclosure body data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.DataDisclosurePersonBodyRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated data disclosure body
+          schema:
+            $ref: '#/definitions/internal_app_configurations.DataDisclosurePersonBodyResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Data Disclosure Body
+      tags:
+      - Configurations
+  /configurations/data-disclosure-purposes:
+    get:
+      consumes:
+      - application/json
+      description: Get list of data disclosure purposes
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of data disclosure purposes
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.DataDisclosurePurposeResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Data Disclosure Purposes
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new data disclosure purpose or update an existing one
+      parameters:
+      - description: Data disclosure purpose data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.DataDisclosurePurposeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated data disclosure purpose
+          schema:
+            $ref: '#/definitions/internal_app_configurations.DataDisclosurePurposeResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Data Disclosure Purpose
+      tags:
+      - Configurations
+  /configurations/data-to-be-collected:
+    get:
+      consumes:
+      - application/json
+      description: Get list of data types that can be collected
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      - description: User type filter (e.g., ALL, INDIVIDUAL, ORGANIZATION)
+        in: query
+        name: type
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of data collection types
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.DataToBeCollectedResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Data to be Collected Types
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new data collection type
+      parameters:
+      - description: Data collection type data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.DataToBeCollectedRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created data collection type
+          schema:
+            $ref: '#/definitions/internal_app_configurations.DataToBeCollectedResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create Data Collection Type
+      tags:
+      - Configurations
+  /configurations/dpo-titles:
+    get:
+      consumes:
+      - application/json
+      description: Get list of Data Protection Officer titles
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of DPO titles
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.DpoTitleResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get DPO Titles
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new DPO title or update an existing one
+      parameters:
+      - description: DPO title data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.DpoTitleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated DPO title
+          schema:
+            $ref: '#/definitions/internal_app_configurations.DpoTitleResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update DPO Title
+      tags:
+      - Configurations
+  /configurations/laws-for-data-collection:
+    get:
+      consumes:
+      - application/json
+      description: Get list of laws governing data collection
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of data collection laws
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.LawsForDataCollectionResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Laws for Data Collection
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new law for data collection
+      parameters:
+      - description: Law for data collection data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.LawsForDataCollectionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created law for data collection
+          schema:
+            $ref: '#/definitions/internal_app_configurations.LawsForDataCollectionResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create Law for Data Collection
+      tags:
+      - Configurations
+  /configurations/nature-of-business:
+    get:
+      consumes:
+      - application/json
+      description: Get list of nature of business types
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of nature of business types
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.NatureOfBusinessResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Nature of Business List
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new nature of business type or update an existing one
+      parameters:
+      - description: Nature of business data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.NatureOfBusinessRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated nature of business
+          schema:
+            $ref: '#/definitions/internal_app_configurations.NatureOfBusinessResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Nature of Business
+      tags:
+      - Configurations
+  /configurations/professional-certifications:
+    get:
+      consumes:
+      - application/json
+      description: Get list of professional certifications
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of professional certifications
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.ProfessionalCertificationResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Professional Certifications
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new professional certification or update an existing one
+      parameters:
+      - description: Professional certification data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.ProfessionalCertificationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated professional certification
+          schema:
+            $ref: '#/definitions/internal_app_configurations.ProfessionalCertificationResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Professional Certification
+      tags:
+      - Configurations
+  /configurations/professional-membership:
+    get:
+      consumes:
+      - application/json
+      description: Get list of professional memberships
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of professional memberships
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.ProfessionalMembershipResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Professional Memberships
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new professional membership or update an existing one
+      parameters:
+      - description: Professional membership data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.ProfessionalMembershipRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated professional membership
+          schema:
+            $ref: '#/definitions/internal_app_configurations.ProfessionalMembershipResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Professional Membership
+      tags:
+      - Configurations
+  /configurations/professional-qualifications:
+    get:
+      consumes:
+      - application/json
+      description: Get list of professional qualifications
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of professional qualifications
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.ProfessionalQualificationResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Professional Qualifications
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new professional qualification or update an existing one
+      parameters:
+      - description: Professional qualification data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.ProfessionalQualificationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated professional qualification
+          schema:
+            $ref: '#/definitions/internal_app_configurations.ProfessionalQualificationResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Professional Qualification
+      tags:
+      - Configurations
+  /configurations/regulators:
+    get:
+      consumes:
+      - application/json
+      description: Get list of regulatory bodies
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of regulators
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.RegulatorResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Regulators
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new regulator or update an existing one
+      parameters:
+      - description: Regulator data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.RegulatorRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated regulator
+          schema:
+            $ref: '#/definitions/internal_app_configurations.RegulatorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Regulator
+      tags:
+      - Configurations
+  /payments:
+    get:
+      consumes:
+      - application/json
+      description: Get paginated list of all payments
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 15
+        description: Items per page
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Paginated payment list
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: List Payments
+      tags:
+      - Payments
+  /payments/application/{query}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve payment details by application ID
+      parameters:
+      - description: Application ID (UUID)
+        in: path
+        name: query
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment details
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Payment not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Payment by Application ID
+      tags:
+      - Payments
+  /payments/make:
+    post:
+      consumes:
+      - application/json
+      description: Initiate a payment transaction
+      parameters:
+      - description: Payment request data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_payments.PaymentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment initiated successfully
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or missing redirect URL
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Make Payment
+      tags:
+      - Payments
+  /payments/prn/check/{query}:
+    get:
+      consumes:
+      - application/json
+      description: Check the status of a PRN
+      parameters:
+      - description: PRN number
+        in: path
+        name: query
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PRN status details
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: PRN not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Payment PRN Status
+      tags:
+      - Payments
+  /payments/prn/generate:
+    post:
+      consumes:
+      - application/json
+      description: Generate a Payment Reference Number (PRN) for URA payments
+      parameters:
+      - description: PRN generation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_payments.PRNRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PRN generated successfully
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Generate Payment PRN
+      tags:
+      - Payments
+  /payments/status/{query}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve payment details by transaction ID
+      parameters:
+      - description: Transaction ID
+        in: path
+        name: query
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment details
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Payment not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Payment by Transaction ID
+      tags:
+      - Payments
+swagger: "2.0"
