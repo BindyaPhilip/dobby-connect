@@ -9,6 +9,11 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
+	"io"
+	gohttp "net/http"
+	"strings"
+	"time"
+
 	"github.com/go-kit/kit/auth/jwt"
 	"github.com/go-kit/kit/endpoint"
 	"github.com/google/uuid"
@@ -21,10 +26,6 @@ import (
 	"github.com/kod2ulz/gostart/utils"
 	"github.com/o1egl/paseto"
 	"github.com/pkg/errors"
-	"io"
-	gohttp "net/http"
-	"strings"
-	"time"
 )
 
 var (

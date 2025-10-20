@@ -29,7 +29,7 @@ func DecodePost(_ context.Context, r *http.Request) (request interface{}, err er
 
 type ParamTransformerFunc func(any) any
 
-func withDefaut(s any) ParamTransformerFunc {
+func withDefault(s any) ParamTransformerFunc {
 	return func(val any) any {
 		if val == nil {
 			return s
@@ -92,8 +92,8 @@ func DecodePagedQueryRequest(_ context.Context, req *http.Request) (request any,
 	out.FromPath(pathParams, "id")
 	out.FromPath(pathParams, "query")
 	// -- query Params
-	out.FromQuery(queryParams.Get, "page", withDefaut(1), paramToInt)
-	out.FromQuery(queryParams.Get, "limit", withDefaut(16), paramToInt)
+	out.FromQuery(queryParams.Get, "page", withDefault(1), paramToInt)
+	out.FromQuery(queryParams.Get, "limit", withDefault(16), paramToInt)
 	out.FromQuery(queryParams.Get, "startDate")
 	out.FromQuery(queryParams.Get, "endDate")
 	out.FromQuery(queryParams.Get, "trackingNumber")

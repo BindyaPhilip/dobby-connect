@@ -38,6 +38,7 @@ var (
 		Server:           serverDefaultConfig,
 		App:              appDefaultConfig,
 		Storage:          storageConfig,
+		Docs:             docsConfig,
 		Logging:          loggingConfig,
 		ExternalServices: externalServiceConfig,
 	}
@@ -85,6 +86,10 @@ var (
 		Driver: "postgres",
 	}
 
+	docsConfig = DocumentationConfig{
+		URL: "http://127.0.0.1:26601/swagger/index.html",
+	}
+
 	loggingConfig = LoggingConfig{
 		Enabled: false,
 		File:    "/configs/logs.log",
@@ -102,10 +107,12 @@ var (
 )
 
 type Config struct {
-	Server           ServerConfig          `yaml:"server"`
-	App              AppConfig             `yaml:"app"`
-	Storage          StorageConfig         `yaml:"storage"`
-	Logging          LoggingConfig         `yaml:"logging"`
+	Server  ServerConfig        `yaml:"server"`
+	App     AppConfig           `yaml:"app"`
+	Storage StorageConfig       `yaml:"storage"`
+	Logging LoggingConfig       `yaml:"logging"`
+	Docs    DocumentationConfig `yaml:"documentation"`
+
 	ExternalServices ExternalServiceConfig `yaml:"externalServiceConfig"`
 	Env              string                `yaml:"env"`
 	Log              string                `yaml:"log"`
@@ -173,6 +180,10 @@ type LoggingConfig struct {
 	Enabled  bool   `yaml:"enabled"`
 	File     string `yaml:"file"`
 	LogLevel string `yaml:"logLevel"`
+}
+
+type DocumentationConfig struct {
+	URL string
 }
 
 type ExternalServiceConfig struct {
