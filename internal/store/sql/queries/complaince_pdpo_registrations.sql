@@ -8,3 +8,6 @@ ON CONFLICT (complaince_id) DO UPDATE
         updated_at   = now()
 RETURNING
     *;
+
+-- name: GetComplaincePdpoRegistrationByComplainceID :one
+SELECT * FROM complaince_pdpo_registration WHERE complaince_id=$1;

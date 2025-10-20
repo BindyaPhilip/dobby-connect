@@ -58,6 +58,44 @@ func (q *Queries) DeleteAllComplaintDetails(ctx context.Context, complaintsID uu
 	return err
 }
 
+const getComplaintByComplianceID = `-- name: GetComplaintByComplianceID :one
+SELECT id, complaince_id, received_complaints, common_complaint_description, preventive_measures
+FROM complaince_complaints
+WHERE complaince_id = $1
+`
+
+func (q *Queries) GetComplaintByComplianceID(ctx context.Context, complainceID uuid.UUID) (ComplainceComplaint, error) {
+	row := q.db.QueryRow(ctx, getComplaintByComplianceID, complainceID)
+	var i ComplainceComplaint
+	err := row.Scan(
+		&i.ID,
+		&i.ComplainceID,
+		&i.ReceivedComplaints,
+		&i.CommonComplaintDescription,
+		&i.PreventiveMeasures,
+	)
+	return i, err
+}
+
+const getComplaintByID = `-- name: GetComplaintByID :one
+SELECT id, complaince_id, received_complaints, common_complaint_description, preventive_measures
+FROM complaince_complaints
+WHERE id = $1
+`
+
+func (q *Queries) GetComplaintByID(ctx context.Context, id uuid.UUID) (ComplainceComplaint, error) {
+	row := q.db.QueryRow(ctx, getComplaintByID, id)
+	var i ComplainceComplaint
+	err := row.Scan(
+		&i.ID,
+		&i.ComplainceID,
+		&i.ReceivedComplaints,
+		&i.CommonComplaintDescription,
+		&i.PreventiveMeasures,
+	)
+	return i, err
+}
+
 const getComplaintDetailsByComplaintID = `-- name: GetComplaintDetailsByComplaintID :many
 SELECT complaints_id, nature_of_complaint, total_complaints, resolved_count, pending_count
 FROM complaince_complaint_details
@@ -142,44 +180,6 @@ func (q *Queries) GetCompleteComplaintData(ctx context.Context, complainceID uui
 		return nil, err
 	}
 	return items, nil
-}
-
-const getComplianceComplaintByComplianceID = `-- name: GetComplianceComplaintByComplianceID :one
-SELECT id, complaince_id, received_complaints, common_complaint_description, preventive_measures
-FROM complaince_complaints
-WHERE complaince_id = $1
-`
-
-func (q *Queries) GetComplianceComplaintByComplianceID(ctx context.Context, complainceID uuid.UUID) (ComplainceComplaint, error) {
-	row := q.db.QueryRow(ctx, getComplianceComplaintByComplianceID, complainceID)
-	var i ComplainceComplaint
-	err := row.Scan(
-		&i.ID,
-		&i.ComplainceID,
-		&i.ReceivedComplaints,
-		&i.CommonComplaintDescription,
-		&i.PreventiveMeasures,
-	)
-	return i, err
-}
-
-const getComplianceComplaintByID = `-- name: GetComplianceComplaintByID :one
-SELECT id, complaince_id, received_complaints, common_complaint_description, preventive_measures
-FROM complaince_complaints
-WHERE id = $1
-`
-
-func (q *Queries) GetComplianceComplaintByID(ctx context.Context, id uuid.UUID) (ComplainceComplaint, error) {
-	row := q.db.QueryRow(ctx, getComplianceComplaintByID, id)
-	var i ComplainceComplaint
-	err := row.Scan(
-		&i.ID,
-		&i.ComplainceID,
-		&i.ReceivedComplaints,
-		&i.CommonComplaintDescription,
-		&i.PreventiveMeasures,
-	)
-	return i, err
 }
 
 const upsertComplianceComplaint = `-- name: UpsertComplianceComplaint :one

@@ -63,6 +63,55 @@ func (q *Queries) DeleteComplaincePolicyDetails(ctx context.Context, complainceP
 	return err
 }
 
+const getComplaincePolicyByComplainceID = `-- name: GetComplaincePolicyByComplainceID :one
+    SELECT id, complaince_id, policies_available_to_staff, policy_communication_method FROM complaince_policies where complaince_id = $1
+`
+
+func (q *Queries) GetComplaincePolicyByComplainceID(ctx context.Context, complainceID uuid.UUID) (ComplaincePolicy, error) {
+	row := q.db.QueryRow(ctx, getComplaincePolicyByComplainceID, complainceID)
+	var i ComplaincePolicy
+	err := row.Scan(
+		&i.ID,
+		&i.ComplainceID,
+		&i.PoliciesAvailableToStaff,
+		&i.PolicyCommunicationMethod,
+	)
+	return i, err
+}
+
+const getComplaincePolicyDetailsByPolicyID = `-- name: GetComplaincePolicyDetailsByPolicyID :many
+SELECT id, complaince_policy_id, policy_title, is_selected, approval_date, review_date, trainings_conducted, filename FROM complaince_policy_details where complaince_policy_id = $1
+`
+
+func (q *Queries) GetComplaincePolicyDetailsByPolicyID(ctx context.Context, complaincePolicyID uuid.UUID) ([]ComplaincePolicyDetail, error) {
+	rows, err := q.db.Query(ctx, getComplaincePolicyDetailsByPolicyID, complaincePolicyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ComplaincePolicyDetail
+	for rows.Next() {
+		var i ComplaincePolicyDetail
+		if err := rows.Scan(
+			&i.ID,
+			&i.ComplaincePolicyID,
+			&i.PolicyTitle,
+			&i.IsSelected,
+			&i.ApprovalDate,
+			&i.ReviewDate,
+			&i.TrainingsConducted,
+			&i.Filename,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertComplaincePolicy = `-- name: UpsertComplaincePolicy :one
 INSERT INTO complaince_policies (complaince_id, policies_available_to_staff, policy_communication_method)
 VALUES ($1, $2, $3)

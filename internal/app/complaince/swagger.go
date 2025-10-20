@@ -154,3 +154,168 @@ func _() {}
 // @Failure		500		{object}	map[string]string				"Internal server error"
 // @Router			/complaince/attachments [post]
 func _() {}
+
+// @Summary		Get Compliance Report
+// @Description	Get main compliance report details by tracking number
+// @Tags			Compliance
+// @Accept			json
+// @Produce		json
+// @Security		BearerAuth
+// @Param			trackingNumber	query		string				true	"Tracking number"
+// @Success		200				{object}	ComplainceResponse	"Compliance report details"
+// @Failure		400				{object}	map[string]string	"Invalid tracking number"
+// @Failure		401				{object}	map[string]string	"Unauthorized"
+// @Failure		404				{object}	map[string]string	"Compliance report not found"
+// @Failure		500				{object}	map[string]string	"Internal server error"
+// @Router			/complaince [get]
+func _() {}
+
+// @Summary		Get PDPO Registration Details
+// @Description	Get PDPO registration details by tracking number
+// @Tags			Compliance
+// @Accept			json
+// @Produce		json
+// @Security		BearerAuth
+// @Param			trackingNumber	query		string								true	"Tracking number"
+// @Success		200				{object}	ComplaincePdpoRegistrationResponse	"PDPO registration details"
+// @Failure		400				{object}	map[string]string					"Invalid tracking number"
+// @Failure		401				{object}	map[string]string					"Unauthorized"
+// @Failure		404				{object}	map[string]string					"PDPO registration not found"
+// @Failure		500				{object}	map[string]string					"Internal server error"
+// @Router			/complaince/pdpo-registration [get]
+func _() {}
+
+// @Summary		Get Leadership and Oversight
+// @Description	Get leadership and oversight details by tracking number
+// @Tags			Compliance
+// @Accept			json
+// @Produce		json
+// @Security		BearerAuth
+// @Param			trackingNumber	query		string										true	"Tracking number"
+// @Success		200				{object}	ComplainceLeadershipAndOversightResponse	"Leadership and oversight details"
+// @Failure		400				{object}	map[string]string							"Invalid tracking number"
+// @Failure		401				{object}	map[string]string							"Unauthorized"
+// @Failure		404				{object}	map[string]string							"Leadership details not found"
+// @Failure		500				{object}	map[string]string							"Internal server error"
+// @Router			/complaince/leadership-and-oversight [get]
+func _() {}
+
+// @Summary		Get Policies and Procedures
+// @Description	Get policies and procedures details by tracking number
+// @Tags			Compliance
+// @Accept			json
+// @Produce		json
+// @Security		BearerAuth
+// @Param			trackingNumber	query		string										true	"Tracking number"
+// @Success		200				{object}	ComplainceNoticesPolicyProcedureResponse	"Policies and procedures details"
+// @Failure		400				{object}	map[string]string							"Invalid tracking number"
+// @Failure		401				{object}	map[string]string							"Unauthorized"
+// @Failure		404				{object}	map[string]string							"Policies not found"
+// @Failure		500				{object}	map[string]string							"Internal server error"
+// @Router			/complaince/policies [get]
+func _() {}
+
+// @Summary		Get Training and Awareness
+// @Description	Get training and awareness details by tracking number
+// @Tags			Compliance
+// @Accept			json
+// @Produce		json
+// @Security		BearerAuth
+// @Param			trackingNumber	query		string								true	"Tracking number"
+// @Success		200				{object}	ComplainceTrainingAwarenessResponse	"Training and awareness details"
+// @Failure		400				{object}	map[string]string					"Invalid tracking number"
+// @Failure		401				{object}	map[string]string					"Unauthorized"
+// @Failure		404				{object}	map[string]string					"Training details not found"
+// @Failure		500				{object}	map[string]string					"Internal server error"
+// @Router			/complaince/training-awareness [get]
+func _() {}
+
+// @Summary		Get Complaints Information
+// @Description	Get complaints details by tracking number
+// @Tags			Compliance
+// @Accept			json
+// @Produce		json
+// @Security		BearerAuth
+// @Param			trackingNumber	query		string						true	"Tracking number"
+// @Success		200				{object}	ComplianceComplaintResponse	"Complaints details"
+// @Failure		400				{object}	map[string]string			"Invalid tracking number"
+// @Failure		401				{object}	map[string]string			"Unauthorized"
+// @Failure		404				{object}	map[string]string			"Complaints not found"
+// @Failure		500				{object}	map[string]string			"Internal server error"
+// @Router			/complaince/complaints [get]
+func _() {}
+
+// @Summary		Get Data Breaches Information
+// @Description	Get data breaches details by tracking number
+// @Tags			Compliance
+// @Accept			json
+// @Produce		json
+// @Security		BearerAuth
+// @Param			trackingNumber	query		string						true	"Tracking number"
+// @Success		200				{object}	ComplianceBreachResponse	"Data breaches details"
+// @Failure		400				{object}	map[string]string			"Invalid tracking number"
+// @Failure		401				{object}	map[string]string			"Unauthorized"
+// @Failure		404				{object}	map[string]string			"Breaches not found"
+// @Failure		500				{object}	map[string]string			"Internal server error"
+// @Router			/complaince/breaches [get]
+func _() {}
+
+// @Summary		Get Impact Assessment
+// @Description	Get impact assessment details by tracking number
+// @Tags			Compliance
+// @Accept			json
+// @Produce		json
+// @Security		BearerAuth
+// @Param			trackingNumber	query		string								true	"Tracking number"
+// @Success		200				{object}	ComplianceImpactAssessmentResponse	"Impact assessment details"
+// @Failure		400				{object}	map[string]string					"Invalid tracking number"
+// @Failure		401				{object}	map[string]string					"Unauthorized"
+// @Failure		404				{object}	map[string]string					"Impact assessment not found"
+// @Failure		500				{object}	map[string]string					"Internal server error"
+// @Router			/complaince/impact-assessment [get]
+func _() {}
+
+// @Summary		Get Audit Information
+// @Description	Get audit details by tracking number
+// @Tags			Compliance
+// @Accept			json
+// @Produce		json
+// @Security		BearerAuth
+// @Param			trackingNumber	query		string					true	"Tracking number"
+// @Success		200				{object}	ComplianceAuditResponse	"Audit details"
+// @Failure		400				{object}	map[string]string		"Invalid tracking number"
+// @Failure		401				{object}	map[string]string		"Unauthorized"
+// @Failure		404				{object}	map[string]string		"Audit not found"
+// @Failure		500				{object}	map[string]string		"Internal server error"
+// @Router			/complaince/audits [get]
+func _() {}
+
+// @Summary		Get Conclusion
+// @Description	Get compliance conclusion by tracking number
+// @Tags			Compliance
+// @Accept			json
+// @Produce		json
+// @Security		BearerAuth
+// @Param			trackingNumber	query		string							true	"Tracking number"
+// @Success		200				{object}	ComplainceConclusionResponse	"Conclusion details"
+// @Failure		400				{object}	map[string]string				"Invalid tracking number"
+// @Failure		401				{object}	map[string]string				"Unauthorized"
+// @Failure		404				{object}	map[string]string				"Conclusion not found"
+// @Failure		500				{object}	map[string]string				"Internal server error"
+// @Router			/complaince/conclusion [get]
+func _() {}
+
+// @Summary		Get Attachments
+// @Description	Get compliance attachments by tracking number
+// @Tags			Compliance
+// @Accept			json
+// @Produce		json
+// @Security		BearerAuth
+// @Param			trackingNumber	query		string							true	"Tracking number"
+// @Success		200				{object}	ComplainceAttachmentsResponse	"Compliance attachments"
+// @Failure		400				{object}	map[string]string				"Invalid tracking number"
+// @Failure		401				{object}	map[string]string				"Unauthorized"
+// @Failure		404				{object}	map[string]string				"Attachments not found"
+// @Failure		500				{object}	map[string]string				"Internal server error"
+// @Router			/complaince/attachments [get]
+func _() {}
