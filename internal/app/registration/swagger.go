@@ -244,16 +244,16 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth
-// @Param			page		query		int						false	"Page number"		default(1)
-// @Param			limit		query		int						false	"Items per page"	default(15)
-// @Param			search		query		string					false	"Search term"
-// @Param			status		query		string					false	"Status filter"
-// @Param			type		query		string					false	"Type filter (INDIVIDUAL/ENTITY)"
-// @Param			startDate	query		string					false	"Start date (YYYY-MM-DD)"
-// @Param			endDate		query		string					false	"End date (YYYY-MM-DD)"
+// @Param			page		query		int					false	"Page number"		default(1)
+// @Param			limit		query		int					false	"Items per page"	default(15)
+// @Param			search		query		string				false	"Search term"
+// @Param			status		query		string				false	"Status filter"
+// @Param			type		query		string				false	"Type filter (INDIVIDUAL/ENTITY)"
+// @Param			startDate	query		string				false	"Start date (YYYY-MM-DD)"
+// @Param			endDate		query		string				false	"End date (YYYY-MM-DD)"
 // @Success		200			{object}	map[string]string	"Paginated registration list"
-// @Failure		401			{object}	map[string]string		"Unauthorized"
-// @Failure		500			{object}	map[string]string		"Internal server error"
+// @Failure		401			{object}	map[string]string	"Unauthorized"
+// @Failure		500			{object}	map[string]string	"Internal server error"
 // @Router			/registration [get]
 func _() {}
 
@@ -263,16 +263,16 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth
-// @Param			page		query		int						false	"Page number"		default(1)
-// @Param			limit		query		int						false	"Items per page"	default(15)
-// @Param			search		query		string					false	"Search term"
-// @Param			status		query		string					false	"Status filter"
-// @Param			type		query		string					false	"Type filter (INDIVIDUAL/ENTITY)"
-// @Param			startDate	query		string					false	"Start date (YYYY-MM-DD)"
-// @Param			endDate		query		string					false	"End date (YYYY-MM-DD)"
+// @Param			page		query		int					false	"Page number"		default(1)
+// @Param			limit		query		int					false	"Items per page"	default(15)
+// @Param			search		query		string				false	"Search term"
+// @Param			status		query		string				false	"Status filter"
+// @Param			type		query		string				false	"Type filter (INDIVIDUAL/ENTITY)"
+// @Param			startDate	query		string				false	"Start date (YYYY-MM-DD)"
+// @Param			endDate		query		string				false	"End date (YYYY-MM-DD)"
 // @Success		200			{object}	map[string]string	"Paginated registration list"
-// @Failure		401			{object}	map[string]string		"Unauthorized"
-// @Failure		500			{object}	map[string]string		"Internal server error"
+// @Failure		401			{object}	map[string]string	"Unauthorized"
+// @Failure		500			{object}	map[string]string	"Internal server error"
 // @Router			/registration/user [get]
 func _() {}
 

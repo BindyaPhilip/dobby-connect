@@ -7,6 +7,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/external"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/complaince"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/configurations"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/information_centers"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/payments"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/registration"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/registry"
@@ -17,12 +18,13 @@ import (
 )
 
 type Handler struct {
-	RegistrationService   registration.RegistrationServiceImpl
-	ConfigurationsService configurations.ServiceImp
-	ComplainceService     complaince.ComplainceServiceImpl
-	PaymentsService       payments.PaymentServiceImpl
-	RegistryService       registry.RegistryServiceImpl
-	UserService           user.UserServiceImpl
+	RegistrationService      registration.RegistrationServiceImpl
+	ConfigurationsService    configurations.ServiceImp
+	ComplainceService        complaince.ComplainceServiceImpl
+	PaymentsService          payments.PaymentServiceImpl
+	RegistryService          registry.RegistryServiceImpl
+	InformationCenterService information_centers.ServiceImp
+	UserService              user.UserServiceImpl
 
 	// another service
 }
@@ -32,12 +34,13 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 	docfy := external.NewDocfyService(config.App.Docfy.BaseUrl)
 	notify := external.NewNotificationClient(config.App.Notify.BaseUrl)
 	handler := &Handler{
-		RegistryService:       registry.NewRegistryServiceImpl(db, config, logger),
-		ComplainceService:     complaince.NewComplainceServiceImpl(db, config, docfy, notify),
-		RegistrationService:   registration.NewRegistrationServiceImpl(db, config, docfy, notify),
-		ConfigurationsService: configurations.NewConfigurationsServiceImpl(db, config),
-		PaymentsService:       payments.NewPaymentServiceImpl(db, config, logger),
-		UserService:           user.NewUserServiceImpl(db, config),
+		RegistryService:          registry.NewRegistryServiceImpl(db, config, logger),
+		ComplainceService:        complaince.NewComplainceServiceImpl(db, config, docfy, notify),
+		RegistrationService:      registration.NewRegistrationServiceImpl(db, config, docfy, notify),
+		ConfigurationsService:    configurations.NewConfigurationsServiceImpl(db, config),
+		PaymentsService:          payments.NewPaymentServiceImpl(db, config, logger),
+		UserService:              user.NewUserServiceImpl(db, config),
+		InformationCenterService: information_centers.NewInformationCentersServiceImpl(db, config),
 	}
 
 	handler._initRoutines(db, logger, config)
@@ -52,6 +55,7 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	payments.InitializeRoutes(router, h.PaymentsService, _transport, authorize)
 	registry.InitializeRoutes(router, h.RegistryService, _transport, authorize)
 	user.InitializeRoutes(router, h.UserService, _transport, authorize)
+	information_centers.InitializeRoutes(router, h.InformationCenterService, _transport, authorize)
 }
 
 func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config) {
