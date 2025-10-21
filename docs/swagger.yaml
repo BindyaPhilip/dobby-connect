@@ -29,6 +29,22 @@ definitions:
     - BreachTypeEnumInsiderThreat
     - BreachTypeEnumPhysicalTheft
     - BreachTypeEnumOther
+  github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.InformationCenterResourceType:
+    enum:
+    - PDF
+    - TEXT
+    - SLIDES
+    - VIDEO
+    - CHECKLIST
+    - TEMPLATE
+    type: string
+    x-enum-varnames:
+    - InformationCenterResourceTypePDF
+    - InformationCenterResourceTypeTEXT
+    - InformationCenterResourceTypeSLIDES
+    - InformationCenterResourceTypeVIDEO
+    - InformationCenterResourceTypeCHECKLIST
+    - InformationCenterResourceTypeTEMPLATE
   internal_app_complaince.AttachmentRequest:
     properties:
       fileName:
@@ -726,6 +742,70 @@ definitions:
         type: string
       name:
         type: string
+    type: object
+  internal_app_information_centers.CategoryRequest:
+    properties:
+      icon:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    required:
+    - name
+    type: object
+  internal_app_information_centers.CategoryResponse:
+    properties:
+      icon:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      resource_count:
+        type: integer
+    required:
+    - name
+    type: object
+  internal_app_information_centers.ResourceRequest:
+    properties:
+      categoryId:
+        type: string
+      description:
+        type: string
+      filename:
+        type: string
+      id:
+        type: string
+      title:
+        type: string
+      type:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.InformationCenterResourceType'
+    required:
+    - categoryId
+    - title
+    type: object
+  internal_app_information_centers.ResourceResponse:
+    properties:
+      categoryId:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      filename:
+        type: string
+      id:
+        type: string
+      title:
+        type: string
+      type:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.InformationCenterResourceType'
+      updatedAt:
+        type: string
+    required:
+    - categoryId
+    - title
     type: object
   internal_app_payments.PRNRequest:
     properties:
@@ -3016,6 +3096,266 @@ paths:
       summary: Create or Update Regulator
       tags:
       - Configurations
+  /information_center/categories:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve all categories with their resource counts
+      parameters:
+      - description: Page number
+        in: query
+        minimum: 1
+        name: offset
+        type: integer
+      - description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_information_centers.CategoryResponse'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get all information center categories
+      tags:
+      - Information Center
+    post:
+      consumes:
+      - application/json
+      description: Create a new category or update an existing one
+      parameters:
+      - description: Category data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_information_centers.CategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_app_information_centers.CategoryResponse'
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/internal_app_information_centers.CategoryResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Create or update a category
+      tags:
+      - Information Center
+  /information_center/resources:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve paginated resources with filtering and search capabilities.
+        Requires authentication.
+      parameters:
+      - description: Page number
+        in: query
+        minimum: 1
+        name: offset
+        type: integer
+      - description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Resource type filter
+        enum:
+        - PDF
+        - TEXT
+        - SLIDES
+        - VIDEO
+        - CHECKLIST
+        - TEMPLATE
+        in: query
+        name: type
+        type: string
+      - description: Category ID filter
+        in: query
+        name: categoryId
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Get information center resources
+      tags:
+      - Information Center
+    post:
+      consumes:
+      - application/json
+      description: Create a new resource or update an existing one
+      parameters:
+      - description: Resource data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_information_centers.ResourceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_app_information_centers.ResourceResponse'
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/internal_app_information_centers.ResourceResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Create or update a resource
+      tags:
+      - Information Center
+  /information_center/resources/public:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve paginated public resources with filtering and search capabilities
+      parameters:
+      - description: Page number
+        in: query
+        minimum: 1
+        name: offset
+        type: integer
+      - description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Resource type filter
+        enum:
+        - PDF
+        - TEXT
+        - SLIDES
+        - VIDEO
+        - CHECKLIST
+        - TEMPLATE
+        in: query
+        name: type
+        type: string
+      - description: Category ID filter
+        in: query
+        name: categoryId
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get public information center resources
+      tags:
+      - Information Center
   /payments:
     get:
       consumes:
