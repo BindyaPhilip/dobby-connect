@@ -1,6 +1,8 @@
 package information_centers
 
-import "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
+import (
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
+)
 
 type CategoryRequest struct {
 	Id   string `json:"id"`
