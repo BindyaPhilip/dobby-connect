@@ -2,7 +2,6 @@ package information_centers
 
 import (
 	"context"
-	"fmt"
 	"math"
 	"time"
 
@@ -21,7 +20,7 @@ type ServiceImp interface {
 
 	SaveCategory(ctx context.Context, request CategoryRequest) (CategoryResponse, pkgErrors.Error)
 	SaveResource(ctx context.Context, request ResourceRequest) (ResourceResponse, pkgErrors.Error)
-	GetPublicResources(ctx context.Context, req ResourcePagedRequest) (httpRequests.Pagination, pkgErrors.Error)
+	GetPublicResources(ctx context.Context, request ResourcePagedRequest) (httpRequests.Pagination, pkgErrors.Error)
 }
 
 type service struct {
@@ -29,9 +28,8 @@ type service struct {
 	config *config.Config
 }
 
-func (s service) GetPublicResources(ctx context.Context, req ResourcePagedRequest) (httpRequests.Pagination, pkgErrors.Error) {
-	req.IsPublished = true
-	return s.GetResources(ctx, req)
+func (s service) GetPublicResources(ctx context.Context, request ResourcePagedRequest) (httpRequests.Pagination, pkgErrors.Error) {
+	return s.GetResources(ctx, request)
 }
 
 func (s service) GetCategories(ctx context.Context, request httpRequests.PagedRequest) ([]CategoryResponse, pkgErrors.Error) {
@@ -53,9 +51,7 @@ func (s service) GetCategories(ctx context.Context, request httpRequests.PagedRe
 }
 
 func (s service) GetResources(ctx context.Context, request ResourcePagedRequest) (httpRequests.Pagination, pkgErrors.Error) {
-
 	pagination := httpRequests.Pagination{}
-
 	limit := request.Limit
 	page := request.Page
 	if page < 1 {
@@ -85,23 +81,10 @@ func (s service) GetResources(ctx context.Context, request ResourcePagedRequest)
 		Type:          resourceType,
 		HasCategoryID: request.CategoryId != "",
 		CategoryID:    utils.StringToUUID(request.CategoryId),
-		//IsPublished:   request.IsPublished,
 	})
 
 	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
 	pagination.TotalRows = count
-
-	fmt.Println(db.ListInformationCenterResourcesParams{
-		HasSearch:     request.Search != "",
-		Search:        request.Search,
-		HasType:       hasType,
-		Type:          resourceType,
-		HasCategoryID: request.CategoryId != "",
-		CategoryID:    utils.StringToUUID(request.CategoryId),
-		//IsPublished:   request.IsPublished,
-		Limit:  limit,
-		Offset: (page - 1) * limit,
-	})
 
 	data, err := s.db.ListInformationCenterResources(ctx, db.ListInformationCenterResourcesParams{
 		HasSearch:     request.Search != "",
