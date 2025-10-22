@@ -46,9 +46,11 @@ type ProfessionalMembershipRequest struct {
 }
 
 type DataToBeCollectedRequest struct {
+	Id            string   `json:"id"`
 	Name          string   `json:"name"`
 	Description   string   `json:"description"`
 	SelectionType string   `json:"selectionType"`
+	Position      int64    `json:"position"`
 	Options       []string `json:"options"`
 	Scope         string   `json:"scope"`
 }

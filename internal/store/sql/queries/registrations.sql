@@ -69,6 +69,7 @@ RETURNING
 -- name: ListRegistrations :many
 SELECT r.id         AS id,
        a.id         AS application_id,
+
        r.email,
        r.type,
        r.phone,

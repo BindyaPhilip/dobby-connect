@@ -238,14 +238,30 @@ func (s service) AddProfessionalMemberships(ctx context.Context, request Profess
 }
 
 func (s service) AddDataCollections(ctx context.Context, request DataToBeCollectedRequest) (DataToBeCollectedResponse, pkgErrors.Error) {
-	data, err := s.db.CreateDataCollection(ctx, db.CreateDataCollectionParams{
-		Upper:         request.Name,
-		Description:   utils.StringToNullString(request.Description),
-		Column3:       utils.StringSliceToJsonB(request.Options),
-		Status:        "ACTIVE",
-		SelectionType: request.SelectionType,
-		Scope:         request.Scope,
-	})
+	var data db.DataCollection
+	var err error
+	if request.Id == "" {
+		data, err = s.db.CreateDataCollection(ctx, db.CreateDataCollectionParams{
+			Upper:         request.Name,
+			Description:   utils.StringToNullString(request.Description),
+			Column3:       utils.StringSliceToJsonB(request.Options),
+			Status:        "ACTIVE",
+			SelectionType: request.SelectionType,
+			Position:      request.Position,
+			Scope:         request.Scope,
+		})
+	} else {
+		data, err = s.db.UpdateDataCollection(ctx, db.UpdateDataCollectionParams{
+			ID:            utils.StringToUUID(request.Id),
+			Upper:         request.Name,
+			Description:   utils.StringToNullString(request.Description),
+			Column4:       utils.StringSliceToJsonB(request.Options),
+			Status:        "ACTIVE",
+			SelectionType: request.SelectionType,
+			Position:      request.Position,
+			Scope:         request.Scope,
+		})
+	}
 
 	if err != nil {
 		return DataToBeCollectedResponse{}, pkgErrors.SQLError[any](err, request)
@@ -256,6 +272,8 @@ func (s service) AddDataCollections(ctx context.Context, request DataToBeCollect
 		Description:   data.Description.String,
 		SelectionType: data.SelectionType,
 		Options:       data.Options,
+		Position:      data.Position,
+		Scope:         data.Scope,
 	}, nil
 }
 
@@ -385,6 +403,8 @@ func (s service) DataCollections(ctx context.Context, request httpRequests.Paged
 			SelectionType: item.SelectionType,
 			Options:       item.Options,
 			Description:   item.Description.String,
+			Position:      item.Position,
+			Scope:         item.Scope,
 		})
 	}
 

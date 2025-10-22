@@ -53,6 +53,8 @@ type DataToBeCollectedResponse struct {
 	Description   string      `json:"description"`
 	SelectionType string      `json:"selectionType"`
 	Options       interface{} `json:"options"`
+	Position      int64       `json:"position"`
+	Scope         string      `json:"scope"`
 }
 
 type LawsForDataCollectionResponse struct {

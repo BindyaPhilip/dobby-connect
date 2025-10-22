@@ -249,6 +249,7 @@ func (q *Queries) GetRegistrationByTrackingNumber(ctx context.Context, dollar_1 
 const listRegistrations = `-- name: ListRegistrations :many
 SELECT r.id         AS id,
        a.id         AS application_id,
+
        r.email,
        r.type,
        r.phone,

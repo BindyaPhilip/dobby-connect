@@ -544,6 +544,7 @@ func (s service) GetRegistrations(ctx context.Context, request httpRequests.Page
 		}
 
 		res = append(res, RegistrationResponse{
+			ID:                 item.ID,
 			Email:              item.Email,
 			Phone:              item.Phone,
 			Category:           item.Category,
@@ -742,20 +743,20 @@ func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetRe
 	return registration, nil
 }
 
-func (s service) validateDataOption(ctx context.Context, categories SingleDataCategoryRequest) (db.GetDataCollectionByIDRow, error) {
+func (s service) validateDataOption(ctx context.Context, categories SingleDataCategoryRequest) (db.DataCollection, error) {
 	item, err := s.db.GetDataCollectionByID(ctx, utils.StringToUUID(categories.ItemId))
 	if err != nil {
 
 		if errors.Is(err, pgx.ErrNoRows) {
-			return db.GetDataCollectionByIDRow{}, pkgError.ValidationError[any](errors.New("Invalid item ID "), err)
+			return db.DataCollection{}, pkgError.ValidationError[any](errors.New("Invalid item ID "), err)
 		}
 
-		return db.GetDataCollectionByIDRow{}, pkgError.SQLError[any](err, nil)
+		return db.DataCollection{}, pkgError.SQLError[any](err, nil)
 	}
 
 	check, missingItems := checkIfElementsExists(categories.Options, item.Options)
 	if !check {
-		return db.GetDataCollectionByIDRow{}, errors.New(fmt.Sprintf("Invalid item(s) '%s' selected for %s", missingItems, item.Name))
+		return db.DataCollection{}, errors.New(fmt.Sprintf("Invalid item(s) '%s' selected for %s", missingItems, item.Name))
 	}
 
 	return item, nil
