@@ -8,55 +8,32 @@ package db
 import (
 	"context"
 	"database/sql"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
 )
 
 const createDataCollection = `-- name: CreateDataCollection :one
-INSERT INTO data_collections (
-    name,
-    description,
-    options,
-    status,
-    selection_type,
-    created_at,
-    updated_at,
-    scope
-) VALUES (
-             UPPER($1),
-             $2,
-             (
-                 SELECT jsonb_agg(UPPER(value))
-                 FROM jsonb_array_elements_text($3::jsonb) AS value
-             ),
-             $4,
-             $5,
-             now(),
-             now(),
-          $6
-         )
-ON CONFLICT (name) DO UPDATE
-    SET
-        description = EXCLUDED.description,
-        options = (
-            SELECT jsonb_agg(UPPER(value))
-            FROM jsonb_array_elements_text(EXCLUDED.options) AS value
-        ),
-        status = EXCLUDED.status,
-        selection_type = EXCLUDED.selection_type,
-        updated_at = now()
-RETURNING
-    id,
-    scope,
-    name,
-    description,
-    options,
-    status,
-    selection_type,
-    created_at,
-    updated_at
+INSERT INTO data_collections (name,
+                              description,
+                              options,
+                              status,
+                              position,
+                              scope,
+                              selection_type,
+                              created_at,
+                              updated_at)
+VALUES (UPPER($1),
+        $2,
+        (SELECT jsonb_agg(UPPER(value))
+         FROM jsonb_array_elements_text($3::jsonb) AS value),
+        $4,
+        $5,
+        $6,
+        $7,
+        now(),
+        now())
+RETURNING id, name, description, options, status, selection_type, created_at, updated_at, scope, position
 `
 
 type CreateDataCollectionParams struct {
@@ -64,35 +41,24 @@ type CreateDataCollectionParams struct {
 	Description   sql.NullString `json:"description"`
 	Column3       pgtype.JSONB   `json:"column3"`
 	Status        string         `json:"status"`
-	SelectionType string         `json:"selectionType"`
+	Position      int64          `json:"position"`
 	Scope         string         `json:"scope"`
+	SelectionType string         `json:"selectionType"`
 }
 
-type CreateDataCollectionRow struct {
-	ID            uuid.UUID      `json:"id"`
-	Scope         string         `json:"scope"`
-	Name          string         `json:"name"`
-	Description   sql.NullString `json:"description"`
-	Options       pgtype.JSONB   `json:"options"`
-	Status        string         `json:"status"`
-	SelectionType string         `json:"selectionType"`
-	CreatedAt     time.Time      `json:"createdAt"`
-	UpdatedAt     time.Time      `json:"updatedAt"`
-}
-
-func (q *Queries) CreateDataCollection(ctx context.Context, arg CreateDataCollectionParams) (CreateDataCollectionRow, error) {
+func (q *Queries) CreateDataCollection(ctx context.Context, arg CreateDataCollectionParams) (DataCollection, error) {
 	row := q.db.QueryRow(ctx, createDataCollection,
 		arg.Upper,
 		arg.Description,
 		arg.Column3,
 		arg.Status,
-		arg.SelectionType,
+		arg.Position,
 		arg.Scope,
+		arg.SelectionType,
 	)
-	var i CreateDataCollectionRow
+	var i DataCollection
 	err := row.Scan(
 		&i.ID,
-		&i.Scope,
 		&i.Name,
 		&i.Description,
 		&i.Options,
@@ -100,77 +66,47 @@ func (q *Queries) CreateDataCollection(ctx context.Context, arg CreateDataCollec
 		&i.SelectionType,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Scope,
+		&i.Position,
 	)
 	return i, err
 }
 
 const getDataCollectionByID = `-- name: GetDataCollectionByID :one
-SELECT
-    id,
-    name,
-    scope,
-    description,
-    options,
-    status,
-    selection_type,
-    created_at,
-    updated_at
+SELECT id, name, description, options, status, selection_type, created_at, updated_at, scope, position
 FROM data_collections
 WHERE id = $1::uuid
 `
 
-type GetDataCollectionByIDRow struct {
-	ID            uuid.UUID      `json:"id"`
-	Name          string         `json:"name"`
-	Scope         string         `json:"scope"`
-	Description   sql.NullString `json:"description"`
-	Options       pgtype.JSONB   `json:"options"`
-	Status        string         `json:"status"`
-	SelectionType string         `json:"selectionType"`
-	CreatedAt     time.Time      `json:"createdAt"`
-	UpdatedAt     time.Time      `json:"updatedAt"`
-}
-
-func (q *Queries) GetDataCollectionByID(ctx context.Context, dollar_1 uuid.UUID) (GetDataCollectionByIDRow, error) {
+func (q *Queries) GetDataCollectionByID(ctx context.Context, dollar_1 uuid.UUID) (DataCollection, error) {
 	row := q.db.QueryRow(ctx, getDataCollectionByID, dollar_1)
-	var i GetDataCollectionByIDRow
+	var i DataCollection
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
-		&i.Scope,
 		&i.Description,
 		&i.Options,
 		&i.Status,
 		&i.SelectionType,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Scope,
+		&i.Position,
 	)
 	return i, err
 }
 
 const listDataCollections = `-- name: ListDataCollections :many
-SELECT
-    id,
-    scope,
-    name,
-    description,
-    options,
-    status,
-    selection_type,
-    created_at,
-    updated_at
+SELECT id, name, description, options, status, selection_type, created_at, updated_at, scope, position
 FROM data_collections
-WHERE
-    ($1::text = '' OR UPPER(name) LIKE '%' || UPPER($1::text) || '%'
-        OR EXISTS (
-            SELECT 1
-            FROM jsonb_array_elements_text(options) AS opt
-            WHERE UPPER(opt) LIKE '%' || UPPER($1) || '%'
-        )
-        )
+WHERE ($1::text = '' OR UPPER(name) LIKE '%' || UPPER($1::text) || '%'
+    OR EXISTS (SELECT 1
+               FROM jsonb_array_elements_text(options) AS opt
+               WHERE UPPER(opt) LIKE '%' || UPPER($1) || '%')
+    )
   AND ($2::text = '' OR status = $2::text)
   AND ($3::text = '' OR scope = $3::text)
-ORDER BY created_at DESC
+ORDER BY scope, position
 `
 
 type ListDataCollectionsParams struct {
@@ -179,30 +115,17 @@ type ListDataCollectionsParams struct {
 	Column3 string `json:"column3"`
 }
 
-type ListDataCollectionsRow struct {
-	ID            uuid.UUID      `json:"id"`
-	Scope         string         `json:"scope"`
-	Name          string         `json:"name"`
-	Description   sql.NullString `json:"description"`
-	Options       pgtype.JSONB   `json:"options"`
-	Status        string         `json:"status"`
-	SelectionType string         `json:"selectionType"`
-	CreatedAt     time.Time      `json:"createdAt"`
-	UpdatedAt     time.Time      `json:"updatedAt"`
-}
-
-func (q *Queries) ListDataCollections(ctx context.Context, arg ListDataCollectionsParams) ([]ListDataCollectionsRow, error) {
+func (q *Queries) ListDataCollections(ctx context.Context, arg ListDataCollectionsParams) ([]DataCollection, error) {
 	rows, err := q.db.Query(ctx, listDataCollections, arg.Column1, arg.Column2, arg.Column3)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListDataCollectionsRow
+	var items []DataCollection
 	for rows.Next() {
-		var i ListDataCollectionsRow
+		var i DataCollection
 		if err := rows.Scan(
 			&i.ID,
-			&i.Scope,
 			&i.Name,
 			&i.Description,
 			&i.Options,
@@ -210,6 +133,8 @@ func (q *Queries) ListDataCollections(ctx context.Context, arg ListDataCollectio
 			&i.SelectionType,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Scope,
+			&i.Position,
 		); err != nil {
 			return nil, err
 		}
@@ -219,4 +144,56 @@ func (q *Queries) ListDataCollections(ctx context.Context, arg ListDataCollectio
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateDataCollection = `-- name: UpdateDataCollection :one
+UPDATE data_collections
+SET name          = UPPER($2),
+    description   = $3,
+    options       = (SELECT jsonb_agg(UPPER(value))
+                     FROM jsonb_array_elements_text($4::jsonb) AS value),
+    status=$5,
+    position=$6,
+    scope=$7,
+    selection_type=$8
+WHERE id = $1
+RETURNING id, name, description, options, status, selection_type, created_at, updated_at, scope, position
+`
+
+type UpdateDataCollectionParams struct {
+	ID            uuid.UUID      `json:"id"`
+	Upper         interface{}    `json:"upper"`
+	Description   sql.NullString `json:"description"`
+	Column4       pgtype.JSONB   `json:"column4"`
+	Status        string         `json:"status"`
+	Position      int64          `json:"position"`
+	Scope         string         `json:"scope"`
+	SelectionType string         `json:"selectionType"`
+}
+
+func (q *Queries) UpdateDataCollection(ctx context.Context, arg UpdateDataCollectionParams) (DataCollection, error) {
+	row := q.db.QueryRow(ctx, updateDataCollection,
+		arg.ID,
+		arg.Upper,
+		arg.Description,
+		arg.Column4,
+		arg.Status,
+		arg.Position,
+		arg.Scope,
+		arg.SelectionType,
+	)
+	var i DataCollection
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Description,
+		&i.Options,
+		&i.Status,
+		&i.SelectionType,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Scope,
+		&i.Position,
+	)
+	return i, err
 }

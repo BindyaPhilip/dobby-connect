@@ -577,6 +577,7 @@ type DataCollection struct {
 	CreatedAt     time.Time      `json:"createdAt"`
 	UpdatedAt     time.Time      `json:"updatedAt"`
 	Scope         string         `json:"scope"`
+	Position      int64          `json:"position"`
 }
 
 type DataDisclosurePersonBody struct {
