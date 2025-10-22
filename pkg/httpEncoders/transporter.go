@@ -93,7 +93,6 @@ func decodeWithDefault(value, def string) string {
 func DecodePagedQueryRequest(_ context.Context, req *http.Request) (any, error) {
 	pathParams := mux.Vars(req)
 	queryParams := req.URL.Query()
-
 	out := make(PagedQueryEnvelope)
 
 	// --- Include all path params dynamically
@@ -107,7 +106,6 @@ func DecodePagedQueryRequest(_ context.Context, req *http.Request) (any, error) 
 	out["page"] = page
 	out["limit"] = limit
 
-	// --- Copy all other query params automatically
 	for key, values := range queryParams {
 		// skip pagination since we already handled it
 		if key == "page" || key == "limit" {
