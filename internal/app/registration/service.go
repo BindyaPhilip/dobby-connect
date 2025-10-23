@@ -544,8 +544,9 @@ func (s service) GetRegistrations(ctx context.Context, request httpRequests.Page
 		}
 
 		res = append(res, RegistrationResponse{
-			ID:                 item.ID,
-			Email:              item.Email,
+			ID:    item.ID,
+			Email: item.Email,
+
 			Phone:              item.Phone,
 			Category:           item.Category,
 			Type:               item.ApplicationType,

@@ -11,7 +11,7 @@ type ApiResponse struct {
 	Data    interface{} `json:"data"`
 }
 
-type ComplainceResponse struct {
+type ComplainceInitResponse struct {
 	ReportMonth int64  `json:"reportMonth"`
 	ReportYear  string `json:"reportYear"`
 	Overview    string `json:"overview"`
@@ -120,4 +120,15 @@ type ComplianceAuditDetailResponse struct {
 	NumberOfAudits           int64                    `json:"numberOfAudits"`
 	ImplementationPercentage int64                    `json:"implementationPercentage"`
 	AuditDocumentPath        string                   `json:"auditDocumentPath"`
+}
+
+type QueryResponse struct {
+	ID            uuid.UUID `json:"id"`
+	ApplicationID uuid.UUID `json:"applicationId"`
+	Status        string    `json:"status"`
+	UserID        uuid.UUID `json:"userId"`
+	Type          string    `json:"type"`
+	Comment       string    `json:"comment"`
+	CreatedAt     string    `json:"createdAt"`
+	Data          QueryData `json:"data"`
 }

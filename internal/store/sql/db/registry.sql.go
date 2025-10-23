@@ -100,6 +100,38 @@ func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) 
 	return i, err
 }
 
+const getRegistryEntityById = `-- name: GetRegistryEntityById :one
+SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id FROM registry WHERE id = $1
+`
+
+func (q *Queries) GetRegistryEntityById(ctx context.Context, id uuid.UUID) (Registry, error) {
+	row := q.db.QueryRow(ctx, getRegistryEntityById, id)
+	var i Registry
+	err := row.Scan(
+		&i.ID,
+		&i.RegistrationNumber,
+		&i.Name,
+		&i.Email,
+		&i.Phone,
+		&i.ClassificationID,
+		&i.PrimaryRegulatorID,
+		&i.IsBanking,
+		&i.VillageID,
+		&i.StreetAddress,
+		&i.Category,
+		&i.NatureOfBusinessID,
+		&i.DateOfEffect,
+		&i.ApplicationID,
+		&i.Status,
+		&i.CommencementDate,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Type,
+		&i.UserID,
+	)
+	return i, err
+}
+
 const getRegistryEntityByUserId = `-- name: GetRegistryEntityByUserId :one
 SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id FROM registry WHERE user_id = $1
 `

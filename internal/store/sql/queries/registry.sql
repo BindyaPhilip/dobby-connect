@@ -84,3 +84,6 @@ WHERE (
 
 -- name: GetRegistryEntityByUserId :one
 SELECT * FROM registry WHERE user_id = $1;
+
+-- name: GetRegistryEntityById :one
+SELECT * FROM registry WHERE id = $1;

@@ -45,6 +45,17 @@ definitions:
     - InformationCenterResourceTypeVIDEO
     - InformationCenterResourceTypeCHECKLIST
     - InformationCenterResourceTypeTEMPLATE
+  internal_app_compliance.ApproveComplianceRequest:
+    properties:
+      description:
+        type: string
+      status:
+        type: string
+      trackingNumber:
+        type: string
+      userID:
+        type: string
+    type: object
   internal_app_compliance.AttachmentRequest:
     properties:
       fileName:
@@ -153,6 +164,27 @@ definitions:
       position:
         type: string
     type: object
+  internal_app_compliance.ComplainceInitRequest:
+    properties:
+      overview:
+        type: string
+      reportMonth:
+        type: integer
+      reportYear:
+        type: string
+      trackingNumber:
+        description: For all
+        type: string
+    type: object
+  internal_app_compliance.ComplainceInitResponse:
+    properties:
+      overview:
+        type: string
+      reportMonth:
+        type: integer
+      reportYear:
+        type: string
+    type: object
   internal_app_compliance.ComplainceLeadershipAndOversightRequest:
     properties:
       allocatedResources:
@@ -245,27 +277,6 @@ definitions:
         type: string
       trainingsConducted:
         type: integer
-    type: object
-  internal_app_compliance.ComplainceRequest:
-    properties:
-      overview:
-        type: string
-      reportMonth:
-        type: integer
-      reportYear:
-        type: string
-      trackingNumber:
-        description: For all
-        type: string
-    type: object
-  internal_app_compliance.ComplainceResponse:
-    properties:
-      overview:
-        type: string
-      reportMonth:
-        type: integer
-      reportYear:
-        type: string
     type: object
   internal_app_compliance.ComplainceTrainingAwarenessRequest:
     properties:
@@ -514,6 +525,31 @@ definitions:
         type: string
       dataActivity:
         type: string
+    type: object
+  internal_app_compliance.QueryComplianceRequest:
+    properties:
+      applicationId:
+        type: string
+      comment:
+        type: string
+      data:
+        $ref: '#/definitions/internal_app_compliance.QueryData'
+    type: object
+  internal_app_compliance.QueryData:
+    properties:
+      sections:
+        items:
+          properties:
+            fields:
+              items:
+                type: string
+              type: array
+            message:
+              type: string
+            section:
+              type: string
+          type: object
+        type: array
     type: object
   internal_app_compliance.ThirdPartyTrainingConducted:
     properties:
@@ -1490,7 +1526,7 @@ paths:
         "200":
           description: Compliance report details
           schema:
-            $ref: '#/definitions/internal_app_compliance.ComplainceResponse'
+            $ref: '#/definitions/internal_app_compliance.ComplainceInitResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -1518,6 +1554,150 @@ paths:
       security:
       - BearerAuth: []
       summary: Get Compliance Report
+      tags:
+      - Compliance
+  /compliance/approve-compliance:
+    post:
+      consumes:
+      - application/json
+      description: Legal approval for compliance report
+      parameters:
+      - description: Approval data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.ApproveComplianceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns success message
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Approve Compliance (Legal)
+      tags:
+      - Compliance
+  /compliance/approve-director:
+    post:
+      consumes:
+      - application/json
+      description: Director approval for compliance report
+      parameters:
+      - description: Approval data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.ApproveComplianceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns success message
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Approve Compliance (Director)
+      tags:
+      - Compliance
+  /compliance/approve-technical:
+    post:
+      consumes:
+      - application/json
+      description: Technical approval for compliance report
+      parameters:
+      - description: Approval data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.ApproveComplianceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns success message
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Approve Compliance (Technical)
       tags:
       - Compliance
   /compliance/attachments:
@@ -2095,7 +2275,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_compliance.ComplainceRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplainceInitRequest'
       produces:
       - application/json
       responses:
@@ -2218,6 +2398,58 @@ paths:
               type: string
             type: object
       summary: Save Leadership and Oversight
+      tags:
+      - Compliance
+  /compliance/list:
+    get:
+      consumes:
+      - application/json
+      description: Get all compliance reports with pagination
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Page size
+        in: query
+        name: pageSize
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Paginated compliance reports
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request parameters
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get All Compliances
       tags:
       - Compliance
   /compliance/pdpo-registration:
@@ -2406,6 +2638,150 @@ paths:
               type: string
             type: object
       summary: Save Policies and Procedures
+      tags:
+      - Compliance
+  /compliance/query-compliance:
+    post:
+      consumes:
+      - application/json
+      description: Legal query for compliance report
+      parameters:
+      - description: Query data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.QueryComplianceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns success message
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Query Compliance (Legal)
+      tags:
+      - Compliance
+  /compliance/query-director:
+    post:
+      consumes:
+      - application/json
+      description: Director query for compliance report
+      parameters:
+      - description: Query data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.QueryComplianceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns success message
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Query Compliance (Director)
+      tags:
+      - Compliance
+  /compliance/query-technical:
+    post:
+      consumes:
+      - application/json
+      description: Technical query for compliance report
+      parameters:
+      - description: Query data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.QueryComplianceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns success message
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Query Compliance (Technical)
       tags:
       - Compliance
   /compliance/training-awareness:
