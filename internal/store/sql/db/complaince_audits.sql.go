@@ -202,8 +202,7 @@ ON CONFLICT (complaince_id)
     DO UPDATE SET
                   conducted_audits = EXCLUDED.conducted_audits,
                   key_findings_summary = EXCLUDED.key_findings_summary,
-                  implemented_measures = EXCLUDED.implemented_measures,
-                  updated_at = CURRENT_TIMESTAMP
+                  implemented_measures = EXCLUDED.implemented_measures
 RETURNING id, complaince_id, conducted_audits, key_findings_summary, implemented_measures
 `
 
