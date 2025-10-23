@@ -11,6 +11,7 @@ RETURNING *;
 -- name: GetLicenseByID :one
 SELECT r.name as name,
        r.registration_number,
+       r.commencement_date as registration_date,
        a.tracking_number trackingNumber,
        l.*
 FROM licenses l
@@ -28,20 +29,29 @@ LIMIT 1;
 -- name: GetLastLicenseByUserID :one
 SELECT r.name as name,
        r.registration_number,
+       r.commencement_date as registration_date,
        l.*
 FROM licenses l
          JOIN registry r ON l.registry_id = r.id
 WHERE l.user_id = $1 ORDER BY l.created_at DESC LIMIT 1;
 
 -- name: GetLicenseByApplicationID :one
-SELECT *
-FROM licenses
-WHERE application_id = $1;
+SELECT r.name as name,
+       r.registration_number,
+       r.commencement_date as registration_date,
+       l.*
+FROM licenses l
+         JOIN registry r ON l.registry_id = r.id
+WHERE l.application_id = $1 ORDER BY l.created_at DESC LIMIT 1;
 
 -- name: GetLicenseByLicenseNumber :one
-SELECT *
-FROM licenses
-WHERE license_number = $1;
+SELECT r.name as name,
+       r.registration_number,
+       r.commencement_date as registration_date,
+       l.*
+FROM licenses l
+         JOIN registry r ON l.registry_id = r.id
+WHERE l.license_number = $1 ORDER BY l.created_at DESC LIMIT 1;
 
 -- name: GetLicensesByRegistryID :many
 SELECT *
