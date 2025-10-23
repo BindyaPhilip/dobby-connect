@@ -16,6 +16,7 @@ import (
 const getComplainceByApplicationID = `-- name: GetComplainceByApplicationID :one
 SELECT r.id         AS id,
        a.id         AS application_id,
+       r.registry_id         AS registry_id,
        r.report_month,
        r.report_year,
        r.overview,
@@ -33,6 +34,7 @@ WHERE a.id = $1::uuid
 type GetComplainceByApplicationIDRow struct {
 	ID                   uuid.UUID      `json:"id"`
 	ApplicationID        uuid.UUID      `json:"applicationId"`
+	RegistryID           uuid.UUID      `json:"registryId"`
 	ReportMonth          int64          `json:"reportMonth"`
 	ReportYear           string         `json:"reportYear"`
 	Overview             string         `json:"overview"`
@@ -50,6 +52,7 @@ func (q *Queries) GetComplainceByApplicationID(ctx context.Context, dollar_1 uui
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
+		&i.RegistryID,
 		&i.ReportMonth,
 		&i.ReportYear,
 		&i.Overview,
@@ -66,6 +69,7 @@ func (q *Queries) GetComplainceByApplicationID(ctx context.Context, dollar_1 uui
 const getComplainceByTrackingNumber = `-- name: GetComplainceByTrackingNumber :one
 SELECT r.id         AS id,
        a.id         AS application_id,
+       r.registry_id         AS registry_id,
        r.report_month,
        r.report_year,
        r.overview,
@@ -83,6 +87,7 @@ WHERE a.tracking_number = $1::text
 type GetComplainceByTrackingNumberRow struct {
 	ID                   uuid.UUID      `json:"id"`
 	ApplicationID        uuid.UUID      `json:"applicationId"`
+	RegistryID           uuid.UUID      `json:"registryId"`
 	ReportMonth          int64          `json:"reportMonth"`
 	ReportYear           string         `json:"reportYear"`
 	Overview             string         `json:"overview"`
@@ -100,6 +105,7 @@ func (q *Queries) GetComplainceByTrackingNumber(ctx context.Context, dollar_1 st
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
+		&i.RegistryID,
 		&i.ReportMonth,
 		&i.ReportYear,
 		&i.Overview,
@@ -111,6 +117,153 @@ func (q *Queries) GetComplainceByTrackingNumber(ctx context.Context, dollar_1 st
 		&i.ApplicationUpdatedAt,
 	)
 	return i, err
+}
+
+const listCompliances = `-- name: ListCompliances :many
+SELECT c.id         AS id,
+       c.application_id         AS application_id,
+       c.report_month,
+       c.report_year,
+       c.overview,
+       c.conclusion_text,
+       r.name,
+       r.email,
+       r.phone,
+       r.updated_at AS business_updated_at,
+       a.tracking_number,
+       a.type       AS application_type,
+       a.status     AS application_status,
+       a.created_at AS application_created_at,
+       a.updated_at AS application_updated_at
+FROM complaince c
+         JOIN applications a ON a.id = c.application_id
+         JOIN registry r ON r.id = c.registry_id
+WHERE (NOT COALESCE($3::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               r.email,
+               r.phone,
+               r.street_address,
+               r.category,
+               a.tracking_number,
+               a.type,
+               a.status
+       ) ILIKE '%' || $4::text || '%'
+    )
+  AND ($5::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $5::timestamp)
+  AND ($6::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $6::timestamp)
+ORDER BY a.created_at DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListCompliancesParams struct {
+	Limit     int32     `json:"limit"`
+	Offset    int32     `json:"offset"`
+	HasSearch bool      `json:"hasSearch"`
+	Search    string    `json:"search"`
+	StartDate time.Time `json:"startDate"`
+	EndDate   time.Time `json:"endDate"`
+}
+
+type ListCompliancesRow struct {
+	ID                   uuid.UUID      `json:"id"`
+	ApplicationID        uuid.UUID      `json:"applicationId"`
+	ReportMonth          int64          `json:"reportMonth"`
+	ReportYear           string         `json:"reportYear"`
+	Overview             string         `json:"overview"`
+	ConclusionText       sql.NullString `json:"conclusionText"`
+	Name                 string         `json:"name"`
+	Email                string         `json:"email"`
+	Phone                string         `json:"phone"`
+	BusinessUpdatedAt    time.Time      `json:"businessUpdatedAt"`
+	TrackingNumber       string         `json:"trackingNumber"`
+	ApplicationType      string         `json:"applicationType"`
+	ApplicationStatus    string         `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time      `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time      `json:"applicationUpdatedAt"`
+}
+
+func (q *Queries) ListCompliances(ctx context.Context, arg ListCompliancesParams) ([]ListCompliancesRow, error) {
+	rows, err := q.db.Query(ctx, listCompliances,
+		arg.Limit,
+		arg.Offset,
+		arg.HasSearch,
+		arg.Search,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCompliancesRow
+	for rows.Next() {
+		var i ListCompliancesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.ReportMonth,
+			&i.ReportYear,
+			&i.Overview,
+			&i.ConclusionText,
+			&i.Name,
+			&i.Email,
+			&i.Phone,
+			&i.BusinessUpdatedAt,
+			&i.TrackingNumber,
+			&i.ApplicationType,
+			&i.ApplicationStatus,
+			&i.ApplicationCreatedAt,
+			&i.ApplicationUpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCompliancesCount = `-- name: ListCompliancesCount :one
+SELECT COUNT(*) AS total
+FROM complaince c
+         JOIN applications a ON a.id = c.application_id
+         JOIN registry r ON r.id = c.registry_id
+WHERE (NOT COALESCE($1::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               r.email,
+               r.phone,
+               r.street_address,
+               r.category,
+               a.tracking_number,
+               a.type,
+               a.status
+       ) ILIKE '%' || $2::text || '%'
+    )
+  AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $3::timestamp)
+  AND ($4::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $4::timestamp)
+`
+
+type ListCompliancesCountParams struct {
+	HasSearch bool      `json:"hasSearch"`
+	Search    string    `json:"search"`
+	StartDate time.Time `json:"startDate"`
+	EndDate   time.Time `json:"endDate"`
+}
+
+func (q *Queries) ListCompliancesCount(ctx context.Context, arg ListCompliancesCountParams) (int64, error) {
+	row := q.db.QueryRow(ctx, listCompliancesCount,
+		arg.HasSearch,
+		arg.Search,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
 }
 
 const updateComplainceConclusion = `-- name: UpdateComplainceConclusion :exec

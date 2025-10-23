@@ -2,9 +2,14 @@ package compliance
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strings"
+	"time"
+
+	"github.com/jackc/pgtype"
 
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 
@@ -22,7 +27,7 @@ import (
 )
 
 type ComplainceServiceImpl interface {
-	SaveComplaince(ctx context.Context, request ComplainceRequest) (string, pkgError.Error)
+	SaveComplaince(ctx context.Context, request ComplainceInitRequest) (string, pkgError.Error)
 	SavePdpoRegistrationDetails(ctx context.Context, request ComplaincePdpoRegistration) (string, pkgError.Error)
 	SaveLeadershipAndOversight(ctx context.Context, request ComplainceLeadershipAndOversightRequest) (string, pkgError.Error)
 	SavePolicies(ctx context.Context, request ComplainceNoticesPolicyProcedureRequest) (string, pkgError.Error)
@@ -34,8 +39,8 @@ type ComplainceServiceImpl interface {
 	SaveConclusion(ctx context.Context, request ComplainceConclusionRequest) (string, pkgError.Error)
 	SaveAttachments(ctx context.Context, request ComplainceAttachmentsRequest) (string, pkgError.Error)
 
-	GetComplaince(ctx context.Context, request httpRequests.PagedRequest) (ComplainceResponse, pkgError.Error)
-	GetPdpoRegistrationDetails(ctx context.Context, request httpRequests.PagedRequest) (ComplaincePdpoRegistrationResponse, pkgError.Error)
+	GetComplaince(ctx context.Context, request httpRequests.PagedRequest) (ComplainceInitResponse, pkgError.Error)
+	GetPdpoRegistrationDetails(ctx context.Context, request httpRequests.PagedRequest) (ComplaincePdpoRegistration, pkgError.Error)
 	GetLeadershipAndOversight(ctx context.Context, request httpRequests.PagedRequest) (ComplainceLeadershipAndOversightResponse, pkgError.Error)
 	GetPolicies(ctx context.Context, request httpRequests.PagedRequest) (ComplainceNoticesPolicyProcedureResponse, pkgError.Error)
 	GetTrainingAwareness(ctx context.Context, request httpRequests.PagedRequest) (ComplainceTrainingAwarenessResponse, pkgError.Error)
@@ -45,6 +50,16 @@ type ComplainceServiceImpl interface {
 	GetAudit(ctx context.Context, request httpRequests.PagedRequest) (ComplianceAuditResponse, pkgError.Error)
 	GetConclusion(ctx context.Context, request httpRequests.PagedRequest) (ComplainceConclusionResponse, pkgError.Error)
 	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (ComplainceAttachmentsResponse, pkgError.Error)
+
+	TechnicalApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error)
+	LegalApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error)
+	DirectorApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error)
+	QueryCompliance(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
+	QueryTechnical(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
+	QueryDirector(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
+	RespondQuery(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
+
+	GetCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 }
 
 func NewComplainceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplainceServiceImpl {
@@ -99,7 +114,7 @@ func (s service) createApplication(ctx context.Context, appType, prefix string) 
 	return app, nil
 }
 
-func (s service) SaveComplaince(ctx context.Context, request ComplainceRequest) (string, pkgError.Error) {
+func (s service) SaveComplaince(ctx context.Context, request ComplainceInitRequest) (string, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
@@ -761,48 +776,48 @@ func (s service) SaveAttachments(ctx context.Context, request ComplainceAttachme
 	return request.TrackingNumber, nil
 }
 
-func (s service) GetComplaince(ctx context.Context, request httpRequests.PagedRequest) (ComplainceResponse, pkgError.Error) {
+func (s service) GetComplaince(ctx context.Context, request httpRequests.PagedRequest) (ComplainceInitResponse, pkgError.Error) {
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
-		return ComplainceResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+		return ComplainceInitResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
 	complaince, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return ComplainceResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+			return ComplainceInitResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
 		}
-		return ComplainceResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return ComplainceInitResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	return ComplainceResponse{
+	return ComplainceInitResponse{
 		ReportMonth: complaince.ReportMonth,
 		ReportYear:  complaince.ReportYear,
 		Overview:    complaince.Overview,
 	}, nil
 }
 
-func (s service) GetPdpoRegistrationDetails(ctx context.Context, request httpRequests.PagedRequest) (ComplaincePdpoRegistrationResponse, pkgError.Error) {
+func (s service) GetPdpoRegistrationDetails(ctx context.Context, request httpRequests.PagedRequest) (ComplaincePdpoRegistration, pkgError.Error) {
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
-		return ComplaincePdpoRegistrationResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+		return ComplaincePdpoRegistration{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
 	complaince, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return ComplaincePdpoRegistrationResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+			return ComplaincePdpoRegistration{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
 		}
-		return ComplaincePdpoRegistrationResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return ComplaincePdpoRegistration{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 	pr, err := s.db.GetComplaincePdpoRegistrationByComplainceID(ctx, complaince.ID)
 	if err != nil {
-		return ComplaincePdpoRegistrationResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return ComplaincePdpoRegistration{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 	var data map[string]any
 	if err := json.Unmarshal(pr.ChangesMade.Bytes, &data); err != nil {
-		return ComplaincePdpoRegistrationResponse{}, pkgError.ValidationError[any](err, "Failed to convert data")
+		return ComplaincePdpoRegistration{}, pkgError.ValidationError[any](err, "Failed to convert data")
 	}
-	return ComplaincePdpoRegistrationResponse{
+	return ComplaincePdpoRegistration{
 		StartDate:   pr.StartDate.Format("2006-01-02"),
 		ExpiryDate:  pr.ExpiryDate.Format("2006-01-02"),
 		ChangesMade: data,
@@ -1158,4 +1173,491 @@ func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedR
 	return ComplainceAttachmentsResponse{
 		detailResponses,
 	}, nil
+}
+
+func (s service) TechnicalApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error) {
+	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	request.Status = utils.ApplicationStatusApproved
+
+	if application.ApplicationStatus != utils.ApplicationStatusSubmitted && application.ApplicationStatus != utils.ApplicationStatusAwaitingTechnicalReview {
+		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or Awaiting technical review not '%s'", application.ApplicationStatus)), request.TrackingNumber)
+	}
+
+	checkTech, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
+		ApplicationID: application.ApplicationID,
+		UserType:      "TECHNICAL",
+		Status:        utils.ApplicationStatusApproved,
+	})
+	if checkTech {
+		///TODO Check if it was bounced back by director, other wise block 2nd approval
+		return request.TrackingNumber, pkgError.ValidationError[any](errors.New("Technical already approved the application. "), request)
+	}
+
+	newApplicationStatus := utils.ApplicationStatusAwaitingComplianceReview
+	checkLegal, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
+		ApplicationID: application.ApplicationID,
+		UserType:      "COMPLIANCE",
+		Status:        utils.ApplicationStatusApproved,
+	})
+
+	if checkLegal {
+		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+			fmt.Println("Rolling back transaction:", err)
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+
+	var data pgtype.JSONB
+	err = data.Set(nil)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: application.ApplicationID,
+		Status:        strings.ToUpper(request.Status),
+		Type:          "TECHNICAL",
+		Data:          data,
+		UserID:        utils.StringToUUID(request.UserID),
+		Description:   sql.NullString{String: request.Description, Valid: len(request.Description) > 0},
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
+	}
+
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     application.ApplicationID,
+		Status: strings.ToUpper(newApplicationStatus),
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
+	}
+
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction"), request)
+	}
+
+	return request.TrackingNumber, nil
+}
+
+func (s service) LegalApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	request.Status = utils.ApplicationStatusApproved
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number! "), request.TrackingNumber)
+		}
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	if application.ApplicationStatus != utils.ApplicationStatusSubmitted && application.ApplicationStatus != utils.ApplicationStatusAwaitingComplianceReview {
+		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or awaiting legal review not '%s'", application.ApplicationStatus)), request.TrackingNumber)
+	}
+
+	checkLegal, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
+		ApplicationID: application.ApplicationID,
+		UserType:      "COMPLIANCE",
+		Status:        utils.ApplicationStatusApproved,
+	})
+	if checkLegal {
+		///TODO Check if it was bounced back by director, other wise block 2nd approval
+		return request.TrackingNumber, pkgError.ValidationError[any](errors.New("Legal already approved the application. "), request)
+	}
+
+	newApplicationStatus := utils.ApplicationStatusAwaitingTechnicalReview
+	checkTech, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
+		ApplicationID: application.ApplicationID,
+		UserType:      "TECHNICAL",
+		Status:        utils.ApplicationStatusApproved,
+	})
+	if checkTech {
+		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+			fmt.Println("Rolling back transaction:", err)
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+	var data pgtype.JSONB
+	err = data.Set(nil)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: application.ApplicationID,
+		Status:        strings.ToUpper(request.Status),
+		Type:          "LEGAL",
+		UserID:        utils.StringToUUID(request.UserID),
+		Data:          data,
+		Description:   sql.NullString{String: request.Description, Valid: len(request.Description) > 0},
+	})
+
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
+	}
+
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     application.ApplicationID,
+		Status: strings.ToUpper(newApplicationStatus),
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
+	}
+
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+	}
+
+	return request.TrackingNumber, nil
+}
+
+func formatUgandanNumber(phone string) string {
+	// Remove any existing spaces or dashes
+	cleaned := strings.ReplaceAll(phone, " ", "")
+	cleaned = strings.ReplaceAll(cleaned, "-", "")
+
+	// Remove leading zero if present
+	if strings.HasPrefix(cleaned, "0") {
+		cleaned = cleaned[1:]
+	} else if strings.HasPrefix(cleaned, "+256") {
+		return cleaned
+	} else if strings.HasPrefix(cleaned, "256") {
+		return "+" + cleaned
+	}
+
+	// Add Uganda country code
+	return "+256" + cleaned
+}
+func (s service) QueryCompliance(ctx context.Context, req QueryComplianceRequest) (string, pkgError.Error) {
+	return s.QueryApplication(ctx, req, "COMPLIANCE")
+}
+func (s service) QueryTechnical(ctx context.Context, req QueryComplianceRequest) (string, pkgError.Error) {
+	return s.QueryApplication(ctx, req, "TECHNICAL")
+}
+
+func (s service) QueryDirector(ctx context.Context, req QueryComplianceRequest) (string, pkgError.Error) {
+	return s.QueryApplication(ctx, req, "DIRECTOR")
+}
+
+func (s service) RespondQuery(ctx context.Context, req QueryComplianceRequest) (string, pkgError.Error) {
+	return s.QueryApplication(ctx, req, "USER")
+}
+func (s service) QueryApplication(ctx context.Context, req QueryComplianceRequest, userType string) (string, pkgError.Error) {
+	var user auth.User
+	if err := user.ContextLoad(ctx); err != nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+	applicationID := utils.StringToUUID(req.ApplicationID)
+	compliance, err := s.db.GetComplainceByApplicationID(ctx, applicationID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("invalid application id"), req.ApplicationID)
+		}
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to fetch application: %w", err), req)
+	}
+
+	// Validate status before querying
+	if compliance.ApplicationStatus == utils.ApplicationStatusDraft ||
+		compliance.ApplicationStatus == utils.ApplicationStatusAwaitingPayment || compliance.ApplicationStatus == utils.ApplicationStatusQueried {
+		return "", pkgError.ValidationError[any](
+			fmt.Errorf("application with status '%s' can't be queried", compliance.ApplicationStatus),
+			compliance.TrackingNumber,
+		)
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), req)
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			fmt.Println("Recovered in QueryApplication:", r)
+			panic(r)
+		} else if err != nil {
+			fmt.Println("Rolling back transaction:", err)
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+	newStatus := utils.ApplicationStatusQueried
+
+	data, err := json.Marshal(req.Data)
+
+	// 1. Create application status record
+	if _, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: applicationID,
+		Status:        newStatus,
+		Type:          userType,
+		UserID:        user.UID,
+		Data:          utils.ByteArrayToJsonB(data),
+		Description:   sql.NullString{String: req.Comment, Valid: len(req.Comment) > 0},
+	}); err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to create application status: %w", err), req)
+	}
+
+	// 2. Update main application status
+	if _, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     applicationID,
+		Status: strings.ToUpper(newStatus),
+	}); err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to update application status: %w", err), req)
+	}
+
+	registryEntity, err := s.db.GetRegistryEntityById(ctx, applicationID)
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to update application status: %w", err), req)
+	}
+
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
+		Template: external.TemplateComplianceQueried,
+		Recipients: []external.Recipient{{
+			Email: registryEntity.Email,
+			Phone: formatUgandanNumber(registryEntity.Phone),
+		}},
+		Data: map[string]any{
+			"trackingNo": compliance.TrackingNumber,
+		},
+	})
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, "Failed to send notification")
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to commit transaction: %w", err), req)
+	}
+
+	return compliance.TrackingNumber, nil
+}
+
+func (s service) DirectorApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("user not autenticated"), nil)
+	} /*else if !user.HasRealm(auth.REALM_ADMIN) {
+		return "", pkgError.InternalError[any](fmt.Errorf("you're not authorized for this action"), nil)
+	}*/
+
+	// Get registration first and check for errors
+	compliance, err := s.db.GetComplainceByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("application not found"), request.TrackingNumber)
+		}
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	// Validate application status
+	if compliance.ApplicationStatus != utils.ApplicationStatusAwaitingDirectorReview {
+		return "", pkgError.ValidationError[any](errors.New("application status must be awaiting director review"), request.TrackingNumber)
+	}
+
+	request.Status = utils.ApplicationStatusApproved
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("unable to start transaction"), request)
+	}
+
+	// Use a named return variable for proper error handling in defer
+	var resultErr pkgError.Error
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			fmt.Println("Recovered in f", r)
+			panic(r)
+		} else if resultErr != nil {
+			fmt.Println("Rolling back transaction:", resultErr)
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	var data pgtype.JSONB
+	err = data.Set(nil)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	qtx := s.db.WithTx(tx)
+
+	// Create director task
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: compliance.ApplicationID,
+		Type:          "DIRECTOR",
+		Data:          data,
+		Status:        request.Status,
+		UserID:        utils.StringToUUID(request.UserID),
+	})
+	if err != nil {
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
+	}
+
+	// Update application status
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     compliance.ApplicationID,
+		Status: utils.ApplicationStatusApproved,
+	})
+	if err != nil {
+		resultErr = pkgError.SQLError[any](errors.New("unable to update application status"), request)
+		return "", resultErr
+	}
+
+	err = tx.Commit(ctx)
+	if err != nil {
+		fmt.Println("Error registering user:" + err.Error())
+		// roll back user
+		if er2 := tx.Rollback(ctx); er2 != nil {
+			return "", pkgError.SQLError[any](errors.Wrap(err, er2.Error()), request)
+		}
+	} else if err = tx.Commit(ctx); err != nil {
+		resultErr = pkgError.SQLError[any](errors.New("unable to commit transaction"), request)
+		return "", resultErr
+	}
+
+	return request.TrackingNumber, nil
+}
+
+func (s service) GetQueryResponse(ctx context.Context, request httpRequests.PagedRequest) ([]QueryResponse, pkgError.Error) {
+	data, err := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
+		utils.StringToUUID(request.Query.(string)), utils.ApplicationStatusQueried,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return make([]QueryResponse, 0), nil
+		}
+
+		return nil, pkgError.SQLError[any](err, nil)
+	}
+
+	response := make([]QueryResponse, 0)
+	for _, d := range data {
+		var data QueryData
+		if err := json.Unmarshal(d.Data.Bytes, &data); err != nil {
+			return nil, pkgError.ValidationError[any](err, "Failed to convert data")
+		}
+		response = append(response, QueryResponse{
+			ID:            d.ID,
+			ApplicationID: d.ApplicationID,
+			Status:        d.Status,
+			UserID:        d.UserID,
+			Type:          d.Type,
+			Comment:       d.Description.String,
+			Data:          data,
+			CreatedAt:     d.CreatedAt.Format(time.DateOnly),
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) GetCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+
+	pagination := httpRequests.Pagination{}
+
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
+	}
+
+	if limit < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
+	}
+
+	pagination.Page = int(page)
+	pagination.Limit = int(limit)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.ListCompliancesCount(ctx, db.ListCompliancesCountParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		StartDate: startDate,
+		EndDate:   endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListCompliances(ctx, db.ListCompliancesParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		StartDate: startDate,
+		EndDate:   endDate,
+		Limit:     limit,
+		Offset:    (page - 1) * limit,
+	})
+
+	if err != nil {
+		return pagination, pkgError.SQLError[any](err, nil)
+	}
+
+	res := make([]ComplianceResponse, 0)
+
+	for _, item := range data {
+		res = append(res, ComplianceResponse{
+			ID:             item.ID,
+			Name:           item.Name,
+			Email:          item.Email,
+			ReportMonth:    item.ReportMonth,
+			ReportYear:     item.ReportYear,
+			Overview:       item.Overview,
+			ConclusionText: item.ConclusionText.String,
+			Phone:          item.Phone,
+			CreatedAt:      item.ApplicationCreatedAt.Format(time.DateOnly),
+			UpdatedAt:      item.BusinessUpdatedAt.Format(time.DateOnly),
+			Status:         item.ApplicationStatus,
+			TrackingNumber: item.TrackingNumber,
+			ApplicationId:  item.ApplicationID,
+		})
+	}
+
+	pagination.Rows = res
+
+	return pagination, nil
 }

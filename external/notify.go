@@ -17,7 +17,9 @@ const (
 	RouteToSMS            = "sms"
 
 	TemplateLicenseApproved    = "license.approved"
+	TemplateComplianceApproved = "compliance.approved"
 	TemplateApplicationQueried = "application.queried"
+	TemplateComplianceQueried  = "compliance.queried"
 	TemplateOtp                = "otp"
 	TemplatePasswordReset      = "password-reset"
 	TemplateAccountActivated   = "account-activated"

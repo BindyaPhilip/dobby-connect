@@ -1,8 +1,11 @@
 package compliance
 
-import "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
+import (
+	"github.com/google/uuid"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
+)
 
-type ComplainceRequest struct {
+type ComplainceInitRequest struct {
 	//For all
 	TrackingNumber string `json:"trackingNumber"`
 	ReportMonth    int64  `json:"reportMonth"`
@@ -151,4 +154,41 @@ type ComplianceAuditDetailRequest struct {
 	NumberOfAudits           int64                    `json:"numberOfAudits"`
 	ImplementationPercentage int64                    `json:"implementationPercentage"`
 	AuditDocumentPath        string                   `json:"auditDocumentPath"`
+}
+
+type ApproveComplianceRequest struct {
+	TrackingNumber string `json:"trackingNumber"`
+	Status         string `json:"status"`
+	UserID         string `json:"userID"`
+	Description    string `json:"description"`
+}
+
+type QueryData struct {
+	Sections []struct {
+		Message string   `json:"message"`
+		Section string   `json:"section"`
+		Fields  []string `json:"fields"`
+	} `json:"sections"`
+}
+
+type QueryComplianceRequest struct {
+	ApplicationID string    `json:"applicationId"`
+	Comment       string    `json:"comment"`
+	Data          QueryData `json:"data"`
+}
+
+type ComplianceResponse struct {
+	ID             uuid.UUID `json:"id"`
+	ApplicationId  uuid.UUID `json:"applicationId"`
+	Name           string    `json:"name"`
+	ReportMonth    int64     `json:"reportMonth"`
+	ReportYear     string    `json:"reportYear"`
+	Overview       string    `json:"overview"`
+	ConclusionText string    `json:"conclusionText"`
+	TrackingNumber string    `json:"trackingNumber"`
+	Status         string    `json:"status"`
+	Email          string    `json:"email"`
+	Phone          string    `json:"phone"`
+	CreatedAt      string    `json:"createdAt"`
+	UpdatedAt      string    `json:"updatedAt"`
 }
