@@ -20,7 +20,7 @@ WHERE (NOT COALESCE($1::boolean, false)
     OR CONCAT_WS(
                ' ',
                icr.title,
-               icr.description
+               icr.short_description
        ) ILIKE '%' || $2::text || '%'
     )
   AND (
@@ -158,7 +158,7 @@ WHERE (NOT COALESCE($3::boolean, false)
     OR CONCAT_WS(
                ' ',
                icr.title,
-               icr.description
+               icr.short_description
        ) ILIKE '%' || $4::text || '%'
     )
   AND (
