@@ -45,21 +45,21 @@ definitions:
     - InformationCenterResourceTypeVIDEO
     - InformationCenterResourceTypeCHECKLIST
     - InformationCenterResourceTypeTEMPLATE
-  internal_app_complaince.AttachmentRequest:
+  internal_app_compliance.AttachmentRequest:
     properties:
       fileName:
         type: string
       key:
         type: string
     type: object
-  internal_app_complaince.AttachmentResponse:
+  internal_app_compliance.AttachmentResponse:
     properties:
       fileName:
         type: string
       key:
         type: string
     type: object
-  internal_app_complaince.BreachDetailRequest:
+  internal_app_compliance.BreachDetailRequest:
     properties:
       breachType:
         $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.BreachTypeEnum'
@@ -82,7 +82,7 @@ definitions:
     - breachType
     - breachYear
     type: object
-  internal_app_complaince.BreachDetailResponse:
+  internal_app_compliance.BreachDetailResponse:
     properties:
       breachType:
         $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.BreachTypeEnum'
@@ -105,46 +105,46 @@ definitions:
     - breachType
     - breachYear
     type: object
-  internal_app_complaince.ComplainceAttachmentsRequest:
+  internal_app_compliance.ComplainceAttachmentsRequest:
     properties:
       attachments:
         items:
-          $ref: '#/definitions/internal_app_complaince.AttachmentRequest'
+          $ref: '#/definitions/internal_app_compliance.AttachmentRequest'
         type: array
       trackingNumber:
         type: string
     required:
     - attachments
     type: object
-  internal_app_complaince.ComplainceAttachmentsResponse:
+  internal_app_compliance.ComplainceAttachmentsResponse:
     properties:
       attachments:
         items:
-          $ref: '#/definitions/internal_app_complaince.AttachmentResponse'
+          $ref: '#/definitions/internal_app_compliance.AttachmentResponse'
         type: array
     required:
     - attachments
     type: object
-  internal_app_complaince.ComplainceConclusionRequest:
+  internal_app_compliance.ComplainceConclusionRequest:
     properties:
       conclusionText:
         type: string
       trackingNumber:
         type: string
     type: object
-  internal_app_complaince.ComplainceConclusionResponse:
+  internal_app_compliance.ComplainceConclusionResponse:
     properties:
       conclusionText:
         type: string
     type: object
-  internal_app_complaince.ComplainceDpoTeamMemberRequest:
+  internal_app_compliance.ComplainceDpoTeamMemberRequest:
     properties:
       name:
         type: string
       position:
         type: string
     type: object
-  internal_app_complaince.ComplainceDpoTeamMemberResponse:
+  internal_app_compliance.ComplainceDpoTeamMemberResponse:
     properties:
       id:
         type: string
@@ -153,7 +153,7 @@ definitions:
       position:
         type: string
     type: object
-  internal_app_complaince.ComplainceLeadershipAndOversightRequest:
+  internal_app_compliance.ComplainceLeadershipAndOversightRequest:
     properties:
       allocatedResources:
         type: string
@@ -165,12 +165,12 @@ definitions:
         type: string
       teamMembers:
         items:
-          $ref: '#/definitions/internal_app_complaince.ComplainceDpoTeamMemberRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplainceDpoTeamMemberRequest'
         type: array
       trackingNumber:
         type: string
     type: object
-  internal_app_complaince.ComplainceLeadershipAndOversightResponse:
+  internal_app_compliance.ComplainceLeadershipAndOversightResponse:
     properties:
       allocatedResources:
         type: string
@@ -182,14 +182,14 @@ definitions:
         type: string
       teamMembers:
         items:
-          $ref: '#/definitions/internal_app_complaince.ComplainceDpoTeamMemberResponse'
+          $ref: '#/definitions/internal_app_compliance.ComplainceDpoTeamMemberResponse'
         type: array
     type: object
-  internal_app_complaince.ComplainceNoticesPolicyProcedureRequest:
+  internal_app_compliance.ComplainceNoticesPolicyProcedureRequest:
     properties:
       policies:
         items:
-          $ref: '#/definitions/internal_app_complaince.ComplaincePolicy'
+          $ref: '#/definitions/internal_app_compliance.ComplaincePolicy'
         type: array
       policiesAvailableToStaff:
         type: boolean
@@ -198,18 +198,18 @@ definitions:
       trackingNumber:
         type: string
     type: object
-  internal_app_complaince.ComplainceNoticesPolicyProcedureResponse:
+  internal_app_compliance.ComplainceNoticesPolicyProcedureResponse:
     properties:
       policies:
         items:
-          $ref: '#/definitions/internal_app_complaince.ComplaincePolicy'
+          $ref: '#/definitions/internal_app_compliance.ComplaincePolicy'
         type: array
       policiesAvailableToStaff:
         type: boolean
       policyCommunicationMethod:
         type: string
     type: object
-  internal_app_complaince.ComplaincePdpoRegistration:
+  internal_app_compliance.ComplaincePdpoRegistration:
     properties:
       changesMade:
         additionalProperties: {}
@@ -221,7 +221,7 @@ definitions:
       trackingNumber:
         type: string
     type: object
-  internal_app_complaince.ComplaincePdpoRegistrationResponse:
+  internal_app_compliance.ComplaincePdpoRegistrationResponse:
     properties:
       changesMade:
         additionalProperties: {}
@@ -231,7 +231,7 @@ definitions:
       startDate:
         type: string
     type: object
-  internal_app_complaince.ComplaincePolicy:
+  internal_app_compliance.ComplaincePolicy:
     properties:
       approvalDate:
         type: string
@@ -246,19 +246,19 @@ definitions:
       trainingsConducted:
         type: integer
     type: object
-  internal_app_complaince.ComplainceRequest:
+  internal_app_compliance.ComplainceRequest:
     properties:
       overview:
         type: string
       reportMonth:
         type: integer
       reportYear:
-        type: integer
+        type: string
       trackingNumber:
         description: For all
         type: string
     type: object
-  internal_app_complaince.ComplainceResponse:
+  internal_app_compliance.ComplainceResponse:
     properties:
       overview:
         type: string
@@ -267,7 +267,7 @@ definitions:
       reportYear:
         type: integer
     type: object
-  internal_app_complaince.ComplainceTrainingAwarenessRequest:
+  internal_app_compliance.ComplainceTrainingAwarenessRequest:
     properties:
       privacyDayReport:
         type: string
@@ -275,20 +275,20 @@ definitions:
         type: string
       staffTrainingsConducted:
         items:
-          $ref: '#/definitions/internal_app_complaince.DpoStaffTrainingConducted'
+          $ref: '#/definitions/internal_app_compliance.DpoStaffTrainingConducted'
         type: array
       thirdPartyTrainingsConducted:
         items:
-          $ref: '#/definitions/internal_app_complaince.ThirdPartyTrainingConducted'
+          $ref: '#/definitions/internal_app_compliance.ThirdPartyTrainingConducted'
         type: array
       trackingNumber:
         type: string
       trainingsAttended:
         items:
-          $ref: '#/definitions/internal_app_complaince.DpoTrainingAttended'
+          $ref: '#/definitions/internal_app_compliance.DpoTrainingAttended'
         type: array
     type: object
-  internal_app_complaince.ComplainceTrainingAwarenessResponse:
+  internal_app_compliance.ComplainceTrainingAwarenessResponse:
     properties:
       privacyDayReport:
         type: string
@@ -296,18 +296,18 @@ definitions:
         type: string
       staffTrainingsConducted:
         items:
-          $ref: '#/definitions/internal_app_complaince.DpoStaffTrainingConducted'
+          $ref: '#/definitions/internal_app_compliance.DpoStaffTrainingConducted'
         type: array
       thirdPartyTrainingsConducted:
         items:
-          $ref: '#/definitions/internal_app_complaince.ThirdPartyTrainingConducted'
+          $ref: '#/definitions/internal_app_compliance.ThirdPartyTrainingConducted'
         type: array
       trainingsAttended:
         items:
-          $ref: '#/definitions/internal_app_complaince.DpoTrainingAttended'
+          $ref: '#/definitions/internal_app_compliance.DpoTrainingAttended'
         type: array
     type: object
-  internal_app_complaince.ComplaintDetailRequest:
+  internal_app_compliance.ComplaintDetailRequest:
     properties:
       natureOfComplaint:
         type: string
@@ -320,7 +320,7 @@ definitions:
     required:
     - natureOfComplaint
     type: object
-  internal_app_complaince.ComplaintDetailResponse:
+  internal_app_compliance.ComplaintDetailResponse:
     properties:
       natureOfComplaint:
         type: string
@@ -333,7 +333,7 @@ definitions:
     required:
     - natureOfComplaint
     type: object
-  internal_app_complaince.ComplianceAuditDetailRequest:
+  internal_app_compliance.ComplianceAuditDetailRequest:
     properties:
       auditDocumentPath:
         type: string
@@ -346,7 +346,7 @@ definitions:
       numberOfAudits:
         type: integer
     type: object
-  internal_app_complaince.ComplianceAuditDetailResponse:
+  internal_app_compliance.ComplianceAuditDetailResponse:
     properties:
       auditDocumentPath:
         type: string
@@ -359,11 +359,11 @@ definitions:
       numberOfAudits:
         type: integer
     type: object
-  internal_app_complaince.ComplianceAuditRequest:
+  internal_app_compliance.ComplianceAuditRequest:
     properties:
       auditDetails:
         items:
-          $ref: '#/definitions/internal_app_complaince.ComplianceAuditDetailRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplianceAuditDetailRequest'
         type: array
       conductedAudits:
         type: boolean
@@ -374,11 +374,11 @@ definitions:
       trackingNumber:
         type: string
     type: object
-  internal_app_complaince.ComplianceAuditResponse:
+  internal_app_compliance.ComplianceAuditResponse:
     properties:
       auditDetails:
         items:
-          $ref: '#/definitions/internal_app_complaince.ComplianceAuditDetailResponse'
+          $ref: '#/definitions/internal_app_compliance.ComplianceAuditDetailResponse'
         type: array
       conductedAudits:
         type: boolean
@@ -387,11 +387,11 @@ definitions:
       keyFindingsSummary:
         type: string
     type: object
-  internal_app_complaince.ComplianceBreachRequest:
+  internal_app_compliance.ComplianceBreachRequest:
     properties:
       breachDetails:
         items:
-          $ref: '#/definitions/internal_app_complaince.BreachDetailRequest'
+          $ref: '#/definitions/internal_app_compliance.BreachDetailRequest'
         type: array
       frequentCauseDescription:
         type: string
@@ -404,11 +404,11 @@ definitions:
     required:
     - sufferedBreaches
     type: object
-  internal_app_complaince.ComplianceBreachResponse:
+  internal_app_compliance.ComplianceBreachResponse:
     properties:
       breachDetails:
         items:
-          $ref: '#/definitions/internal_app_complaince.BreachDetailResponse'
+          $ref: '#/definitions/internal_app_compliance.BreachDetailResponse'
         type: array
       frequentCauseDescription:
         type: string
@@ -419,13 +419,13 @@ definitions:
     required:
     - sufferedBreaches
     type: object
-  internal_app_complaince.ComplianceComplaintRequest:
+  internal_app_compliance.ComplianceComplaintRequest:
     properties:
       commonComplaintDescription:
         type: string
       complaintDetails:
         items:
-          $ref: '#/definitions/internal_app_complaince.ComplaintDetailRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplaintDetailRequest'
         type: array
       preventiveMeasures:
         type: string
@@ -434,24 +434,24 @@ definitions:
       trackingNumber:
         type: string
     type: object
-  internal_app_complaince.ComplianceComplaintResponse:
+  internal_app_compliance.ComplianceComplaintResponse:
     properties:
       commonComplaintDescription:
         type: string
       complaintDetails:
         items:
-          $ref: '#/definitions/internal_app_complaince.ComplaintDetailResponse'
+          $ref: '#/definitions/internal_app_compliance.ComplaintDetailResponse'
         type: array
       preventiveMeasures:
         type: string
       receivedComplaints:
         type: boolean
     type: object
-  internal_app_complaince.ComplianceImpactAssessmentRequest:
+  internal_app_compliance.ComplianceImpactAssessmentRequest:
     properties:
       assessmentDetails:
         items:
-          $ref: '#/definitions/internal_app_complaince.ImpactAssessmentDetailRequest'
+          $ref: '#/definitions/internal_app_compliance.ImpactAssessmentDetailRequest'
         type: array
       conductedAssessments:
         type: boolean
@@ -462,11 +462,11 @@ definitions:
       trackingNumber:
         type: string
     type: object
-  internal_app_complaince.ComplianceImpactAssessmentResponse:
+  internal_app_compliance.ComplianceImpactAssessmentResponse:
     properties:
       assessmentDetails:
         items:
-          $ref: '#/definitions/internal_app_complaince.ImpactAssessmentDetailResponse'
+          $ref: '#/definitions/internal_app_compliance.ImpactAssessmentDetailResponse'
         type: array
       conductedAssessments:
         type: boolean
@@ -475,7 +475,7 @@ definitions:
       keyFindingsRecommendations:
         type: string
     type: object
-  internal_app_complaince.DpoStaffTrainingConducted:
+  internal_app_compliance.DpoStaffTrainingConducted:
     properties:
       department:
         type: string
@@ -486,7 +486,7 @@ definitions:
       totalStaffToTrain:
         type: integer
     type: object
-  internal_app_complaince.DpoTrainingAttended:
+  internal_app_compliance.DpoTrainingAttended:
     properties:
       conductedBy:
         type: string
@@ -497,7 +497,7 @@ definitions:
       trainingTitle:
         type: string
     type: object
-  internal_app_complaince.ImpactAssessmentDetailRequest:
+  internal_app_compliance.ImpactAssessmentDetailRequest:
     properties:
       assessmentConclusionDate:
         type: string
@@ -506,7 +506,7 @@ definitions:
       dataActivity:
         type: string
     type: object
-  internal_app_complaince.ImpactAssessmentDetailResponse:
+  internal_app_compliance.ImpactAssessmentDetailResponse:
     properties:
       assessmentConclusionDate:
         type: string
@@ -515,7 +515,7 @@ definitions:
       dataActivity:
         type: string
     type: object
-  internal_app_complaince.ThirdPartyTrainingConducted:
+  internal_app_compliance.ThirdPartyTrainingConducted:
     properties:
       completedTraining:
         type: integer
@@ -582,12 +582,16 @@ definitions:
     properties:
       description:
         type: string
+      id:
+        type: string
       name:
         type: string
       options:
         items:
           type: string
         type: array
+      position:
+        type: integer
       scope:
         type: string
       selectionType:
@@ -602,6 +606,10 @@ definitions:
       name:
         type: string
       options: {}
+      position:
+        type: integer
+      scope:
+        type: string
       selectionType:
         type: string
     type: object
@@ -1290,8 +1298,12 @@ definitions:
         type: string
       email:
         type: string
+      id:
+        type: string
       isBanking:
         type: boolean
+      name:
+        type: string
       natureOfBusiness:
         type: string
       natureOfBusinessId:
@@ -1383,6 +1395,69 @@ definitions:
       trackingNumber:
         type: string
     type: object
+  news.ArticleRequest:
+    properties:
+      body:
+        type: string
+      categoryId:
+        type: string
+      featuredImage:
+        type: string
+      id:
+        type: string
+      shortDescription:
+        type: string
+      title:
+        type: string
+    required:
+    - body
+    - categoryId
+    - shortDescription
+    - title
+    type: object
+  news.ArticleResponse:
+    properties:
+      author_id:
+        type: string
+      body:
+        type: string
+      categoryId:
+        type: string
+      createdAt:
+        type: string
+      featuredImage:
+        type: string
+      id:
+        type: string
+      shortDescription:
+        type: string
+      title:
+        type: string
+      updatedAt:
+        type: string
+    required:
+    - title
+    type: object
+  news.CategoryRequest:
+    properties:
+      icon:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    required:
+    - name
+    type: object
+  news.CategoryResponse:
+    properties:
+      articlesCount:
+        type: integer
+      id:
+        type: string
+      name:
+        type: string
+    type: object
   uuid.NullUUID:
     properties:
       uuid:
@@ -1398,7 +1473,7 @@ info:
   title: PDPO API
   version: "1.0"
 paths:
-  /complaince:
+  /compliance:
     get:
       consumes:
       - application/json
@@ -1415,7 +1490,7 @@ paths:
         "200":
           description: Compliance report details
           schema:
-            $ref: '#/definitions/internal_app_complaince.ComplainceResponse'
+            $ref: '#/definitions/internal_app_compliance.ComplainceResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -1445,7 +1520,7 @@ paths:
       summary: Get Compliance Report
       tags:
       - Compliance
-  /complaince/attachments:
+  /compliance/attachments:
     get:
       consumes:
       - application/json
@@ -1462,7 +1537,7 @@ paths:
         "200":
           description: Compliance attachments
           schema:
-            $ref: '#/definitions/internal_app_complaince.ComplainceAttachmentsResponse'
+            $ref: '#/definitions/internal_app_compliance.ComplainceAttachmentsResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -1502,7 +1577,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_complaince.ComplainceAttachmentsRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplainceAttachmentsRequest'
       produces:
       - application/json
       responses:
@@ -1539,7 +1614,7 @@ paths:
       summary: Save Attachments
       tags:
       - Compliance
-  /complaince/audits:
+  /compliance/audits:
     get:
       consumes:
       - application/json
@@ -1556,7 +1631,7 @@ paths:
         "200":
           description: Audit details
           schema:
-            $ref: '#/definitions/internal_app_complaince.ComplianceAuditResponse'
+            $ref: '#/definitions/internal_app_compliance.ComplianceAuditResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -1596,7 +1671,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_complaince.ComplianceAuditRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplianceAuditRequest'
       produces:
       - application/json
       responses:
@@ -1633,7 +1708,7 @@ paths:
       summary: Save Audit Information
       tags:
       - Compliance
-  /complaince/breaches:
+  /compliance/breaches:
     get:
       consumes:
       - application/json
@@ -1650,7 +1725,7 @@ paths:
         "200":
           description: Data breaches details
           schema:
-            $ref: '#/definitions/internal_app_complaince.ComplianceBreachResponse'
+            $ref: '#/definitions/internal_app_compliance.ComplianceBreachResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -1690,7 +1765,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_complaince.ComplianceBreachRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplianceBreachRequest'
       produces:
       - application/json
       responses:
@@ -1727,7 +1802,7 @@ paths:
       summary: Save Data Breaches Information
       tags:
       - Compliance
-  /complaince/complaints:
+  /compliance/complaints:
     get:
       consumes:
       - application/json
@@ -1744,7 +1819,7 @@ paths:
         "200":
           description: Complaints details
           schema:
-            $ref: '#/definitions/internal_app_complaince.ComplianceComplaintResponse'
+            $ref: '#/definitions/internal_app_compliance.ComplianceComplaintResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -1784,7 +1859,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_complaince.ComplianceComplaintRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplianceComplaintRequest'
       produces:
       - application/json
       responses:
@@ -1821,7 +1896,7 @@ paths:
       summary: Save Complaints Information
       tags:
       - Compliance
-  /complaince/conclusion:
+  /compliance/conclusion:
     get:
       consumes:
       - application/json
@@ -1838,7 +1913,7 @@ paths:
         "200":
           description: Conclusion details
           schema:
-            $ref: '#/definitions/internal_app_complaince.ComplainceConclusionResponse'
+            $ref: '#/definitions/internal_app_compliance.ComplainceConclusionResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -1878,7 +1953,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_complaince.ComplainceConclusionRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplainceConclusionRequest'
       produces:
       - application/json
       responses:
@@ -1915,7 +1990,7 @@ paths:
       summary: Save Conclusion
       tags:
       - Compliance
-  /complaince/impact-assessment:
+  /compliance/impact-assessment:
     get:
       consumes:
       - application/json
@@ -1932,7 +2007,7 @@ paths:
         "200":
           description: Impact assessment details
           schema:
-            $ref: '#/definitions/internal_app_complaince.ComplianceImpactAssessmentResponse'
+            $ref: '#/definitions/internal_app_compliance.ComplianceImpactAssessmentResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -1972,7 +2047,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_complaince.ComplianceImpactAssessmentRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplianceImpactAssessmentRequest'
       produces:
       - application/json
       responses:
@@ -2009,7 +2084,7 @@ paths:
       summary: Save Impact Assessment
       tags:
       - Compliance
-  /complaince/init:
+  /compliance/init:
     post:
       consumes:
       - application/json
@@ -2020,7 +2095,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_complaince.ComplainceRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplainceRequest'
       produces:
       - application/json
       responses:
@@ -2051,7 +2126,7 @@ paths:
       summary: Create or Update Compliance Report
       tags:
       - Compliance
-  /complaince/leadership-and-oversight:
+  /compliance/leadership-and-oversight:
     get:
       consumes:
       - application/json
@@ -2068,7 +2143,7 @@ paths:
         "200":
           description: Leadership and oversight details
           schema:
-            $ref: '#/definitions/internal_app_complaince.ComplainceLeadershipAndOversightResponse'
+            $ref: '#/definitions/internal_app_compliance.ComplainceLeadershipAndOversightResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -2108,7 +2183,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_complaince.ComplainceLeadershipAndOversightRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplainceLeadershipAndOversightRequest'
       produces:
       - application/json
       responses:
@@ -2145,7 +2220,7 @@ paths:
       summary: Save Leadership and Oversight
       tags:
       - Compliance
-  /complaince/pdpo-registration:
+  /compliance/pdpo-registration:
     get:
       consumes:
       - application/json
@@ -2162,7 +2237,7 @@ paths:
         "200":
           description: PDPO registration details
           schema:
-            $ref: '#/definitions/internal_app_complaince.ComplaincePdpoRegistrationResponse'
+            $ref: '#/definitions/internal_app_compliance.ComplaincePdpoRegistrationResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -2202,7 +2277,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_complaince.ComplaincePdpoRegistration'
+          $ref: '#/definitions/internal_app_compliance.ComplaincePdpoRegistration'
       produces:
       - application/json
       responses:
@@ -2239,7 +2314,7 @@ paths:
       summary: Save PDPO Registration Details
       tags:
       - Compliance
-  /complaince/policies:
+  /compliance/policies:
     get:
       consumes:
       - application/json
@@ -2256,7 +2331,7 @@ paths:
         "200":
           description: Policies and procedures details
           schema:
-            $ref: '#/definitions/internal_app_complaince.ComplainceNoticesPolicyProcedureResponse'
+            $ref: '#/definitions/internal_app_compliance.ComplainceNoticesPolicyProcedureResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -2296,7 +2371,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_complaince.ComplainceNoticesPolicyProcedureRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplainceNoticesPolicyProcedureRequest'
       produces:
       - application/json
       responses:
@@ -2333,7 +2408,7 @@ paths:
       summary: Save Policies and Procedures
       tags:
       - Compliance
-  /complaince/training-awareness:
+  /compliance/training-awareness:
     get:
       consumes:
       - application/json
@@ -2350,7 +2425,7 @@ paths:
         "200":
           description: Training and awareness details
           schema:
-            $ref: '#/definitions/internal_app_complaince.ComplainceTrainingAwarenessResponse'
+            $ref: '#/definitions/internal_app_compliance.ComplainceTrainingAwarenessResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -2390,7 +2465,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_complaince.ComplainceTrainingAwarenessRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplainceTrainingAwarenessRequest'
       produces:
       - application/json
       responses:
@@ -3356,6 +3431,266 @@ paths:
       summary: Get public information center resources
       tags:
       - Information Center
+  /news/articles:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve paginated articles with filtering and search capabilities.
+        Requires authentication.
+      parameters:
+      - description: Page number
+        in: query
+        minimum: 1
+        name: offset
+        type: integer
+      - description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Article type filter
+        enum:
+        - PDF
+        - TEXT
+        - SLIDES
+        - VIDEO
+        - CHECKLIST
+        - TEMPLATE
+        in: query
+        name: type
+        type: string
+      - description: Category ID filter
+        in: query
+        name: categoryId
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Get news articles
+      tags:
+      - News
+    post:
+      consumes:
+      - application/json
+      description: Create a new article or update an existing one
+      parameters:
+      - description: Article data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/news.ArticleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/news.ArticleResponse'
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/news.ArticleResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Create or update an article
+      tags:
+      - News
+  /news/articles/public:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve paginated public articles with filtering and search capabilities
+      parameters:
+      - description: Page number
+        in: query
+        minimum: 1
+        name: offset
+        type: integer
+      - description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Article type filter
+        enum:
+        - PDF
+        - TEXT
+        - SLIDES
+        - VIDEO
+        - CHECKLIST
+        - TEMPLATE
+        in: query
+        name: type
+        type: string
+      - description: Category ID filter
+        in: query
+        name: categoryId
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get public news articles
+      tags:
+      - News
+  /news/categories:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve all categories with their article counts
+      parameters:
+      - description: Page number
+        in: query
+        minimum: 1
+        name: offset
+        type: integer
+      - description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/news.CategoryResponse'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get all news categories
+      tags:
+      - News
+    post:
+      consumes:
+      - application/json
+      description: Create a new category or update an existing one
+      parameters:
+      - description: Category data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/news.CategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/news.CategoryResponse'
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/news.CategoryResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Create or update a category
+      tags:
+      - News
   /payments:
     get:
       consumes:

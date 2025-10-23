@@ -1,4 +1,4 @@
-package complaince
+package compliance
 
 import (
 	"context"
