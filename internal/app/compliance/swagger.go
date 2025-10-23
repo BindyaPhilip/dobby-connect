@@ -410,12 +410,12 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth
-// @Param			page		query		int						false	"Page number"	default(1)
-// @Param			pageSize	query		int						false	"Page size"		default(10)
-// @Param			search		query		string					false	"Search term"
+// @Param			page		query		int					false	"Page number"	default(1)
+// @Param			pageSize	query		int					false	"Page size"		default(10)
+// @Param			search		query		string				false	"Search term"
 // @Success		200			{object}	map[string]string	"Paginated compliance reports"
-// @Failure		400			{object}	map[string]string		"Invalid request parameters"
-// @Failure		401			{object}	map[string]string		"Unauthorized"
-// @Failure		500			{object}	map[string]string		"Internal server error"
+// @Failure		400			{object}	map[string]string	"Invalid request parameters"
+// @Failure		401			{object}	map[string]string	"Unauthorized"
+// @Failure		500			{object}	map[string]string	"Internal server error"
 // @Router			/compliance/list [get]
 func _() {}

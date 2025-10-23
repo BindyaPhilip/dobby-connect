@@ -183,12 +183,13 @@ func (s service) GetLicenses(ctx context.Context, request httpRequests.PagedRequ
 	for _, item := range data {
 
 		res = append(res, LicenseResponse{
-			ID:                 item.ID,
-			Name:               item.Name,
-			RegistryID:         item.RegistryID,
-			ApplicationID:      item.ApplicationID,
-			UserID:             item.UserID.UUID,
-			IsActive:           item.ExpiryDate.After(time.Now()),
+			ID:            item.ID,
+			Name:          item.Name,
+			RegistryID:    item.RegistryID,
+			ApplicationID: item.ApplicationID,
+			UserID:        item.UserID.UUID,
+			IsActive:      item.ExpiryDate.After(time.Now()),
+
 			IssueDate:          item.IssueDate.Format(time.DateOnly),
 			ExpiryDate:         item.ExpiryDate.Format(time.DateOnly),
 			CreatedAt:          item.CreatedAt.Format(time.DateTime),
@@ -263,6 +264,7 @@ func (s service) GetEntityCurrentLicense(ctx context.Context, request httpReques
 		RegistryID:         item.RegistryID,
 		ApplicationID:      item.ApplicationID,
 		UserID:             item.UserID.UUID,
+		RegistrationDate:   item.RegistrationDate.Format(time.DateOnly),
 		IsActive:           item.ExpiryDate.After(time.Now()),
 		IssueDate:          item.IssueDate.Format(time.DateOnly),
 		ExpiryDate:         item.ExpiryDate.Format(time.DateOnly),

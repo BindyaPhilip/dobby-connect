@@ -128,6 +128,7 @@ func (q *Queries) GetExpiringLicenses(ctx context.Context, arg GetExpiringLicens
 const getLastLicenseByUserID = `-- name: GetLastLicenseByUserID :one
 SELECT r.name as name,
        r.registration_number,
+       r.commencement_date as registration_date,
        l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename, l.user_id
 FROM licenses l
          JOIN registry r ON l.registry_id = r.id
@@ -137,6 +138,7 @@ WHERE l.user_id = $1 ORDER BY l.created_at DESC LIMIT 1
 type GetLastLicenseByUserIDRow struct {
 	Name               string         `json:"name"`
 	RegistrationNumber string         `json:"registrationNumber"`
+	RegistrationDate   time.Time      `json:"registrationDate"`
 	ID                 uuid.UUID      `json:"id"`
 	RegistryID         uuid.UUID      `json:"registryId"`
 	ApplicationID      uuid.UUID      `json:"applicationId"`
@@ -155,6 +157,7 @@ func (q *Queries) GetLastLicenseByUserID(ctx context.Context, userID uuid.NullUU
 	err := row.Scan(
 		&i.Name,
 		&i.RegistrationNumber,
+		&i.RegistrationDate,
 		&i.ID,
 		&i.RegistryID,
 		&i.ApplicationID,
@@ -170,15 +173,38 @@ func (q *Queries) GetLastLicenseByUserID(ctx context.Context, userID uuid.NullUU
 }
 
 const getLicenseByApplicationID = `-- name: GetLicenseByApplicationID :one
-SELECT id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename, user_id
-FROM licenses
-WHERE application_id = $1
+SELECT r.name as name,
+       r.registration_number,
+       r.commencement_date as registration_date,
+       l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename, l.user_id
+FROM licenses l
+         JOIN registry r ON l.registry_id = r.id
+WHERE l.application_id = $1 ORDER BY l.created_at DESC LIMIT 1
 `
 
-func (q *Queries) GetLicenseByApplicationID(ctx context.Context, applicationID uuid.UUID) (License, error) {
+type GetLicenseByApplicationIDRow struct {
+	Name               string         `json:"name"`
+	RegistrationNumber string         `json:"registrationNumber"`
+	RegistrationDate   time.Time      `json:"registrationDate"`
+	ID                 uuid.UUID      `json:"id"`
+	RegistryID         uuid.UUID      `json:"registryId"`
+	ApplicationID      uuid.UUID      `json:"applicationId"`
+	IssueDate          time.Time      `json:"issueDate"`
+	ExpiryDate         time.Time      `json:"expiryDate"`
+	CreatedAt          time.Time      `json:"createdAt"`
+	UpdatedAt          time.Time      `json:"updatedAt"`
+	LicenseNumber      sql.NullString `json:"licenseNumber"`
+	Filename           sql.NullString `json:"filename"`
+	UserID             uuid.NullUUID  `json:"userId"`
+}
+
+func (q *Queries) GetLicenseByApplicationID(ctx context.Context, applicationID uuid.UUID) (GetLicenseByApplicationIDRow, error) {
 	row := q.db.QueryRow(ctx, getLicenseByApplicationID, applicationID)
-	var i License
+	var i GetLicenseByApplicationIDRow
 	err := row.Scan(
+		&i.Name,
+		&i.RegistrationNumber,
+		&i.RegistrationDate,
 		&i.ID,
 		&i.RegistryID,
 		&i.ApplicationID,
@@ -196,6 +222,7 @@ func (q *Queries) GetLicenseByApplicationID(ctx context.Context, applicationID u
 const getLicenseByID = `-- name: GetLicenseByID :one
 SELECT r.name as name,
        r.registration_number,
+       r.commencement_date as registration_date,
        a.tracking_number trackingNumber,
        l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename, l.user_id
 FROM licenses l
@@ -207,6 +234,7 @@ WHERE l.id = $1
 type GetLicenseByIDRow struct {
 	Name               string         `json:"name"`
 	RegistrationNumber string         `json:"registrationNumber"`
+	RegistrationDate   time.Time      `json:"registrationDate"`
 	Trackingnumber     string         `json:"trackingnumber"`
 	ID                 uuid.UUID      `json:"id"`
 	RegistryID         uuid.UUID      `json:"registryId"`
@@ -226,6 +254,7 @@ func (q *Queries) GetLicenseByID(ctx context.Context, id uuid.UUID) (GetLicenseB
 	err := row.Scan(
 		&i.Name,
 		&i.RegistrationNumber,
+		&i.RegistrationDate,
 		&i.Trackingnumber,
 		&i.ID,
 		&i.RegistryID,
@@ -242,15 +271,38 @@ func (q *Queries) GetLicenseByID(ctx context.Context, id uuid.UUID) (GetLicenseB
 }
 
 const getLicenseByLicenseNumber = `-- name: GetLicenseByLicenseNumber :one
-SELECT id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename, user_id
-FROM licenses
-WHERE license_number = $1
+SELECT r.name as name,
+       r.registration_number,
+       r.commencement_date as registration_date,
+       l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename, l.user_id
+FROM licenses l
+         JOIN registry r ON l.registry_id = r.id
+WHERE l.license_number = $1 ORDER BY l.created_at DESC LIMIT 1
 `
 
-func (q *Queries) GetLicenseByLicenseNumber(ctx context.Context, licenseNumber sql.NullString) (License, error) {
+type GetLicenseByLicenseNumberRow struct {
+	Name               string         `json:"name"`
+	RegistrationNumber string         `json:"registrationNumber"`
+	RegistrationDate   time.Time      `json:"registrationDate"`
+	ID                 uuid.UUID      `json:"id"`
+	RegistryID         uuid.UUID      `json:"registryId"`
+	ApplicationID      uuid.UUID      `json:"applicationId"`
+	IssueDate          time.Time      `json:"issueDate"`
+	ExpiryDate         time.Time      `json:"expiryDate"`
+	CreatedAt          time.Time      `json:"createdAt"`
+	UpdatedAt          time.Time      `json:"updatedAt"`
+	LicenseNumber      sql.NullString `json:"licenseNumber"`
+	Filename           sql.NullString `json:"filename"`
+	UserID             uuid.NullUUID  `json:"userId"`
+}
+
+func (q *Queries) GetLicenseByLicenseNumber(ctx context.Context, licenseNumber sql.NullString) (GetLicenseByLicenseNumberRow, error) {
 	row := q.db.QueryRow(ctx, getLicenseByLicenseNumber, licenseNumber)
-	var i License
+	var i GetLicenseByLicenseNumberRow
 	err := row.Scan(
+		&i.Name,
+		&i.RegistrationNumber,
+		&i.RegistrationDate,
 		&i.ID,
 		&i.RegistryID,
 		&i.ApplicationID,
