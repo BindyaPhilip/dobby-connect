@@ -32,6 +32,8 @@ type ComplainceDpoTeamMemberResponse struct {
 type ComplainceLeadershipAndOversightResponse struct {
 	ReportingLine                    string                            `json:"reportingLine"`
 	HasSeniorManagementAccess        bool                              `json:"hasSeniorManagementAccess"`
+	HasJobDescription                bool                              `json:"hasJobDescription"`
+	HasPerformanceAppraisal          bool                              `json:"hasPerformanceAppraisal"`
 	SeniorManagementMeetingFrequency string                            `json:"seniorManagementMeetingFrequency"`
 	AllocatedResources               string                            `json:"allocatedResources"`
 	TeamMembers                      []ComplainceDpoTeamMemberResponse `json:"teamMembers"`
