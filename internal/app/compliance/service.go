@@ -215,6 +215,8 @@ func (s service) SaveLeadershipAndOversight(ctx context.Context, request Complai
 		ComplainceID:                     complaince.ID,
 		ReportingLine:                    request.ReportingLine,
 		HasSeniorManagementAccess:        request.HasSeniorManagementAccess,
+		HasJobDescription:                request.HasJobDescription,
+		HasPerformanceAppraisal:          request.HasPerformanceAppraisal,
 		SeniorManagementMeetingFrequency: db.SeniorManagementMeetingFrequencyType(request.SeniorManagementMeetingFrequency),
 		AllocatedResources:               utils.StringToNullString(request.AllocatedResources),
 	})
@@ -858,6 +860,8 @@ func (s service) GetLeadershipAndOversight(ctx context.Context, request httpRequ
 	return ComplainceLeadershipAndOversightResponse{
 		ReportingLine:                    lao.ReportingLine,
 		HasSeniorManagementAccess:        lao.HasSeniorManagementAccess,
+		HasPerformanceAppraisal:          lao.HasPerformanceAppraisal,
+		HasJobDescription:                lao.HasJobDescription,
 		SeniorManagementMeetingFrequency: string(lao.SeniorManagementMeetingFrequency),
 		AllocatedResources:               lao.AllocatedResources.String,
 		TeamMembers:                      teamMembers,

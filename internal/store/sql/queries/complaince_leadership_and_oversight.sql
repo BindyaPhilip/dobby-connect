@@ -1,10 +1,12 @@
 -- name: UpsertComplainceLeadershipAndOversight :one
-INSERT INTO complaince_leadership_and_oversight (complaince_id, reporting_line, has_senior_management_access,
+INSERT INTO complaince_leadership_and_oversight (complaince_id, reporting_line, has_senior_management_access,has_performance_appraisal,has_job_description,
                                                  senior_management_meeting_frequency, allocated_resources)
-VALUES ($1, $2, $3, $4, $5)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (complaince_id) DO UPDATE
     SET reporting_line                      = EXCLUDED.reporting_line,
         has_senior_management_access        = EXCLUDED.has_senior_management_access,
+        has_performance_appraisal        = EXCLUDED.has_performance_appraisal,
+        has_job_description        = EXCLUDED.has_job_description,
         senior_management_meeting_frequency = EXCLUDED.senior_management_meeting_frequency,
         allocated_resources                 = EXCLUDED.allocated_resources
 RETURNING

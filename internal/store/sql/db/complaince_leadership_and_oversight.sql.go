@@ -49,7 +49,7 @@ func (q *Queries) DeleteComplainceLeadershipTeamMembers(ctx context.Context, com
 }
 
 const getComplainceLeadershipAndOversightByComplainceID = `-- name: GetComplainceLeadershipAndOversightByComplainceID :one
-SELECT id, complaince_id, reporting_line, has_senior_management_access, senior_management_meeting_frequency, allocated_resources
+SELECT id, complaince_id, reporting_line, has_senior_management_access, senior_management_meeting_frequency, allocated_resources, has_performance_appraisal, has_job_description
 FROM complaince_leadership_and_oversight
 WHERE complaince_id = $1
 `
@@ -64,6 +64,8 @@ func (q *Queries) GetComplainceLeadershipAndOversightByComplainceID(ctx context.
 		&i.HasSeniorManagementAccess,
 		&i.SeniorManagementMeetingFrequency,
 		&i.AllocatedResources,
+		&i.HasPerformanceAppraisal,
+		&i.HasJobDescription,
 	)
 	return i, err
 }
@@ -98,22 +100,26 @@ func (q *Queries) GetComplainceLeadershipTeamMembersByLeadershipID(ctx context.C
 }
 
 const upsertComplainceLeadershipAndOversight = `-- name: UpsertComplainceLeadershipAndOversight :one
-INSERT INTO complaince_leadership_and_oversight (complaince_id, reporting_line, has_senior_management_access,
+INSERT INTO complaince_leadership_and_oversight (complaince_id, reporting_line, has_senior_management_access,has_performance_appraisal,has_job_description,
                                                  senior_management_meeting_frequency, allocated_resources)
-VALUES ($1, $2, $3, $4, $5)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (complaince_id) DO UPDATE
     SET reporting_line                      = EXCLUDED.reporting_line,
         has_senior_management_access        = EXCLUDED.has_senior_management_access,
+        has_performance_appraisal        = EXCLUDED.has_performance_appraisal,
+        has_job_description        = EXCLUDED.has_job_description,
         senior_management_meeting_frequency = EXCLUDED.senior_management_meeting_frequency,
         allocated_resources                 = EXCLUDED.allocated_resources
 RETURNING
-    id, complaince_id, reporting_line, has_senior_management_access, senior_management_meeting_frequency, allocated_resources
+    id, complaince_id, reporting_line, has_senior_management_access, senior_management_meeting_frequency, allocated_resources, has_performance_appraisal, has_job_description
 `
 
 type UpsertComplainceLeadershipAndOversightParams struct {
 	ComplainceID                     uuid.UUID                            `json:"complainceId"`
 	ReportingLine                    string                               `json:"reportingLine"`
 	HasSeniorManagementAccess        bool                                 `json:"hasSeniorManagementAccess"`
+	HasPerformanceAppraisal          bool                                 `json:"hasPerformanceAppraisal"`
+	HasJobDescription                bool                                 `json:"hasJobDescription"`
 	SeniorManagementMeetingFrequency SeniorManagementMeetingFrequencyType `json:"seniorManagementMeetingFrequency"`
 	AllocatedResources               sql.NullString                       `json:"allocatedResources"`
 }
@@ -123,6 +129,8 @@ func (q *Queries) UpsertComplainceLeadershipAndOversight(ctx context.Context, ar
 		arg.ComplainceID,
 		arg.ReportingLine,
 		arg.HasSeniorManagementAccess,
+		arg.HasPerformanceAppraisal,
+		arg.HasJobDescription,
 		arg.SeniorManagementMeetingFrequency,
 		arg.AllocatedResources,
 	)
@@ -134,6 +142,8 @@ func (q *Queries) UpsertComplainceLeadershipAndOversight(ctx context.Context, ar
 		&i.HasSeniorManagementAccess,
 		&i.SeniorManagementMeetingFrequency,
 		&i.AllocatedResources,
+		&i.HasPerformanceAppraisal,
+		&i.HasJobDescription,
 	)
 	return i, err
 }

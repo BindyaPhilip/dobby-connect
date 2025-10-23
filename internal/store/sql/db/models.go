@@ -525,6 +525,8 @@ type ComplainceLeadershipAndOversight struct {
 	HasSeniorManagementAccess        bool                                 `json:"hasSeniorManagementAccess"`
 	SeniorManagementMeetingFrequency SeniorManagementMeetingFrequencyType `json:"seniorManagementMeetingFrequency"`
 	AllocatedResources               sql.NullString                       `json:"allocatedResources"`
+	HasPerformanceAppraisal          bool                                 `json:"hasPerformanceAppraisal"`
+	HasJobDescription                bool                                 `json:"hasJobDescription"`
 }
 
 type ComplainceLeadershipAndOversightTeamMember struct {

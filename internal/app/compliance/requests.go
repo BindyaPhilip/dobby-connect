@@ -28,6 +28,8 @@ type ComplainceDpoTeamMemberRequest struct {
 type ComplainceLeadershipAndOversightRequest struct {
 	TrackingNumber                   string                           `json:"trackingNumber"`
 	ReportingLine                    string                           `json:"reportingLine"`
+	HasPerformanceAppraisal          bool                             `json:"hasPerformanceAppraisal"`
+	HasJobDescription                bool                             `json:"hasJobDescription"`
 	HasSeniorManagementAccess        bool                             `json:"hasSeniorManagementAccess"`
 	SeniorManagementMeetingFrequency string                           `json:"seniorManagementMeetingFrequency"`
 	AllocatedResources               string                           `json:"allocatedResources"`
