@@ -3043,20 +3043,6 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "enum": [
-                            "PDF",
-                            "TEXT",
-                            "SLIDES",
-                            "VIDEO",
-                            "CHECKLIST",
-                            "TEMPLATE"
-                        ],
-                        "type": "string",
-                        "description": "Article type filter",
-                        "name": "type",
-                        "in": "query"
-                    },
-                    {
                         "type": "string",
                         "description": "Category ID filter",
                         "name": "categoryId",
@@ -3126,7 +3112,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/news.ArticleRequest"
+                            "$ref": "#/definitions/internal_app_news.ArticleRequest"
                         }
                     }
                 ],
@@ -3134,13 +3120,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/news.ArticleResponse"
+                            "$ref": "#/definitions/internal_app_news.ArticleResponse"
                         }
                     },
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/news.ArticleResponse"
+                            "$ref": "#/definitions/internal_app_news.ArticleResponse"
                         }
                     },
                     "400": {
@@ -3206,20 +3192,6 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Search term",
                         "name": "search",
-                        "in": "query"
-                    },
-                    {
-                        "enum": [
-                            "PDF",
-                            "TEXT",
-                            "SLIDES",
-                            "VIDEO",
-                            "CHECKLIST",
-                            "TEMPLATE"
-                        ],
-                        "type": "string",
-                        "description": "Article type filter",
-                        "name": "type",
                         "in": "query"
                     },
                     {
@@ -3296,7 +3268,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/news.CategoryResponse"
+                                "$ref": "#/definitions/internal_app_news.CategoryResponse"
                             }
                         }
                     },
@@ -3344,7 +3316,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/news.CategoryRequest"
+                            "$ref": "#/definitions/internal_app_news.CategoryRequest"
                         }
                     }
                 ],
@@ -3352,13 +3324,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/news.CategoryResponse"
+                            "$ref": "#/definitions/internal_app_news.CategoryResponse"
                         }
                     },
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/news.CategoryResponse"
+                            "$ref": "#/definitions/internal_app_news.CategoryResponse"
                         }
                     },
                     "400": {
@@ -6305,7 +6277,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "reportYear": {
-                    "type": "integer"
+                    "type": "string"
                 }
             }
         },
@@ -7148,6 +7120,101 @@ const docTemplate = `{
                     "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.InformationCenterResourceType"
                 },
                 "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_news.ArticleRequest": {
+            "type": "object",
+            "required": [
+                "body",
+                "categoryId",
+                "shortDescription",
+                "title"
+            ],
+            "properties": {
+                "body": {
+                    "type": "string"
+                },
+                "categoryId": {
+                    "type": "string"
+                },
+                "featuredImage": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "shortDescription": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_news.ArticleResponse": {
+            "type": "object",
+            "required": [
+                "title"
+            ],
+            "properties": {
+                "author_id": {
+                    "type": "string"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "categoryId": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "featuredImage": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "shortDescription": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_news.CategoryRequest": {
+            "type": "object",
+            "required": [
+                "name"
+            ],
+            "properties": {
+                "icon": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_news.CategoryResponse": {
+            "type": "object",
+            "properties": {
+                "articlesCount": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
                     "type": "string"
                 }
             }
@@ -8007,101 +8074,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
-        "news.ArticleRequest": {
-            "type": "object",
-            "required": [
-                "body",
-                "categoryId",
-                "shortDescription",
-                "title"
-            ],
-            "properties": {
-                "body": {
-                    "type": "string"
-                },
-                "categoryId": {
-                    "type": "string"
-                },
-                "featuredImage": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "shortDescription": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                }
-            }
-        },
-        "news.ArticleResponse": {
-            "type": "object",
-            "required": [
-                "title"
-            ],
-            "properties": {
-                "author_id": {
-                    "type": "string"
-                },
-                "body": {
-                    "type": "string"
-                },
-                "categoryId": {
-                    "type": "string"
-                },
-                "createdAt": {
-                    "type": "string"
-                },
-                "featuredImage": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "shortDescription": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                },
-                "updatedAt": {
-                    "type": "string"
-                }
-            }
-        },
-        "news.CategoryRequest": {
-            "type": "object",
-            "required": [
-                "name"
-            ],
-            "properties": {
-                "icon": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                }
-            }
-        },
-        "news.CategoryResponse": {
-            "type": "object",
-            "properties": {
-                "articlesCount": {
-                    "type": "integer"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
                     "type": "string"
                 }
             }
