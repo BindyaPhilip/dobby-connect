@@ -34,7 +34,7 @@ type GetComplainceByApplicationIDRow struct {
 	ID                   uuid.UUID      `json:"id"`
 	ApplicationID        uuid.UUID      `json:"applicationId"`
 	ReportMonth          int64          `json:"reportMonth"`
-	ReportYear           int64          `json:"reportYear"`
+	ReportYear           string         `json:"reportYear"`
 	Overview             string         `json:"overview"`
 	ConclusionText       sql.NullString `json:"conclusionText"`
 	TrackingNumber       string         `json:"trackingNumber"`
@@ -84,7 +84,7 @@ type GetComplainceByTrackingNumberRow struct {
 	ID                   uuid.UUID      `json:"id"`
 	ApplicationID        uuid.UUID      `json:"applicationId"`
 	ReportMonth          int64          `json:"reportMonth"`
-	ReportYear           int64          `json:"reportYear"`
+	ReportYear           string         `json:"reportYear"`
 	Overview             string         `json:"overview"`
 	ConclusionText       sql.NullString `json:"conclusionText"`
 	TrackingNumber       string         `json:"trackingNumber"`
@@ -149,7 +149,7 @@ type UpsertComplainceParams struct {
 	ApplicationID uuid.UUID `json:"applicationId"`
 	RegistryID    uuid.UUID `json:"registryId"`
 	ReportMonth   int64     `json:"reportMonth"`
-	ReportYear    int64     `json:"reportYear"`
+	ReportYear    string    `json:"reportYear"`
 	Overview      string    `json:"overview"`
 }
 
@@ -157,7 +157,7 @@ type UpsertComplainceRow struct {
 	ID            uuid.UUID `json:"id"`
 	ApplicationID uuid.UUID `json:"applicationId"`
 	ReportMonth   int64     `json:"reportMonth"`
-	ReportYear    int64     `json:"reportYear"`
+	ReportYear    string    `json:"reportYear"`
 	Overview      string    `json:"overview"`
 	CreatedAt     time.Time `json:"createdAt"`
 	UpdatedAt     time.Time `json:"updatedAt"`

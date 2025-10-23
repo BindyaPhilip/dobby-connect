@@ -1,4 +1,4 @@
-package complaince
+package compliance
 
 // Compliance API Swagger Documentation
 
@@ -12,7 +12,7 @@ package complaince
 // @Failure		400		{object}	map[string]string	"Invalid request"
 // @Failure		401		{object}	map[string]string	"Unauthorized"
 // @Failure		500		{object}	map[string]string	"Internal server error"
-// @Router			/complaince/init [post]
+// @Router			/compliance/init [post]
 func _() {} // This function is just for swagger documentation
 
 // @Summary		Save PDPO Registration Details
@@ -26,7 +26,7 @@ func _() {} // This function is just for swagger documentation
 // @Failure		401		{object}	map[string]string			"Unauthorized"
 // @Failure		403		{object}	map[string]string			"Cannot update in current status"
 // @Failure		500		{object}	map[string]string			"Internal server error"
-// @Router			/complaince/pdpo-registration [post]
+// @Router			/compliance/pdpo-registration [post]
 func _() {}
 
 // @Summary		Save Leadership and Oversight
@@ -40,7 +40,7 @@ func _() {}
 // @Failure		401		{object}	map[string]string						"Unauthorized"
 // @Failure		403		{object}	map[string]string						"Cannot update in current status"
 // @Failure		500		{object}	map[string]string						"Internal server error"
-// @Router			/complaince/leadership-and-oversight [post]
+// @Router			/compliance/leadership-and-oversight [post]
 func _() {}
 
 // @Summary		Save Policies and Procedures
@@ -54,7 +54,7 @@ func _() {}
 // @Failure		401		{object}	map[string]string						"Unauthorized"
 // @Failure		403		{object}	map[string]string						"Cannot update in current status"
 // @Failure		500		{object}	map[string]string						"Internal server error"
-// @Router			/complaince/policies [post]
+// @Router			/compliance/policies [post]
 func _() {}
 
 // @Summary		Save Training and Awareness
@@ -68,7 +68,7 @@ func _() {}
 // @Failure		401		{object}	map[string]string					"Unauthorized"
 // @Failure		403		{object}	map[string]string					"Cannot update in current status"
 // @Failure		500		{object}	map[string]string					"Internal server error"
-// @Router			/complaince/training-awareness [post]
+// @Router			/compliance/training-awareness [post]
 func _() {}
 
 // @Summary		Save Complaints Information
@@ -82,7 +82,7 @@ func _() {}
 // @Failure		401		{object}	map[string]string			"Unauthorized"
 // @Failure		403		{object}	map[string]string			"Cannot update in current status"
 // @Failure		500		{object}	map[string]string			"Internal server error"
-// @Router			/complaince/complaints [post]
+// @Router			/compliance/complaints [post]
 func _() {}
 
 // @Summary		Save Data Breaches Information
@@ -96,7 +96,7 @@ func _() {}
 // @Failure		401		{object}	map[string]string		"Unauthorized"
 // @Failure		403		{object}	map[string]string		"Cannot update in current status"
 // @Failure		500		{object}	map[string]string		"Internal server error"
-// @Router			/complaince/breaches [post]
+// @Router			/compliance/breaches [post]
 func _() {}
 
 // @Summary		Save Impact Assessment
@@ -110,7 +110,7 @@ func _() {}
 // @Failure		401		{object}	map[string]string					"Unauthorized"
 // @Failure		403		{object}	map[string]string					"Cannot update in current status"
 // @Failure		500		{object}	map[string]string					"Internal server error"
-// @Router			/complaince/impact-assessment [post]
+// @Router			/compliance/impact-assessment [post]
 func _() {}
 
 // @Summary		Save Audit Information
@@ -124,7 +124,7 @@ func _() {}
 // @Failure		401		{object}	map[string]string		"Unauthorized"
 // @Failure		403		{object}	map[string]string		"Cannot update in current status"
 // @Failure		500		{object}	map[string]string		"Internal server error"
-// @Router			/complaince/audits [post]
+// @Router			/compliance/audits [post]
 func _() {}
 
 // @Summary		Save Conclusion
@@ -138,7 +138,7 @@ func _() {}
 // @Failure		401		{object}	map[string]string			"Unauthorized"
 // @Failure		403		{object}	map[string]string			"Cannot update in current status"
 // @Failure		500		{object}	map[string]string			"Internal server error"
-// @Router			/complaince/conclusion [post]
+// @Router			/compliance/conclusion [post]
 func _() {}
 
 // @Summary		Save Attachments
@@ -152,7 +152,7 @@ func _() {}
 // @Failure		401		{object}	map[string]string				"Unauthorized"
 // @Failure		403		{object}	map[string]string				"Cannot update in current status"
 // @Failure		500		{object}	map[string]string				"Internal server error"
-// @Router			/complaince/attachments [post]
+// @Router			/compliance/attachments [post]
 func _() {}
 
 // @Summary		Get Compliance Report
@@ -167,7 +167,7 @@ func _() {}
 // @Failure		401				{object}	map[string]string	"Unauthorized"
 // @Failure		404				{object}	map[string]string	"Compliance report not found"
 // @Failure		500				{object}	map[string]string	"Internal server error"
-// @Router			/complaince [get]
+// @Router			/compliance [get]
 func _() {}
 
 // @Summary		Get PDPO Registration Details
@@ -182,7 +182,7 @@ func _() {}
 // @Failure		401				{object}	map[string]string					"Unauthorized"
 // @Failure		404				{object}	map[string]string					"PDPO registration not found"
 // @Failure		500				{object}	map[string]string					"Internal server error"
-// @Router			/complaince/pdpo-registration [get]
+// @Router			/compliance/pdpo-registration [get]
 func _() {}
 
 // @Summary		Get Leadership and Oversight
@@ -197,7 +197,7 @@ func _() {}
 // @Failure		401				{object}	map[string]string							"Unauthorized"
 // @Failure		404				{object}	map[string]string							"Leadership details not found"
 // @Failure		500				{object}	map[string]string							"Internal server error"
-// @Router			/complaince/leadership-and-oversight [get]
+// @Router			/compliance/leadership-and-oversight [get]
 func _() {}
 
 // @Summary		Get Policies and Procedures
@@ -212,7 +212,7 @@ func _() {}
 // @Failure		401				{object}	map[string]string							"Unauthorized"
 // @Failure		404				{object}	map[string]string							"Policies not found"
 // @Failure		500				{object}	map[string]string							"Internal server error"
-// @Router			/complaince/policies [get]
+// @Router			/compliance/policies [get]
 func _() {}
 
 // @Summary		Get Training and Awareness
@@ -227,7 +227,7 @@ func _() {}
 // @Failure		401				{object}	map[string]string					"Unauthorized"
 // @Failure		404				{object}	map[string]string					"Training details not found"
 // @Failure		500				{object}	map[string]string					"Internal server error"
-// @Router			/complaince/training-awareness [get]
+// @Router			/compliance/training-awareness [get]
 func _() {}
 
 // @Summary		Get Complaints Information
@@ -242,7 +242,7 @@ func _() {}
 // @Failure		401				{object}	map[string]string			"Unauthorized"
 // @Failure		404				{object}	map[string]string			"Complaints not found"
 // @Failure		500				{object}	map[string]string			"Internal server error"
-// @Router			/complaince/complaints [get]
+// @Router			/compliance/complaints [get]
 func _() {}
 
 // @Summary		Get Data Breaches Information
@@ -257,7 +257,7 @@ func _() {}
 // @Failure		401				{object}	map[string]string			"Unauthorized"
 // @Failure		404				{object}	map[string]string			"Breaches not found"
 // @Failure		500				{object}	map[string]string			"Internal server error"
-// @Router			/complaince/breaches [get]
+// @Router			/compliance/breaches [get]
 func _() {}
 
 // @Summary		Get Impact Assessment
@@ -272,7 +272,7 @@ func _() {}
 // @Failure		401				{object}	map[string]string					"Unauthorized"
 // @Failure		404				{object}	map[string]string					"Impact assessment not found"
 // @Failure		500				{object}	map[string]string					"Internal server error"
-// @Router			/complaince/impact-assessment [get]
+// @Router			/compliance/impact-assessment [get]
 func _() {}
 
 // @Summary		Get Audit Information
@@ -287,7 +287,7 @@ func _() {}
 // @Failure		401				{object}	map[string]string		"Unauthorized"
 // @Failure		404				{object}	map[string]string		"Audit not found"
 // @Failure		500				{object}	map[string]string		"Internal server error"
-// @Router			/complaince/audits [get]
+// @Router			/compliance/audits [get]
 func _() {}
 
 // @Summary		Get Conclusion
@@ -302,7 +302,7 @@ func _() {}
 // @Failure		401				{object}	map[string]string				"Unauthorized"
 // @Failure		404				{object}	map[string]string				"Conclusion not found"
 // @Failure		500				{object}	map[string]string				"Internal server error"
-// @Router			/complaince/conclusion [get]
+// @Router			/compliance/conclusion [get]
 func _() {}
 
 // @Summary		Get Attachments
@@ -317,5 +317,5 @@ func _() {}
 // @Failure		401				{object}	map[string]string				"Unauthorized"
 // @Failure		404				{object}	map[string]string				"Attachments not found"
 // @Failure		500				{object}	map[string]string				"Internal server error"
-// @Router			/complaince/attachments [get]
+// @Router			/compliance/attachments [get]
 func _() {}

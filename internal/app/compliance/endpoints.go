@@ -1,4 +1,4 @@
-package complaince
+package compliance
 
 import (
 	"net/http"
@@ -9,7 +9,7 @@ import (
 )
 
 func InitializeRoutes(router *mux.Router, svc ComplainceServiceImpl, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) http.Handler {
-	group := router.PathPrefix("/complaince").Subrouter()
+	group := router.PathPrefix("/compliance").Subrouter()
 	_transport.Post(group, "/init", authorize(httpEncoders.EndpointHandler(svc.SaveComplaince)))
 	_transport.Post(group, "/pdpo-registration", authorize(httpEncoders.EndpointHandler(svc.SavePdpoRegistrationDetails)))
 	_transport.Post(group, "/leadership-and-oversight", authorize(httpEncoders.EndpointHandler(svc.SaveLeadershipAndOversight)))

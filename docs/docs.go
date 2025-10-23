@@ -16,7 +16,7 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
-        "/complaince": {
+        "/compliance": {
             "get": {
                 "security": [
                     {
@@ -47,7 +47,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Compliance report details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplainceResponse"
+                            "$ref": "#/definitions/internal_app_compliance.ComplainceResponse"
                         }
                     },
                     "400": {
@@ -89,7 +89,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/complaince/attachments": {
+        "/compliance/attachments": {
             "get": {
                 "security": [
                     {
@@ -120,7 +120,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Compliance attachments",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplainceAttachmentsResponse"
+                            "$ref": "#/definitions/internal_app_compliance.ComplainceAttachmentsResponse"
                         }
                     },
                     "400": {
@@ -180,7 +180,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplainceAttachmentsRequest"
+                            "$ref": "#/definitions/internal_app_compliance.ComplainceAttachmentsRequest"
                         }
                     }
                 ],
@@ -233,7 +233,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/complaince/audits": {
+        "/compliance/audits": {
             "get": {
                 "security": [
                     {
@@ -264,7 +264,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Audit details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplianceAuditResponse"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceAuditResponse"
                         }
                     },
                     "400": {
@@ -324,7 +324,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplianceAuditRequest"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceAuditRequest"
                         }
                     }
                 ],
@@ -377,7 +377,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/complaince/breaches": {
+        "/compliance/breaches": {
             "get": {
                 "security": [
                     {
@@ -408,7 +408,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Data breaches details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplianceBreachResponse"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceBreachResponse"
                         }
                     },
                     "400": {
@@ -468,7 +468,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplianceBreachRequest"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceBreachRequest"
                         }
                     }
                 ],
@@ -521,7 +521,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/complaince/complaints": {
+        "/compliance/complaints": {
             "get": {
                 "security": [
                     {
@@ -552,7 +552,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Complaints details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplianceComplaintResponse"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceComplaintResponse"
                         }
                     },
                     "400": {
@@ -612,7 +612,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplianceComplaintRequest"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceComplaintRequest"
                         }
                     }
                 ],
@@ -665,7 +665,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/complaince/conclusion": {
+        "/compliance/conclusion": {
             "get": {
                 "security": [
                     {
@@ -696,7 +696,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Conclusion details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplainceConclusionResponse"
+                            "$ref": "#/definitions/internal_app_compliance.ComplainceConclusionResponse"
                         }
                     },
                     "400": {
@@ -756,7 +756,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplainceConclusionRequest"
+                            "$ref": "#/definitions/internal_app_compliance.ComplainceConclusionRequest"
                         }
                     }
                 ],
@@ -809,7 +809,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/complaince/impact-assessment": {
+        "/compliance/impact-assessment": {
             "get": {
                 "security": [
                     {
@@ -840,7 +840,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Impact assessment details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplianceImpactAssessmentResponse"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceImpactAssessmentResponse"
                         }
                     },
                     "400": {
@@ -900,7 +900,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplianceImpactAssessmentRequest"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceImpactAssessmentRequest"
                         }
                     }
                 ],
@@ -953,7 +953,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/complaince/init": {
+        "/compliance/init": {
             "post": {
                 "description": "Create a new compliance report or update an existing one",
                 "consumes": [
@@ -973,7 +973,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplainceRequest"
+                            "$ref": "#/definitions/internal_app_compliance.ComplainceRequest"
                         }
                     }
                 ],
@@ -1017,7 +1017,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/complaince/leadership-and-oversight": {
+        "/compliance/leadership-and-oversight": {
             "get": {
                 "security": [
                     {
@@ -1048,7 +1048,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Leadership and oversight details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplainceLeadershipAndOversightResponse"
+                            "$ref": "#/definitions/internal_app_compliance.ComplainceLeadershipAndOversightResponse"
                         }
                     },
                     "400": {
@@ -1108,7 +1108,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplainceLeadershipAndOversightRequest"
+                            "$ref": "#/definitions/internal_app_compliance.ComplainceLeadershipAndOversightRequest"
                         }
                     }
                 ],
@@ -1161,7 +1161,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/complaince/pdpo-registration": {
+        "/compliance/pdpo-registration": {
             "get": {
                 "security": [
                     {
@@ -1192,7 +1192,7 @@ const docTemplate = `{
                     "200": {
                         "description": "PDPO registration details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplaincePdpoRegistrationResponse"
+                            "$ref": "#/definitions/internal_app_compliance.ComplaincePdpoRegistrationResponse"
                         }
                     },
                     "400": {
@@ -1252,7 +1252,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplaincePdpoRegistration"
+                            "$ref": "#/definitions/internal_app_compliance.ComplaincePdpoRegistration"
                         }
                     }
                 ],
@@ -1305,7 +1305,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/complaince/policies": {
+        "/compliance/policies": {
             "get": {
                 "security": [
                     {
@@ -1336,7 +1336,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Policies and procedures details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplainceNoticesPolicyProcedureResponse"
+                            "$ref": "#/definitions/internal_app_compliance.ComplainceNoticesPolicyProcedureResponse"
                         }
                     },
                     "400": {
@@ -1396,7 +1396,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplainceNoticesPolicyProcedureRequest"
+                            "$ref": "#/definitions/internal_app_compliance.ComplainceNoticesPolicyProcedureRequest"
                         }
                     }
                 ],
@@ -1449,7 +1449,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/complaince/training-awareness": {
+        "/compliance/training-awareness": {
             "get": {
                 "security": [
                     {
@@ -1480,7 +1480,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Training and awareness details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplainceTrainingAwarenessResponse"
+                            "$ref": "#/definitions/internal_app_compliance.ComplainceTrainingAwarenessResponse"
                         }
                     },
                     "400": {
@@ -1540,7 +1540,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaince.ComplainceTrainingAwarenessRequest"
+                            "$ref": "#/definitions/internal_app_compliance.ComplainceTrainingAwarenessRequest"
                         }
                     }
                 ],
@@ -2983,6 +2983,395 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/news/articles": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Retrieve paginated articles with filtering and search capabilities. Requires authentication.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "News"
+                ],
+                "summary": "Get news articles",
+                "parameters": [
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "Items per page",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search term",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "PDF",
+                            "TEXT",
+                            "SLIDES",
+                            "VIDEO",
+                            "CHECKLIST",
+                            "TEMPLATE"
+                        ],
+                        "type": "string",
+                        "description": "Article type filter",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Category ID filter",
+                        "name": "categoryId",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Create a new article or update an existing one",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "News"
+                ],
+                "summary": "Create or update an article",
+                "parameters": [
+                    {
+                        "description": "Article data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/news.ArticleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/news.ArticleResponse"
+                        }
+                    },
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/news.ArticleResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/news/articles/public": {
+            "get": {
+                "description": "Retrieve paginated public articles with filtering and search capabilities",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "News"
+                ],
+                "summary": "Get public news articles",
+                "parameters": [
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "Items per page",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search term",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "PDF",
+                            "TEXT",
+                            "SLIDES",
+                            "VIDEO",
+                            "CHECKLIST",
+                            "TEMPLATE"
+                        ],
+                        "type": "string",
+                        "description": "Article type filter",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Category ID filter",
+                        "name": "categoryId",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/news/categories": {
+            "get": {
+                "description": "Retrieve all categories with their article counts",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "News"
+                ],
+                "summary": "Get all news categories",
+                "parameters": [
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "Items per page",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/news.CategoryResponse"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Create a new category or update an existing one",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "News"
+                ],
+                "summary": "Create or update a category",
+                "parameters": [
+                    {
+                        "description": "Category data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/news.CategoryRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/news.CategoryResponse"
+                        }
+                    },
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/news.CategoryResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -5585,7 +5974,7 @@ const docTemplate = `{
                 "InformationCenterResourceTypeTEMPLATE"
             ]
         },
-        "internal_app_complaince.AttachmentRequest": {
+        "internal_app_compliance.AttachmentRequest": {
             "type": "object",
             "properties": {
                 "fileName": {
@@ -5596,7 +5985,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.AttachmentResponse": {
+        "internal_app_compliance.AttachmentResponse": {
             "type": "object",
             "properties": {
                 "fileName": {
@@ -5607,7 +5996,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.BreachDetailRequest": {
+        "internal_app_compliance.BreachDetailRequest": {
             "type": "object",
             "required": [
                 "breachType",
@@ -5639,7 +6028,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.BreachDetailResponse": {
+        "internal_app_compliance.BreachDetailResponse": {
             "type": "object",
             "required": [
                 "breachType",
@@ -5671,7 +6060,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplainceAttachmentsRequest": {
+        "internal_app_compliance.ComplainceAttachmentsRequest": {
             "type": "object",
             "required": [
                 "attachments"
@@ -5680,7 +6069,7 @@ const docTemplate = `{
                 "attachments": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.AttachmentRequest"
+                        "$ref": "#/definitions/internal_app_compliance.AttachmentRequest"
                     }
                 },
                 "trackingNumber": {
@@ -5688,7 +6077,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplainceAttachmentsResponse": {
+        "internal_app_compliance.ComplainceAttachmentsResponse": {
             "type": "object",
             "required": [
                 "attachments"
@@ -5697,12 +6086,12 @@ const docTemplate = `{
                 "attachments": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.AttachmentResponse"
+                        "$ref": "#/definitions/internal_app_compliance.AttachmentResponse"
                     }
                 }
             }
         },
-        "internal_app_complaince.ComplainceConclusionRequest": {
+        "internal_app_compliance.ComplainceConclusionRequest": {
             "type": "object",
             "properties": {
                 "conclusionText": {
@@ -5713,7 +6102,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplainceConclusionResponse": {
+        "internal_app_compliance.ComplainceConclusionResponse": {
             "type": "object",
             "properties": {
                 "conclusionText": {
@@ -5721,7 +6110,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplainceDpoTeamMemberRequest": {
+        "internal_app_compliance.ComplainceDpoTeamMemberRequest": {
             "type": "object",
             "properties": {
                 "name": {
@@ -5732,7 +6121,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplainceDpoTeamMemberResponse": {
+        "internal_app_compliance.ComplainceDpoTeamMemberResponse": {
             "type": "object",
             "properties": {
                 "id": {
@@ -5746,7 +6135,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplainceLeadershipAndOversightRequest": {
+        "internal_app_compliance.ComplainceLeadershipAndOversightRequest": {
             "type": "object",
             "properties": {
                 "allocatedResources": {
@@ -5764,7 +6153,7 @@ const docTemplate = `{
                 "teamMembers": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.ComplainceDpoTeamMemberRequest"
+                        "$ref": "#/definitions/internal_app_compliance.ComplainceDpoTeamMemberRequest"
                     }
                 },
                 "trackingNumber": {
@@ -5772,7 +6161,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplainceLeadershipAndOversightResponse": {
+        "internal_app_compliance.ComplainceLeadershipAndOversightResponse": {
             "type": "object",
             "properties": {
                 "allocatedResources": {
@@ -5790,18 +6179,18 @@ const docTemplate = `{
                 "teamMembers": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.ComplainceDpoTeamMemberResponse"
+                        "$ref": "#/definitions/internal_app_compliance.ComplainceDpoTeamMemberResponse"
                     }
                 }
             }
         },
-        "internal_app_complaince.ComplainceNoticesPolicyProcedureRequest": {
+        "internal_app_compliance.ComplainceNoticesPolicyProcedureRequest": {
             "type": "object",
             "properties": {
                 "policies": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.ComplaincePolicy"
+                        "$ref": "#/definitions/internal_app_compliance.ComplaincePolicy"
                     }
                 },
                 "policiesAvailableToStaff": {
@@ -5815,13 +6204,13 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplainceNoticesPolicyProcedureResponse": {
+        "internal_app_compliance.ComplainceNoticesPolicyProcedureResponse": {
             "type": "object",
             "properties": {
                 "policies": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.ComplaincePolicy"
+                        "$ref": "#/definitions/internal_app_compliance.ComplaincePolicy"
                     }
                 },
                 "policiesAvailableToStaff": {
@@ -5832,7 +6221,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplaincePdpoRegistration": {
+        "internal_app_compliance.ComplaincePdpoRegistration": {
             "type": "object",
             "properties": {
                 "changesMade": {
@@ -5850,7 +6239,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplaincePdpoRegistrationResponse": {
+        "internal_app_compliance.ComplaincePdpoRegistrationResponse": {
             "type": "object",
             "properties": {
                 "changesMade": {
@@ -5865,7 +6254,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplaincePolicy": {
+        "internal_app_compliance.ComplaincePolicy": {
             "type": "object",
             "properties": {
                 "approvalDate": {
@@ -5888,7 +6277,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplainceRequest": {
+        "internal_app_compliance.ComplainceRequest": {
             "type": "object",
             "properties": {
                 "overview": {
@@ -5898,7 +6287,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "reportYear": {
-                    "type": "integer"
+                    "type": "string"
                 },
                 "trackingNumber": {
                     "description": "For all",
@@ -5906,7 +6295,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplainceResponse": {
+        "internal_app_compliance.ComplainceResponse": {
             "type": "object",
             "properties": {
                 "overview": {
@@ -5920,7 +6309,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplainceTrainingAwarenessRequest": {
+        "internal_app_compliance.ComplainceTrainingAwarenessRequest": {
             "type": "object",
             "properties": {
                 "privacyDayReport": {
@@ -5932,13 +6321,13 @@ const docTemplate = `{
                 "staffTrainingsConducted": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.DpoStaffTrainingConducted"
+                        "$ref": "#/definitions/internal_app_compliance.DpoStaffTrainingConducted"
                     }
                 },
                 "thirdPartyTrainingsConducted": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.ThirdPartyTrainingConducted"
+                        "$ref": "#/definitions/internal_app_compliance.ThirdPartyTrainingConducted"
                     }
                 },
                 "trackingNumber": {
@@ -5947,12 +6336,12 @@ const docTemplate = `{
                 "trainingsAttended": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.DpoTrainingAttended"
+                        "$ref": "#/definitions/internal_app_compliance.DpoTrainingAttended"
                     }
                 }
             }
         },
-        "internal_app_complaince.ComplainceTrainingAwarenessResponse": {
+        "internal_app_compliance.ComplainceTrainingAwarenessResponse": {
             "type": "object",
             "properties": {
                 "privacyDayReport": {
@@ -5964,24 +6353,24 @@ const docTemplate = `{
                 "staffTrainingsConducted": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.DpoStaffTrainingConducted"
+                        "$ref": "#/definitions/internal_app_compliance.DpoStaffTrainingConducted"
                     }
                 },
                 "thirdPartyTrainingsConducted": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.ThirdPartyTrainingConducted"
+                        "$ref": "#/definitions/internal_app_compliance.ThirdPartyTrainingConducted"
                     }
                 },
                 "trainingsAttended": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.DpoTrainingAttended"
+                        "$ref": "#/definitions/internal_app_compliance.DpoTrainingAttended"
                     }
                 }
             }
         },
-        "internal_app_complaince.ComplaintDetailRequest": {
+        "internal_app_compliance.ComplaintDetailRequest": {
             "type": "object",
             "required": [
                 "natureOfComplaint"
@@ -6001,7 +6390,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplaintDetailResponse": {
+        "internal_app_compliance.ComplaintDetailResponse": {
             "type": "object",
             "required": [
                 "natureOfComplaint"
@@ -6021,7 +6410,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplianceAuditDetailRequest": {
+        "internal_app_compliance.ComplianceAuditDetailRequest": {
             "type": "object",
             "properties": {
                 "auditDocumentPath": {
@@ -6041,7 +6430,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplianceAuditDetailResponse": {
+        "internal_app_compliance.ComplianceAuditDetailResponse": {
             "type": "object",
             "properties": {
                 "auditDocumentPath": {
@@ -6061,13 +6450,13 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplianceAuditRequest": {
+        "internal_app_compliance.ComplianceAuditRequest": {
             "type": "object",
             "properties": {
                 "auditDetails": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.ComplianceAuditDetailRequest"
+                        "$ref": "#/definitions/internal_app_compliance.ComplianceAuditDetailRequest"
                     }
                 },
                 "conductedAudits": {
@@ -6084,13 +6473,13 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplianceAuditResponse": {
+        "internal_app_compliance.ComplianceAuditResponse": {
             "type": "object",
             "properties": {
                 "auditDetails": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.ComplianceAuditDetailResponse"
+                        "$ref": "#/definitions/internal_app_compliance.ComplianceAuditDetailResponse"
                     }
                 },
                 "conductedAudits": {
@@ -6104,7 +6493,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplianceBreachRequest": {
+        "internal_app_compliance.ComplianceBreachRequest": {
             "type": "object",
             "required": [
                 "sufferedBreaches"
@@ -6113,7 +6502,7 @@ const docTemplate = `{
                 "breachDetails": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.BreachDetailRequest"
+                        "$ref": "#/definitions/internal_app_compliance.BreachDetailRequest"
                     }
                 },
                 "frequentCauseDescription": {
@@ -6130,7 +6519,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplianceBreachResponse": {
+        "internal_app_compliance.ComplianceBreachResponse": {
             "type": "object",
             "required": [
                 "sufferedBreaches"
@@ -6139,7 +6528,7 @@ const docTemplate = `{
                 "breachDetails": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.BreachDetailResponse"
+                        "$ref": "#/definitions/internal_app_compliance.BreachDetailResponse"
                     }
                 },
                 "frequentCauseDescription": {
@@ -6153,7 +6542,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplianceComplaintRequest": {
+        "internal_app_compliance.ComplianceComplaintRequest": {
             "type": "object",
             "properties": {
                 "commonComplaintDescription": {
@@ -6162,7 +6551,7 @@ const docTemplate = `{
                 "complaintDetails": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.ComplaintDetailRequest"
+                        "$ref": "#/definitions/internal_app_compliance.ComplaintDetailRequest"
                     }
                 },
                 "preventiveMeasures": {
@@ -6176,7 +6565,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplianceComplaintResponse": {
+        "internal_app_compliance.ComplianceComplaintResponse": {
             "type": "object",
             "properties": {
                 "commonComplaintDescription": {
@@ -6185,7 +6574,7 @@ const docTemplate = `{
                 "complaintDetails": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.ComplaintDetailResponse"
+                        "$ref": "#/definitions/internal_app_compliance.ComplaintDetailResponse"
                     }
                 },
                 "preventiveMeasures": {
@@ -6196,13 +6585,13 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplianceImpactAssessmentRequest": {
+        "internal_app_compliance.ComplianceImpactAssessmentRequest": {
             "type": "object",
             "properties": {
                 "assessmentDetails": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.ImpactAssessmentDetailRequest"
+                        "$ref": "#/definitions/internal_app_compliance.ImpactAssessmentDetailRequest"
                     }
                 },
                 "conductedAssessments": {
@@ -6219,13 +6608,13 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ComplianceImpactAssessmentResponse": {
+        "internal_app_compliance.ComplianceImpactAssessmentResponse": {
             "type": "object",
             "properties": {
                 "assessmentDetails": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_complaince.ImpactAssessmentDetailResponse"
+                        "$ref": "#/definitions/internal_app_compliance.ImpactAssessmentDetailResponse"
                     }
                 },
                 "conductedAssessments": {
@@ -6239,7 +6628,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.DpoStaffTrainingConducted": {
+        "internal_app_compliance.DpoStaffTrainingConducted": {
             "type": "object",
             "properties": {
                 "department": {
@@ -6256,7 +6645,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.DpoTrainingAttended": {
+        "internal_app_compliance.DpoTrainingAttended": {
             "type": "object",
             "properties": {
                 "conductedBy": {
@@ -6273,7 +6662,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ImpactAssessmentDetailRequest": {
+        "internal_app_compliance.ImpactAssessmentDetailRequest": {
             "type": "object",
             "properties": {
                 "assessmentConclusionDate": {
@@ -6287,7 +6676,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ImpactAssessmentDetailResponse": {
+        "internal_app_compliance.ImpactAssessmentDetailResponse": {
             "type": "object",
             "properties": {
                 "assessmentConclusionDate": {
@@ -6301,7 +6690,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaince.ThirdPartyTrainingConducted": {
+        "internal_app_compliance.ThirdPartyTrainingConducted": {
             "type": "object",
             "properties": {
                 "completedTraining": {
@@ -6405,6 +6794,9 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "id": {
+                    "type": "string"
+                },
                 "name": {
                     "type": "string"
                 },
@@ -6413,6 +6805,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "position": {
+                    "type": "integer"
                 },
                 "scope": {
                     "type": "string"
@@ -6435,6 +6830,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "options": {},
+                "position": {
+                    "type": "integer"
+                },
+                "scope": {
+                    "type": "string"
+                },
                 "selectionType": {
                     "type": "string"
                 }
@@ -7463,8 +7864,14 @@ const docTemplate = `{
                 "email": {
                     "type": "string"
                 },
+                "id": {
+                    "type": "string"
+                },
                 "isBanking": {
                     "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
                 },
                 "natureOfBusiness": {
                     "type": "string"
@@ -7600,6 +8007,101 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "news.ArticleRequest": {
+            "type": "object",
+            "required": [
+                "body",
+                "categoryId",
+                "shortDescription",
+                "title"
+            ],
+            "properties": {
+                "body": {
+                    "type": "string"
+                },
+                "categoryId": {
+                    "type": "string"
+                },
+                "featuredImage": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "shortDescription": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "news.ArticleResponse": {
+            "type": "object",
+            "required": [
+                "title"
+            ],
+            "properties": {
+                "author_id": {
+                    "type": "string"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "categoryId": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "featuredImage": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "shortDescription": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "news.CategoryRequest": {
+            "type": "object",
+            "required": [
+                "name"
+            ],
+            "properties": {
+                "icon": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "news.CategoryResponse": {
+            "type": "object",
+            "properties": {
+                "articlesCount": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
                     "type": "string"
                 }
             }

@@ -1,4 +1,4 @@
-package complaince
+package compliance
 
 import "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 
@@ -6,7 +6,7 @@ type ComplainceRequest struct {
 	//For all
 	TrackingNumber string `json:"trackingNumber"`
 	ReportMonth    int64  `json:"reportMonth"`
-	ReportYear     int64  `json:"reportYear"`
+	ReportYear     string `json:"reportYear"`
 	Overview       string `json:"overview"`
 }
 

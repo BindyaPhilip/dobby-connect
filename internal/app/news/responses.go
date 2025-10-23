@@ -1,0 +1,23 @@
+package news
+
+import (
+	"github.com/google/uuid"
+)
+
+type CategoryResponse struct {
+	Id            uuid.UUID `json:"id"`
+	Name          string    `json:"name"`
+	ArticlesCount int64     `json:"articlesCount"`
+}
+
+type ArticleResponse struct {
+	Id               uuid.UUID `json:"id"`
+	FeaturedImage    string    `json:"featuredImage"`
+	Title            string    `json:"title" validate:"required"`
+	AuthorID         uuid.UUID `json:"author_id"`
+	CategoryID       uuid.UUID `json:"categoryId"`
+	ShortDescription string    `json:"shortDescription"`
+	Body             string    `json:"body"`
+	CreatedAt        string    `json:"createdAt"`
+	UpdatedAt        string    `json:"updatedAt"`
+}

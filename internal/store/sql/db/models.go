@@ -437,7 +437,7 @@ type Complaince struct {
 	ApplicationID  uuid.UUID      `json:"applicationId"`
 	RegistryID     uuid.UUID      `json:"registryId"`
 	ReportMonth    int64          `json:"reportMonth"`
-	ReportYear     int64          `json:"reportYear"`
+	ReportYear     string         `json:"reportYear"`
 	Overview       string         `json:"overview"`
 	ConclusionText sql.NullString `json:"conclusionText"`
 	CreatedAt      time.Time      `json:"createdAt"`
@@ -707,6 +707,25 @@ type NatureOfBusiness struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
 	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type NewsArticle struct {
+	ID               uuid.UUID `json:"id"`
+	CategoryID       uuid.UUID `json:"categoryId"`
+	AuthorID         uuid.UUID `json:"authorId"`
+	FeaturedImage    string    `json:"featuredImage"`
+	Title            string    `json:"title"`
+	ShortDescription string    `json:"shortDescription"`
+	Body             string    `json:"body"`
+	CreatedAt        time.Time `json:"createdAt"`
+	UpdatedAt        time.Time `json:"updatedAt"`
+}
+
+type NewsCategory struct {
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
 }

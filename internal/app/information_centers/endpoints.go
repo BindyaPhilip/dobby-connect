@@ -1,8 +1,9 @@
 package information_centers
 
 import (
-	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"net/http"
+
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 
 	"github.com/gorilla/mux"
 	"github.com/govnet-pdpo/pdpo-core-api/api/http/middleware"

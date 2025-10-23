@@ -1,4 +1,4 @@
-package complaince
+package compliance
 
 import (
 	"github.com/google/uuid"
@@ -13,7 +13,7 @@ type ApiResponse struct {
 
 type ComplainceResponse struct {
 	ReportMonth int64  `json:"reportMonth"`
-	ReportYear  int64  `json:"reportYear"`
+	ReportYear  string `json:"reportYear"`
 	Overview    string `json:"overview"`
 }
 
