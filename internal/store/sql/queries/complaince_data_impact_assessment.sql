@@ -6,8 +6,7 @@ VALUES ($1, $2, $3, $4)
 ON CONFLICT (complaince_id)
     DO UPDATE SET conducted_assessments        = EXCLUDED.conducted_assessments,
                   key_findings_recommendations = EXCLUDED.key_findings_recommendations,
-                  implemented_measures         = EXCLUDED.implemented_measures,
-                  updated_at                   = CURRENT_TIMESTAMP
+                  implemented_measures         = EXCLUDED.implemented_measures
 RETURNING *;
 
 -- name: GetImpactAssessmentByComplianceID :one

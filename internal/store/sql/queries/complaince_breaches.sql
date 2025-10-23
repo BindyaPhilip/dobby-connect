@@ -9,8 +9,7 @@ ON CONFLICT (complaince_id)
     DO UPDATE SET
                   suffered_breaches = EXCLUDED.suffered_breaches,
                   frequent_cause_description = EXCLUDED.frequent_cause_description,
-                  preventive_measures_implemented = EXCLUDED.preventive_measures_implemented,
-                  updated_at = CURRENT_TIMESTAMP
+                  preventive_measures_implemented = EXCLUDED.preventive_measures_implemented
 RETURNING *;
 
 -- name: GetComplianceBreachByComplianceID :one
