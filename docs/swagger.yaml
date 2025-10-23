@@ -265,7 +265,7 @@ definitions:
       reportMonth:
         type: integer
       reportYear:
-        type: integer
+        type: string
     type: object
   internal_app_compliance.ComplainceTrainingAwarenessRequest:
     properties:
@@ -814,6 +814,69 @@ definitions:
     required:
     - categoryId
     - title
+    type: object
+  internal_app_news.ArticleRequest:
+    properties:
+      body:
+        type: string
+      categoryId:
+        type: string
+      featuredImage:
+        type: string
+      id:
+        type: string
+      shortDescription:
+        type: string
+      title:
+        type: string
+    required:
+    - body
+    - categoryId
+    - shortDescription
+    - title
+    type: object
+  internal_app_news.ArticleResponse:
+    properties:
+      author_id:
+        type: string
+      body:
+        type: string
+      categoryId:
+        type: string
+      createdAt:
+        type: string
+      featuredImage:
+        type: string
+      id:
+        type: string
+      shortDescription:
+        type: string
+      title:
+        type: string
+      updatedAt:
+        type: string
+    required:
+    - title
+    type: object
+  internal_app_news.CategoryRequest:
+    properties:
+      icon:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    required:
+    - name
+    type: object
+  internal_app_news.CategoryResponse:
+    properties:
+      articlesCount:
+        type: integer
+      id:
+        type: string
+      name:
+        type: string
     type: object
   internal_app_payments.PRNRequest:
     properties:
@@ -1393,69 +1456,6 @@ definitions:
       comment:
         type: string
       trackingNumber:
-        type: string
-    type: object
-  news.ArticleRequest:
-    properties:
-      body:
-        type: string
-      categoryId:
-        type: string
-      featuredImage:
-        type: string
-      id:
-        type: string
-      shortDescription:
-        type: string
-      title:
-        type: string
-    required:
-    - body
-    - categoryId
-    - shortDescription
-    - title
-    type: object
-  news.ArticleResponse:
-    properties:
-      author_id:
-        type: string
-      body:
-        type: string
-      categoryId:
-        type: string
-      createdAt:
-        type: string
-      featuredImage:
-        type: string
-      id:
-        type: string
-      shortDescription:
-        type: string
-      title:
-        type: string
-      updatedAt:
-        type: string
-    required:
-    - title
-    type: object
-  news.CategoryRequest:
-    properties:
-      icon:
-        type: string
-      id:
-        type: string
-      name:
-        type: string
-    required:
-    - name
-    type: object
-  news.CategoryResponse:
-    properties:
-      articlesCount:
-        type: integer
-      id:
-        type: string
-      name:
         type: string
     type: object
   uuid.NullUUID:
@@ -3453,17 +3453,6 @@ paths:
         in: query
         name: search
         type: string
-      - description: Article type filter
-        enum:
-        - PDF
-        - TEXT
-        - SLIDES
-        - VIDEO
-        - CHECKLIST
-        - TEMPLATE
-        in: query
-        name: type
-        type: string
       - description: Category ID filter
         in: query
         name: categoryId
@@ -3510,18 +3499,18 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/news.ArticleRequest'
+          $ref: '#/definitions/internal_app_news.ArticleRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/news.ArticleResponse'
+            $ref: '#/definitions/internal_app_news.ArticleResponse'
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/news.ArticleResponse'
+            $ref: '#/definitions/internal_app_news.ArticleResponse'
         "400":
           description: Bad Request
           schema:
@@ -3565,17 +3554,6 @@ paths:
       - description: Search term
         in: query
         name: search
-        type: string
-      - description: Article type filter
-        enum:
-        - PDF
-        - TEXT
-        - SLIDES
-        - VIDEO
-        - CHECKLIST
-        - TEMPLATE
-        in: query
-        name: type
         type: string
       - description: Category ID filter
         in: query
@@ -3629,7 +3607,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/news.CategoryResponse'
+              $ref: '#/definitions/internal_app_news.CategoryResponse'
             type: array
         "400":
           description: Bad Request
@@ -3656,18 +3634,18 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/news.CategoryRequest'
+          $ref: '#/definitions/internal_app_news.CategoryRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/news.CategoryResponse'
+            $ref: '#/definitions/internal_app_news.CategoryResponse'
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/news.CategoryResponse'
+            $ref: '#/definitions/internal_app_news.CategoryResponse'
         "400":
           description: Bad Request
           schema:

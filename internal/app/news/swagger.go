@@ -26,7 +26,6 @@ func _() {}
 //	@Param			offset		query		int		false	"Page number"		minimum(1)
 //	@Param			limit		query		int		false	"Items per page"	minimum(1)	maximum(100)
 //	@Param			search		query		string	false	"Search term"
-//	@Param			type		query		string	false	"Article type filter"	Enums(PDF,TEXT,SLIDES,VIDEO,CHECKLIST,TEMPLATE)
 //	@Param			categoryId	query		string	false	"Category ID filter"
 //	@Success		200			{object}	map[string]string
 //	@Failure		400			{object}	map[string]string
@@ -45,7 +44,6 @@ func _() {}
 //	@Param			offset		query		int		false	"Page number"		minimum(1)
 //	@Param			limit		query		int		false	"Items per page"	minimum(1)	maximum(100)
 //	@Param			search		query		string	false	"Search term"
-//	@Param			type		query		string	false	"Article type filter"	Enums(PDF,TEXT,SLIDES,VIDEO,CHECKLIST,TEMPLATE)
 //	@Param			categoryId	query		string	false	"Category ID filter"
 //	@Success		200			{object}	map[string]string
 //	@Failure		400			{object}	map[string]string

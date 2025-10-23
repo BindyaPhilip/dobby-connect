@@ -61,7 +61,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
     OR CONCAT_WS(
                ' ',
                icr.title,
-               icr.description
+               icr.short_description
        ) ILIKE '%' || @search::text || '%'
     )
   AND (
@@ -81,7 +81,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
     OR CONCAT_WS(
                ' ',
                icr.title,
-               icr.description
+               icr.short_description
        ) ILIKE '%' || @search::text || '%'
     )
   AND (
