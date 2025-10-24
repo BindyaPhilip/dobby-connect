@@ -99,6 +99,7 @@ func (s service) canUpdate(ctx context.Context, trackingNumber string) (Complian
 		ReportMonth:    item.ReportMonth,
 		ReportYear:     item.ReportYear,
 		Overview:       item.Overview,
+		Filename:       item.Filename.String,
 		ConclusionText: item.ConclusionText.String,
 		Phone:          item.Phone,
 		CreatedAt:      item.ApplicationCreatedAt.Format(time.DateOnly),
@@ -825,6 +826,7 @@ func (s service) GetComplaince(ctx context.Context, request httpRequests.PagedRe
 		CreatedAt:      item.ApplicationCreatedAt.Format(time.DateOnly),
 		UpdatedAt:      item.BusinessUpdatedAt.Format(time.DateOnly),
 		Status:         item.ApplicationStatus,
+		Filename:       item.Filename.String,
 		TrackingNumber: item.TrackingNumber,
 		ApplicationId:  item.ApplicationID,
 	}, nil
@@ -1633,6 +1635,22 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 		resultErr = pkgError.SQLError[any](err, request)
 		return "", resultErr
 	}
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
+		Template: external.TemplateComplianceApproved,
+		Recipients: []external.Recipient{{
+			Name:  compliance.Name,
+			Email: compliance.Email,
+			Phone: formatUgandanNumber(compliance.Phone),
+		}},
+		Data: map[string]any{
+			"name": compliance.Name,
+		},
+		Attachments: []string{fmt.Sprintf("govnet-labs-nitau-pdpo/%s", fileName)},
+	})
+	if err != nil {
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
+	}
 
 	return request.TrackingNumber, nil
 }
@@ -1732,6 +1750,7 @@ func (s service) GetCompliances(ctx context.Context, request httpRequests.PagedR
 			ReportMonth:    item.ReportMonth,
 			ReportYear:     item.ReportYear,
 			Overview:       item.Overview,
+			Filename:       item.Filename.String,
 			ConclusionText: item.ConclusionText.String,
 			Phone:          item.Phone,
 			CreatedAt:      item.ApplicationCreatedAt.Format(time.DateOnly),
