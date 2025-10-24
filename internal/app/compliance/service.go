@@ -1598,6 +1598,31 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request ApproveC
 		return "", resultErr
 	}
 
+	statuses, _ :=s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
+		Column1:     compliance.ApplicationID,
+		Column2: utils.ApplicationStatusApproved,
+	})
+
+	sections := make([]Recommendation, 0)
+
+
+	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "CERTIFICATE_OF_REGISTRATION", request.TrackingNumber, map[string]interface{}{
+				"Cover": map[string]interface{}{
+					"Address": "National Information Technology Authority - Uganda<br>Plot 32, Lumumba Avenue, Kampala",
+					"CompanyName": "NITA-U",
+					"Date": "28th May 2025",
+					"Ref": "PDPO/CI/003–ACR",
+				},
+				"FinancialYear": "2023-2024",
+				"OrganizationName": "SUNBIRD AI",
+				"Sections": []
+			},
+	)
+	if err != nil {
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
+	}
+
 	return request.TrackingNumber, nil
 }
 
