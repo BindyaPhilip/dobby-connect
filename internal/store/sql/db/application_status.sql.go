@@ -133,17 +133,17 @@ func (q *Queries) GetUserAssignedApplicationById(ctx context.Context, arg GetUse
 const listApplicationStatusByIDAndStatus = `-- name: ListApplicationStatusByIDAndStatus :many
 SELECT id, application_id, status, user_id, type, description, created_at, data
 FROM application_statuses
-WHERE application_id = $1::uuid AND status = $2::text
+WHERE application_id = $1 AND status = $2
 ORDER BY created_at DESC
 `
 
 type ListApplicationStatusByIDAndStatusParams struct {
-	Column1 uuid.UUID `json:"column1"`
-	Column2 string    `json:"column2"`
+	ApplicationID uuid.UUID `json:"applicationId"`
+	Status        string    `json:"status"`
 }
 
 func (q *Queries) ListApplicationStatusByIDAndStatus(ctx context.Context, arg ListApplicationStatusByIDAndStatusParams) ([]ApplicationStatus, error) {
-	rows, err := q.db.Query(ctx, listApplicationStatusByIDAndStatus, arg.Column1, arg.Column2)
+	rows, err := q.db.Query(ctx, listApplicationStatusByIDAndStatus, arg.ApplicationID, arg.Status)
 	if err != nil {
 		return nil, err
 	}

@@ -11,7 +11,7 @@ RETURNING *;
 -- name: ListApplicationStatusByIDAndStatus :many
 SELECT *
 FROM application_statuses
-WHERE application_id = $1::uuid AND status = $2::text
+WHERE application_id = $1 AND status = $2
 ORDER BY created_at DESC;
 
 -- name: GetUserAssignedApplicationById :one

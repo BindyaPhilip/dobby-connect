@@ -54,7 +54,7 @@ type ComplainceServiceImpl interface {
 
 	TechnicalApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error)
 	LegalApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error)
-	DirectorApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error)
+	DirectorApproveCompliance(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	QueryCompliance(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
 	QueryTechnical(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
 	QueryDirector(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
@@ -1511,17 +1511,13 @@ func (s service) QueryApplication(ctx context.Context, req QueryComplianceReques
 	return compliance.TrackingNumber, nil
 }
 
-func (s service) DirectorApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error) {
+func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not autenticated"), nil)
 	} /*else if !user.HasRealm(auth.REALM_ADMIN) {
 		return "", pkgError.InternalError[any](fmt.Errorf("you're not authorized for this action"), nil)
 	}*/
-	recommendations, err := json.Marshal(request.Recommendations)
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
 
 	// Get registration first and check for errors
 	compliance, err := s.db.GetComplainceByTrackingNumber(ctx, request.TrackingNumber)
@@ -1556,7 +1552,7 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request ApproveC
 	}()
 
 	var data pgtype.JSONB
-	err = data.Set(utils.ByteArrayToJsonB(recommendations))
+	err = data.Set(nil)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -1595,6 +1591,46 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request ApproveC
 		}
 	} else if err = tx.Commit(ctx); err != nil {
 		resultErr = pkgError.SQLError[any](errors.New("unable to commit transaction"), request)
+		return "", resultErr
+	}
+
+	statuses, _ := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
+		ApplicationID: compliance.ApplicationID,
+		Status:        utils.ApplicationStatusApproved,
+	})
+
+	recommendations := make([]Recommendation, 0)
+	for _, status := range statuses {
+		var recommendation Recommendation
+		if err := json.Unmarshal(status.Data.Bytes, &recommendation); err != nil {
+
+			continue
+		}
+		recommendations = append(recommendations, recommendation)
+	}
+
+	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "COMPLIANCE_REPORT", request.TrackingNumber, map[string]interface{}{
+		"Cover": map[string]interface{}{
+			"Address":     "National Information Technology Authority - Uganda<br>Plot 32, Lumumba Avenue, Kampala",
+			"CompanyName": compliance.Name,
+			"Date":        compliance.ApplicationCreatedAt.Format(time.DateOnly),
+			"Ref":         "PDPO/CI/003–ACR",
+		},
+		"FinancialYear":    compliance.ReportYear,
+		"OrganizationName": compliance.Name,
+		"Sections":         recommendations,
+	},
+	)
+	if err != nil {
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
+	}
+	_, err = s.db.UpdateComplianceFileName(ctx, db.UpdateComplianceFileNameParams{
+		ID:       compliance.ID,
+		Filename: utils.StringToNullString(fileName),
+	})
+	if err != nil {
+		resultErr = pkgError.SQLError[any](err, request)
 		return "", resultErr
 	}
 

@@ -114,3 +114,10 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
     )
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR r.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp);
+
+-- name: UpdateComplianceFileName :one
+UPDATE complaince
+SET filename   = $2,
+    updated_at = now()
+WHERE id = $1
+RETURNING *;

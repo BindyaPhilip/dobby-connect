@@ -290,6 +290,37 @@ func (q *Queries) UpdateComplainceConclusion(ctx context.Context, arg UpdateComp
 	return err
 }
 
+const updateComplianceFileName = `-- name: UpdateComplianceFileName :one
+UPDATE complaince
+SET filename   = $2,
+    updated_at = now()
+WHERE id = $1
+RETURNING id, application_id, registry_id, report_month, report_year, overview, conclusion_text, created_at, updated_at, filename
+`
+
+type UpdateComplianceFileNameParams struct {
+	ID       uuid.UUID      `json:"id"`
+	Filename sql.NullString `json:"filename"`
+}
+
+func (q *Queries) UpdateComplianceFileName(ctx context.Context, arg UpdateComplianceFileNameParams) (Complaince, error) {
+	row := q.db.QueryRow(ctx, updateComplianceFileName, arg.ID, arg.Filename)
+	var i Complaince
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.RegistryID,
+		&i.ReportMonth,
+		&i.ReportYear,
+		&i.Overview,
+		&i.ConclusionText,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Filename,
+	)
+	return i, err
+}
+
 const upsertComplaince = `-- name: UpsertComplaince :one
 INSERT INTO complaince (application_id,registry_id, report_month, report_year, overview)
 VALUES ($1, $2, $3, $4, $5)
