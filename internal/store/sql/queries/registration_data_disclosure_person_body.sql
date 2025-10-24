@@ -14,8 +14,7 @@ SELECT EXISTS(SELECT 1 FROM data_disclosure_person_body WHERE id = $1);
 -- name: GetActiveDataDisclosurePersonBodies :many
 SELECT *
 FROM data_disclosure_person_body
-WHERE status = 'ACTIVE'
-ORDER BY created_at DESC;
+ORDER BY name;
 
 -- name: ListDataDisclosurePersonBodies :many
 SELECT *

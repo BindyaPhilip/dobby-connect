@@ -11,20 +11,15 @@ RETURNING *;
 
 
 -- name: ExistsDataDisclosurePurposeById :one
-SELECT EXISTS(SELECT 1 FROM data_disclosure_purpose WHERE id = $1 AND status = 'ACTIVE');
+SELECT EXISTS(SELECT 1 FROM data_disclosure_purpose WHERE id = $1);
 
 -- name: GetDataDisclosurePurpose :one
 SELECT * FROM data_disclosure_purpose
 WHERE id = $1;
 
--- name: GetActiveDataDisclosurePurposes :many
-SELECT * FROM data_disclosure_purpose
-WHERE status = 'ACTIVE'
-ORDER BY created_at DESC;
-
 -- name: ListDataDisclosurePurposes :many
 SELECT * FROM data_disclosure_purpose
-ORDER BY created_at DESC;
+ORDER BY name;
 
 -- name: UpdateDataDisclosurePurposeStatus :one
 UPDATE data_disclosure_purpose

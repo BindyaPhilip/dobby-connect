@@ -66,7 +66,7 @@ func (q *Queries) DeleteDataDisclosurePurpose(ctx context.Context, id uuid.UUID)
 }
 
 const existsDataDisclosurePurposeById = `-- name: ExistsDataDisclosurePurposeById :one
-SELECT EXISTS(SELECT 1 FROM data_disclosure_purpose WHERE id = $1 AND status = 'ACTIVE')
+SELECT EXISTS(SELECT 1 FROM data_disclosure_purpose WHERE id = $1)
 `
 
 func (q *Queries) ExistsDataDisclosurePurposeById(ctx context.Context, id uuid.UUID) (bool, error) {
@@ -74,38 +74,6 @@ func (q *Queries) ExistsDataDisclosurePurposeById(ctx context.Context, id uuid.U
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
-}
-
-const getActiveDataDisclosurePurposes = `-- name: GetActiveDataDisclosurePurposes :many
-SELECT id, name, status, created_at, updated_at FROM data_disclosure_purpose
-WHERE status = 'ACTIVE'
-ORDER BY created_at DESC
-`
-
-func (q *Queries) GetActiveDataDisclosurePurposes(ctx context.Context) ([]DataDisclosurePurpose, error) {
-	rows, err := q.db.Query(ctx, getActiveDataDisclosurePurposes)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []DataDisclosurePurpose
-	for rows.Next() {
-		var i DataDisclosurePurpose
-		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.Status,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const getDataDisclosurePurpose = `-- name: GetDataDisclosurePurpose :one
@@ -128,7 +96,7 @@ func (q *Queries) GetDataDisclosurePurpose(ctx context.Context, id uuid.UUID) (D
 
 const listDataDisclosurePurposes = `-- name: ListDataDisclosurePurposes :many
 SELECT id, name, status, created_at, updated_at FROM data_disclosure_purpose
-ORDER BY created_at DESC
+ORDER BY name
 `
 
 func (q *Queries) ListDataDisclosurePurposes(ctx context.Context) ([]DataDisclosurePurpose, error) {
