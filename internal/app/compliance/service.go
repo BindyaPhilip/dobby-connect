@@ -1280,7 +1280,7 @@ func (s service) TechnicalApproveCompliance(ctx context.Context, request Approve
 
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: reg.ApplicationID,
-		Status:        newApplicationStatus,
+		Status:        utils.ApplicationStatusApproved,
 		Type:          "TECHNICAL",
 		Data:          data,
 		UserID:        user.ID()})
@@ -1322,9 +1322,9 @@ func (s service) LegalApproveCompliance(ctx context.Context, request ApproveComp
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	//if reg.ApplicationStatus != utils.ApplicationStatusSubmitted && reg.ApplicationStatus != utils.ApplicationStatusAwaitingComplianceReview {
-	//	return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or awaiting legal review not '%s'", reg.ApplicationStatus)), request.TrackingNumber)
-	//}
+	if reg.ApplicationStatus != utils.ApplicationStatusSubmitted && reg.ApplicationStatus != utils.ApplicationStatusAwaitingComplianceReview {
+		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or awaiting compliance review not '%s'", reg.ApplicationStatus)), request.TrackingNumber)
+	}
 
 	checkLegal, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
 		ApplicationID: reg.ApplicationID,
@@ -1333,7 +1333,7 @@ func (s service) LegalApproveCompliance(ctx context.Context, request ApproveComp
 	})
 	if checkLegal {
 		///TODO Check if it was bounced back by director, other wise block 2nd approval
-		return request.TrackingNumber, pkgError.ValidationError[any](errors.New("Legal already approved the application. "), request)
+		return request.TrackingNumber, pkgError.ValidationError[any](errors.New("Compliance already approved the application. "), request)
 	}
 
 	newApplicationStatus := utils.ApplicationStatusAwaitingTechnicalReview
@@ -1362,17 +1362,15 @@ func (s service) LegalApproveCompliance(ctx context.Context, request ApproveComp
 	}()
 
 	qtx := s.db.WithTx(tx)
-	var data pgtype.JSONB
-	err = data.Set(utils.ByteArrayToJsonB(recommendations))
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: reg.ApplicationID,
-		Status:        strings.ToUpper(newApplicationStatus),
+		Status:        utils.ApplicationStatusApproved,
 		Type:          "COMPLIANCE",
 		UserID:        user.ID(),
-		Data:          data,
+		Data:          utils.ByteArrayToJsonB(recommendations),
 	})
 
 	if err != nil {
