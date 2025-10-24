@@ -52,14 +52,13 @@ func (q *Queries) CountNewsArticles(ctx context.Context, arg CountNewsArticlesPa
 }
 
 const createNewsArticle = `-- name: CreateNewsArticle :one
-INSERT INTO news_articles (category_id, author_id, author_name,title, short_description, featured_image, body)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, category_id, author_id, featured_image, title, short_description, body, created_at, updated_at, author_name
+INSERT INTO news_articles (category_id, author_name,title, short_description, featured_image, body)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, category_id, featured_image, title, short_description, body, created_at, updated_at, author_name
 `
 
 type CreateNewsArticleParams struct {
 	CategoryID       uuid.UUID      `json:"categoryId"`
-	AuthorID         uuid.UUID      `json:"authorId"`
 	AuthorName       sql.NullString `json:"authorName"`
 	Title            string         `json:"title"`
 	ShortDescription string         `json:"shortDescription"`
@@ -70,7 +69,6 @@ type CreateNewsArticleParams struct {
 func (q *Queries) CreateNewsArticle(ctx context.Context, arg CreateNewsArticleParams) (NewsArticle, error) {
 	row := q.db.QueryRow(ctx, createNewsArticle,
 		arg.CategoryID,
-		arg.AuthorID,
 		arg.AuthorName,
 		arg.Title,
 		arg.ShortDescription,
@@ -81,7 +79,6 @@ func (q *Queries) CreateNewsArticle(ctx context.Context, arg CreateNewsArticlePa
 	err := row.Scan(
 		&i.ID,
 		&i.CategoryID,
-		&i.AuthorID,
 		&i.FeaturedImage,
 		&i.Title,
 		&i.ShortDescription,
@@ -155,7 +152,7 @@ func (q *Queries) GetNewsCategory(ctx context.Context, id uuid.UUID) (NewsCatego
 }
 
 const listNewsArticles = `-- name: ListNewsArticles :many
-SELECT icr.id, icr.category_id, icr.author_id, icr.featured_image, icr.title, icr.short_description, icr.body, icr.created_at, icr.updated_at, icr.author_name
+SELECT icr.id, icr.category_id, icr.featured_image, icr.title, icr.short_description, icr.body, icr.created_at, icr.updated_at, icr.author_name
 FROM news_articles icr
          JOIN news_categories nc ON nc.id = icr.category_id
 WHERE (NOT COALESCE($3::boolean, false)
@@ -203,7 +200,6 @@ func (q *Queries) ListNewsArticles(ctx context.Context, arg ListNewsArticlesPara
 		if err := rows.Scan(
 			&i.ID,
 			&i.CategoryID,
-			&i.AuthorID,
 			&i.FeaturedImage,
 			&i.Title,
 			&i.ShortDescription,
@@ -268,21 +264,19 @@ func (q *Queries) ListNewsCategories(ctx context.Context) ([]ListNewsCategoriesR
 const updateNewsArticle = `-- name: UpdateNewsArticle :one
 UPDATE news_articles
 SET category_id=$2,
-    author_id=$3,
-    author_name=$4,
-    title=$5,
-    short_description=$6,
-    featured_image=$7,
-    body=$8,
+    author_name=$3,
+    title=$4,
+    short_description=$5,
+    featured_image=$6,
+    body=$7,
     updated_at  = now()
 WHERE id = $1
-RETURNING id, category_id, author_id, featured_image, title, short_description, body, created_at, updated_at, author_name
+RETURNING id, category_id, featured_image, title, short_description, body, created_at, updated_at, author_name
 `
 
 type UpdateNewsArticleParams struct {
 	ID               uuid.UUID      `json:"id"`
 	CategoryID       uuid.UUID      `json:"categoryId"`
-	AuthorID         uuid.UUID      `json:"authorId"`
 	AuthorName       sql.NullString `json:"authorName"`
 	Title            string         `json:"title"`
 	ShortDescription string         `json:"shortDescription"`
@@ -294,7 +288,6 @@ func (q *Queries) UpdateNewsArticle(ctx context.Context, arg UpdateNewsArticlePa
 	row := q.db.QueryRow(ctx, updateNewsArticle,
 		arg.ID,
 		arg.CategoryID,
-		arg.AuthorID,
 		arg.AuthorName,
 		arg.Title,
 		arg.ShortDescription,
@@ -305,7 +298,6 @@ func (q *Queries) UpdateNewsArticle(ctx context.Context, arg UpdateNewsArticlePa
 	err := row.Scan(
 		&i.ID,
 		&i.CategoryID,
-		&i.AuthorID,
 		&i.FeaturedImage,
 		&i.Title,
 		&i.ShortDescription,

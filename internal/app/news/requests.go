@@ -9,6 +9,7 @@ type CategoryRequest struct {
 type ArticleRequest struct {
 	Id               string `json:"id"`
 	FeaturedImage    string `json:"featuredImage"`
+	AuthorName       string `json:"authorName"`
 	Title            string `json:"title" validate:"required"`
 	CategoryID       string `json:"categoryId" validate:"required"`
 	ShortDescription string `json:"shortDescription" validate:"required"`
