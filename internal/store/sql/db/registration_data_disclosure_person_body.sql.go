@@ -81,8 +81,7 @@ func (q *Queries) ExistsDataDisclosurePersonBodyById(ctx context.Context, id uui
 const getActiveDataDisclosurePersonBodies = `-- name: GetActiveDataDisclosurePersonBodies :many
 SELECT id, name, status, created_at, updated_at
 FROM data_disclosure_person_body
-WHERE status = 'ACTIVE'
-ORDER BY created_at DESC
+ORDER BY name
 `
 
 func (q *Queries) GetActiveDataDisclosurePersonBodies(ctx context.Context) ([]DataDisclosurePersonBody, error) {
