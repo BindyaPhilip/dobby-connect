@@ -146,6 +146,7 @@ type ComplianceResponse struct {
 	ConclusionText string    `json:"conclusionText"`
 	TrackingNumber string    `json:"trackingNumber"`
 	Status         string    `json:"status"`
+	Filename       string    `json:"filename,omitempty"`
 	Email          string    `json:"email"`
 	Phone          string    `json:"phone"`
 	CreatedAt      string    `json:"createdAt"`

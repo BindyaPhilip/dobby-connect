@@ -20,6 +20,7 @@ SELECT r.id         AS id,
        r.report_month,
        r.report_year,
        r.overview,
+       r.filename,
        r.conclusion_text,
        a.tracking_number,
        a.type       AS application_type,
@@ -38,6 +39,7 @@ type GetComplainceByApplicationIDRow struct {
 	ReportMonth          int64          `json:"reportMonth"`
 	ReportYear           string         `json:"reportYear"`
 	Overview             string         `json:"overview"`
+	Filename             sql.NullString `json:"filename"`
 	ConclusionText       sql.NullString `json:"conclusionText"`
 	TrackingNumber       string         `json:"trackingNumber"`
 	ApplicationType      string         `json:"applicationType"`
@@ -56,6 +58,7 @@ func (q *Queries) GetComplainceByApplicationID(ctx context.Context, dollar_1 uui
 		&i.ReportMonth,
 		&i.ReportYear,
 		&i.Overview,
+		&i.Filename,
 		&i.ConclusionText,
 		&i.TrackingNumber,
 		&i.ApplicationType,
@@ -73,6 +76,7 @@ SELECT c.id         AS id,
        c.report_year,
        c.overview,
        c.conclusion_text,
+       c.filename,
        r.name,
        r.email,
        r.phone,
@@ -95,6 +99,7 @@ type GetComplainceByTrackingNumberRow struct {
 	ReportYear           string         `json:"reportYear"`
 	Overview             string         `json:"overview"`
 	ConclusionText       sql.NullString `json:"conclusionText"`
+	Filename             sql.NullString `json:"filename"`
 	Name                 string         `json:"name"`
 	Email                string         `json:"email"`
 	Phone                string         `json:"phone"`
@@ -116,6 +121,7 @@ func (q *Queries) GetComplainceByTrackingNumber(ctx context.Context, dollar_1 st
 		&i.ReportYear,
 		&i.Overview,
 		&i.ConclusionText,
+		&i.Filename,
 		&i.Name,
 		&i.Email,
 		&i.Phone,
@@ -136,6 +142,7 @@ SELECT c.id         AS id,
        c.report_year,
        c.overview,
        c.conclusion_text,
+       c.filename,
        r.name,
        r.email,
        r.phone,
@@ -182,6 +189,7 @@ type ListCompliancesRow struct {
 	ReportYear           string         `json:"reportYear"`
 	Overview             string         `json:"overview"`
 	ConclusionText       sql.NullString `json:"conclusionText"`
+	Filename             sql.NullString `json:"filename"`
 	Name                 string         `json:"name"`
 	Email                string         `json:"email"`
 	Phone                string         `json:"phone"`
@@ -216,6 +224,7 @@ func (q *Queries) ListCompliances(ctx context.Context, arg ListCompliancesParams
 			&i.ReportYear,
 			&i.Overview,
 			&i.ConclusionText,
+			&i.Filename,
 			&i.Name,
 			&i.Email,
 			&i.Phone,
