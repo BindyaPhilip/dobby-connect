@@ -442,6 +442,7 @@ type Complaince struct {
 	ConclusionText sql.NullString `json:"conclusionText"`
 	CreatedAt      time.Time      `json:"createdAt"`
 	UpdatedAt      time.Time      `json:"updatedAt"`
+	Filename       sql.NullString `json:"filename"`
 }
 
 type ComplainceAttachment struct {
