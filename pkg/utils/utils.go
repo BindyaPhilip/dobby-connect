@@ -31,7 +31,7 @@ const (
 	ApplicationStatusApproved                 string = "APPROVED"
 	ApplicationStatusAwaitingTechnicalReview  string = "AWAITING_TECHNICAL_REVIEW"
 	ApplicationStatusAwaitingLegalReview      string = "AWAITING_LEGAL_REVIEW"
-	ApplicationStatusAwaitingComplianceReview string = "AWAITING_LEGAL_REVIEW"
+	ApplicationStatusAwaitingComplianceReview string = "AWAITING_COMPLIANCE_REVIEW"
 	ApplicationStatusAwaitingDirectorReview   string = "AWAITING_DIRECTOR_REVIEW"
 	ApplicationStatusQueried                  string = "QUERIED"
 	ApplicationStatusAwaitingPayment          string = "AWAITING_PAYMENT"

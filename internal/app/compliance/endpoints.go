@@ -41,5 +41,6 @@ func InitializeRoutes(router *mux.Router, svc ComplainceServiceImpl, _transport 
 	_transport.GetWithQuery(group, "/audits", authorize(httpEncoders.EndpointHandler(svc.GetAudit)))
 	_transport.GetWithQuery(group, "/conclusion", authorize(httpEncoders.EndpointHandler(svc.GetConclusion)))
 	_transport.GetWithQuery(group, "/attachments", authorize(httpEncoders.EndpointHandler(svc.GetAttachments)))
+	_transport.GetWithQuery(group, "/recommendations", authorize(httpEncoders.EndpointHandler(svc.GetRecommendations)))
 	return group
 }

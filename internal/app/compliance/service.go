@@ -61,6 +61,8 @@ type ComplainceServiceImpl interface {
 	RespondQuery(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
 
 	GetCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+
+	GetRecommendations(ctx context.Context, request httpRequests.PagedRequest) ([]Recommendation, pkgError.Error)
 }
 
 func NewComplainceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplainceServiceImpl {
@@ -1368,7 +1370,7 @@ func (s service) LegalApproveCompliance(ctx context.Context, request ApproveComp
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: reg.ApplicationID,
 		Status:        strings.ToUpper(newApplicationStatus),
-		Type:          "LEGAL",
+		Type:          "COMPLIANCE",
 		UserID:        user.ID(),
 		Data:          data,
 	})
@@ -1805,4 +1807,31 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 	}
 
 	return request.TrackingNumber, nil
+}
+
+func (s service) GetRecommendations(ctx context.Context, request httpRequests.PagedRequest) ([]Recommendation, pkgError.Error) {
+	// Get registration first and check for errors
+	compliance, err := s.db.GetComplainceByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return []Recommendation{}, pkgError.ValidationError[any](errors.New("application not found"), request.TrackingNumber)
+		}
+		return []Recommendation{}, pkgError.SQLError[any](err, request)
+	}
+
+	statuses, _ := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
+		ApplicationID: compliance.ApplicationID,
+		Status:        utils.ApplicationStatusApproved,
+	})
+
+	recommendations := make([]Recommendation, 0)
+	for _, status := range statuses {
+		var recommendation Recommendation
+		if err := json.Unmarshal(status.Data.Bytes, &recommendation); err != nil {
+
+			continue
+		}
+		recommendations = append(recommendations, recommendation)
+	}
+	return recommendations, nil
 }
