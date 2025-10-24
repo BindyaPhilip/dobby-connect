@@ -1225,7 +1225,7 @@ func (s service) TechnicalApproveCompliance(ctx context.Context, request Approve
 		return "", pkgError.ValidationError[any](err, request)
 	}
 
-	reg, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	reg, err := s.db.GetComplainceByTrackingNumber(ctx, request.TrackingNumber)
 
 	if reg.ApplicationStatus != utils.ApplicationStatusSubmitted && reg.ApplicationStatus != utils.ApplicationStatusAwaitingTechnicalReview {
 		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or Awaiting technical review not '%s'", reg.ApplicationStatus)), request.TrackingNumber)
@@ -1311,7 +1311,7 @@ func (s service) LegalApproveCompliance(ctx context.Context, request ApproveComp
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
-	reg, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	reg, err := s.db.GetComplainceByTrackingNumber(ctx, request.TrackingNumber)
 
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
