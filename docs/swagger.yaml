@@ -1447,10 +1447,6 @@ definitions:
     type: object
   internal_app_registration.SecurityMeasuresRequest:
     properties:
-      physicalMeasures:
-        items:
-          $ref: '#/definitions/internal_app_registration.SingleDataCategoryRequest'
-        type: array
       securityMeasures:
         items:
           $ref: '#/definitions/internal_app_registration.SingleDataCategoryRequest'
@@ -1458,16 +1454,11 @@ definitions:
       trackingNumber:
         type: string
     required:
-    - physicalMeasures
     - securityMeasures
     - trackingNumber
     type: object
   internal_app_registration.SecurityMeasuresResponse:
     properties:
-      physicalMeasures:
-        items:
-          $ref: '#/definitions/internal_app_registration.SingleDataCategoryResponse'
-        type: array
       securityMeasures:
         items:
           $ref: '#/definitions/internal_app_registration.SingleDataCategoryResponse'
@@ -3093,11 +3084,15 @@ paths:
         in: query
         name: search
         type: string
+      - description: Scope filter (e.g.,PERSONAL,CHILDREN,SECURITY_MEASURES,)
+        in: query
+        name: scope
+        type: string
       - description: Status filter
         in: query
         name: status
         type: string
-      - description: User type filter (e.g., ALL, INDIVIDUAL, ORGANIZATION)
+      - description: User type filter (e.g., multiple,single)
         in: query
         name: type
         type: string

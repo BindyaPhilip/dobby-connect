@@ -199,10 +199,9 @@ const (
 	ApplicationTypeRenewal      string = "RENEWAL"
 	ApplicationTypeComplaince   string = "COMPLAINCE"
 
-	DataCollectionScopeAll              string = "ALL"
+	DataCollectionScopePersonalData     string = "PERSONAL"
 	DataCollectionScopeChildren         string = "CHILDREN"
 	DataCollectionScopeSecurityMeasures string = "SECURITY_MEASURES"
-	DataCollectionScopePhysicalMeasures string = "PHYSICAL_SECURITY_MEASURES"
 )
 
 func TxOptions() pgx.TxOptions {

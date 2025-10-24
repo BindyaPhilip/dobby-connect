@@ -2,14 +2,14 @@
 SELECT *
 FROM data_collections
 WHERE (NOT COALESCE(@has_search::boolean, false)
-              OR CONCAT_WS(
-              ' ',
-              name) ILIKE '%' || @search::text || '%'
-          )
-          AND (NOT COALESCE(@has_scope::boolean, false)
-                  OR (
-                  scope = @scope
-                  ))
+    OR CONCAT_WS(
+               ' ',
+               name) ILIKE '%' || @search::text || '%'
+    )
+  AND (NOT COALESCE(@has_scope::boolean, false)
+    OR (
+           scope = @scope
+           ))
   AND (NOT COALESCE(@has_status::boolean, false)
     OR (
            status = @status
@@ -57,4 +57,6 @@ WHERE id = $1
 RETURNING *;
 
 -- name: DeleteDataCollection :exec
-DELETE FROM data_collections WHERE id = $1;
+DELETE
+FROM data_collections
+WHERE id = $1;

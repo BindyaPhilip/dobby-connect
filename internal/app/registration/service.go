@@ -272,7 +272,7 @@ func (s service) SaveDataCategories(ctx context.Context, request DataCategoryReq
 			return "", pkgError.ValidationError[any](err, request)
 		}
 
-		if dataCollection.Scope != utils.DataCollectionScopeAll {
+		if dataCollection.Scope != utils.DataCollectionScopePersonalData {
 			return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid data collection scope: %s", dataCollection.Scope)), request)
 		}
 
@@ -878,28 +878,6 @@ func (s service) SaveSecurityMeasures(ctx context.Context, request SecurityMeasu
 		return "", pkgError.ValidationError[any](err, request)
 	}
 
-	for _, item := range request.PhysicalMeasures {
-
-		dataCollection, err := s.validateDataOption(ctx, item)
-		if err != nil {
-			return "", pkgError.ValidationError[any](err, request)
-		}
-		if dataCollection.Scope != utils.DataCollectionScopePhysicalMeasures {
-			return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid data collection scope: %s, its not for PHYSICAL_SECURITY_MEASURES", dataCollection.Scope)), request)
-		}
-
-		_, err = qtx.CreateRegistrationSecurityMeasures(ctx, db.CreateRegistrationSecurityMeasuresParams{
-			RegistrationID:   application.ID,
-			DataCollectionID: dataCollection.ID,
-			Name:             dataCollection.Name,
-			Options:          utils.StringSliceToJsonB(item.Options),
-		})
-
-		if err != nil {
-			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save children data collection point: %s", dataCollection.Name)), request)
-		}
-	}
-
 	for _, item := range request.SecurityMeasures {
 
 		dataCollection, err := s.validateDataOption(ctx, item)
@@ -1326,36 +1304,24 @@ func (s service) GetSecurityMeasures(ctx context.Context, request httpRequests.P
 	}
 
 	securityMeasures := make([]SingleDataCategoryResponse, 0)
-	physicalMeasures := make([]SingleDataCategoryResponse, 0)
-
 	for _, measure := range dbSecurityMeasures {
 		options, err := utils.JSONBToStringSlice(measure.Options)
 		if err != nil {
 			return SecurityMeasuresResponse{}, pkgError.SQLError[any](errors.New("Error parsing security measure options"), request)
 		}
-
-		dataCollection, err := s.db.GetDataCollectionByID(ctx, measure.DataCollectionID)
 		if err != nil {
 			continue // Skip if we can't determine the scope
 		}
-
-		item := SingleDataCategoryResponse{
+		securityMeasures = append(securityMeasures, SingleDataCategoryResponse{
 			ItemId:  measure.DataCollectionID.String(),
 			Options: options,
-		}
+		})
 
-		switch dataCollection.Scope {
-		case utils.DataCollectionScopeSecurityMeasures:
-			securityMeasures = append(securityMeasures, item)
-		case utils.DataCollectionScopePhysicalMeasures:
-			physicalMeasures = append(physicalMeasures, item)
-		}
 	}
 
 	return SecurityMeasuresResponse{
 		TrackingNumber:   registration.TrackingNumber,
 		SecurityMeasures: securityMeasures,
-		PhysicalMeasures: physicalMeasures,
 	}, nil
 }
 

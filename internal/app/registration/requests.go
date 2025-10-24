@@ -80,7 +80,6 @@ type DataCollectionPurposeRequest struct {
 type SecurityMeasuresRequest struct {
 	TrackingNumber   string                      `json:"trackingNumber" validate:"required"`
 	SecurityMeasures []SingleDataCategoryRequest `json:"securityMeasures" validate:"required"`
-	PhysicalMeasures []SingleDataCategoryRequest `json:"physicalMeasures" validate:"required"`
 }
 
 type DisclosureBodyAndPurposeRequest struct {
