@@ -76,3 +76,9 @@ type CountryRequest struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
 }
+
+type DataCollectionFilter struct {
+	Search string `json:"search"`
+	Scope  string `json:"scope"`
+	Status string `json:"status"`
+}

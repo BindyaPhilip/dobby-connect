@@ -72,6 +72,15 @@ func (q *Queries) CreateDataCollection(ctx context.Context, arg CreateDataCollec
 	return i, err
 }
 
+const deleteDataCollection = `-- name: DeleteDataCollection :exec
+DELETE FROM data_collections WHERE id = $1
+`
+
+func (q *Queries) DeleteDataCollection(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteDataCollection, id)
+	return err
+}
+
 const getDataCollectionByID = `-- name: GetDataCollectionByID :one
 SELECT id, name, description, options, status, selection_type, created_at, updated_at, scope, position
 FROM data_collections
@@ -99,24 +108,40 @@ func (q *Queries) GetDataCollectionByID(ctx context.Context, dollar_1 uuid.UUID)
 const listDataCollections = `-- name: ListDataCollections :many
 SELECT id, name, description, options, status, selection_type, created_at, updated_at, scope, position
 FROM data_collections
-WHERE ($1::text = '' OR UPPER(name) LIKE '%' || UPPER($1::text) || '%'
-    OR EXISTS (SELECT 1
-               FROM jsonb_array_elements_text(options) AS opt
-               WHERE UPPER(opt) LIKE '%' || UPPER($1) || '%')
-    )
-  AND ($2::text = '' OR status = $2::text)
-  AND ($3::text = '' OR scope = $3::text)
+WHERE (NOT COALESCE($1::boolean, false)
+              OR CONCAT_WS(
+              ' ',
+              name) ILIKE '%' || $2::text || '%'
+          )
+          AND (NOT COALESCE($3::boolean, false)
+                  OR (
+                  scope = $4
+                  ))
+  AND (NOT COALESCE($5::boolean, false)
+    OR (
+           status = $6
+           ))
 ORDER BY scope, position
 `
 
 type ListDataCollectionsParams struct {
-	Column1 string `json:"column1"`
-	Column2 string `json:"column2"`
-	Column3 string `json:"column3"`
+	HasSearch bool   `json:"hasSearch"`
+	Search    string `json:"search"`
+	HasScope  bool   `json:"hasScope"`
+	Scope     string `json:"scope"`
+	HasStatus bool   `json:"hasStatus"`
+	Status    string `json:"status"`
 }
 
 func (q *Queries) ListDataCollections(ctx context.Context, arg ListDataCollectionsParams) ([]DataCollection, error) {
-	rows, err := q.db.Query(ctx, listDataCollections, arg.Column1, arg.Column2, arg.Column3)
+	rows, err := q.db.Query(ctx, listDataCollections,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasScope,
+		arg.Scope,
+		arg.HasStatus,
+		arg.Status,
+	)
 	if err != nil {
 		return nil, err
 	}

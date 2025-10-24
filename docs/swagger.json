@@ -6481,6 +6481,9 @@
                 },
                 "key": {
                     "type": "string"
+                },
+                "section": {
+                    "type": "string"
                 }
             }
         },
@@ -6491,6 +6494,9 @@
                     "type": "string"
                 },
                 "key": {
+                    "type": "string"
+                },
+                "section": {
                     "type": "string"
                 }
             }
@@ -6672,6 +6678,12 @@
                 "allocatedResources": {
                     "type": "string"
                 },
+                "hasJobDescription": {
+                    "type": "boolean"
+                },
+                "hasPerformanceAppraisal": {
+                    "type": "boolean"
+                },
                 "hasSeniorManagementAccess": {
                     "type": "boolean"
                 },
@@ -6697,6 +6709,12 @@
             "properties": {
                 "allocatedResources": {
                     "type": "string"
+                },
+                "hasJobDescription": {
+                    "type": "boolean"
+                },
+                "hasPerformanceAppraisal": {
+                    "type": "boolean"
                 },
                 "hasSeniorManagementAccess": {
                     "type": "boolean"

@@ -145,6 +145,7 @@ type Transporter interface {
 	Post(router *mux.Router, path string, handler endpoint.Endpoint)
 	GetWithQuery(router *mux.Router, path string, handler endpoint.Endpoint)
 	Put(router *mux.Router, path string, handler endpoint.Endpoint)
+	Delete(router *mux.Router, path string, handler endpoint.Endpoint)
 }
 
 func NewTransport(config *config.Config, options ...transport.ServerOption) *transporterImpl {
@@ -162,6 +163,10 @@ type transporterImpl struct {
 
 func (t *transporterImpl) Post(router *mux.Router, path string, handler endpoint.Endpoint) {
 	router.Path(path).Methods(http.MethodOptions, http.MethodPost).Handler(transport.NewServer(handler, DecodePost, EncodeResponse, t.options...))
+}
+
+func (t *transporterImpl) Delete(router *mux.Router, path string, handler endpoint.Endpoint) {
+	router.Path(path).Methods(http.MethodOptions, http.MethodDelete).Handler(transport.NewServer(handler, DecodePost, EncodeResponse, t.options...))
 }
 
 func (t *transporterImpl) GetWithQuery(router *mux.Router, path string, handler endpoint.Endpoint) {

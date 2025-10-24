@@ -73,6 +73,7 @@ type ComplainceConclusionResponse struct {
 
 type AttachmentResponse struct {
 	Key      string `json:"key"`
+	Section  string `json:"section"`
 	FileName string `json:"fileName"`
 }
 
