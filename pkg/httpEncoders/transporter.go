@@ -166,7 +166,7 @@ func (t *transporterImpl) Post(router *mux.Router, path string, handler endpoint
 }
 
 func (t *transporterImpl) Delete(router *mux.Router, path string, handler endpoint.Endpoint) {
-	router.Path(path).Methods(http.MethodOptions, http.MethodDelete).Handler(transport.NewServer(handler, DecodePost, EncodeResponse, t.options...))
+	router.Path(path).Methods(http.MethodOptions, http.MethodDelete).Handler(transport.NewServer(handler, DecodePagedQueryRequest, EncodeResponse, t.options...))
 }
 
 func (t *transporterImpl) GetWithQuery(router *mux.Router, path string, handler endpoint.Endpoint) {

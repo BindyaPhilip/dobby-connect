@@ -717,7 +717,6 @@ type NatureOfBusiness struct {
 type NewsArticle struct {
 	ID               uuid.UUID      `json:"id"`
 	CategoryID       uuid.UUID      `json:"categoryId"`
-	AuthorID         uuid.UUID      `json:"authorId"`
 	FeaturedImage    string         `json:"featuredImage"`
 	Title            string         `json:"title"`
 	ShortDescription string         `json:"shortDescription"`

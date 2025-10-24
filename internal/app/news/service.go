@@ -97,10 +97,10 @@ func (s service) GetArticles(ctx context.Context, request ArticlePagedRequest) (
 		res = append(res, ArticleResponse{
 			Id:               item.ID,
 			Title:            item.Title,
+			AuthorName:       item.AuthorName.String,
 			FeaturedImage:    item.FeaturedImage,
 			ShortDescription: item.ShortDescription,
 			CategoryID:       item.CategoryID,
-			AuthorID:         item.AuthorID,
 			Body:             item.Body,
 			CreatedAt:        item.CreatedAt.Format(time.DateOnly),
 			UpdatedAt:        item.UpdatedAt.Format(time.DateOnly),
@@ -145,7 +145,7 @@ func (s service) SaveArticle(ctx context.Context, request ArticleRequest) (Artic
 		item, err = s.db.CreateNewsArticle(ctx,
 			db.CreateNewsArticleParams{
 				CategoryID:       utils.StringToUUID(request.CategoryID),
-				AuthorID:         user.ID(),
+				AuthorName:       utils.StringToNullString(request.AuthorName),
 				FeaturedImage:    request.FeaturedImage,
 				Title:            request.Title,
 				ShortDescription: request.ShortDescription,
@@ -155,7 +155,7 @@ func (s service) SaveArticle(ctx context.Context, request ArticleRequest) (Artic
 		item, err = s.db.UpdateNewsArticle(ctx, db.UpdateNewsArticleParams{
 			ID:               utils.StringToUUID(request.Id),
 			CategoryID:       utils.StringToUUID(request.CategoryID),
-			AuthorID:         user.ID(),
+			AuthorName:       utils.StringToNullString(request.AuthorName),
 			FeaturedImage:    request.FeaturedImage,
 			Title:            request.Title,
 			ShortDescription: request.ShortDescription,
@@ -168,13 +168,13 @@ func (s service) SaveArticle(ctx context.Context, request ArticleRequest) (Artic
 	return ArticleResponse{
 		Id:               item.ID,
 		Title:            item.Title,
+		AuthorName:       item.AuthorName.String,
 		FeaturedImage:    item.FeaturedImage,
 		ShortDescription: item.ShortDescription,
 		CategoryID:       item.CategoryID,
-		AuthorID:         item.AuthorID,
 		Body:             item.Body,
-		CreatedAt:        item.CreatedAt.Format(time.DateOnly),
-		UpdatedAt:        item.UpdatedAt.Format(time.DateOnly),
+		CreatedAt:        item.CreatedAt.Format(time.DateTime),
+		UpdatedAt:        item.UpdatedAt.Format(time.DateTime),
 	}, nil
 
 }

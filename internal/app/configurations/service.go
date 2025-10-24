@@ -3,7 +3,6 @@ package configurations
 import (
 	"context"
 	"errors"
-
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
@@ -40,7 +39,7 @@ type ServiceImp interface {
 	AddLawsForDataCollection(ctx context.Context, request LawsForDataCollectionRequest) (LawsForDataCollectionResponse, pkgErrors.Error)
 	AddDataDisclosurePurposes(ctx context.Context, request DataDisclosurePurposeRequest) (DataDisclosurePurposeResponse, pkgErrors.Error)
 
-	DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (map[string]any, pkgErrors.Error)
+	DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (bool, pkgErrors.Error)
 }
 
 type service struct {
@@ -48,13 +47,12 @@ type service struct {
 	config *config.Config
 }
 
-func (s service) DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (map[string]any, pkgErrors.Error) {
-
+func (s service) DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (bool, pkgErrors.Error) {
 	err := s.db.DeleteDataCollection(ctx, utils.StringToUUID(request.Query.(string)))
 	if err != nil {
-		return nil, pkgErrors.SQLError[any](err, request)
+		return false, pkgErrors.SQLError[any](err, request)
 	}
-	return nil, nil
+	return true, nil
 }
 
 func (s service) AddClassifications(ctx context.Context, request ClassificationsRequest) (ClassificationResponse, pkgErrors.Error) {

@@ -73,7 +73,9 @@ func (q *Queries) CreateDataCollection(ctx context.Context, arg CreateDataCollec
 }
 
 const deleteDataCollection = `-- name: DeleteDataCollection :exec
-DELETE FROM data_collections WHERE id = $1
+DELETE
+FROM data_collections
+WHERE id = $1
 `
 
 func (q *Queries) DeleteDataCollection(ctx context.Context, id uuid.UUID) error {
@@ -109,14 +111,14 @@ const listDataCollections = `-- name: ListDataCollections :many
 SELECT id, name, description, options, status, selection_type, created_at, updated_at, scope, position
 FROM data_collections
 WHERE (NOT COALESCE($1::boolean, false)
-              OR CONCAT_WS(
-              ' ',
-              name) ILIKE '%' || $2::text || '%'
-          )
-          AND (NOT COALESCE($3::boolean, false)
-                  OR (
-                  scope = $4
-                  ))
+    OR CONCAT_WS(
+               ' ',
+               name) ILIKE '%' || $2::text || '%'
+    )
+  AND (NOT COALESCE($3::boolean, false)
+    OR (
+           scope = $4
+           ))
   AND (NOT COALESCE($5::boolean, false)
     OR (
            status = $6
