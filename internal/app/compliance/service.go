@@ -38,6 +38,7 @@ type ComplainceServiceImpl interface {
 	SaveAudit(ctx context.Context, request ComplianceAuditRequest) (string, pkgError.Error)
 	SaveConclusion(ctx context.Context, request ComplainceConclusionRequest) (string, pkgError.Error)
 	SaveAttachments(ctx context.Context, request ComplainceAttachmentsRequest) (string, pkgError.Error)
+	SubmitCompliance(ctx context.Context, request SubmitComplianceRequest) (string, pkgError.Error)
 
 	GetComplaince(ctx context.Context, request httpRequests.PagedRequest) (ComplainceInitResponse, pkgError.Error)
 	GetPdpoRegistrationDetails(ctx context.Context, request httpRequests.PagedRequest) (ComplaincePdpoRegistration, pkgError.Error)
@@ -1666,4 +1667,45 @@ func (s service) GetCompliances(ctx context.Context, request httpRequests.PagedR
 	pagination.Rows = res
 
 	return pagination, nil
+}
+
+func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceRequest) (string, pkgError.Error) {
+	complaince, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+			fmt.Println("Rolling back transaction:", err)
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     complaince.ApplicationID,
+		Status: utils.ApplicationStatusSubmitted,
+	})
+	if err != nil {
+		return "", nil
+	}
+	if err != nil {
+		return "", nil
+	}
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+	}
+
+	return request.TrackingNumber, nil
 }
