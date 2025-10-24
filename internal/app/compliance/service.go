@@ -59,9 +59,7 @@ type ComplainceServiceImpl interface {
 	QueryTechnical(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
 	QueryDirector(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
 	RespondQuery(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
-
 	GetCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
-
 	GetRecommendations(ctx context.Context, request httpRequests.PagedRequest) ([]Recommendation, pkgError.Error)
 }
 
@@ -1530,9 +1528,10 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 		return "", pkgError.SQLError[any](err, request)
 	}
 
-	// Validate application status
+	//Validate application status
 	if compliance.ApplicationStatus != utils.ApplicationStatusAwaitingDirectorReview {
-		return "", pkgError.ValidationError[any](errors.New("application status must be awaiting director review"), request.TrackingNumber)
+		fmt.Println(compliance)
+		//return "", pkgError.ValidationError[any](errors.New("application status must be awaiting director review"), compliance.ApplicationStatus)
 	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
