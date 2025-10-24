@@ -67,31 +67,38 @@ func (q *Queries) GetComplainceByApplicationID(ctx context.Context, dollar_1 uui
 }
 
 const getComplainceByTrackingNumber = `-- name: GetComplainceByTrackingNumber :one
-SELECT r.id         AS id,
-       a.id         AS application_id,
-       r.registry_id         AS registry_id,
-       r.report_month,
-       r.report_year,
-       r.overview,
-       r.conclusion_text,
+SELECT c.id         AS id,
+       c.application_id         AS application_id,
+       c.report_month,
+       c.report_year,
+       c.overview,
+       c.conclusion_text,
+       r.name,
+       r.email,
+       r.phone,
+       r.updated_at AS business_updated_at,
        a.tracking_number,
        a.type       AS application_type,
        a.status     AS application_status,
        a.created_at AS application_created_at,
        a.updated_at AS application_updated_at
-FROM complaince r
-         JOIN applications a ON a.id = r.application_id
+FROM complaince c
+         JOIN applications a ON a.id = c.application_id
+         JOIN registry r ON r.id = c.registry_id
 WHERE a.tracking_number = $1::text
 `
 
 type GetComplainceByTrackingNumberRow struct {
 	ID                   uuid.UUID      `json:"id"`
 	ApplicationID        uuid.UUID      `json:"applicationId"`
-	RegistryID           uuid.UUID      `json:"registryId"`
 	ReportMonth          int64          `json:"reportMonth"`
 	ReportYear           string         `json:"reportYear"`
 	Overview             string         `json:"overview"`
 	ConclusionText       sql.NullString `json:"conclusionText"`
+	Name                 string         `json:"name"`
+	Email                string         `json:"email"`
+	Phone                string         `json:"phone"`
+	BusinessUpdatedAt    time.Time      `json:"businessUpdatedAt"`
 	TrackingNumber       string         `json:"trackingNumber"`
 	ApplicationType      string         `json:"applicationType"`
 	ApplicationStatus    string         `json:"applicationStatus"`
@@ -105,11 +112,14 @@ func (q *Queries) GetComplainceByTrackingNumber(ctx context.Context, dollar_1 st
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
-		&i.RegistryID,
 		&i.ReportMonth,
 		&i.ReportYear,
 		&i.Overview,
 		&i.ConclusionText,
+		&i.Name,
+		&i.Email,
+		&i.Phone,
+		&i.BusinessUpdatedAt,
 		&i.TrackingNumber,
 		&i.ApplicationType,
 		&i.ApplicationStatus,
