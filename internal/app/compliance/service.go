@@ -1322,9 +1322,9 @@ func (s service) LegalApproveCompliance(ctx context.Context, request ApproveComp
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	if reg.ApplicationStatus != utils.ApplicationStatusSubmitted && reg.ApplicationStatus != utils.ApplicationStatusAwaitingComplianceReview {
-		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or awaiting legal review not '%s'", reg.ApplicationStatus)), request.TrackingNumber)
-	}
+	//if reg.ApplicationStatus != utils.ApplicationStatusSubmitted && reg.ApplicationStatus != utils.ApplicationStatusAwaitingComplianceReview {
+	//	return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or awaiting legal review not '%s'", reg.ApplicationStatus)), request.TrackingNumber)
+	//}
 
 	checkLegal, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
 		ApplicationID: reg.ApplicationID,
