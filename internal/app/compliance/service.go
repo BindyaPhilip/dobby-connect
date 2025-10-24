@@ -1514,7 +1514,7 @@ func (s service) QueryApplication(ctx context.Context, req QueryComplianceReques
 func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		return "", pkgError.InternalError[any](fmt.Errorf("user not autenticated"), nil)
+		return "", pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
 	} /*else if !user.HasRealm(auth.REALM_ADMIN) {
 		return "", pkgError.InternalError[any](fmt.Errorf("you're not authorized for this action"), nil)
 	}*/
@@ -1530,8 +1530,7 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 
 	//Validate application status
 	if compliance.ApplicationStatus != utils.ApplicationStatusAwaitingDirectorReview {
-		fmt.Println(compliance)
-		//return "", pkgError.ValidationError[any](errors.New("application status must be awaiting director review"), compliance.ApplicationStatus)
+		return "", pkgError.ValidationError[any](errors.New("application status must be awaiting director review"), compliance.ApplicationStatus)
 	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
