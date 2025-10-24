@@ -68,7 +68,7 @@ func (q *Queries) DeleteDataDisclosurePersonBody(ctx context.Context, id uuid.UU
 }
 
 const existsDataDisclosurePersonBodyById = `-- name: ExistsDataDisclosurePersonBodyById :one
-SELECT EXISTS(SELECT 1 FROM data_disclosure_person_body WHERE id = $1 AND status = 'ACTIVE')
+SELECT EXISTS(SELECT 1 FROM data_disclosure_person_body WHERE id = $1)
 `
 
 func (q *Queries) ExistsDataDisclosurePersonBodyById(ctx context.Context, id uuid.UUID) (bool, error) {
