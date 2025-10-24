@@ -764,6 +764,7 @@ func (s service) SaveAttachments(ctx context.Context, request ComplainceAttachme
 		_, err = qtx.CreateComplainceAttachment(ctx, db.CreateComplainceAttachmentParams{
 			ComplainceID: complaince.ID,
 			Key:          att.Key,
+			Section:      utils.StringToNullString(att.Section),
 			FileName:     att.FileName,
 		})
 	}
@@ -1171,6 +1172,7 @@ func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedR
 	for _, attachment := range dbAttachments {
 		detailResponses = append(detailResponses, AttachmentResponse{
 			Key:      attachment.Key,
+			Section:  attachment.Section.String,
 			FileName: attachment.FileName,
 		})
 	}

@@ -62,12 +62,16 @@ definitions:
         type: string
       key:
         type: string
+      section:
+        type: string
     type: object
   internal_app_compliance.AttachmentResponse:
     properties:
       fileName:
         type: string
       key:
+        type: string
+      section:
         type: string
     type: object
   internal_app_compliance.BreachDetailRequest:
@@ -189,6 +193,10 @@ definitions:
     properties:
       allocatedResources:
         type: string
+      hasJobDescription:
+        type: boolean
+      hasPerformanceAppraisal:
+        type: boolean
       hasSeniorManagementAccess:
         type: boolean
       reportingLine:
@@ -206,6 +214,10 @@ definitions:
     properties:
       allocatedResources:
         type: string
+      hasJobDescription:
+        type: boolean
+      hasPerformanceAppraisal:
+        type: boolean
       hasSeniorManagementAccess:
         type: boolean
       reportingLine:

@@ -32,18 +32,19 @@ FROM news_categories
 WHERE id = $1;
 
 -- name: CreateNewsArticle :one
-INSERT INTO news_articles (category_id, author_id,title, short_description, featured_image, body)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO news_articles (category_id, author_id, author_name,title, short_description, featured_image, body)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
 -- name: UpdateNewsArticle :one
 UPDATE news_articles
 SET category_id=$2,
     author_id=$3,
-    title=$4,
-    short_description=$5,
-    featured_image=$6,
-    body=$7,
+    author_name=$4,
+    title=$5,
+    short_description=$6,
+    featured_image=$7,
+    body=$8,
     updated_at  = now()
 WHERE id = $1
 RETURNING *;

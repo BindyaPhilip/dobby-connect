@@ -6489,6 +6489,9 @@ const docTemplate = `{
                 },
                 "key": {
                     "type": "string"
+                },
+                "section": {
+                    "type": "string"
                 }
             }
         },
@@ -6499,6 +6502,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "key": {
+                    "type": "string"
+                },
+                "section": {
                     "type": "string"
                 }
             }
@@ -6680,6 +6686,12 @@ const docTemplate = `{
                 "allocatedResources": {
                     "type": "string"
                 },
+                "hasJobDescription": {
+                    "type": "boolean"
+                },
+                "hasPerformanceAppraisal": {
+                    "type": "boolean"
+                },
                 "hasSeniorManagementAccess": {
                     "type": "boolean"
                 },
@@ -6705,6 +6717,12 @@ const docTemplate = `{
             "properties": {
                 "allocatedResources": {
                     "type": "string"
+                },
+                "hasJobDescription": {
+                    "type": "boolean"
+                },
+                "hasPerformanceAppraisal": {
+                    "type": "boolean"
                 },
                 "hasSeniorManagementAccess": {
                     "type": "boolean"

@@ -7,25 +7,32 @@ package db
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/google/uuid"
 )
 
 const createComplainceAttachment = `-- name: CreateComplainceAttachment :one
-INSERT INTO complaince_attachments (complaince_id, file_name, key)
-VALUES ($1, $2, $3)
+INSERT INTO complaince_attachments (complaince_id, file_name,section, key)
+VALUES ($1, $2, $3, $4)
 ON CONFLICT (complaince_id, key) DO UPDATE SET filename =EXCLUDED.filename
 RETURNING id
 `
 
 type CreateComplainceAttachmentParams struct {
-	ComplainceID uuid.UUID `json:"complainceId"`
-	FileName     string    `json:"fileName"`
-	Key          string    `json:"key"`
+	ComplainceID uuid.UUID      `json:"complainceId"`
+	FileName     string         `json:"fileName"`
+	Section      sql.NullString `json:"section"`
+	Key          string         `json:"key"`
 }
 
 func (q *Queries) CreateComplainceAttachment(ctx context.Context, arg CreateComplainceAttachmentParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, createComplainceAttachment, arg.ComplainceID, arg.FileName, arg.Key)
+	row := q.db.QueryRow(ctx, createComplainceAttachment,
+		arg.ComplainceID,
+		arg.FileName,
+		arg.Section,
+		arg.Key,
+	)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
@@ -68,7 +75,7 @@ func (q *Queries) ExistsComplainceAttachmentByComplainceIdAndKey(ctx context.Con
 }
 
 const getComplainceAttachmentByComplainceIdAndKey = `-- name: GetComplainceAttachmentByComplainceIdAndKey :one
-SELECT id, complaince_id, key, file_name
+SELECT id, complaince_id, key, file_name, section
 FROM complaince_attachments
 WHERE complaince_id = $1
   AND key = $2
@@ -87,12 +94,13 @@ func (q *Queries) GetComplainceAttachmentByComplainceIdAndKey(ctx context.Contex
 		&i.ComplainceID,
 		&i.Key,
 		&i.FileName,
+		&i.Section,
 	)
 	return i, err
 }
 
 const getComplainceAttachmentById = `-- name: GetComplainceAttachmentById :one
-SELECT id, complaince_id, key, file_name
+SELECT id, complaince_id, key, file_name, section
 FROM complaince_attachments
 WHERE id = $1
 `
@@ -105,6 +113,7 @@ func (q *Queries) GetComplainceAttachmentById(ctx context.Context, id uuid.UUID)
 		&i.ComplainceID,
 		&i.Key,
 		&i.FileName,
+		&i.Section,
 	)
 	return i, err
 }
@@ -129,7 +138,7 @@ func (q *Queries) GetComplainceAttachmentIdByComplainceIdAndKey(ctx context.Cont
 }
 
 const getComplainceAttachmentsByComplainceId = `-- name: GetComplainceAttachmentsByComplainceId :many
-SELECT id, complaince_id, key, file_name
+SELECT id, complaince_id, key, file_name, section
 FROM complaince_attachments
 WHERE complaince_id = $1
 `
@@ -148,6 +157,7 @@ func (q *Queries) GetComplainceAttachmentsByComplainceId(ctx context.Context, co
 			&i.ComplainceID,
 			&i.Key,
 			&i.FileName,
+			&i.Section,
 		); err != nil {
 			return nil, err
 		}
@@ -162,17 +172,24 @@ func (q *Queries) GetComplainceAttachmentsByComplainceId(ctx context.Context, co
 const updateComplainceAttachment = `-- name: UpdateComplainceAttachment :exec
 UPDATE complaince_attachments
 SET key       = $2,
-    file_name = $3
+    file_name = $3,
+    section = $4
 WHERE id = $1
 `
 
 type UpdateComplainceAttachmentParams struct {
-	ID       uuid.UUID `json:"id"`
-	Key      string    `json:"key"`
-	FileName string    `json:"fileName"`
+	ID       uuid.UUID      `json:"id"`
+	Key      string         `json:"key"`
+	FileName string         `json:"fileName"`
+	Section  sql.NullString `json:"section"`
 }
 
 func (q *Queries) UpdateComplainceAttachment(ctx context.Context, arg UpdateComplainceAttachmentParams) error {
-	_, err := q.db.Exec(ctx, updateComplainceAttachment, arg.ID, arg.Key, arg.FileName)
+	_, err := q.db.Exec(ctx, updateComplainceAttachment,
+		arg.ID,
+		arg.Key,
+		arg.FileName,
+		arg.Section,
+	)
 	return err
 }

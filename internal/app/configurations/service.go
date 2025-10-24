@@ -23,7 +23,7 @@ type ServiceImp interface {
 	ProfessionalQualifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalQualificationResponse, pkgErrors.Error)
 	ProfessionalCertifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalCertificationResponse, pkgErrors.Error)
 	ProfessionalMemberships(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalMembershipResponse, pkgErrors.Error)
-	DataCollections(ctx context.Context, request httpRequests.PagedRequest) ([]DataToBeCollectedResponse, pkgErrors.Error)
+	DataCollections(ctx context.Context, request DataCollectionFilter) ([]DataToBeCollectedResponse, pkgErrors.Error)
 	LawsForDataCollection(ctx context.Context, request httpRequests.PagedRequest) ([]LawsForDataCollectionResponse, pkgErrors.Error)
 	DataDisclosurePersonBodies(ctx context.Context, request httpRequests.PagedRequest) ([]DataDisclosurePersonBodyResponse, pkgErrors.Error)
 	DataDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) ([]DataDisclosurePurposeResponse, pkgErrors.Error)
@@ -39,11 +39,22 @@ type ServiceImp interface {
 	AddDataDisclosurePersonBodies(ctx context.Context, request DataDisclosurePersonBodyRequest) (DataDisclosurePersonBodyResponse, pkgErrors.Error)
 	AddLawsForDataCollection(ctx context.Context, request LawsForDataCollectionRequest) (LawsForDataCollectionResponse, pkgErrors.Error)
 	AddDataDisclosurePurposes(ctx context.Context, request DataDisclosurePurposeRequest) (DataDisclosurePurposeResponse, pkgErrors.Error)
+
+	DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (map[string]any, pkgErrors.Error)
 }
 
 type service struct {
 	db     *sql.SqlDB
 	config *config.Config
+}
+
+func (s service) DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (map[string]any, pkgErrors.Error) {
+
+	err := s.db.DeleteDataCollection(ctx, utils.StringToUUID(request.Query.(string)))
+	if err != nil {
+		return nil, pkgErrors.SQLError[any](err, request)
+	}
+	return nil, nil
 }
 
 func (s service) AddClassifications(ctx context.Context, request ClassificationsRequest) (ClassificationResponse, pkgErrors.Error) {
@@ -374,17 +385,15 @@ func (s service) LawsForDataCollection(ctx context.Context, request httpRequests
 	return response, nil
 }
 
-func (s service) DataCollections(ctx context.Context, request httpRequests.PagedRequest) ([]DataToBeCollectedResponse, pkgErrors.Error) {
-
-	userType := request.Type
-	if userType == "" {
-		userType = "ALL"
-	}
+func (s service) DataCollections(ctx context.Context, request DataCollectionFilter) ([]DataToBeCollectedResponse, pkgErrors.Error) {
 
 	data, err := s.db.ListDataCollections(ctx, db.ListDataCollectionsParams{
-		Column1: request.Search,
-		Column2: utils.StatusActive,
-		Column3: userType,
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasScope:  request.Scope != "",
+		Scope:     request.Scope,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
 	})
 
 	response := make([]DataToBeCollectedResponse, 0)

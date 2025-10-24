@@ -21,15 +21,16 @@ FROM complaince_attachments
 WHERE complaince_id = $1;
 
 -- name: CreateComplainceAttachment :one
-INSERT INTO complaince_attachments (complaince_id, file_name, key)
-VALUES ($1, $2, $3)
+INSERT INTO complaince_attachments (complaince_id, file_name,section, key)
+VALUES ($1, $2, $3, $4)
 ON CONFLICT (complaince_id, key) DO UPDATE SET filename =EXCLUDED.filename
 RETURNING id;
 
 -- name: UpdateComplainceAttachment :exec
 UPDATE complaince_attachments
 SET key       = $2,
-    file_name = $3
+    file_name = $3,
+    section = $4
 WHERE id = $1;
 
 -- name: DeleteComplainceAttachmentByComplainceIdAndKey :exec

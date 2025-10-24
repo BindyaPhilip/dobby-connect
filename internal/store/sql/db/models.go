@@ -445,10 +445,11 @@ type Complaince struct {
 }
 
 type ComplainceAttachment struct {
-	ID           uuid.UUID `json:"id"`
-	ComplainceID uuid.UUID `json:"complainceId"`
-	Key          string    `json:"key"`
-	FileName     string    `json:"fileName"`
+	ID           uuid.UUID      `json:"id"`
+	ComplainceID uuid.UUID      `json:"complainceId"`
+	Key          string         `json:"key"`
+	FileName     string         `json:"fileName"`
+	Section      sql.NullString `json:"section"`
 }
 
 type ComplainceAudit struct {
@@ -714,15 +715,16 @@ type NatureOfBusiness struct {
 }
 
 type NewsArticle struct {
-	ID               uuid.UUID `json:"id"`
-	CategoryID       uuid.UUID `json:"categoryId"`
-	AuthorID         uuid.UUID `json:"authorId"`
-	FeaturedImage    string    `json:"featuredImage"`
-	Title            string    `json:"title"`
-	ShortDescription string    `json:"shortDescription"`
-	Body             string    `json:"body"`
-	CreatedAt        time.Time `json:"createdAt"`
-	UpdatedAt        time.Time `json:"updatedAt"`
+	ID               uuid.UUID      `json:"id"`
+	CategoryID       uuid.UUID      `json:"categoryId"`
+	AuthorID         uuid.UUID      `json:"authorId"`
+	FeaturedImage    string         `json:"featuredImage"`
+	Title            string         `json:"title"`
+	ShortDescription string         `json:"shortDescription"`
+	Body             string         `json:"body"`
+	CreatedAt        time.Time      `json:"createdAt"`
+	UpdatedAt        time.Time      `json:"updatedAt"`
+	AuthorName       sql.NullString `json:"authorName"`
 }
 
 type NewsCategory struct {

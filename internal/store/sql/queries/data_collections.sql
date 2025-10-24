@@ -1,13 +1,19 @@
 -- name: ListDataCollections :many
 SELECT *
 FROM data_collections
-WHERE ($1::text = '' OR UPPER(name) LIKE '%' || UPPER($1::text) || '%'
-    OR EXISTS (SELECT 1
-               FROM jsonb_array_elements_text(options) AS opt
-               WHERE UPPER(opt) LIKE '%' || UPPER($1) || '%')
-    )
-  AND ($2::text = '' OR status = $2::text)
-  AND ($3::text = '' OR scope = $3::text)
+WHERE (NOT COALESCE(@has_search::boolean, false)
+              OR CONCAT_WS(
+              ' ',
+              name) ILIKE '%' || @search::text || '%'
+          )
+          AND (NOT COALESCE(@has_scope::boolean, false)
+                  OR (
+                  scope = @scope
+                  ))
+  AND (NOT COALESCE(@has_status::boolean, false)
+    OR (
+           status = @status
+           ))
 ORDER BY scope, position;
 
 -- name: GetDataCollectionByID :one
@@ -49,3 +55,6 @@ SET name          = UPPER($2),
     selection_type=$8
 WHERE id = $1
 RETURNING *;
+
+-- name: DeleteDataCollection :exec
+DELETE FROM data_collections WHERE id = $1;
