@@ -16,7 +16,7 @@ import (
 const addComplaincePolicyDetail = `-- name: AddComplaincePolicyDetail :one
 INSERT INTO complaince_policy_details
 (complaince_policy_id, policy_title, is_selected, approval_date, review_date, trainings_conducted, filename)
-VALUES ($1, $2, $3, $4, $5, $5, $6)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING id, complaince_policy_id, policy_title, is_selected, approval_date, review_date, trainings_conducted, filename
 `
 
@@ -26,6 +26,7 @@ type AddComplaincePolicyDetailParams struct {
 	IsSelected         bool           `json:"isSelected"`
 	ApprovalDate       time.Time      `json:"approvalDate"`
 	ReviewDate         time.Time      `json:"reviewDate"`
+	TrainingsConducted int64          `json:"trainingsConducted"`
 	Filename           sql.NullString `json:"filename"`
 }
 
@@ -36,6 +37,7 @@ func (q *Queries) AddComplaincePolicyDetail(ctx context.Context, arg AddComplain
 		arg.IsSelected,
 		arg.ApprovalDate,
 		arg.ReviewDate,
+		arg.TrainingsConducted,
 		arg.Filename,
 	)
 	var i ComplaincePolicyDetail

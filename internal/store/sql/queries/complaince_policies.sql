@@ -22,5 +22,5 @@ WHERE complaince_policy_id = $1;
 -- name: AddComplaincePolicyDetail :one
 INSERT INTO complaince_policy_details
 (complaince_policy_id, policy_title, is_selected, approval_date, review_date, trainings_conducted, filename)
-VALUES ($1, $2, $3, $4, $5, $5, $6)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
