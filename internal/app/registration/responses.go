@@ -52,7 +52,6 @@ type PersonBodyPurposeResponse struct {
 type SecurityMeasuresResponse struct {
 	TrackingNumber   string                       `json:"trackingNumber"`
 	SecurityMeasures []SingleDataCategoryResponse `json:"securityMeasures"`
-	PhysicalMeasures []SingleDataCategoryResponse `json:"physicalMeasures"`
 }
 
 type DpoDetailsResponse struct {

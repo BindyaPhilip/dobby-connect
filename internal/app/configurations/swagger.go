@@ -172,8 +172,9 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Param			search	query		string						false	"Search term"
+// @Param			scope	query		string						false	"Scope filter (e.g.,PERSONAL,CHILDREN,SECURITY_MEASURES,)"
 // @Param			status	query		string						false	"Status filter"
-// @Param			type	query		string						false	"User type filter (e.g., ALL, INDIVIDUAL, ORGANIZATION)"
+// @Param			type	query		string						false	"User type filter (e.g., multiple,single)"
 // @Success		200		{array}		DataToBeCollectedResponse	"List of data collection types"
 // @Failure		500		{object}	map[string]string			"Internal server error"
 // @Router			/configurations/data-to-be-collected [get]

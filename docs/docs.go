@@ -2427,13 +2427,19 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "description": "Scope filter (e.g.,PERSONAL,CHILDREN,SECURITY_MEASURES,)",
+                        "name": "scope",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "description": "Status filter",
                         "name": "status",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "User type filter (e.g., ALL, INDIVIDUAL, ORGANIZATION)",
+                        "description": "User type filter (e.g., multiple,single)",
                         "name": "type",
                         "in": "query"
                     }
@@ -8581,17 +8587,10 @@ const docTemplate = `{
         "internal_app_registration.SecurityMeasuresRequest": {
             "type": "object",
             "required": [
-                "physicalMeasures",
                 "securityMeasures",
                 "trackingNumber"
             ],
             "properties": {
-                "physicalMeasures": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_registration.SingleDataCategoryRequest"
-                    }
-                },
                 "securityMeasures": {
                     "type": "array",
                     "items": {
@@ -8606,12 +8605,6 @@ const docTemplate = `{
         "internal_app_registration.SecurityMeasuresResponse": {
             "type": "object",
             "properties": {
-                "physicalMeasures": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_registration.SingleDataCategoryResponse"
-                    }
-                },
                 "securityMeasures": {
                     "type": "array",
                     "items": {
