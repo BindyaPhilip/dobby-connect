@@ -1,6 +1,8 @@
 package compliance
 
 import (
+	"fmt"
+
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 )
 
@@ -10,6 +12,16 @@ type ComplainceInitRequest struct {
 	ReportMonth    int64  `json:"reportMonth"`
 	ReportYear     string `json:"reportYear"`
 	Overview       string `json:"overview"`
+}
+
+func (r *ComplainceInitRequest) Validate() error {
+	if r.ReportMonth < 1 || r.ReportMonth > 12 {
+		return fmt.Errorf("reportMonth must be between 1 and 12")
+	}
+	if r.Overview == "" {
+		return fmt.Errorf("overview must not be empty")
+	}
+	return nil
 }
 
 type ComplaincePdpoRegistration struct {
@@ -33,6 +45,13 @@ type ComplainceLeadershipAndOversightRequest struct {
 	SeniorManagementMeetingFrequency string                           `json:"seniorManagementMeetingFrequency"`
 	AllocatedResources               string                           `json:"allocatedResources"`
 	TeamMembers                      []ComplainceDpoTeamMemberRequest `json:"teamMembers"`
+}
+
+func (r *ComplainceLeadershipAndOversightRequest) Validate() error {
+	if r.ReportingLine == "" {
+		return fmt.Errorf("reportingLine must not be empty")
+	}
+	return nil
 }
 
 type ComplaincePolicy struct {
@@ -158,11 +177,14 @@ type ComplianceAuditDetailRequest struct {
 	AuditDocumentPath        string                   `json:"auditDocumentPath"`
 }
 
+type Recommendation struct {
+	Section        string `json:"section"`
+	Recommendation string `json:"recommendation"`
+}
+
 type ApproveComplianceRequest struct {
-	TrackingNumber string `json:"trackingNumber"`
-	Status         string `json:"status"`
-	UserID         string `json:"userID"`
-	Description    string `json:"description"`
+	TrackingNumber  string           `json:"trackingNumber"`
+	Recommendations []Recommendation `json:"recommendations"`
 }
 
 type QueryData struct {

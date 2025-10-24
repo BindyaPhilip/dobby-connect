@@ -6473,16 +6473,13 @@ const docTemplate = `{
         "internal_app_compliance.ApproveComplianceRequest": {
             "type": "object",
             "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
+                "recommendations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_compliance.Recommendation"
+                    }
                 },
                 "trackingNumber": {
-                    "type": "string"
-                },
-                "userID": {
                     "type": "string"
                 }
             }
@@ -7260,6 +7257,17 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_app_compliance.Recommendation": {
+            "type": "object",
+            "properties": {
+                "recommendation": {
+                    "type": "string"
+                },
+                "section": {
+                    "type": "string"
+                }
+            }
+        },
         "internal_app_compliance.ThirdPartyTrainingConducted": {
             "type": "object",
             "properties": {
@@ -7731,6 +7739,9 @@ const docTemplate = `{
                 "title"
             ],
             "properties": {
+                "authorName": {
+                    "type": "string"
+                },
                 "body": {
                     "type": "string"
                 },
@@ -7757,7 +7768,7 @@ const docTemplate = `{
                 "title"
             ],
             "properties": {
-                "author_id": {
+                "authorName": {
                     "type": "string"
                 },
                 "body": {
