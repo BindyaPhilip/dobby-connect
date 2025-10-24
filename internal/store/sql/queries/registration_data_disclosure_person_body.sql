@@ -9,7 +9,7 @@ FROM data_disclosure_person_body
 WHERE id = $1;
 
 -- name: ExistsDataDisclosurePersonBodyById :one
-SELECT EXISTS(SELECT 1 FROM data_disclosure_person_body WHERE id = $1 AND status = 'ACTIVE');
+SELECT EXISTS(SELECT 1 FROM data_disclosure_person_body WHERE id = $1);
 
 -- name: GetActiveDataDisclosurePersonBodies :many
 SELECT *
