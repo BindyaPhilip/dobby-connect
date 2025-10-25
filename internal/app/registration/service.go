@@ -738,7 +738,7 @@ func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetRe
 	}
 
 	if registration.ApplicationStatus != utils.ApplicationStatusDraft && registration.ApplicationStatus != utils.ApplicationStatusQueried {
-		return db.GetRegistrationByTrackingNumberRow{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update while the registration status is: %s", trackingNumber)), nil)
+		return db.GetRegistrationByTrackingNumberRow{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update while the registration status is: %s", registration.ApplicationStatus)), nil)
 	}
 
 	return registration, nil

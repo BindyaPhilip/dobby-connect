@@ -89,7 +89,7 @@ func (s service) canUpdate(ctx context.Context, trackingNumber string) (Complian
 	}
 
 	if item.ApplicationStatus != utils.ApplicationStatusDraft && item.ApplicationStatus != utils.ApplicationStatusQueried {
-		return ComplianceResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update while the registration status is: %s", trackingNumber)), nil)
+		return ComplianceResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update '%s' while the application status is: '%s'", trackingNumber, item.ApplicationStatus)), nil)
 	}
 
 	return ComplianceResponse{
