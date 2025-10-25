@@ -204,7 +204,7 @@ func (s service) SaveLeadershipAndOversight(ctx context.Context, request Complai
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
-	complaince, err := s.canUpdate(ctx, request.TrackingNumber)
+	complianceResponse, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -236,7 +236,7 @@ func (s service) SaveLeadershipAndOversight(ctx context.Context, request Complai
 
 	// Upsert main oversight record
 	oversight, txErr := qtx.UpsertComplainceLeadershipAndOversight(ctx, db.UpsertComplainceLeadershipAndOversightParams{
-		ComplainceID:                     complaince.ID,
+		ComplainceID:                     complianceResponse.ID,
 		ReportingLine:                    request.ReportingLine,
 		HasSeniorManagementAccess:        request.HasSeniorManagementAccess,
 		HasJobDescription:                request.HasJobDescription,

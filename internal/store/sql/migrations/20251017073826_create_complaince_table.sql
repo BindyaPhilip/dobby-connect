@@ -60,7 +60,7 @@ CREATE TABLE complaince_leadership_and_oversight
 (
     id                                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     complaince_id                       UUID                                     NOT NULL REFERENCES complaince (id) ON DELETE CASCADE,
-    reporting_line                      VARCHAR(255)                             NOT NULL,
+    reporting_line                      VARCHAR(500)                             NOT NULL,
     has_senior_management_access        BOOLEAN                                  NOT NULL,
     senior_management_meeting_frequency senior_management_meeting_frequency_type NOT NULL,
     allocated_resources                 TEXT,
