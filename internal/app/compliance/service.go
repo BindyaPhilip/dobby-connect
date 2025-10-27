@@ -1515,9 +1515,7 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
-	} /*else if !user.HasRealm(auth.REALM_ADMIN) {
-		return "", pkgError.InternalError[any](fmt.Errorf("you're not authorized for this action"), nil)
-	}*/
+	}
 
 	// Get registration first and check for errors
 	compliance, err := s.db.GetComplainceByTrackingNumber(ctx, request.TrackingNumber)
@@ -1528,7 +1526,7 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 		return "", pkgError.SQLError[any](err, request)
 	}
 
-	//Validate application status
+	// Validate application status
 	if compliance.ApplicationStatus != utils.ApplicationStatusAwaitingDirectorReview {
 		return "", pkgError.ValidationError[any](errors.New("application status must be awaiting director review"), compliance.ApplicationStatus)
 	}
@@ -1543,10 +1541,10 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 	defer func() {
 		if r := recover(); r != nil {
 			_ = tx.Rollback(ctx)
-			fmt.Println("Recovered in f", r)
-			panic(r)
+			fmt.Printf("Recovered from panic in DirectorApproveCompliance: %v\n", r)
+			resultErr = pkgError.InternalError[any](fmt.Errorf("panic occurred: %v", r), nil)
 		} else if resultErr != nil {
-			fmt.Println("Rolling back transaction:", resultErr)
+			fmt.Printf("Rolling back transaction due to error: %v\n", resultErr)
 			_ = tx.Rollback(ctx)
 		}
 	}()
@@ -1554,7 +1552,8 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 	var data pgtype.JSONB
 	err = data.Set(nil)
 	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
+		resultErr = pkgError.ValidationError[any](err, request)
+		return "", resultErr
 	}
 
 	qtx := s.db.WithTx(tx)
@@ -1582,16 +1581,26 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 		return "", resultErr
 	}
 
-	statuses, _ := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
+	statuses, err := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
 		ApplicationID: compliance.ApplicationID,
 		Status:        utils.ApplicationStatusApproved,
 	})
+	if err != nil {
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
+	}
 
 	recommendations := make([]Recommendation, 0)
 	for _, status := range statuses {
+		// Skip if data is nil or empty
+		if status.Data.Bytes == nil || len(status.Data.Bytes) == 0 {
+			continue
+		}
+
 		var recommendation Recommendation
 		if err := json.Unmarshal(status.Data.Bytes, &recommendation); err != nil {
-
+			// Log the error but continue processing other statuses
+			fmt.Printf("Failed to unmarshal recommendation data: %v\n", err)
 			continue
 		}
 		recommendations = append(recommendations, recommendation)
@@ -1607,12 +1616,12 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 		"FinancialYear":    compliance.ReportYear,
 		"OrganizationName": compliance.Name,
 		"Sections":         recommendations,
-	},
-	)
+	})
 	if err != nil {
 		resultErr = pkgError.SQLError[any](err, request)
 		return "", resultErr
 	}
+
 	_, err = s.db.UpdateComplianceFileName(ctx, db.UpdateComplianceFileNameParams{
 		ID:       compliance.ID,
 		Filename: utils.StringToNullString(fileName),
@@ -1621,6 +1630,7 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 		resultErr = pkgError.SQLError[any](err, request)
 		return "", resultErr
 	}
+
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateComplianceApproved,
 		Recipients: []external.Recipient{{
@@ -1637,15 +1647,10 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 		resultErr = pkgError.SQLError[any](err, request)
 		return "", resultErr
 	}
-	err = tx.Commit(ctx)
-	if err != nil {
-		fmt.Println("Error registering user:" + err.Error())
-		// roll back user
-		if er2 := tx.Rollback(ctx); er2 != nil {
-			return "", pkgError.SQLError[any](errors.Wrap(err, er2.Error()), request)
-		}
-	} else if err = tx.Commit(ctx); err != nil {
-		resultErr = pkgError.SQLError[any](errors.New("unable to commit transaction"), request)
+
+	// SINGLE commit call - fixed the double commit issue
+	if err := tx.Commit(ctx); err != nil {
+		resultErr = pkgError.SQLError[any](fmt.Errorf("unable to commit transaction: %w", err), request)
 		return "", resultErr
 	}
 
