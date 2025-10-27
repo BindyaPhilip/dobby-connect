@@ -103,7 +103,7 @@ func (s service) canUpdate(ctx context.Context, trackingNumber string) (Complian
 		ConclusionText: item.ConclusionText.String,
 		Phone:          item.Phone,
 		CreatedAt:      item.ApplicationCreatedAt.Format(time.DateOnly),
-		UpdatedAt:      item.BusinessUpdatedAt.Format(time.DateOnly),
+		UpdatedAt:      item.ApplicationUpdatedAt.Format(time.DateOnly),
 		Status:         item.ApplicationStatus,
 		TrackingNumber: item.TrackingNumber,
 		ApplicationId:  item.ApplicationID,
@@ -824,7 +824,7 @@ func (s service) GetComplaince(ctx context.Context, request httpRequests.PagedRe
 		ConclusionText: item.ConclusionText.String,
 		Phone:          item.Phone,
 		CreatedAt:      item.ApplicationCreatedAt.Format(time.DateOnly),
-		UpdatedAt:      item.BusinessUpdatedAt.Format(time.DateOnly),
+		UpdatedAt:      item.ApplicationUpdatedAt.Format(time.DateOnly),
 		Status:         item.ApplicationStatus,
 		Filename:       item.Filename.String,
 		TrackingNumber: item.TrackingNumber,
@@ -1571,16 +1571,6 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 		return "", resultErr
 	}
 
-	// Update application status
-	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     compliance.ApplicationID,
-		Status: utils.ApplicationStatusApproved,
-	})
-	if err != nil {
-		resultErr = pkgError.SQLError[any](errors.New("unable to update application status"), request)
-		return "", resultErr
-	}
-
 	statuses, err := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
 		ApplicationID: compliance.ApplicationID,
 		Status:        utils.ApplicationStatusApproved,
@@ -1608,10 +1598,10 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "COMPLIANCE_REPORT", request.TrackingNumber, map[string]interface{}{
 		"Cover": map[string]interface{}{
-			"Address":     "National Information Technology Authority - Uganda<br>Plot 32, Lumumba Avenue, Kampala",
+			"Address":     compliance.StreetAddress,
 			"CompanyName": compliance.Name,
 			"Date":        compliance.ApplicationCreatedAt.Format(time.DateOnly),
-			"Ref":         "PDPO/CI/003–ACR",
+			"Ref":         compliance.RegistrationNumber,
 		},
 		"FinancialYear":    compliance.ReportYear,
 		"OrganizationName": compliance.Name,
@@ -1628,6 +1618,18 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 	})
 	if err != nil {
 		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
+	}
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     compliance.ApplicationID,
+		Status: utils.ApplicationStatusApproved,
+	})
+	if err != nil {
+		resultErr = pkgError.SQLError[any](errors.New("unable to update application status"), request)
+		return "", resultErr
+	}
+	if err := tx.Commit(ctx); err != nil {
+		resultErr = pkgError.SQLError[any](fmt.Errorf("unable to commit transaction: %w", err), request)
 		return "", resultErr
 	}
 
@@ -1649,10 +1651,6 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 	}
 
 	// SINGLE commit call - fixed the double commit issue
-	if err := tx.Commit(ctx); err != nil {
-		resultErr = pkgError.SQLError[any](fmt.Errorf("unable to commit transaction: %w", err), request)
-		return "", resultErr
-	}
 
 	return request.TrackingNumber, nil
 }
