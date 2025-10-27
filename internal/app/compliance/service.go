@@ -1555,6 +1555,18 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 		resultErr = pkgError.ValidationError[any](err, request)
 		return "", resultErr
 	}
+	statuses, err := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
+		ApplicationID: compliance.ApplicationID,
+		Status:        utils.ApplicationStatusApproved,
+	})
+	if err != nil {
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
+	}
+	if len(statuses) < 1 {
+		resultErr = pkgError.SQLError[any](errors.New("No statuses"), request)
+		return "", resultErr
+	}
 
 	qtx := s.db.WithTx(tx)
 
@@ -1571,15 +1583,6 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 		return "", resultErr
 	}
 
-	statuses, err := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
-		ApplicationID: compliance.ApplicationID,
-		Status:        utils.ApplicationStatusApproved,
-	})
-	if err != nil {
-		resultErr = pkgError.SQLError[any](err, request)
-		return "", resultErr
-	}
-
 	recommendations := make([]Recommendation, 0)
 	for _, status := range statuses {
 		// Skip if data is nil or empty
@@ -1589,9 +1592,8 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 
 		var recommendation Recommendation
 		if err := json.Unmarshal(status.Data.Bytes, &recommendation); err != nil {
-			// Log the error but continue processing other statuses
-			fmt.Printf("Failed to unmarshal recommendation data: %v\n", err)
-			continue
+			resultErr = pkgError.SQLError[any](err, request)
+			return "", resultErr
 		}
 		recommendations = append(recommendations, recommendation)
 	}
@@ -1612,7 +1614,7 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 		return "", resultErr
 	}
 
-	_, err = s.db.UpdateComplianceFileName(ctx, db.UpdateComplianceFileNameParams{
+	_, err = qtx.UpdateComplianceFileName(ctx, db.UpdateComplianceFileNameParams{
 		ID:       compliance.ID,
 		Filename: utils.StringToNullString(fileName),
 	})
