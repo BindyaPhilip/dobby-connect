@@ -1,0 +1,35 @@
+-- name: GetAttachmentByApplicationIdAndKey :one
+SELECT *
+FROM application_attachments
+WHERE application_id = $1 AND key = $2;
+
+-- name: GetAttachmentIdByApplicationIdAndKey :one
+SELECT id
+FROM application_attachments
+WHERE application_id = $1 AND key = $2;
+
+-- name: GetAttachmentById :one
+SELECT *
+FROM application_attachments
+WHERE id = $1;
+
+-- name: GetAttachmentsByApplicationId :many
+SELECT *
+FROM application_attachments
+WHERE application_id = $1;
+
+-- name: CreateAttachment :one
+INSERT INTO application_attachments (application_id, file_name, key, section) VALUES ($1, $2, $3, $4) ON CONFLICT (application_id, key) DO UPDATE SET filename =EXCLUDED.filename RETURNING id;
+
+
+-- name: DeleteAttachmentByApplicationIdAndKey :exec
+DELETE FROM application_attachments
+WHERE application_id = $1 AND key = $2;
+
+
+-- name: ExistsAttachmentByApplicationIdAndKey :one
+SELECT EXISTS (
+    SELECT 1
+    FROM application_attachments
+    WHERE application_id = $1 AND key = $2
+);
