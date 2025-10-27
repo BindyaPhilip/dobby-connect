@@ -910,7 +910,7 @@ func (s service) SaveSecurityMeasures(ctx context.Context, request SecurityMeasu
 }
 
 func (s service) SaveAttachments(ctx context.Context, request AttachmentUploadRequest) (string, pkgError.Error) {
-	application, err := s.canUpdate(ctx, request.TrackingNumber)
+	registrationByTrackingNumberRow, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -934,9 +934,9 @@ func (s service) SaveAttachments(ctx context.Context, request AttachmentUploadRe
 	qtx := s.db.WithTx(tx)
 	for _, att := range request.Attachments {
 		_, err = qtx.CreateAttachment(ctx, db.CreateAttachmentParams{
-			RegistrationID: application.ID,
-			Key:            att.Key,
-			FileName:       att.FileName,
+			ApplicationID: registrationByTrackingNumberRow.ApplicationID,
+			Key:           att.Key,
+			FileName:      att.FileName,
 		})
 	}
 	if err != nil {
@@ -1100,7 +1100,7 @@ func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedR
 		return AttachmentUploadResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	dbAttachments, err := s.db.GetAttachmentsByRegistrationId(ctx, registration.ID)
+	dbAttachments, err := s.db.GetAttachmentsByApplicationId(ctx, registration.ApplicationID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return AttachmentUploadResponse{}, pkgError.ValidationError[any](errors.New("Purpose for data collection not submitted for this tracking number! "), registration.ID)

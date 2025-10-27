@@ -785,11 +785,11 @@ func (s service) SaveAttachments(ctx context.Context, request ComplainceAttachme
 	qtx := s.db.WithTx(tx)
 
 	for _, att := range request.Attachments {
-		_, err = qtx.CreateComplainceAttachment(ctx, db.CreateComplainceAttachmentParams{
-			ComplainceID: complaince.ID,
-			Key:          att.Key,
-			Section:      utils.StringToNullString(att.Section),
-			FileName:     att.FileName,
+		_, err = qtx.CreateAttachment(ctx, db.CreateAttachmentParams{
+			ApplicationID: complaince.ApplicationId,
+			Key:           att.Key,
+			Section:       utils.StringToNullString(att.Section),
+			FileName:      att.FileName,
 		})
 	}
 	if err != nil {
@@ -1196,7 +1196,7 @@ func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedR
 		return ComplainceAttachmentsResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	dbAttachments, err := s.db.GetComplainceAttachmentsByComplainceId(ctx, complaince.ID)
+	dbAttachments, err := s.db.GetAttachmentsByApplicationId(ctx, complaince.ApplicationID)
 	if err != nil {
 		return ComplainceAttachmentsResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
@@ -1582,18 +1582,6 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 		return "", resultErr
 	}
 
-	err = tx.Commit(ctx)
-	if err != nil {
-		fmt.Println("Error registering user:" + err.Error())
-		// roll back user
-		if er2 := tx.Rollback(ctx); er2 != nil {
-			return "", pkgError.SQLError[any](errors.Wrap(err, er2.Error()), request)
-		}
-	} else if err = tx.Commit(ctx); err != nil {
-		resultErr = pkgError.SQLError[any](errors.New("unable to commit transaction"), request)
-		return "", resultErr
-	}
-
 	statuses, _ := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
 		ApplicationID: compliance.ApplicationID,
 		Status:        utils.ApplicationStatusApproved,
@@ -1647,6 +1635,17 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 	})
 	if err != nil {
 		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
+	}
+	err = tx.Commit(ctx)
+	if err != nil {
+		fmt.Println("Error registering user:" + err.Error())
+		// roll back user
+		if er2 := tx.Rollback(ctx); er2 != nil {
+			return "", pkgError.SQLError[any](errors.Wrap(err, er2.Error()), request)
+		}
+	} else if err = tx.Commit(ctx); err != nil {
+		resultErr = pkgError.SQLError[any](errors.New("unable to commit transaction"), request)
 		return "", resultErr
 	}
 

@@ -395,6 +395,17 @@ type Application struct {
 	UserID         uuid.NullUUID `json:"userId"`
 }
 
+type ApplicationAttachment struct {
+	ID            uuid.UUID      `json:"id"`
+	ApplicationID uuid.UUID      `json:"applicationId"`
+	Key           string         `json:"key"`
+	Section       sql.NullString `json:"section"`
+	FileName      string         `json:"fileName"`
+	MimeType      string         `json:"mimeType"`
+	CreatedAt     time.Time      `json:"createdAt"`
+	UpdatedAt     time.Time      `json:"updatedAt"`
+}
+
 type ApplicationStatus struct {
 	ID            uuid.UUID      `json:"id"`
 	ApplicationID uuid.UUID      `json:"applicationId"`
@@ -443,14 +454,6 @@ type Complaince struct {
 	CreatedAt      time.Time      `json:"createdAt"`
 	UpdatedAt      time.Time      `json:"updatedAt"`
 	Filename       sql.NullString `json:"filename"`
-}
-
-type ComplainceAttachment struct {
-	ID           uuid.UUID      `json:"id"`
-	ComplainceID uuid.UUID      `json:"complainceId"`
-	Key          string         `json:"key"`
-	FileName     string         `json:"fileName"`
-	Section      sql.NullString `json:"section"`
 }
 
 type ComplainceAudit struct {
@@ -800,15 +803,6 @@ type Registration struct {
 	UpdatedAt          time.Time        `json:"updatedAt"`
 	ApplicationID      uuid.UUID        `json:"applicationId"`
 	Type               RegistrationType `json:"type"`
-}
-
-type RegistrationAttachment struct {
-	ID             uuid.UUID `json:"id"`
-	RegistrationID uuid.UUID `json:"registrationId"`
-	Key            string    `json:"key"`
-	FileName       string    `json:"fileName"`
-	CreatedAt      time.Time `json:"createdAt"`
-	UpdatedAt      time.Time `json:"updatedAt"`
 }
 
 type RegistrationBodiesAndPurposeOfDisclosure struct {
