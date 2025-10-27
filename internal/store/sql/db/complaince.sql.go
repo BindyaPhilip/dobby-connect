@@ -14,21 +14,23 @@ import (
 )
 
 const getComplainceByApplicationID = `-- name: GetComplainceByApplicationID :one
-SELECT r.id         AS id,
+SELECT c.id         AS id,
        a.id         AS application_id,
-       r.registry_id         AS registry_id,
-       r.report_month,
-       r.report_year,
-       r.overview,
-       r.filename,
-       r.conclusion_text,
+       c.registry_id         AS registry_id,
+       c.report_month,
+       c.report_year,
+       c.overview,
+       c.filename,
+       c.conclusion_text,
+        r.street_address,
        a.tracking_number,
        a.type       AS application_type,
        a.status     AS application_status,
        a.created_at AS application_created_at,
        a.updated_at AS application_updated_at
-FROM complaince r
-         JOIN applications a ON a.id = r.application_id
+FROM complaince c
+         JOIN applications a ON a.id = c.application_id
+         JOIN registry r ON r.id = c.registry_id
 WHERE a.id = $1::uuid
 `
 
@@ -41,6 +43,7 @@ type GetComplainceByApplicationIDRow struct {
 	Overview             string         `json:"overview"`
 	Filename             sql.NullString `json:"filename"`
 	ConclusionText       sql.NullString `json:"conclusionText"`
+	StreetAddress        string         `json:"streetAddress"`
 	TrackingNumber       string         `json:"trackingNumber"`
 	ApplicationType      string         `json:"applicationType"`
 	ApplicationStatus    string         `json:"applicationStatus"`
@@ -60,6 +63,7 @@ func (q *Queries) GetComplainceByApplicationID(ctx context.Context, dollar_1 uui
 		&i.Overview,
 		&i.Filename,
 		&i.ConclusionText,
+		&i.StreetAddress,
 		&i.TrackingNumber,
 		&i.ApplicationType,
 		&i.ApplicationStatus,
@@ -80,6 +84,7 @@ SELECT c.id         AS id,
        r.name,
        r.email,
        r.phone,
+
        r.updated_at AS business_updated_at,
        a.tracking_number,
        a.type       AS application_type,
