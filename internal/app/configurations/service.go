@@ -50,7 +50,7 @@ type ServiceImp interface {
 	AddLawsForDataCollection(ctx context.Context, request LawsForDataCollectionRequest) (LawsForDataCollectionResponse, pkgErrors.Error)
 	AddDataDisclosurePurposes(ctx context.Context, request DataDisclosurePurposeRequest) (DataDisclosurePurposeResponse, pkgErrors.Error)
 
-	DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (bool, pkgErrors.Error)
+	DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 }
 
 type service struct {
@@ -395,12 +395,36 @@ func (s service) DeleteDataDisclosurePurposes(ctx context.Context, request httpR
 	return "Could not delete, status updated", nil
 }
 
-func (s service) DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (bool, pkgErrors.Error) {
-	err := s.db.DeleteDataCollection(ctx, utils.StringToUUID(request.Query.(string)))
-	if err != nil {
-		return false, pkgErrors.SQLError[any](err, request)
+func (s service) DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
 	}
-	return true, nil
+
+	id := utils.StringToUUID(idString)
+	_, err := s.db.GetDataCollectionByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteDataCollectionById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateDataCollectionStatusById(ctx, db.UpdateDataCollectionStatusByIdParams{
+		Status: utils.StatusInActive,
+		ID:     id,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
 }
 
 func (s service) AddClassifications(ctx context.Context, request ClassificationsRequest) (ClassificationResponse, pkgErrors.Error) {
@@ -436,6 +460,7 @@ func (s service) AddClassifications(ctx context.Context, request Classifications
 		ParentId:    classification.ParentID,
 		Code:        classification.Code.String,
 		Description: classification.Description,
+		Status:      utils.StatusActive,
 	}, nil
 }
 
@@ -445,7 +470,7 @@ func (s service) AddRegulators(ctx context.Context, request RegulatorRequest) (R
 	if request.Id == "" {
 		regulator, err = s.db.CreateRegulator(ctx, db.CreateRegulatorParams{
 			Name:   request.Name,
-			Status: "Active",
+			Status: utils.StatusActive,
 		})
 	} else {
 		regulator, err = s.db.UpdateRegulator(ctx, db.UpdateRegulatorParams{
@@ -457,8 +482,9 @@ func (s service) AddRegulators(ctx context.Context, request RegulatorRequest) (R
 		return RegulatorResponse{}, pkgErrors.SQLError[any](err, request)
 	}
 	return RegulatorResponse{
-		Id:   regulator.ID,
-		Name: regulator.Name,
+		Id:     regulator.ID,
+		Name:   regulator.Name,
+		Status: utils.StatusActive,
 	}, nil
 }
 
@@ -477,8 +503,9 @@ func (s service) AddNatureOfBusiness(ctx context.Context, request NatureOfBusine
 		return NatureOfBusinessResponse{}, pkgErrors.SQLError[any](err, request)
 	}
 	return NatureOfBusinessResponse{
-		Id:   nob.ID,
-		Name: nob.Name,
+		Id:     nob.ID,
+		Name:   nob.Name,
+		Status: nob.Status,
 	}, nil
 }
 
@@ -631,6 +658,7 @@ func (s service) AddDataCollections(ctx context.Context, request DataToBeCollect
 		Options:       data.Options,
 		Position:      data.Position,
 		Scope:         data.Scope,
+		Status:        data.Status,
 	}, nil
 }
 
@@ -652,8 +680,9 @@ func (s service) AddDataDisclosurePersonBodies(ctx context.Context, request Data
 		return DataDisclosurePersonBodyResponse{}, nil
 	}
 	return DataDisclosurePersonBodyResponse{
-		Id:   body.ID,
-		Name: body.Name,
+		Id:     body.ID,
+		Name:   body.Name,
+		Status: body.Status,
 	}, nil
 }
 
@@ -695,8 +724,9 @@ func (s service) AddDataDisclosurePurposes(ctx context.Context, request DataDisc
 		return DataDisclosurePurposeResponse{}, nil
 	}
 	return DataDisclosurePurposeResponse{
-		Id:   disclosurePurpose.ID,
-		Name: disclosurePurpose.Name,
+		Id:     disclosurePurpose.ID,
+		Name:   disclosurePurpose.Name,
+		Status: disclosurePurpose.Status,
 	}, nil
 }
 
@@ -760,6 +790,7 @@ func (s service) DataCollections(ctx context.Context, request DataCollectionFilt
 			Description:   item.Description.String,
 			Position:      item.Position,
 			Scope:         item.Scope,
+			Status:        item.Status,
 		})
 	}
 
@@ -886,6 +917,7 @@ func (s service) Classifications(ctx context.Context, request httpRequests.Paged
 			Id:          d.ID,
 			ParentId:    d.ParentID,
 			Code:        d.Code.String,
+			Status:      d.Status,
 		}
 
 		response = append(response, row)
@@ -906,8 +938,9 @@ func (s service) Regulators(ctx context.Context, request httpRequests.PagedReque
 	response := make([]RegulatorResponse, 0)
 	for _, d := range data {
 		response = append(response, RegulatorResponse{
-			Id:   d.ID,
-			Name: d.Name,
+			Id:     d.ID,
+			Name:   d.Name,
+			Status: d.Status,
 		})
 	}
 
@@ -927,8 +960,9 @@ func (s service) NatureOfBusiness(ctx context.Context, request httpRequests.Page
 	response := make([]NatureOfBusinessResponse, 0)
 	for _, d := range data {
 		response = append(response, NatureOfBusinessResponse{
-			Id:   d.ID,
-			Name: d.Name,
+			Id:     d.ID,
+			Name:   d.Name,
+			Status: d.Status,
 		})
 	}
 
@@ -948,8 +982,9 @@ func (s service) DataDisclosurePersonBodies(ctx context.Context, request httpReq
 	response := make([]DataDisclosurePersonBodyResponse, 0)
 	for _, d := range data {
 		response = append(response, DataDisclosurePersonBodyResponse{
-			Id:   d.ID,
-			Name: d.Name,
+			Id:     d.ID,
+			Name:   d.Name,
+			Status: d.Status,
 		})
 	}
 
@@ -969,8 +1004,9 @@ func (s service) DataDisclosurePurposes(ctx context.Context, request httpRequest
 	response := make([]DataDisclosurePurposeResponse, 0)
 	for _, d := range data {
 		response = append(response, DataDisclosurePurposeResponse{
-			Id:   d.ID,
-			Name: d.Name,
+			Id:     d.ID,
+			Name:   d.Name,
+			Status: d.Status,
 		})
 	}
 

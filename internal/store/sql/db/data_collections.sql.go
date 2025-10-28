@@ -72,14 +72,14 @@ func (q *Queries) CreateDataCollection(ctx context.Context, arg CreateDataCollec
 	return i, err
 }
 
-const deleteDataCollection = `-- name: DeleteDataCollection :exec
+const deleteDataCollectionById = `-- name: DeleteDataCollectionById :exec
 DELETE
 FROM data_collections
 WHERE id = $1
 `
 
-func (q *Queries) DeleteDataCollection(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, deleteDataCollection, id)
+func (q *Queries) DeleteDataCollectionById(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteDataCollectionById, id)
 	return err
 }
 
@@ -209,6 +209,36 @@ func (q *Queries) UpdateDataCollection(ctx context.Context, arg UpdateDataCollec
 		arg.Scope,
 		arg.SelectionType,
 	)
+	var i DataCollection
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Description,
+		&i.Options,
+		&i.Status,
+		&i.SelectionType,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Scope,
+		&i.Position,
+	)
+	return i, err
+}
+
+const updateDataCollectionStatusById = `-- name: UpdateDataCollectionStatusById :one
+UPDATE data_collections
+SET status=$2
+WHERE id = $1
+RETURNING id, name, description, options, status, selection_type, created_at, updated_at, scope, position
+`
+
+type UpdateDataCollectionStatusByIdParams struct {
+	ID     uuid.UUID `json:"id"`
+	Status string    `json:"status"`
+}
+
+func (q *Queries) UpdateDataCollectionStatusById(ctx context.Context, arg UpdateDataCollectionStatusByIdParams) (DataCollection, error) {
+	row := q.db.QueryRow(ctx, updateDataCollectionStatusById, arg.ID, arg.Status)
 	var i DataCollection
 	err := row.Scan(
 		&i.ID,
