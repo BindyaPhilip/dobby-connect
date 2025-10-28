@@ -1269,9 +1269,6 @@ func (s service) TechnicalApproveCompliance(ctx context.Context, request Approve
 
 	qtx := s.db.WithTx(tx)
 
-	var data pgtype.JSONB
-	err = data.Set(utils.ByteArrayToJsonB(recommendations))
-
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -1280,7 +1277,7 @@ func (s service) TechnicalApproveCompliance(ctx context.Context, request Approve
 		ApplicationID: reg.ApplicationID,
 		Status:        utils.ApplicationStatusApproved,
 		Type:          "TECHNICAL",
-		Data:          data,
+		Data:          utils.ByteArrayToJsonB(recommendations),
 		UserID:        user.ID()})
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
@@ -1610,7 +1607,7 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 		"Sections":         recommendations,
 	})
 	if err != nil {
-		resultErr = pkgError.SQLError[any](err, request)
+		resultErr = pkgError.ValidationError[any](err, request)
 		return "", resultErr
 	}
 
@@ -1651,9 +1648,6 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 		resultErr = pkgError.SQLError[any](err, request)
 		return "", resultErr
 	}
-
-	// SINGLE commit call - fixed the double commit issue
-
 	return request.TrackingNumber, nil
 }
 
