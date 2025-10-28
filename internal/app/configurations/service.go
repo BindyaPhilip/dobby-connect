@@ -16,17 +16,27 @@ import (
 )
 
 type ServiceImp interface {
+	DeleteClassifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	Classifications(ctx context.Context, request httpRequests.PagedRequest) ([]ClassificationResponse, pkgErrors.Error)
 	Regulators(ctx context.Context, request httpRequests.PagedRequest) ([]RegulatorResponse, pkgErrors.Error)
+	DeleteRegulators(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	NatureOfBusiness(ctx context.Context, request httpRequests.PagedRequest) ([]NatureOfBusinessResponse, pkgErrors.Error)
+	DeleteNatureOfBusiness(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	DpoTitles(ctx context.Context, request httpRequests.PagedRequest) ([]DpoTitleResponse, pkgErrors.Error)
+	DeleteDpoTitles(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	ProfessionalQualifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalQualificationResponse, pkgErrors.Error)
+	DeleteProfessionalQualifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	ProfessionalCertifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalCertificationResponse, pkgErrors.Error)
+	DeleteProfessionalCertifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	ProfessionalMemberships(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalMembershipResponse, pkgErrors.Error)
+	DeleteProfessionalMemberships(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	DataCollections(ctx context.Context, request DataCollectionFilter) ([]DataToBeCollectedResponse, pkgErrors.Error)
 	LawsForDataCollection(ctx context.Context, request httpRequests.PagedRequest) ([]LawsForDataCollectionResponse, pkgErrors.Error)
+	DeleteLawsForDataCollection(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	DataDisclosurePersonBodies(ctx context.Context, request httpRequests.PagedRequest) ([]DataDisclosurePersonBodyResponse, pkgErrors.Error)
+	DeleteDataDisclosurePersonBodies(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	DataDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) ([]DataDisclosurePurposeResponse, pkgErrors.Error)
+	DeleteDataDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 
 	AddClassifications(ctx context.Context, request ClassificationsRequest) (ClassificationResponse, pkgErrors.Error)
 	AddRegulators(ctx context.Context, request RegulatorRequest) (RegulatorResponse, pkgErrors.Error)
@@ -46,6 +56,343 @@ type ServiceImp interface {
 type service struct {
 	db     *sql.SqlDB
 	config *config.Config
+}
+
+func (s service) DeleteClassifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetClassificationById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteClassificationById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateClassification(ctx, db.UpdateClassificationParams{
+		Status:      utils.StatusInActive,
+		ID:          id,
+		Code:        data.Code,
+		Description: data.Description,
+		ParentID:    data.ParentID,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteRegulators(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetRegulatorById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteRegulatorById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateRegulator(ctx, db.UpdateRegulatorParams{
+		Status: utils.StatusInActive,
+		ID:     id,
+		Name:   data.Name,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteNatureOfBusiness(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetNatureOfBusinessById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteNatureOfBusinessById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateNatureOfBusiness(ctx, db.UpdateNatureOfBusinessParams{
+		Status: utils.StatusInActive,
+		ID:     id,
+		Name:   data.Name,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteDpoTitles(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetPdpoDpoTitleById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeletePdpoDpoTitleById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdatePdpoDpoTitle(ctx, db.UpdatePdpoDpoTitleParams{
+		Status:      utils.StatusInActive,
+		ID:          id,
+		Name:        data.Name,
+		Description: data.Description,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteProfessionalQualifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetProfessionalQualificationById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteProfessionalQualificationById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateProfessionalQualification(ctx, db.UpdateProfessionalQualificationParams{
+		Status:      utils.StatusInActive,
+		ID:          id,
+		Name:        data.Name,
+		Description: data.Description,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteProfessionalCertifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetProfessionalCertificationById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteProfessionalCertificationById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateProfessionalCertification(ctx, db.UpdateProfessionalCertificationParams{
+		Status:      utils.StatusInActive,
+		ID:          id,
+		Name:        data.Name,
+		Description: data.Description,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteProfessionalMemberships(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetProfessionalMembershipById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteProfessionalMembershipById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateProfessionalMembership(ctx, db.UpdateProfessionalMembershipParams{
+		Status:      utils.StatusInActive,
+		ID:          id,
+		Name:        data.Name,
+		Description: data.Description,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteLawsForDataCollection(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetLawForDataCollectionById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteLawForDataCollectionById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateLawForDataCollectionById(ctx, db.UpdateLawForDataCollectionByIdParams{
+		Status:      utils.StatusInActive,
+		ID:          id,
+		Name:        data.Name,
+		Description: data.Description,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteDataDisclosurePersonBodies(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetDataDisclosurePersonBody(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteDataDisclosurePersonBody(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateDataDisclosurePersonBody(ctx, db.UpdateDataDisclosurePersonBodyParams{
+		Status: utils.StatusInActive,
+		ID:     id,
+		Name:   data.Name,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteDataDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	_, err := s.db.GetDataDisclosurePurpose(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Data disclosure purpose does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteDataDisclosurePurpose(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateDataDisclosurePurposeStatus(ctx, db.UpdateDataDisclosurePurposeStatusParams{
+		Status: utils.StatusInActive,
+		ID:     id,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
 }
 
 func (s service) DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (bool, pkgErrors.Error) {

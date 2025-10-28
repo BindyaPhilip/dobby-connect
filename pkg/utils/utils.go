@@ -27,6 +27,7 @@ const (
 	ApplicationStatusPending                  string = "PENDING"
 	ApplicationStatusSubmitted                string = "SUBMITTED"
 	StatusActive                              string = "ACTIVE"
+	StatusInActive                            string = "INACTIVE"
 	StatusApproved                            string = "APPROVED"
 	ApplicationStatusApproved                 string = "APPROVED"
 	ApplicationStatusAwaitingTechnicalReview  string = "AWAITING_TECHNICAL_REVIEW"
