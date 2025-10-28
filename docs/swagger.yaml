@@ -571,6 +571,8 @@ definitions:
     type: object
   internal_app_compliance.Recommendation:
     properties:
+      position:
+        type: integer
       recommendation:
         type: string
       section:
