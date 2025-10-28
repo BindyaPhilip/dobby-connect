@@ -20,16 +20,17 @@ INSERT INTO licenses (registry_id,
                       license_number,
                       issue_date,
                       expiry_date)
-VALUES ($1, $2,$3, generate_license_number(), $4, $5)
+VALUES ($1, $2,$3, $4, $5, $6)
 RETURNING id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename, user_id
 `
 
 type CreateLicenseParams struct {
-	RegistryID    uuid.UUID     `json:"registryId"`
-	UserID        uuid.NullUUID `json:"userId"`
-	ApplicationID uuid.UUID     `json:"applicationId"`
-	IssueDate     time.Time     `json:"issueDate"`
-	ExpiryDate    time.Time     `json:"expiryDate"`
+	RegistryID    uuid.UUID      `json:"registryId"`
+	UserID        uuid.NullUUID  `json:"userId"`
+	ApplicationID uuid.UUID      `json:"applicationId"`
+	LicenseNumber sql.NullString `json:"licenseNumber"`
+	IssueDate     time.Time      `json:"issueDate"`
+	ExpiryDate    time.Time      `json:"expiryDate"`
 }
 
 func (q *Queries) CreateLicense(ctx context.Context, arg CreateLicenseParams) (License, error) {
@@ -37,6 +38,7 @@ func (q *Queries) CreateLicense(ctx context.Context, arg CreateLicenseParams) (L
 		arg.RegistryID,
 		arg.UserID,
 		arg.ApplicationID,
+		arg.LicenseNumber,
 		arg.IssueDate,
 		arg.ExpiryDate,
 	)

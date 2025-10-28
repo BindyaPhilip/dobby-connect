@@ -100,6 +100,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 			ID:                 item.ID,
 			UserID:             item.UserID.UUID,
 			RegistrationNumber: item.RegistrationNumber,
+			LicenseNumber:      item.PdpoRegistrationNumber,
 			Name:               item.Name,
 			Email:              item.Email,
 			Phone:              item.Phone,

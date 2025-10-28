@@ -22,6 +22,7 @@ SELECT c.id         AS id,
        c.overview,
        c.filename,
        c.conclusion_text,
+       r.pdpo_registration_number,
        r.registration_number,
         r.street_address,
         r.name,
@@ -37,22 +38,23 @@ WHERE a.id = $1::uuid
 `
 
 type GetComplainceByApplicationIDRow struct {
-	ID                   uuid.UUID      `json:"id"`
-	ApplicationID        uuid.UUID      `json:"applicationId"`
-	RegistryID           uuid.UUID      `json:"registryId"`
-	ReportMonth          int64          `json:"reportMonth"`
-	ReportYear           string         `json:"reportYear"`
-	Overview             string         `json:"overview"`
-	Filename             sql.NullString `json:"filename"`
-	ConclusionText       sql.NullString `json:"conclusionText"`
-	RegistrationNumber   string         `json:"registrationNumber"`
-	StreetAddress        string         `json:"streetAddress"`
-	Name                 string         `json:"name"`
-	TrackingNumber       string         `json:"trackingNumber"`
-	ApplicationType      string         `json:"applicationType"`
-	ApplicationStatus    string         `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time      `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time      `json:"applicationUpdatedAt"`
+	ID                     uuid.UUID      `json:"id"`
+	ApplicationID          uuid.UUID      `json:"applicationId"`
+	RegistryID             uuid.UUID      `json:"registryId"`
+	ReportMonth            int64          `json:"reportMonth"`
+	ReportYear             string         `json:"reportYear"`
+	Overview               string         `json:"overview"`
+	Filename               sql.NullString `json:"filename"`
+	ConclusionText         sql.NullString `json:"conclusionText"`
+	PdpoRegistrationNumber string         `json:"pdpoRegistrationNumber"`
+	RegistrationNumber     string         `json:"registrationNumber"`
+	StreetAddress          string         `json:"streetAddress"`
+	Name                   string         `json:"name"`
+	TrackingNumber         string         `json:"trackingNumber"`
+	ApplicationType        string         `json:"applicationType"`
+	ApplicationStatus      string         `json:"applicationStatus"`
+	ApplicationCreatedAt   time.Time      `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt   time.Time      `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) GetComplainceByApplicationID(ctx context.Context, dollar_1 uuid.UUID) (GetComplainceByApplicationIDRow, error) {
@@ -67,6 +69,7 @@ func (q *Queries) GetComplainceByApplicationID(ctx context.Context, dollar_1 uui
 		&i.Overview,
 		&i.Filename,
 		&i.ConclusionText,
+		&i.PdpoRegistrationNumber,
 		&i.RegistrationNumber,
 		&i.StreetAddress,
 		&i.Name,
@@ -90,6 +93,7 @@ SELECT c.id         AS id,
        r.name,
        c.conclusion_text,
        r.registration_number,
+       r.pdpo_registration_number,
         r.street_address,
         r.email,
         r.phone,
@@ -105,24 +109,25 @@ WHERE a.tracking_number = $1::text
 `
 
 type GetComplainceByTrackingNumberRow struct {
-	ID                   uuid.UUID      `json:"id"`
-	ApplicationID        uuid.UUID      `json:"applicationId"`
-	RegistryID           uuid.UUID      `json:"registryId"`
-	ReportMonth          int64          `json:"reportMonth"`
-	ReportYear           string         `json:"reportYear"`
-	Overview             string         `json:"overview"`
-	Filename             sql.NullString `json:"filename"`
-	Name                 string         `json:"name"`
-	ConclusionText       sql.NullString `json:"conclusionText"`
-	RegistrationNumber   string         `json:"registrationNumber"`
-	StreetAddress        string         `json:"streetAddress"`
-	Email                string         `json:"email"`
-	Phone                string         `json:"phone"`
-	TrackingNumber       string         `json:"trackingNumber"`
-	ApplicationType      string         `json:"applicationType"`
-	ApplicationStatus    string         `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time      `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time      `json:"applicationUpdatedAt"`
+	ID                     uuid.UUID      `json:"id"`
+	ApplicationID          uuid.UUID      `json:"applicationId"`
+	RegistryID             uuid.UUID      `json:"registryId"`
+	ReportMonth            int64          `json:"reportMonth"`
+	ReportYear             string         `json:"reportYear"`
+	Overview               string         `json:"overview"`
+	Filename               sql.NullString `json:"filename"`
+	Name                   string         `json:"name"`
+	ConclusionText         sql.NullString `json:"conclusionText"`
+	RegistrationNumber     string         `json:"registrationNumber"`
+	PdpoRegistrationNumber string         `json:"pdpoRegistrationNumber"`
+	StreetAddress          string         `json:"streetAddress"`
+	Email                  string         `json:"email"`
+	Phone                  string         `json:"phone"`
+	TrackingNumber         string         `json:"trackingNumber"`
+	ApplicationType        string         `json:"applicationType"`
+	ApplicationStatus      string         `json:"applicationStatus"`
+	ApplicationCreatedAt   time.Time      `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt   time.Time      `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) GetComplainceByTrackingNumber(ctx context.Context, dollar_1 string) (GetComplainceByTrackingNumberRow, error) {
@@ -139,6 +144,7 @@ func (q *Queries) GetComplainceByTrackingNumber(ctx context.Context, dollar_1 st
 		&i.Name,
 		&i.ConclusionText,
 		&i.RegistrationNumber,
+		&i.PdpoRegistrationNumber,
 		&i.StreetAddress,
 		&i.Email,
 		&i.Phone,

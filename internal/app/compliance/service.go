@@ -1623,7 +1623,7 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 			"Address":     compliance.StreetAddress,
 			"CompanyName": compliance.Name,
 			"Date":        compliance.ApplicationCreatedAt.Format(time.DateOnly),
-			"Ref":         compliance.RegistrationNumber,
+			"Ref":         compliance.PdpoRegistrationNumber,
 		},
 		"FinancialYear":      compliance.ReportYear,
 		"OrganizationName":   compliance.Name,

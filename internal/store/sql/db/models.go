@@ -877,26 +877,27 @@ type RegistrationSecurityMeasure struct {
 }
 
 type Registry struct {
-	ID                 uuid.UUID        `json:"id"`
-	RegistrationNumber string           `json:"registrationNumber"`
-	Name               string           `json:"name"`
-	Email              string           `json:"email"`
-	Phone              string           `json:"phone"`
-	ClassificationID   uuid.UUID        `json:"classificationId"`
-	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
-	IsBanking          bool             `json:"isBanking"`
-	VillageID          uuid.UUID        `json:"villageId"`
-	StreetAddress      string           `json:"streetAddress"`
-	Category           string           `json:"category"`
-	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
-	DateOfEffect       time.Time        `json:"dateOfEffect"`
-	ApplicationID      uuid.UUID        `json:"applicationId"`
-	Status             RegistryStatus   `json:"status"`
-	CommencementDate   time.Time        `json:"commencementDate"`
-	CreatedAt          time.Time        `json:"createdAt"`
-	UpdatedAt          time.Time        `json:"updatedAt"`
-	Type               RegistrationType `json:"type"`
-	UserID             uuid.NullUUID    `json:"userId"`
+	ID                     uuid.UUID        `json:"id"`
+	RegistrationNumber     string           `json:"registrationNumber"`
+	Name                   string           `json:"name"`
+	Email                  string           `json:"email"`
+	Phone                  string           `json:"phone"`
+	ClassificationID       uuid.UUID        `json:"classificationId"`
+	PrimaryRegulatorID     uuid.NullUUID    `json:"primaryRegulatorId"`
+	IsBanking              bool             `json:"isBanking"`
+	VillageID              uuid.UUID        `json:"villageId"`
+	StreetAddress          string           `json:"streetAddress"`
+	Category               string           `json:"category"`
+	NatureOfBusinessID     uuid.UUID        `json:"natureOfBusinessId"`
+	DateOfEffect           time.Time        `json:"dateOfEffect"`
+	ApplicationID          uuid.UUID        `json:"applicationId"`
+	Status                 RegistryStatus   `json:"status"`
+	CommencementDate       time.Time        `json:"commencementDate"`
+	CreatedAt              time.Time        `json:"createdAt"`
+	UpdatedAt              time.Time        `json:"updatedAt"`
+	Type                   RegistrationType `json:"type"`
+	UserID                 uuid.NullUUID    `json:"userId"`
+	PdpoRegistrationNumber string           `json:"pdpoRegistrationNumber"`
 }
 
 type Regulator struct {

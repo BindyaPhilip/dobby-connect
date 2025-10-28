@@ -1,5 +1,6 @@
 -- name: CreateRegistry :one
 INSERT INTO registry (registration_number,
+                      pdpo_registration_number,
                       user_id,
                       type,
                       name,
@@ -16,7 +17,7 @@ INSERT INTO registry (registration_number,
                       application_id,
                       status,
                       commencement_date)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+VALUES ($1, generate_license_number(),$2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 RETURNING *;
 
 -- name: UpdateRegistryByRegistrationNumber :one
@@ -51,6 +52,7 @@ WHERE (
             r.phone,
             r.street_address,
             r.category,
+            r.pdpo_registration_number,
             a.tracking_number
     ) ILIKE '%' || $1::text || '%'
     )
@@ -75,7 +77,8 @@ WHERE (
             r.phone,
             r.street_address,
             r.category,
-            a.tracking_number
+            a.tracking_number,
+            r.pdpo_registration_number
     ) ILIKE '%' || $1::text || '%'
     )
   AND ($2::text = '' OR a.status = $2::text)
