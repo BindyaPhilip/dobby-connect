@@ -2,6 +2,9 @@ package compliance
 
 import (
 	"fmt"
+	"strings"
+
+	"github.com/pkg/errors"
 
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 )
@@ -40,7 +43,9 @@ type ComplainceLeadershipAndOversightRequest struct {
 	TrackingNumber                   string                           `json:"trackingNumber"`
 	ReportingLine                    string                           `json:"reportingLine"`
 	HasPerformanceAppraisal          bool                             `json:"hasPerformanceAppraisal"`
+	PerformanceAppraisalFilename     string                           `json:"performanceAppraisalFilename"`
 	HasJobDescription                bool                             `json:"hasJobDescription"`
+	JobDescriptionFilename           string                           `json:"jobDescriptionFilename"`
 	HasSeniorManagementAccess        bool                             `json:"hasSeniorManagementAccess"`
 	SeniorManagementMeetingFrequency string                           `json:"seniorManagementMeetingFrequency"`
 	AllocatedResources               string                           `json:"allocatedResources"`
@@ -48,8 +53,17 @@ type ComplainceLeadershipAndOversightRequest struct {
 }
 
 func (r *ComplainceLeadershipAndOversightRequest) Validate() error {
-	if r.ReportingLine == "" {
+	if strings.TrimSpace(r.ReportingLine) == "" {
 		return fmt.Errorf("reportingLine must not be empty")
+	}
+	if r.HasPerformanceAppraisal && strings.TrimSpace(r.PerformanceAppraisalFilename) == "" {
+		return errors.New("Please upload a performance appraisal")
+	}
+	if r.HasJobDescription && strings.TrimSpace(r.JobDescriptionFilename) == "" {
+		return errors.New("Please upload a job description")
+	}
+	if len(r.TeamMembers) < 1 {
+		return errors.New("Please add team members")
 	}
 
 	if len(r.ReportingLine) > 500 {
@@ -63,7 +77,7 @@ func (r *ComplainceLeadershipAndOversightRequest) Validate() error {
 	if len(r.AllocatedResources) > 500 {
 		return fmt.Errorf("Allocated Resources must not exceed 500 characters ")
 	}
-	
+
 	return nil
 }
 
@@ -193,6 +207,7 @@ type ComplianceAuditDetailRequest struct {
 type Recommendation struct {
 	Section        string `json:"section"`
 	Recommendation string `json:"recommendation"`
+	Position       int64  `json:"position"`
 }
 
 type ApproveComplianceRequest struct {

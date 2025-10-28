@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 	"time"
 
@@ -241,7 +242,9 @@ func (s service) SaveLeadershipAndOversight(ctx context.Context, request Complai
 		ReportingLine:                    request.ReportingLine,
 		HasSeniorManagementAccess:        request.HasSeniorManagementAccess,
 		HasJobDescription:                request.HasJobDescription,
+		JobDescriptionFilename:           utils.StringToNullString(request.JobDescriptionFilename),
 		HasPerformanceAppraisal:          request.HasPerformanceAppraisal,
+		PerformanceAppraisalFilename:     utils.StringToNullString(request.PerformanceAppraisalFilename),
 		SeniorManagementMeetingFrequency: db.SeniorManagementMeetingFrequencyType(request.SeniorManagementMeetingFrequency),
 		AllocatedResources:               utils.StringToNullString(request.AllocatedResources),
 	})
@@ -896,7 +899,9 @@ func (s service) GetLeadershipAndOversight(ctx context.Context, request httpRequ
 		ReportingLine:                    lao.ReportingLine,
 		HasSeniorManagementAccess:        lao.HasSeniorManagementAccess,
 		HasPerformanceAppraisal:          lao.HasPerformanceAppraisal,
+		PerformanceAppraisalFilename:     utils.SQLNullStringToString(lao.PerformanceAppraisalFilename),
 		HasJobDescription:                lao.HasJobDescription,
+		JobDescriptionFilename:           utils.SQLNullStringToString(lao.JobDescriptionFilename),
 		SeniorManagementMeetingFrequency: string(lao.SeniorManagementMeetingFrequency),
 		AllocatedResources:               lao.AllocatedResources.String,
 		TeamMembers:                      teamMembers,
@@ -1609,6 +1614,9 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 		}
 		recommendations = append(recommendations, recommendation...)
 	}
+	sort.SliceStable(recommendations, func(i, j int) bool {
+		return recommendations[i].Position < recommendations[j].Position
+	})
 
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "COMPLIANCE_REPORT", request.TrackingNumber, map[string]interface{}{
 		"Cover": map[string]interface{}{
@@ -1826,9 +1834,6 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 	if err != nil {
 		return "", nil
 	}
-	if err != nil {
-		return "", nil
-	}
 	err = tx.Commit(ctx)
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
@@ -1859,5 +1864,8 @@ func (s service) GetRecommendations(ctx context.Context, request httpRequests.Pa
 		}
 		recommendations = append(recommendations, recommendation...)
 	}
+	sort.SliceStable(recommendations, func(i, j int) bool {
+		return recommendations[i].Position < recommendations[j].Position
+	})
 	return recommendations, nil
 }

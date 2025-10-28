@@ -532,6 +532,8 @@ type ComplainceLeadershipAndOversight struct {
 	AllocatedResources               sql.NullString                       `json:"allocatedResources"`
 	HasPerformanceAppraisal          bool                                 `json:"hasPerformanceAppraisal"`
 	HasJobDescription                bool                                 `json:"hasJobDescription"`
+	PerformanceAppraisalFilename     sql.NullString                       `json:"performanceAppraisalFilename"`
+	JobDescriptionFilename           sql.NullString                       `json:"jobDescriptionFilename"`
 }
 
 type ComplainceLeadershipAndOversightTeamMember struct {

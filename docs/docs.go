@@ -6698,6 +6698,12 @@ const docTemplate = `{
                 "hasSeniorManagementAccess": {
                     "type": "boolean"
                 },
+                "jobDescriptionFilename": {
+                    "type": "string"
+                },
+                "performanceAppraisalFilename": {
+                    "type": "string"
+                },
                 "reportingLine": {
                     "type": "string"
                 },
@@ -6729,6 +6735,12 @@ const docTemplate = `{
                 },
                 "hasSeniorManagementAccess": {
                     "type": "boolean"
+                },
+                "jobDescriptionFilename": {
+                    "type": "string"
+                },
+                "performanceAppraisalFilename": {
+                    "type": "string"
                 },
                 "reportingLine": {
                     "type": "string"

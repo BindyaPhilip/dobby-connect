@@ -6690,6 +6690,12 @@
                 "hasSeniorManagementAccess": {
                     "type": "boolean"
                 },
+                "jobDescriptionFilename": {
+                    "type": "string"
+                },
+                "performanceAppraisalFilename": {
+                    "type": "string"
+                },
                 "reportingLine": {
                     "type": "string"
                 },
@@ -6721,6 +6727,12 @@
                 },
                 "hasSeniorManagementAccess": {
                     "type": "boolean"
+                },
+                "jobDescriptionFilename": {
+                    "type": "string"
+                },
+                "performanceAppraisalFilename": {
+                    "type": "string"
                 },
                 "reportingLine": {
                     "type": "string"

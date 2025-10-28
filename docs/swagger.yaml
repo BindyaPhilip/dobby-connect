@@ -197,6 +197,10 @@ definitions:
         type: boolean
       hasSeniorManagementAccess:
         type: boolean
+      jobDescriptionFilename:
+        type: string
+      performanceAppraisalFilename:
+        type: string
       reportingLine:
         type: string
       seniorManagementMeetingFrequency:
@@ -218,6 +222,10 @@ definitions:
         type: boolean
       hasSeniorManagementAccess:
         type: boolean
+      jobDescriptionFilename:
+        type: string
+      performanceAppraisalFilename:
+        type: string
       reportingLine:
         type: string
       seniorManagementMeetingFrequency:
