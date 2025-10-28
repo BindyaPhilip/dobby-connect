@@ -249,7 +249,10 @@ func (q *Queries) GetRegistrationByTrackingNumber(ctx context.Context, dollar_1 
 const listRegistrations = `-- name: ListRegistrations :many
 SELECT r.id         AS id,
        a.id         AS application_id,
-
+       CASE
+           WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
+           WHEN r.type = 'ENTITY' THEN e.organisation_name
+           END      AS name,
        r.email,
        r.type,
        r.phone,
@@ -268,9 +271,15 @@ SELECT r.id         AS id,
        a.updated_at AS application_updated_at
 FROM registrations r
          JOIN applications a ON a.id = r.application_id
+         LEFT JOIN entity_basic_details e ON e.registration_id = r.id AND r.type = 'ENTITY'
+         LEFT JOIN individual_basic_details i ON i.registration_id = r.id AND r.type = 'INDIVIDUAL'
 WHERE (NOT COALESCE($3::boolean, false)
     OR CONCAT_WS(
                ' ',
+               CASE
+                   WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
+                   WHEN r.type = 'ENTITY' THEN e.organisation_name
+                   END,
                r.email,
                r.phone,
                r.street_address,
@@ -320,6 +329,7 @@ type ListRegistrationsParams struct {
 type ListRegistrationsRow struct {
 	ID                   uuid.UUID        `json:"id"`
 	ApplicationID        uuid.UUID        `json:"applicationId"`
+	Name                 interface{}      `json:"name"`
 	Email                string           `json:"email"`
 	Type                 RegistrationType `json:"type"`
 	Phone                string           `json:"phone"`
@@ -363,6 +373,7 @@ func (q *Queries) ListRegistrations(ctx context.Context, arg ListRegistrationsPa
 		if err := rows.Scan(
 			&i.ID,
 			&i.ApplicationID,
+			&i.Name,
 			&i.Email,
 			&i.Type,
 			&i.Phone,
