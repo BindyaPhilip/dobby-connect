@@ -7,16 +7,19 @@ type ClassificationResponse struct {
 	Code        string        `json:"code"`
 	Description string        `json:"description"`
 	ParentId    uuid.NullUUID `json:"parentId"`
+	Status      string        `json:"status"`
 }
 
 type RegulatorResponse struct {
-	Name string    `json:"name"`
-	Id   uuid.UUID `json:"id"`
+	Name   string    `json:"name"`
+	Id     uuid.UUID `json:"id"`
+	Status string    `json:"status"`
 }
 
 type NatureOfBusinessResponse struct {
-	Name string    `json:"name"`
-	Id   uuid.UUID `json:"id"`
+	Name   string    `json:"name"`
+	Id     uuid.UUID `json:"id"`
+	Status string    `json:"status"`
 }
 
 type DpoTitleResponse struct {
@@ -55,6 +58,7 @@ type DataToBeCollectedResponse struct {
 	Options       interface{} `json:"options"`
 	Position      int64       `json:"position"`
 	Scope         string      `json:"scope"`
+	Status        string      `json:"status"`
 }
 
 type LawsForDataCollectionResponse struct {
@@ -65,13 +69,15 @@ type LawsForDataCollectionResponse struct {
 }
 
 type DataDisclosurePersonBodyResponse struct {
-	Id   uuid.UUID `json:"id"`
-	Name string    `json:"name"`
+	Id     uuid.UUID `json:"id"`
+	Name   string    `json:"name"`
+	Status string    `json:"status"`
 }
 
 type DataDisclosurePurposeResponse struct {
-	Id   uuid.UUID `json:"id"`
-	Name string    `json:"name"`
+	Id     uuid.UUID `json:"id"`
+	Name   string    `json:"name"`
+	Status string    `json:"status"`
 }
 
 type CountryResponse struct {

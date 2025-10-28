@@ -56,7 +56,13 @@ SET name          = UPPER($2),
 WHERE id = $1
 RETURNING *;
 
--- name: DeleteDataCollection :exec
+-- name: DeleteDataCollectionById :exec
 DELETE
 FROM data_collections
 WHERE id = $1;
+
+-- name: UpdateDataCollectionStatusById :one
+UPDATE data_collections
+SET status=$2
+WHERE id = $1
+RETURNING *;
