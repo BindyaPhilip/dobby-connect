@@ -1219,6 +1219,9 @@ func (s service) TechnicalApproveCompliance(ctx context.Context, request Approve
 	if err := user.ContextLoad(ctx); err != nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
+	if len(request.Recommendations) < 1 {
+		return "", pkgError.ValidationError[any](errors.New("Recommendations are required"), request)
+	}
 
 	recommendations, err := json.Marshal(request.Recommendations)
 	if err != nil {
@@ -1303,6 +1306,9 @@ func (s service) LegalApproveCompliance(ctx context.Context, request ApproveComp
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+	if len(request.Recommendations) < 1 {
+		return "", pkgError.ValidationError[any](errors.New("Recommendations are required"), request)
 	}
 	recommendations, err := json.Marshal(request.Recommendations)
 	if err != nil {
