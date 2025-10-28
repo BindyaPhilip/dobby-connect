@@ -49,7 +49,7 @@ func (q *Queries) DeleteComplainceLeadershipTeamMembers(ctx context.Context, com
 }
 
 const getComplainceLeadershipAndOversightByComplainceID = `-- name: GetComplainceLeadershipAndOversightByComplainceID :one
-SELECT id, complaince_id, reporting_line, has_senior_management_access, senior_management_meeting_frequency, allocated_resources, has_performance_appraisal, has_job_description
+SELECT id, complaince_id, reporting_line, has_senior_management_access, senior_management_meeting_frequency, allocated_resources, has_performance_appraisal, has_job_description, performance_appraisal_filename, job_description_filename
 FROM complaince_leadership_and_oversight
 WHERE complaince_id = $1
 `
@@ -66,6 +66,8 @@ func (q *Queries) GetComplainceLeadershipAndOversightByComplainceID(ctx context.
 		&i.AllocatedResources,
 		&i.HasPerformanceAppraisal,
 		&i.HasJobDescription,
+		&i.PerformanceAppraisalFilename,
+		&i.JobDescriptionFilename,
 	)
 	return i, err
 }
@@ -100,18 +102,20 @@ func (q *Queries) GetComplainceLeadershipTeamMembersByLeadershipID(ctx context.C
 }
 
 const upsertComplainceLeadershipAndOversight = `-- name: UpsertComplainceLeadershipAndOversight :one
-INSERT INTO complaince_leadership_and_oversight (complaince_id, reporting_line, has_senior_management_access,has_performance_appraisal,has_job_description,
-                                                 senior_management_meeting_frequency, allocated_resources)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO complaince_leadership_and_oversight (complaince_id, reporting_line, has_senior_management_access,has_performance_appraisal,performance_appraisal_filename,has_job_description,
+                                                 job_description_filename,senior_management_meeting_frequency, allocated_resources)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT (complaince_id) DO UPDATE
     SET reporting_line                      = EXCLUDED.reporting_line,
         has_senior_management_access        = EXCLUDED.has_senior_management_access,
         has_performance_appraisal        = EXCLUDED.has_performance_appraisal,
+        performance_appraisal_filename = EXCLUDED.performance_appraisal_filename,
         has_job_description        = EXCLUDED.has_job_description,
+        job_description_filename =EXCLUDED.job_description_filename,
         senior_management_meeting_frequency = EXCLUDED.senior_management_meeting_frequency,
         allocated_resources                 = EXCLUDED.allocated_resources
 RETURNING
-    id, complaince_id, reporting_line, has_senior_management_access, senior_management_meeting_frequency, allocated_resources, has_performance_appraisal, has_job_description
+    id, complaince_id, reporting_line, has_senior_management_access, senior_management_meeting_frequency, allocated_resources, has_performance_appraisal, has_job_description, performance_appraisal_filename, job_description_filename
 `
 
 type UpsertComplainceLeadershipAndOversightParams struct {
@@ -119,7 +123,9 @@ type UpsertComplainceLeadershipAndOversightParams struct {
 	ReportingLine                    string                               `json:"reportingLine"`
 	HasSeniorManagementAccess        bool                                 `json:"hasSeniorManagementAccess"`
 	HasPerformanceAppraisal          bool                                 `json:"hasPerformanceAppraisal"`
+	PerformanceAppraisalFilename     sql.NullString                       `json:"performanceAppraisalFilename"`
 	HasJobDescription                bool                                 `json:"hasJobDescription"`
+	JobDescriptionFilename           sql.NullString                       `json:"jobDescriptionFilename"`
 	SeniorManagementMeetingFrequency SeniorManagementMeetingFrequencyType `json:"seniorManagementMeetingFrequency"`
 	AllocatedResources               sql.NullString                       `json:"allocatedResources"`
 }
@@ -130,7 +136,9 @@ func (q *Queries) UpsertComplainceLeadershipAndOversight(ctx context.Context, ar
 		arg.ReportingLine,
 		arg.HasSeniorManagementAccess,
 		arg.HasPerformanceAppraisal,
+		arg.PerformanceAppraisalFilename,
 		arg.HasJobDescription,
+		arg.JobDescriptionFilename,
 		arg.SeniorManagementMeetingFrequency,
 		arg.AllocatedResources,
 	)
@@ -144,6 +152,8 @@ func (q *Queries) UpsertComplainceLeadershipAndOversight(ctx context.Context, ar
 		&i.AllocatedResources,
 		&i.HasPerformanceAppraisal,
 		&i.HasJobDescription,
+		&i.PerformanceAppraisalFilename,
+		&i.JobDescriptionFilename,
 	)
 	return i, err
 }
