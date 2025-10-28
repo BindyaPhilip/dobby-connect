@@ -1544,7 +1544,7 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 
 	err = tx.Commit(ctx)
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction"), request)
+		return "", pkgError.SQLError[any](err, request)
 	}
 
 	return request.TrackingNumber, nil
@@ -1887,7 +1887,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		Status: utils.ApplicationStatusApproved,
 	})
 	if err != nil {
-		resultErr = pkgError.SQLError[any](errors.New("unable to update application status"), request)
+		resultErr = pkgError.SQLError[any](err, request)
 		return "", resultErr
 	}
 
@@ -1964,9 +1964,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		LicenseNumber = registry.PdpoRegistrationNumber
 
 		if err != nil {
-			fmt.Println("Error creating registry entity:", err)
-			resultErr = pkgError.SQLError[any](errors.New("unable to create registry entry"), request)
-			return "", resultErr
+			return "", pkgError.SQLError[any](err, request)
 		}
 
 	} else {
@@ -1991,7 +1989,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 
 		if err != nil {
 			fmt.Println("Error creating registry entity:", err)
-			resultErr = pkgError.SQLError[any](errors.New("unable to create registry entry"), request)
+			resultErr = pkgError.SQLError[any](err, request)
 			return "", resultErr
 		}
 	}
@@ -2006,7 +2004,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		ExpiryDate:    expiry,
 	})
 	if err != nil {
-		resultErr = pkgError.SQLError[any](errors.New("unable to create license record"), request)
+		resultErr = pkgError.SQLError[any](err, request)
 		return "", resultErr
 	}
 
@@ -2055,8 +2053,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 				Size:        5},
 		}})
 	if err != nil {
-		resultErr = pkgError.SQLError[any](err, request)
-		return "", resultErr
+		return "", pkgError.SQLError[any](err, request)
 	}
 
 	_, err = qtx.UpdateLicenseFileName(ctx, db.UpdateLicenseFileNameParams{
@@ -2064,7 +2061,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		ID:       license.ID,
 	})
 	if err != nil {
-		return "", nil
+		return "", pkgError.SQLError[any](err, request)
 	}
 
 	if newUserArgs.Profile == nil {
@@ -2090,14 +2087,11 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 
 	err = tx.Commit(ctx)
 	if err != nil {
-		fmt.Println("Error registering user:" + err.Error())
-		// roll back user
+		fmt.Println("Error committing transaction:" + err.Error())
 		if er2 := tx.Rollback(ctx); er2 != nil {
 			return "", pkgError.SQLError[any](errors.Wrap(err, er2.Error()), request)
 		}
-	} else if err = tx.Commit(ctx); err != nil {
-		resultErr = pkgError.SQLError[any](errors.New("unable to commit transaction"), request)
-		return "", resultErr
+		return "", pkgError.SQLError[any](err, request)
 	}
 
 	return request.TrackingNumber, nil
