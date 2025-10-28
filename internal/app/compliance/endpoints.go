@@ -30,6 +30,7 @@ func InitializeRoutes(router *mux.Router, svc ComplainceServiceImpl, _transport 
 	_transport.Post(group, "/query-technical", authorize(httpEncoders.EndpointHandler(svc.QueryTechnical)))
 
 	_transport.GetWithQuery(group, "/list", authorize(httpEncoders.EndpointHandler(svc.GetCompliances)))
+	_transport.GetWithQuery(group, "/user/list", authorize(httpEncoders.EndpointHandler(svc.GetUserCompliances)))
 	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetComplaince)))
 	_transport.GetWithQuery(group, "/pdpo-registration", authorize(httpEncoders.EndpointHandler(svc.GetPdpoRegistrationDetails)))
 	_transport.GetWithQuery(group, "/leadership-and-oversight", authorize(httpEncoders.EndpointHandler(svc.GetLeadershipAndOversight)))
