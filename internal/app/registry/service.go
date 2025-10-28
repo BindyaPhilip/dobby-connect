@@ -98,6 +98,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 
 		res = append(res, RegistryResponse{
 			ID:                 item.ID,
+			UserID:             item.UserID.UUID,
 			RegistrationNumber: item.RegistrationNumber,
 			Name:               item.Name,
 			Email:              item.Email,

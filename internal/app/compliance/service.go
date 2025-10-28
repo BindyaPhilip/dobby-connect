@@ -1520,6 +1520,14 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
 	}
+	signature, err := s.db.FindActiveSignaturesByUserId(ctx, user.ID())
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](fmt.Errorf("No signature configured for you! "), nil)
+		}
+
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil)
+	}
 
 	// Get registration first and check for errors
 	compliance, err := s.db.GetComplainceByTrackingNumber(ctx, request.TrackingNumber)
@@ -1609,9 +1617,11 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 			"Date":        compliance.ApplicationCreatedAt.Format(time.DateOnly),
 			"Ref":         compliance.RegistrationNumber,
 		},
-		"FinancialYear":    compliance.ReportYear,
-		"OrganizationName": compliance.Name,
-		"Sections":         recommendations,
+		"FinancialYear":      compliance.ReportYear,
+		"OrganizationName":   compliance.Name,
+		"Sections":           recommendations,
+		"SignatoryName":      user.FirstName,
+		"SignatorySignature": fmt.Sprintf("%s/storage/preview?fileName=%s", s.config.App.Docfy.BaseUrl, signature.FileName),
 	})
 	if err != nil {
 		resultErr = pkgError.ValidationError[any](err, request)

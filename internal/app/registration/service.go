@@ -60,6 +60,7 @@ type RegistrationServiceImpl interface {
 	RetryAccountCreation(ctx context.Context, request RetryAccountCreationRequest) (interface{}, pkgError.Error)
 	GetQueryResponse(ctx context.Context, request httpRequests.PagedRequest) ([]QueryResponse, pkgError.Error)
 	GetLatestQueryResponse(ctx context.Context, request httpRequests.PagedRequest) (QueryResponse, pkgError.Error)
+	GetForm3(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) RegistrationServiceImpl {
@@ -1746,6 +1747,61 @@ func (s service) QueryApplication(ctx context.Context, req QueryApplicationReque
 	}
 
 	return registration.TrackingNumber, nil
+}
+
+func (s service) GetForm3(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
+	// Generate certificate with dynamic data
+
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return "", pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+	}
+
+	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+		}
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+	var Name string
+	if registration.Type == db.RegistrationTypeINDIVIDUAL {
+		if individual, err := s.db.FindIndividualByRegistrationId(ctx, registration.ID); err == nil {
+			Name = fmt.Sprintf("%s %s", individual.FirstName, individual.LastName)
+		} else {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return "", pkgError.ValidationError[any](errors.New("Individual details not found "), request.TrackingNumber)
+			}
+			return "", pkgError.SQLError[any](err, nil)
+		}
+
+	} else {
+		if entity, err := s.db.FindEntityBasicDetailByRegistrationId(ctx, registration.ID); err == nil {
+			Name = entity.OrganisationName
+
+		} else {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return "", pkgError.ValidationError[any](errors.New("Entity details not found! "), request.TrackingNumber)
+			}
+			return "", pkgError.SQLError[any](err, nil)
+		}
+
+	}
+	today := time.Now()
+
+	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "FORM_3", request.TrackingNumber, map[string]interface{}{
+		"data": map[string]string{
+			"applicantAddress": registration.StreetAddress,
+			"applicantName":    Name,
+			"day":              fmt.Sprintf("%d%s", today.Day(), getDayOrdinal(today.Day())),
+			"month":            today.Month().String(),
+			"year":             fmt.Sprintf("%d", today.Year()),
+		},
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	return fileName, nil
 }
 
 func (s service) DirectorApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
