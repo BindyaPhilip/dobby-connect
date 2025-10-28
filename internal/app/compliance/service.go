@@ -1590,12 +1590,12 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 			continue
 		}
 
-		var recommendation Recommendation
+		var recommendation []Recommendation
 		if err := json.Unmarshal(status.Data.Bytes, &recommendation); err != nil {
 			resultErr = pkgError.SQLError[any](err, request)
 			return "", resultErr
 		}
-		recommendations = append(recommendations, recommendation)
+		recommendations = append(recommendations, recommendation...)
 	}
 
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "COMPLIANCE_REPORT", request.TrackingNumber, map[string]interface{}{
@@ -1823,15 +1823,13 @@ func (s service) GetRecommendations(ctx context.Context, request httpRequests.Pa
 		ApplicationID: compliance.ApplicationID,
 		Status:        utils.ApplicationStatusApproved,
 	})
-
 	recommendations := make([]Recommendation, 0)
 	for _, status := range statuses {
-		var recommendation Recommendation
+		var recommendation []Recommendation
 		if err := json.Unmarshal(status.Data.Bytes, &recommendation); err != nil {
-
 			continue
 		}
-		recommendations = append(recommendations, recommendation)
+		recommendations = append(recommendations, recommendation...)
 	}
 	return recommendations, nil
 }
