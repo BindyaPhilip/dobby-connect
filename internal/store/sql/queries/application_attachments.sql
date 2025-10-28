@@ -19,7 +19,7 @@ FROM application_attachments
 WHERE application_id = $1;
 
 -- name: CreateAttachment :one
-INSERT INTO application_attachments (application_id, file_name, key, section) VALUES ($1, $2, $3, $4) ON CONFLICT (application_id, key) DO UPDATE SET file_name =EXCLUDED.file_name RETURNING id;
+INSERT INTO application_attachments (application_id, file_name, key,mime_type, section) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (application_id, key) DO UPDATE SET file_name =EXCLUDED.file_name,mime_type =EXCLUDED.mime_type RETURNING id;
 
 
 -- name: DeleteAttachmentByApplicationIdAndKey :exec

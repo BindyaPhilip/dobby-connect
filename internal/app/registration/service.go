@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"math"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -938,6 +939,7 @@ func (s service) SaveAttachments(ctx context.Context, request AttachmentUploadRe
 			ApplicationID: registrationByTrackingNumberRow.ApplicationID,
 			Key:           att.Key,
 			FileName:      att.FileName,
+			MimeType:      filepath.Ext(att.FileName),
 			Section:       utils.StringToNullString(""),
 		})
 		if err != nil {
