@@ -7272,6 +7272,9 @@ const docTemplate = `{
         "internal_app_compliance.Recommendation": {
             "type": "object",
             "properties": {
+                "position": {
+                    "type": "integer"
+                },
                 "recommendation": {
                     "type": "string"
                 },

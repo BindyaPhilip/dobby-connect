@@ -938,11 +938,14 @@ func (s service) SaveAttachments(ctx context.Context, request AttachmentUploadRe
 			ApplicationID: registrationByTrackingNumberRow.ApplicationID,
 			Key:           att.Key,
 			FileName:      att.FileName,
+			Section:       utils.StringToNullString(""),
 		})
+		if err != nil {
+
+			return "", pkgError.ValidationError[any](err, request)
+		}
 	}
-	if err != nil {
-		return "", nil
-	}
+
 	err = tx.Commit(ctx)
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
