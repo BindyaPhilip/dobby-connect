@@ -46,3 +46,16 @@ WHERE (
     status = $2::text
     )
 ORDER BY created_at DESC;
+
+-- name: DeleteLawForDataCollectionById :exec
+DELETE FROM laws_for_data_collection WHERE id = $1;
+
+-- name: UpdateLawForDataCollectionById :one
+UPDATE laws_for_data_collection
+SET
+    name = $2,
+    description = $3,
+    status = $4,
+    updated_at = NOW()
+WHERE id = $1
+returning *;

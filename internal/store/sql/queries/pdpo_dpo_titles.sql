@@ -29,3 +29,19 @@ WHERE (
           ) ILIKE '%' || $1::text || '%'
           )
 ORDER BY created_at DESC;
+
+-- name: GetPdpoDpoTitleById :one
+SELECT
+    id,
+    name,
+    description,
+    status,
+    created_at,
+    updated_at
+FROM pdpo_dpo_titles
+WHERE id = $1;
+
+-- name: DeletePdpoDpoTitleById :exec
+DELETE FROM pdpo_dpo_titles
+WHERE id = $1;
+

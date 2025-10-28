@@ -51,3 +51,6 @@ WHERE (
     status = $2::text
     )
 ORDER BY created_at DESC;
+
+-- name: DeleteProfessionalCertificationById :exec
+DELETE FROM professional_certifications WHERE id = $1;

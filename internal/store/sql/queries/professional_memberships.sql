@@ -52,3 +52,6 @@ WHERE (
     status = $2::text
     )
 ORDER BY created_at DESC;
+
+-- name: DeleteProfessionalMembershipById :exec
+DELETE FROM professional_memberships WHERE id = $1;

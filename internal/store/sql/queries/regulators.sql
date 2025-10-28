@@ -5,7 +5,7 @@ RETURNING *;
 
 -- name: UpdateRegulator :one
 UPDATE regulators
-SET name = $2
+SET name = $2, status = $3
 WHERE id = $1
 RETURNING *;
 
@@ -29,3 +29,6 @@ SELECT id,
 FROM regulators
 WHERE id = $1
 LIMIT 1;
+
+-- name: DeleteRegulatorById :exec
+DELETE FROM regulators WHERE id = $1;

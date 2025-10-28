@@ -34,3 +34,6 @@ SELECT *
 FROM classifications
 WHERE id = $1
 LIMIT 1;
+
+-- name: DeleteClassificationById :exec
+DELETE FROM classifications WHERE id = $1;

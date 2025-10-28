@@ -52,3 +52,6 @@ SELECT
     updated_at
 FROM professional_qualifications
 WHERE id = $1;
+
+-- name: DeleteProfessionalQualificationById :exec
+DELETE FROM professional_qualifications WHERE id = $1;
