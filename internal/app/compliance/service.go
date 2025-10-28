@@ -61,6 +61,7 @@ type ComplainceServiceImpl interface {
 	RespondQuery(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
 	GetCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetRecommendations(ctx context.Context, request httpRequests.PagedRequest) ([]Recommendation, pkgError.Error)
+	GetUserCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 }
 
 func NewComplainceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplainceServiceImpl {
@@ -1690,6 +1691,15 @@ func (s service) GetQueryResponse(ctx context.Context, request httpRequests.Page
 	return response, nil
 }
 
+func (s service) GetUserCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return httpRequests.Pagination{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+	request.UserId = user.ID().String()
+	return s.GetCompliances(ctx, request)
+}
+
 func (s service) GetCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 
 	pagination := httpRequests.Pagination{}
@@ -1722,6 +1732,10 @@ func (s service) GetCompliances(ctx context.Context, request httpRequests.PagedR
 	count, err := s.db.ListCompliancesCount(ctx, db.ListCompliancesCountParams{
 		HasSearch: request.Search != "",
 		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		HasUserID: request.UserId != "",
+		UserID:    utils.NullUUID(utils.StringToUUID(request.UserId)),
 		StartDate: startDate,
 		EndDate:   endDate,
 	})
@@ -1732,6 +1746,10 @@ func (s service) GetCompliances(ctx context.Context, request httpRequests.PagedR
 	data, err := s.db.ListCompliances(ctx, db.ListCompliancesParams{
 		HasSearch: request.Search != "",
 		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		HasUserID: request.UserId != "",
+		UserID:    utils.NullUUID(utils.StringToUUID(request.UserId)),
 		StartDate: startDate,
 		EndDate:   endDate,
 		Limit:     limit,

@@ -183,19 +183,35 @@ WHERE (NOT COALESCE($3::boolean, false)
                a.status
        ) ILIKE '%' || $4::text || '%'
     )
-  AND ($5::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $5::timestamp)
-  AND ($6::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $6::timestamp)
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         a.status = $6
+         ))
+    )
+  AND (
+    (NOT COALESCE($7::boolean, false)
+        OR (
+         a.user_id = $8
+         ))
+    )
+  AND ($9::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $9::timestamp)
+  AND ($10::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $10::timestamp)
 ORDER BY a.created_at DESC
 LIMIT $1 OFFSET $2
 `
 
 type ListCompliancesParams struct {
-	Limit     int32     `json:"limit"`
-	Offset    int32     `json:"offset"`
-	HasSearch bool      `json:"hasSearch"`
-	Search    string    `json:"search"`
-	StartDate time.Time `json:"startDate"`
-	EndDate   time.Time `json:"endDate"`
+	Limit     int32         `json:"limit"`
+	Offset    int32         `json:"offset"`
+	HasSearch bool          `json:"hasSearch"`
+	Search    string        `json:"search"`
+	HasStatus bool          `json:"hasStatus"`
+	Status    string        `json:"status"`
+	HasUserID bool          `json:"hasUserId"`
+	UserID    uuid.NullUUID `json:"userId"`
+	StartDate time.Time     `json:"startDate"`
+	EndDate   time.Time     `json:"endDate"`
 }
 
 type ListCompliancesRow struct {
@@ -223,6 +239,10 @@ func (q *Queries) ListCompliances(ctx context.Context, arg ListCompliancesParams
 		arg.Offset,
 		arg.HasSearch,
 		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.HasUserID,
+		arg.UserID,
 		arg.StartDate,
 		arg.EndDate,
 	)
@@ -278,21 +298,41 @@ WHERE (NOT COALESCE($1::boolean, false)
                a.status
        ) ILIKE '%' || $2::text || '%'
     )
-  AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $3::timestamp)
-  AND ($4::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $4::timestamp)
+  AND (
+    (NOT COALESCE($3::boolean, false)
+        OR (
+         a.status = $4
+         ))
+    )
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         a.user_id = $6
+         ))
+    )
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $8::timestamp)
 `
 
 type ListCompliancesCountParams struct {
-	HasSearch bool      `json:"hasSearch"`
-	Search    string    `json:"search"`
-	StartDate time.Time `json:"startDate"`
-	EndDate   time.Time `json:"endDate"`
+	HasSearch bool          `json:"hasSearch"`
+	Search    string        `json:"search"`
+	HasStatus bool          `json:"hasStatus"`
+	Status    string        `json:"status"`
+	HasUserID bool          `json:"hasUserId"`
+	UserID    uuid.NullUUID `json:"userId"`
+	StartDate time.Time     `json:"startDate"`
+	EndDate   time.Time     `json:"endDate"`
 }
 
 func (q *Queries) ListCompliancesCount(ctx context.Context, arg ListCompliancesCountParams) (int64, error) {
 	row := q.db.QueryRow(ctx, listCompliancesCount,
 		arg.HasSearch,
 		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.HasUserID,
+		arg.UserID,
 		arg.StartDate,
 		arg.EndDate,
 	)
