@@ -13,13 +13,14 @@ import (
 )
 
 const createAttachment = `-- name: CreateAttachment :one
-INSERT INTO application_attachments (application_id, file_name, key, section) VALUES ($1, $2, $3, $4) ON CONFLICT (application_id, key) DO UPDATE SET file_name =EXCLUDED.file_name RETURNING id
+INSERT INTO application_attachments (application_id, file_name, key,mime_type, section) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (application_id, key) DO UPDATE SET file_name =EXCLUDED.file_name,mime_type =EXCLUDED.mime_type RETURNING id
 `
 
 type CreateAttachmentParams struct {
 	ApplicationID uuid.UUID      `json:"applicationId"`
 	FileName      string         `json:"fileName"`
 	Key           string         `json:"key"`
+	MimeType      string         `json:"mimeType"`
 	Section       sql.NullString `json:"section"`
 }
 
@@ -28,6 +29,7 @@ func (q *Queries) CreateAttachment(ctx context.Context, arg CreateAttachmentPara
 		arg.ApplicationID,
 		arg.FileName,
 		arg.Key,
+		arg.MimeType,
 		arg.Section,
 	)
 	var id uuid.UUID
