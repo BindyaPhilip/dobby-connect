@@ -65,6 +65,19 @@ func (r *ComplainceLeadershipAndOversightRequest) Validate() error {
 	if len(r.TeamMembers) < 1 {
 		return errors.New("Please add team members")
 	}
+
+	if len(r.ReportingLine) > 500 {
+		return fmt.Errorf("reportingLine must not exceed 500 characters")
+	}
+
+	if len(r.SeniorManagementMeetingFrequency) > 500 {
+		return fmt.Errorf("Senior Management Meeting Frequency must not exceed 500 characters ")
+	}
+
+	if len(r.AllocatedResources) > 500 {
+		return fmt.Errorf("Allocated Resources must not exceed 500 characters ")
+	}
+
 	return nil
 }
 
