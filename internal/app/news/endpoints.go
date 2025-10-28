@@ -18,5 +18,4 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.GetWithQuery(group, "/articles", authorize(httpEncoders.EndpointHandler[ArticlePagedRequest, httpRequests.Pagination](svc.GetArticles)))
 	_transport.GetWithQuery(group, "/articles/public", httpEncoders.EndpointHandler[ArticlePagedRequest, httpRequests.Pagination](svc.GetPublicArticles))
 	return group
-
 }

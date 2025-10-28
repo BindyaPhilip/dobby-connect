@@ -14,6 +14,7 @@ import (
 
 const createRegistry = `-- name: CreateRegistry :one
 INSERT INTO registry (registration_number,
+                      pdpo_registration_number,
                       user_id,
                       type,
                       name,
@@ -30,8 +31,8 @@ INSERT INTO registry (registration_number,
                       application_id,
                       status,
                       commencement_date)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
-RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id
+VALUES ($1, generate_license_number(),$2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number
 `
 
 type CreateRegistryParams struct {
@@ -96,12 +97,13 @@ func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) 
 		&i.UpdatedAt,
 		&i.Type,
 		&i.UserID,
+		&i.PdpoRegistrationNumber,
 	)
 	return i, err
 }
 
 const getRegistryEntityById = `-- name: GetRegistryEntityById :one
-SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id FROM registry WHERE id = $1
+SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number FROM registry WHERE id = $1
 `
 
 func (q *Queries) GetRegistryEntityById(ctx context.Context, id uuid.UUID) (Registry, error) {
@@ -128,12 +130,13 @@ func (q *Queries) GetRegistryEntityById(ctx context.Context, id uuid.UUID) (Regi
 		&i.UpdatedAt,
 		&i.Type,
 		&i.UserID,
+		&i.PdpoRegistrationNumber,
 	)
 	return i, err
 }
 
 const getRegistryEntityByUserId = `-- name: GetRegistryEntityByUserId :one
-SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id FROM registry WHERE user_id = $1
+SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number FROM registry WHERE user_id = $1
 `
 
 func (q *Queries) GetRegistryEntityByUserId(ctx context.Context, userID uuid.NullUUID) (Registry, error) {
@@ -160,12 +163,13 @@ func (q *Queries) GetRegistryEntityByUserId(ctx context.Context, userID uuid.Nul
 		&i.UpdatedAt,
 		&i.Type,
 		&i.UserID,
+		&i.PdpoRegistrationNumber,
 	)
 	return i, err
 }
 
 const listRegistry = `-- name: ListRegistry :many
-SELECT r.id, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.is_banking, r.village_id, r.street_address, r.category, r.nature_of_business_id, r.date_of_effect, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at, r.type, r.user_id,
+SELECT r.id, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.is_banking, r.village_id, r.street_address, r.category, r.nature_of_business_id, r.date_of_effect, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at, r.type, r.user_id, r.pdpo_registration_number,
        a.tracking_number as tracking_number
 FROM registry r
          JOIN applications a ON a.id = r.application_id
@@ -177,6 +181,7 @@ WHERE (
             r.phone,
             r.street_address,
             r.category,
+            r.pdpo_registration_number,
             a.tracking_number
     ) ILIKE '%' || $1::text || '%'
     )
@@ -197,27 +202,28 @@ type ListRegistryParams struct {
 }
 
 type ListRegistryRow struct {
-	ID                 uuid.UUID        `json:"id"`
-	RegistrationNumber string           `json:"registrationNumber"`
-	Name               string           `json:"name"`
-	Email              string           `json:"email"`
-	Phone              string           `json:"phone"`
-	ClassificationID   uuid.UUID        `json:"classificationId"`
-	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
-	IsBanking          bool             `json:"isBanking"`
-	VillageID          uuid.UUID        `json:"villageId"`
-	StreetAddress      string           `json:"streetAddress"`
-	Category           string           `json:"category"`
-	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
-	DateOfEffect       time.Time        `json:"dateOfEffect"`
-	ApplicationID      uuid.UUID        `json:"applicationId"`
-	Status             RegistryStatus   `json:"status"`
-	CommencementDate   time.Time        `json:"commencementDate"`
-	CreatedAt          time.Time        `json:"createdAt"`
-	UpdatedAt          time.Time        `json:"updatedAt"`
-	Type               RegistrationType `json:"type"`
-	UserID             uuid.NullUUID    `json:"userId"`
-	TrackingNumber     string           `json:"trackingNumber"`
+	ID                     uuid.UUID        `json:"id"`
+	RegistrationNumber     string           `json:"registrationNumber"`
+	Name                   string           `json:"name"`
+	Email                  string           `json:"email"`
+	Phone                  string           `json:"phone"`
+	ClassificationID       uuid.UUID        `json:"classificationId"`
+	PrimaryRegulatorID     uuid.NullUUID    `json:"primaryRegulatorId"`
+	IsBanking              bool             `json:"isBanking"`
+	VillageID              uuid.UUID        `json:"villageId"`
+	StreetAddress          string           `json:"streetAddress"`
+	Category               string           `json:"category"`
+	NatureOfBusinessID     uuid.UUID        `json:"natureOfBusinessId"`
+	DateOfEffect           time.Time        `json:"dateOfEffect"`
+	ApplicationID          uuid.UUID        `json:"applicationId"`
+	Status                 RegistryStatus   `json:"status"`
+	CommencementDate       time.Time        `json:"commencementDate"`
+	CreatedAt              time.Time        `json:"createdAt"`
+	UpdatedAt              time.Time        `json:"updatedAt"`
+	Type                   RegistrationType `json:"type"`
+	UserID                 uuid.NullUUID    `json:"userId"`
+	PdpoRegistrationNumber string           `json:"pdpoRegistrationNumber"`
+	TrackingNumber         string           `json:"trackingNumber"`
 }
 
 func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]ListRegistryRow, error) {
@@ -257,6 +263,7 @@ func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]L
 			&i.UpdatedAt,
 			&i.Type,
 			&i.UserID,
+			&i.PdpoRegistrationNumber,
 			&i.TrackingNumber,
 		); err != nil {
 			return nil, err
@@ -281,7 +288,8 @@ WHERE (
             r.phone,
             r.street_address,
             r.category,
-            a.tracking_number
+            a.tracking_number,
+            r.pdpo_registration_number
     ) ILIKE '%' || $1::text || '%'
     )
   AND ($2::text = '' OR a.status = $2::text)
@@ -325,7 +333,7 @@ SET
     status = $13,
     updated_at = CURRENT_TIMESTAMP
 WHERE registration_number = $1
-RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id
+RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number
 `
 
 type UpdateRegistryByRegistrationNumberParams struct {
@@ -382,6 +390,7 @@ func (q *Queries) UpdateRegistryByRegistrationNumber(ctx context.Context, arg Up
 		&i.UpdatedAt,
 		&i.Type,
 		&i.UserID,
+		&i.PdpoRegistrationNumber,
 	)
 	return i, err
 }

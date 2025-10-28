@@ -1932,8 +1932,9 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 
 	}
 	var (
-		registryID uuid.UUID
-		userID     uuid.NullUUID
+		registryID    uuid.UUID
+		userID        uuid.NullUUID
+		LicenseNumber string
 	)
 
 	if app.Type == utils.ApplicationTypeRegistration {
@@ -1960,6 +1961,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		})
 		registryID = registry.ID
 		userID = registry.UserID
+		LicenseNumber = registry.PdpoRegistrationNumber
 
 		if err != nil {
 			fmt.Println("Error creating registry entity:", err)
@@ -1985,6 +1987,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		})
 		registryID = registry.ID
 		userID = registry.UserID
+		LicenseNumber = registry.PdpoRegistrationNumber
 
 		if err != nil {
 			fmt.Println("Error creating registry entity:", err)
@@ -1997,6 +2000,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	license, err := qtx.CreateLicense(ctx, db.CreateLicenseParams{
 		ApplicationID: app.ID,
 		UserID:        userID,
+		LicenseNumber: utils.StringToNullString(LicenseNumber),
 		RegistryID:    registryID,
 		IssueDate:     today,
 		ExpiryDate:    expiry,
@@ -2018,7 +2022,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 				"ordinal": getDayOrdinal(today.Day()),
 				"year":    fmt.Sprintf("%d", today.Year()),
 			},
-			"registrationNumber": license.LicenseNumber.String,
+			"registrationNumber": LicenseNumber,
 			"registrationType":   registration.Category,
 			"signatoryTitle":     "National Personal Data Protection Director",
 			"validityPeriod":     "twelve months",

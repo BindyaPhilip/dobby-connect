@@ -13,6 +13,7 @@ type ApiResponse struct {
 type RegistryResponse struct {
 	ID                 uuid.UUID `json:"id"`
 	UserID             uuid.UUID `json:"userId"`
+	LicenseNumber      string    `json:"licenseNumber"`
 	RegistrationNumber string    `json:"registrationNumber"`
 	LicenseNumber      string    `json:"licenseNumber"`
 	Name               string    `json:"name"`
