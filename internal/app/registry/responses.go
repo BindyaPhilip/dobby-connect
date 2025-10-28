@@ -14,6 +14,7 @@ type RegistryResponse struct {
 	ID                 uuid.UUID `json:"id"`
 	UserID             uuid.UUID `json:"userId"`
 	RegistrationNumber string    `json:"registrationNumber"`
+	LicenseNumber      string    `json:"licenseNumber"`
 	Name               string    `json:"name"`
 	Email              string    `json:"email"`
 	Phone              string    `json:"phone"`
