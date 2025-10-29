@@ -1820,8 +1820,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		return "", resultErr
 	}
 
-	today := time.Now()
-	expiry := today.AddDate(1, 0, 0)
+	startDate := time.Now()
 
 	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
@@ -1885,8 +1884,8 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 			StreetAddress:      registration.StreetAddress,
 			Category:           registration.Category,
 			NatureOfBusinessID: registration.NatureOfBusinessID,
-			CommencementDate:   today,
-			DateOfEffect:       today,
+			CommencementDate:   startDate,
+			DateOfEffect:       startDate,
 		})
 		registryID = registry.ID
 		userID = registry.UserID
@@ -1917,10 +1916,14 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		LicenseNumber = registry.PdpoRegistrationNumber
 
 		if err != nil {
-			fmt.Println("Error creating registry entity:", err)
-			resultErr = pkgError.SQLError[any](err, request)
-			return "", resultErr
+			return "", pkgError.SQLError[any](err, request)
 		}
+
+		last, err := qtx.GetLicenseByApplicationID(ctx, registry.ApplicationID)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+		startDate = last.ExpiryDate
 	}
 
 	// Create license record
@@ -1929,8 +1932,8 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		UserID:        userID,
 		LicenseNumber: utils.StringToNullString(LicenseNumber),
 		RegistryID:    registryID,
-		IssueDate:     today,
-		ExpiryDate:    expiry,
+		IssueDate:     startDate,
+		ExpiryDate:    startDate.AddDate(1, 0, 0),
 	})
 	if err != nil {
 		resultErr = pkgError.SQLError[any](err, request)
@@ -1944,10 +1947,10 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 			"actName":     "Data Protection and Privacy Act, 2019",
 			"companyName": Name,
 			"issueDate": map[string]interface{}{
-				"day":     fmt.Sprintf("%d", today.Day()),
-				"month":   today.Month().String(),
-				"ordinal": getDayOrdinal(today.Day()),
-				"year":    fmt.Sprintf("%d", today.Year()),
+				"day":     fmt.Sprintf("%d", startDate.Day()),
+				"month":   startDate.Month().String(),
+				"ordinal": getDayOrdinal(startDate.Day()),
+				"year":    fmt.Sprintf("%d", startDate.Year()),
 			},
 			"registrationNumber": LicenseNumber,
 			"registrationType":   registration.Category,
@@ -1955,11 +1958,11 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 			"validityPeriod":     "twelve months",
 		},
 		"description": fmt.Sprintf("Data Protection and Privacy Act Certificate for %s", Name),
-		"folderName":  fmt.Sprintf("PDPO-%s-%d", today.Month().String(), today.Year()),
+		"folderName":  fmt.Sprintf("PDPO-%s-%d", startDate.Month().String(), startDate.Year()),
 		"formNo":      "4",
 		"meta": map[string]interface{}{
 			"certificateType": "Data Protection Registration",
-			"year":            fmt.Sprintf("%d", today.Year()),
+			"year":            fmt.Sprintf("%d", startDate.Year()),
 		},
 		"regulationNo": "19(2)",
 		"trackingNo":   request.TrackingNumber,
