@@ -49,18 +49,14 @@ ORDER BY created_at DESC;
 DELETE FROM registration_children_data
 WHERE registration_id = $1;
 
--- name: GetRegistrationChildrenDataByRegistrationID :many
+-- name: GetRegistrationChildrenDataByTrackingNumber :many
 SELECT
-    id,
-    registration_id,
-    data_collection_id,
-    name,
-    options,
-    created_at,
-    updated_at
-FROM registration_children_data
-WHERE registration_id = $1
-ORDER BY created_at DESC;
+    rcd.*
+FROM registration_children_data rcd
+         JOIN registrations r ON rcd.registration_id = r.id
+         JOIN applications a ON r.application_id = a.id
+WHERE a.tracking_number = $1
+ORDER BY rcd.created_at DESC;
 
 -- name: CreateRegistrationChildrenData :one
 INSERT INTO registration_children_data (

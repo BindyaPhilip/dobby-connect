@@ -211,26 +211,33 @@ func (q *Queries) DeleteDPOQualification(ctx context.Context, arg DeleteDPOQuali
 
 const getDPODetailById = `-- name: GetDPODetailById :one
 SELECT
-    id,
-    email,
-    phone,
-    type,
-    first_name,
-    last_name,
-    years_of_experience,
-    other_titles,
-    registration_id,
-    village_id,
-    title_id,
-    created_at,
-    updated_at
-FROM dpo_details
-WHERE id = $1
+    dd.id, dd.email, dd.phone, dd.type, dd.first_name, dd.last_name, dd.years_of_experience, dd.other_titles, dd.registration_id, dd.village_id, dd.title_id, dd.created_at, dd.updated_at,
+    pdt.name as title_name
+FROM dpo_details dd
+         JOIN pdpo_dpo_titles pdt on dd.title_id = pdt.id
+WHERE dd.id = $1
 `
 
-func (q *Queries) GetDPODetailById(ctx context.Context, id uuid.UUID) (DpoDetail, error) {
+type GetDPODetailByIdRow struct {
+	ID                uuid.UUID     `json:"id"`
+	Email             string        `json:"email"`
+	Phone             string        `json:"phone"`
+	Type              string        `json:"type"`
+	FirstName         string        `json:"firstName"`
+	LastName          string        `json:"lastName"`
+	YearsOfExperience sql.NullInt32 `json:"yearsOfExperience"`
+	OtherTitles       pgtype.JSONB  `json:"otherTitles"`
+	RegistrationID    uuid.UUID     `json:"registrationId"`
+	VillageID         uuid.UUID     `json:"villageId"`
+	TitleID           uuid.UUID     `json:"titleId"`
+	CreatedAt         time.Time     `json:"createdAt"`
+	UpdatedAt         time.Time     `json:"updatedAt"`
+	TitleName         string        `json:"titleName"`
+}
+
+func (q *Queries) GetDPODetailById(ctx context.Context, id uuid.UUID) (GetDPODetailByIdRow, error) {
 	row := q.db.QueryRow(ctx, getDPODetailById, id)
-	var i DpoDetail
+	var i GetDPODetailByIdRow
 	err := row.Scan(
 		&i.ID,
 		&i.Email,
@@ -245,32 +252,40 @@ func (q *Queries) GetDPODetailById(ctx context.Context, id uuid.UUID) (DpoDetail
 		&i.TitleID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TitleName,
 	)
 	return i, err
 }
 
 const getDPODetailByRegistrationId = `-- name: GetDPODetailByRegistrationId :one
 SELECT
-    id,
-    email,
-    phone,
-    type,
-    first_name,
-    last_name,
-    years_of_experience,
-    other_titles,
-    registration_id,
-    village_id,
-    title_id,
-    created_at,
-    updated_at
-FROM dpo_details
+    dd.id, dd.email, dd.phone, dd.type, dd.first_name, dd.last_name, dd.years_of_experience, dd.other_titles, dd.registration_id, dd.village_id, dd.title_id, dd.created_at, dd.updated_at,
+    pdt.name as title_name
+FROM dpo_details dd
+JOIN pdpo_dpo_titles pdt on dd.title_id = pdt.id
 WHERE registration_id = $1
 `
 
-func (q *Queries) GetDPODetailByRegistrationId(ctx context.Context, registrationID uuid.UUID) (DpoDetail, error) {
+type GetDPODetailByRegistrationIdRow struct {
+	ID                uuid.UUID     `json:"id"`
+	Email             string        `json:"email"`
+	Phone             string        `json:"phone"`
+	Type              string        `json:"type"`
+	FirstName         string        `json:"firstName"`
+	LastName          string        `json:"lastName"`
+	YearsOfExperience sql.NullInt32 `json:"yearsOfExperience"`
+	OtherTitles       pgtype.JSONB  `json:"otherTitles"`
+	RegistrationID    uuid.UUID     `json:"registrationId"`
+	VillageID         uuid.UUID     `json:"villageId"`
+	TitleID           uuid.UUID     `json:"titleId"`
+	CreatedAt         time.Time     `json:"createdAt"`
+	UpdatedAt         time.Time     `json:"updatedAt"`
+	TitleName         string        `json:"titleName"`
+}
+
+func (q *Queries) GetDPODetailByRegistrationId(ctx context.Context, registrationID uuid.UUID) (GetDPODetailByRegistrationIdRow, error) {
 	row := q.db.QueryRow(ctx, getDPODetailByRegistrationId, registrationID)
-	var i DpoDetail
+	var i GetDPODetailByRegistrationIdRow
 	err := row.Scan(
 		&i.ID,
 		&i.Email,
@@ -285,6 +300,57 @@ func (q *Queries) GetDPODetailByRegistrationId(ctx context.Context, registration
 		&i.TitleID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TitleName,
+	)
+	return i, err
+}
+
+const getDPODetailByTrackingNumber = `-- name: GetDPODetailByTrackingNumber :one
+SELECT
+    dd.id, dd.email, dd.phone, dd.type, dd.first_name, dd.last_name, dd.years_of_experience, dd.other_titles, dd.registration_id, dd.village_id, dd.title_id, dd.created_at, dd.updated_at,
+    pdt.name as title_name
+FROM dpo_details dd
+         JOIN registrations r ON dd.registration_id = r.id
+         JOIN applications a ON r.application_id = a.id
+         JOIN pdpo_dpo_titles pdt on dd.title_id = pdt.id
+WHERE a.tracking_number = $1
+`
+
+type GetDPODetailByTrackingNumberRow struct {
+	ID                uuid.UUID     `json:"id"`
+	Email             string        `json:"email"`
+	Phone             string        `json:"phone"`
+	Type              string        `json:"type"`
+	FirstName         string        `json:"firstName"`
+	LastName          string        `json:"lastName"`
+	YearsOfExperience sql.NullInt32 `json:"yearsOfExperience"`
+	OtherTitles       pgtype.JSONB  `json:"otherTitles"`
+	RegistrationID    uuid.UUID     `json:"registrationId"`
+	VillageID         uuid.UUID     `json:"villageId"`
+	TitleID           uuid.UUID     `json:"titleId"`
+	CreatedAt         time.Time     `json:"createdAt"`
+	UpdatedAt         time.Time     `json:"updatedAt"`
+	TitleName         string        `json:"titleName"`
+}
+
+func (q *Queries) GetDPODetailByTrackingNumber(ctx context.Context, trackingNumber string) (GetDPODetailByTrackingNumberRow, error) {
+	row := q.db.QueryRow(ctx, getDPODetailByTrackingNumber, trackingNumber)
+	var i GetDPODetailByTrackingNumberRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Phone,
+		&i.Type,
+		&i.FirstName,
+		&i.LastName,
+		&i.YearsOfExperience,
+		&i.OtherTitles,
+		&i.RegistrationID,
+		&i.VillageID,
+		&i.TitleID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.TitleName,
 	)
 	return i, err
 }
