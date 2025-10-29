@@ -168,16 +168,24 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
 -- name: GetRegistrationByTrackingNumber :one
 SELECT r.id         AS id,
        a.id         AS application_id,
+       CASE
+           WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
+           WHEN r.type = 'ENTITY' THEN e.organisation_name
+           END      AS name,
        r.email,
        r.type,
        r.phone,
        r.classification_id,
+       cl.description as classification,
        r.primary_regulator_id,
+       rg.name as primary_regulator_name,
        r.is_banking,
        r.village_id,
+       au.name as village,
        r.street_address,
        r.category,
        r.nature_of_business_id,
+       nob.name as nature_of_business,
        r.updated_at AS business_updated_at,
        a.tracking_number,
        a.type       AS application_type,
@@ -186,6 +194,12 @@ SELECT r.id         AS id,
        a.updated_at AS application_updated_at
 FROM registrations r
          JOIN applications a ON a.id = r.application_id
+         JOIN regulators rg ON rg.id = r.primary_regulator_id
+         JOIN classifications cl ON cl.id = r.classification_id
+         JOIN nature_of_businesses nob ON nob.id = r.nature_of_business_id
+         JOIN admin_units au ON au.id = r.village_id
+         LEFT JOIN entity_basic_details e ON e.registration_id = r.id AND r.type = 'ENTITY'
+         LEFT JOIN individual_basic_details i ON i.registration_id = r.id AND r.type = 'INDIVIDUAL'
 WHERE a.tracking_number = $1::text;
 
 -- name: GetRegistrationByApplicationID :one

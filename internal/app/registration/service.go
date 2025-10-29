@@ -539,12 +539,6 @@ func (s service) GetRegistrations(ctx context.Context, request httpRequests.Page
 	res := make([]RegistrationResponse, 0)
 
 	for _, item := range data {
-
-		var r *uuid.UUID
-		if item.PrimaryRegulatorID.Valid {
-			r = &item.PrimaryRegulatorID.UUID
-		}
-
 		res = append(res, RegistrationResponse{
 			ID:                 item.ID,
 			Email:              item.Email,
@@ -552,17 +546,17 @@ func (s service) GetRegistrations(ctx context.Context, request httpRequests.Page
 			Phone:              item.Phone,
 			Category:           item.Category,
 			Type:               item.ApplicationType,
-			CreatedAt:          item.ApplicationCreatedAt.Format(time.DateOnly),
-			UpdatedAt:          item.BusinessUpdatedAt.Format(time.DateOnly),
 			Status:             item.ApplicationStatus,
 			StreetAddress:      item.StreetAddress,
 			ClassificationId:   item.ClassificationID,
 			NatureOfBusinessId: item.NatureOfBusinessID,
-			PrimaryRegulatorId: r,
+			PrimaryRegulatorId: item.PrimaryRegulatorID.UUID,
 			VillageId:          item.VillageID,
 			IsBanking:          item.IsBanking,
 			TrackingNumber:     item.TrackingNumber,
 			ApplicationId:      item.ApplicationID,
+			CreatedAt:          item.ApplicationCreatedAt.Format(time.DateTime),
+			UpdatedAt:          item.ApplicationUpdatedAt.Format(time.DateTime),
 		})
 	}
 
@@ -990,50 +984,28 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		return RegistrationResponse{}, pkgError.ValidationError[any](err, request)
 	}
 
-	var r *uuid.UUID
-	if item.PrimaryRegulatorID.Valid {
-		r = &item.PrimaryRegulatorID.UUID
-	}
-
-	classification, err := s.db.GetClassificationById(ctx, item.ClassificationID)
-	var classificationName *string
-	if err != nil {
-		classificationName = &classification.Description
-	}
-
-	nature, err := s.db.GetNatureOfBusinessById(ctx, item.NatureOfBusinessID)
-	var natureName *string
-	if err != nil {
-		natureName = &nature.Name
-	}
-
-	var regulatorName *string
-	if item.PrimaryRegulatorID.Valid {
-		regulator, err := s.db.GetRegulatorById(ctx, item.PrimaryRegulatorID.UUID)
-		if err != nil {
-			regulatorName = &regulator.Name
-		}
-	}
-
 	res := RegistrationResponse{
+		ID:                 item.ID,
+		ApplicationId:      item.ApplicationID,
+		Name:               item.Name.(string),
+		TrackingNumber:     item.TrackingNumber,
+		Status:             item.ApplicationStatus,
 		Email:              item.Email,
 		Phone:              item.Phone,
-		Category:           item.Category,
-		Type:               string(item.Type),
-		CreatedAt:          item.ApplicationCreatedAt.Format(time.DateOnly),
-		UpdatedAt:          item.BusinessUpdatedAt.Format(time.DateOnly),
-		Status:             item.ApplicationStatus,
-		StreetAddress:      item.StreetAddress,
 		ClassificationId:   item.ClassificationID,
-		NatureOfBusinessId: item.NatureOfBusinessID,
-		PrimaryRegulatorId: r,
-		Classification:     classificationName,
-		VillageId:          item.VillageID,
+		Classification:     item.Classification,
+		PrimaryRegulatorId: item.PrimaryRegulatorID.UUID,
+		PrimaryRegulator:   item.PrimaryRegulatorName,
 		IsBanking:          item.IsBanking,
-		TrackingNumber:     item.TrackingNumber,
-		ApplicationId:      item.ApplicationID,
-		NatureOfBusiness:   natureName,
-		PrimaryRegulator:   regulatorName,
+		VillageId:          item.VillageID,
+		Village:            item.Village,
+		StreetAddress:      item.StreetAddress,
+		Category:           item.Category,
+		NatureOfBusinessId: item.NatureOfBusinessID,
+		NatureOfBusiness:   item.NatureOfBusiness,
+		Type:               string(item.Type),
+		CreatedAt:          item.ApplicationCreatedAt.Format(time.DateTime),
+		UpdatedAt:          item.ApplicationUpdatedAt.Format(time.DateTime),
 	}
 
 	return res, nil
@@ -1471,26 +1443,26 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 
 }
 func (s service) TechnicalApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
-	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	registrationByTrackingNumber, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
 	request.Status = utils.ApplicationStatusApproved
 
-	if application.ApplicationStatus != utils.ApplicationStatusSubmitted && application.ApplicationStatus != utils.ApplicationStatusAwaitingTechnicalReview {
-		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or Awaiting technical review not '%s'", application.ApplicationStatus)), request.TrackingNumber)
+	if registrationByTrackingNumber.ApplicationStatus != utils.ApplicationStatusSubmitted && registrationByTrackingNumber.ApplicationStatus != utils.ApplicationStatusAwaitingTechnicalReview {
+		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or Awaiting technical review not '%s'", registrationByTrackingNumber.ApplicationStatus)), request.TrackingNumber)
 	}
 
 	checkTech, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
-		ApplicationID: application.ApplicationID,
+		ApplicationID: registrationByTrackingNumber.ApplicationID,
 		UserType:      "TECHNICAL",
 		Status:        utils.ApplicationStatusApproved,
 	})
 	if checkTech {
 		///TODO Check if it was bounced back by director, other wise block 2nd approval
-		return request.TrackingNumber, pkgError.ValidationError[any](errors.New("Technical already approved the application. "), request)
+		return request.TrackingNumber, pkgError.ValidationError[any](errors.New("Technical already approved the registrationByTrackingNumber. "), request)
 	}
 
 	newApplicationStatus := utils.ApplicationStatusAwaitingLegalReview
 	checkLegal, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
-		ApplicationID: application.ApplicationID,
+		ApplicationID: registrationByTrackingNumber.ApplicationID,
 		UserType:      "LEGAL",
 		Status:        utils.ApplicationStatusApproved,
 	})
@@ -1523,7 +1495,7 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 	}
 
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-		ApplicationID: application.ApplicationID,
+		ApplicationID: registrationByTrackingNumber.ApplicationID,
 		Status:        strings.ToUpper(request.Status),
 		Type:          "TECHNICAL",
 		Data:          data,
@@ -1535,7 +1507,7 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 	}
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     application.ApplicationID,
+		ID:     registrationByTrackingNumber.ApplicationID,
 		Status: strings.ToUpper(newApplicationStatus),
 	})
 	if err != nil {
@@ -1769,35 +1741,13 @@ func (s service) GetForm3(ctx context.Context, request httpRequests.PagedRequest
 		}
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	var Name string
-	if registration.Type == db.RegistrationTypeINDIVIDUAL {
-		if individual, err := s.db.FindIndividualByRegistrationId(ctx, registration.ID); err == nil {
-			Name = fmt.Sprintf("%s %s", individual.FirstName, individual.LastName)
-		} else {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return "", pkgError.ValidationError[any](errors.New("Individual details not found "), request.TrackingNumber)
-			}
-			return "", pkgError.SQLError[any](err, nil)
-		}
 
-	} else {
-		if entity, err := s.db.FindEntityBasicDetailByRegistrationId(ctx, registration.ID); err == nil {
-			Name = entity.OrganisationName
-
-		} else {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return "", pkgError.ValidationError[any](errors.New("Entity details not found! "), request.TrackingNumber)
-			}
-			return "", pkgError.SQLError[any](err, nil)
-		}
-
-	}
 	today := time.Now()
 
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "FORM_3", request.TrackingNumber, map[string]interface{}{
 		"data": map[string]string{
 			"applicantAddress": registration.StreetAddress,
-			"applicantName":    Name,
+			"applicantName":    registration.Name.(string),
 			"day":              fmt.Sprintf("%d%s", today.Day(), getDayOrdinal(today.Day())),
 			"month":            today.Month().String(),
 			"year":             fmt.Sprintf("%d", today.Year()),
