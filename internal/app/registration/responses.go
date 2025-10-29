@@ -55,17 +55,17 @@ type SecurityMeasuresResponse struct {
 }
 
 type DpoDetailsResponse struct {
-	TrackingNumber    string   `json:"trackingNumber"`
-	Email             string   `json:"email"`
-	Phone             string   `json:"phone"`
-	Type              string   `json:"type"`
-	FirstName         string   `json:"firstName"`
-	LastName          string   `json:"lastName"`
-	YearsOfExperience int      `json:"yearsOfExperience"`
-	OtherTitles       []string `json:"otherTitles"`
-	VillageID         string   `json:"villageId"`
-	TitleID           string   `json:"titleId"`
-
+	TrackingNumber    string    `json:"trackingNumber"`
+	Email             string    `json:"email"`
+	Phone             string    `json:"phone"`
+	Type              string    `json:"type"`
+	FirstName         string    `json:"firstName"`
+	LastName          string    `json:"lastName"`
+	YearsOfExperience int       `json:"yearsOfExperience"`
+	OtherTitles       []string  `json:"otherTitles"`
+	VillageID         uuid.UUID `json:"villageId"`
+	TitleID           uuid.UUID `json:"titleId"`
+	TitleName         string    `json:"titleName"`
 	// Relationships
 	Memberships    []string `json:"memberships"`
 	Certifications []string `json:"certifications"`

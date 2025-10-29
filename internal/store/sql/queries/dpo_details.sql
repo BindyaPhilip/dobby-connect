@@ -133,36 +133,26 @@ WHERE id = $1;
 
 -- name: GetDPODetailByRegistrationId :one
 SELECT
-    id,
-    email,
-    phone,
-    type,
-    first_name,
-    last_name,
-    years_of_experience,
-    other_titles,
-    registration_id,
-    village_id,
-    title_id,
-    created_at,
-    updated_at
-FROM dpo_details
+    dd.*,
+    pdt.name as title_name
+FROM dpo_details dd
+JOIN pdpo_dpo_titles pdt on dd.title_id = pdt.id
 WHERE registration_id = $1;
+
+-- name: GetDPODetailByTrackingNumber :one
+SELECT
+    dd.*,
+    pdt.name as title_name
+FROM dpo_details dd
+         JOIN registrations r ON dd.registration_id = r.id
+         JOIN applications a ON r.application_id = a.id
+         JOIN pdpo_dpo_titles pdt on dd.title_id = pdt.id
+WHERE a.tracking_number = $1;
 
 -- name: GetDPODetailById :one
 SELECT
-    id,
-    email,
-    phone,
-    type,
-    first_name,
-    last_name,
-    years_of_experience,
-    other_titles,
-    registration_id,
-    village_id,
-    title_id,
-    created_at,
-    updated_at
-FROM dpo_details
-WHERE id = $1;
+    dd.*,
+    pdt.name as title_name
+FROM dpo_details dd
+         JOIN pdpo_dpo_titles pdt on dd.title_id = pdt.id
+WHERE dd.id = $1;

@@ -1147,18 +1147,10 @@ func (s service) GetChildrenData(ctx context.Context, request httpRequests.Paged
 		return DataCategoryResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
-	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, trackingNumber)
+	dbChildrenData, err := s.db.GetRegistrationChildrenDataByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return DataCategoryResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
-		}
-		return DataCategoryResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
-	}
-
-	dbChildrenData, err := s.db.GetRegistrationChildrenDataByRegistrationID(ctx, registration.ID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return DataCategoryResponse{}, pkgError.ValidationError[any](errors.New("Children data not submitted for this tracking number!"), registration.ID)
+			return DataCategoryResponse{}, pkgError.ValidationError[any](errors.New("Children data not submitted for this tracking number!"), trackingNumber)
 		}
 		return DataCategoryResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
@@ -1178,7 +1170,7 @@ func (s service) GetChildrenData(ctx context.Context, request httpRequests.Paged
 	}
 
 	return DataCategoryResponse{
-		TrackingNumber: registration.TrackingNumber,
+		TrackingNumber: trackingNumber,
 		DataCategories: childrenData,
 	}, nil
 }
@@ -1189,18 +1181,10 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 		return DpoDetailsResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
-	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, trackingNumber)
+	dpoDetails, err := s.db.GetDPODetailByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return DpoDetailsResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
-		}
-		return DpoDetailsResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
-	}
-
-	dpoDetails, err := s.db.GetDPODetailByRegistrationId(ctx, registration.ID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return DpoDetailsResponse{}, pkgError.ValidationError[any](errors.New("DPO details not submitted for this tracking number!"), registration.ID)
+			return DpoDetailsResponse{}, pkgError.ValidationError[any](errors.New("DPO details not submitted for this tracking number!"), trackingNumber)
 		}
 		return DpoDetailsResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
@@ -1245,7 +1229,7 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 	}
 
 	return DpoDetailsResponse{
-		TrackingNumber:    registration.TrackingNumber,
+		TrackingNumber:    trackingNumber,
 		Email:             dpoDetails.Email,
 		Phone:             dpoDetails.Phone,
 		Type:              dpoDetails.Type,
@@ -1253,8 +1237,9 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 		LastName:          dpoDetails.LastName,
 		YearsOfExperience: int(dpoDetails.YearsOfExperience.Int32),
 		OtherTitles:       otherTitles,
-		VillageID:         dpoDetails.VillageID.String(),
-		TitleID:           dpoDetails.TitleID.String(),
+		VillageID:         dpoDetails.VillageID,
+		TitleID:           dpoDetails.TitleID,
+		TitleName:         dpoDetails.TitleName,
 		Memberships:       membershipIDs,
 		Certifications:    certificationIDs,
 		Qualifications:    qualificationIDs,
@@ -1267,18 +1252,10 @@ func (s service) GetSecurityMeasures(ctx context.Context, request httpRequests.P
 		return SecurityMeasuresResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
-	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, trackingNumber)
+	dbSecurityMeasures, err := s.db.GetRegistrationSecurityMeasuresByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return SecurityMeasuresResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
-		}
-		return SecurityMeasuresResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
-	}
-
-	dbSecurityMeasures, err := s.db.GetRegistrationSecurityMeasuresByRegistrationID(ctx, registration.ID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return SecurityMeasuresResponse{}, pkgError.ValidationError[any](errors.New("Security measures not submitted for this tracking number!"), registration.ID)
+			return SecurityMeasuresResponse{}, pkgError.ValidationError[any](errors.New("Security measures not submitted for this tracking number!"), trackingNumber)
 		}
 		return SecurityMeasuresResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
@@ -1299,9 +1276,8 @@ func (s service) GetSecurityMeasures(ctx context.Context, request httpRequests.P
 		})
 
 	}
-
 	return SecurityMeasuresResponse{
-		TrackingNumber:   registration.TrackingNumber,
+		TrackingNumber:   trackingNumber,
 		SecurityMeasures: securityMeasures,
 	}, nil
 }

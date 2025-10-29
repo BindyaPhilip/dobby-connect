@@ -148,22 +148,18 @@ func (q *Queries) DeleteRegistrationDataCollectionsByRegistrationID(ctx context.
 	return err
 }
 
-const getRegistrationChildrenDataByRegistrationID = `-- name: GetRegistrationChildrenDataByRegistrationID :many
+const getRegistrationChildrenDataByTrackingNumber = `-- name: GetRegistrationChildrenDataByTrackingNumber :many
 SELECT
-    id,
-    registration_id,
-    data_collection_id,
-    name,
-    options,
-    created_at,
-    updated_at
-FROM registration_children_data
-WHERE registration_id = $1
-ORDER BY created_at DESC
+    rcd.id, rcd.registration_id, rcd.data_collection_id, rcd.name, rcd.options, rcd.created_at, rcd.updated_at
+FROM registration_children_data rcd
+         JOIN registrations r ON rcd.registration_id = r.id
+         JOIN applications a ON r.application_id = a.id
+WHERE a.tracking_number = $1
+ORDER BY rcd.created_at DESC
 `
 
-func (q *Queries) GetRegistrationChildrenDataByRegistrationID(ctx context.Context, registrationID uuid.UUID) ([]RegistrationChildrenDatum, error) {
-	rows, err := q.db.Query(ctx, getRegistrationChildrenDataByRegistrationID, registrationID)
+func (q *Queries) GetRegistrationChildrenDataByTrackingNumber(ctx context.Context, trackingNumber string) ([]RegistrationChildrenDatum, error) {
+	rows, err := q.db.Query(ctx, getRegistrationChildrenDataByTrackingNumber, trackingNumber)
 	if err != nil {
 		return nil, err
 	}
