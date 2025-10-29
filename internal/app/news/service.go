@@ -24,6 +24,7 @@ type ServiceImp interface {
 	SaveCategory(ctx context.Context, request CategoryRequest) (CategoryResponse, pkgErrors.Error)
 	SaveArticle(ctx context.Context, request ArticleRequest) (ArticleResponse, pkgErrors.Error)
 	GetPublicArticles(ctx context.Context, request ArticlePagedRequest) (httpRequests.Pagination, pkgErrors.Error)
+	DeleteCategory(ctx context.Context, request httpRequests.PagedRequest) (bool, pkgErrors.Error)
 }
 
 type service struct {
@@ -177,6 +178,14 @@ func (s service) SaveArticle(ctx context.Context, request ArticleRequest) (Artic
 		UpdatedAt:        item.UpdatedAt.Format(time.DateTime),
 	}, nil
 
+}
+
+func (s service) DeleteCategory(ctx context.Context, request httpRequests.PagedRequest) (bool, pkgErrors.Error) {
+	err := s.db.DeleteNewsCategory(ctx, utils.StringToUUID(request.Query.(string)))
+	if err != nil {
+		return false, pkgErrors.SQLError[any](err, request)
+	}
+	return true, nil
 }
 
 func NewNewsServiceImpl(db *sql.SqlDB, config *config.Config) ServiceImp {

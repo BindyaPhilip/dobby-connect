@@ -8292,6 +8292,9 @@ const docTemplate = `{
                 "titleId": {
                     "type": "string"
                 },
+                "titleName": {
+                    "type": "string"
+                },
                 "trackingNumber": {
                     "type": "string"
                 },
