@@ -178,16 +178,24 @@ func (q *Queries) GetRegistrationByApplicationID(ctx context.Context, dollar_1 u
 const getRegistrationByTrackingNumber = `-- name: GetRegistrationByTrackingNumber :one
 SELECT r.id         AS id,
        a.id         AS application_id,
+       CASE
+           WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
+           WHEN r.type = 'ENTITY' THEN e.organisation_name
+           END      AS name,
        r.email,
        r.type,
        r.phone,
        r.classification_id,
+       cl.description as classification,
        r.primary_regulator_id,
+       rg.name as primary_regulator_name,
        r.is_banking,
        r.village_id,
+       au.name as village,
        r.street_address,
        r.category,
        r.nature_of_business_id,
+       nob.name as nature_of_business,
        r.updated_at AS business_updated_at,
        a.tracking_number,
        a.type       AS application_type,
@@ -196,22 +204,33 @@ SELECT r.id         AS id,
        a.updated_at AS application_updated_at
 FROM registrations r
          JOIN applications a ON a.id = r.application_id
+         JOIN regulators rg ON rg.id = r.primary_regulator_id
+         JOIN classifications cl ON cl.id = r.classification_id
+         JOIN nature_of_businesses nob ON nob.id = r.nature_of_business_id
+         JOIN admin_units au ON au.id = r.village_id
+         LEFT JOIN entity_basic_details e ON e.registration_id = r.id AND r.type = 'ENTITY'
+         LEFT JOIN individual_basic_details i ON i.registration_id = r.id AND r.type = 'INDIVIDUAL'
 WHERE a.tracking_number = $1::text
 `
 
 type GetRegistrationByTrackingNumberRow struct {
 	ID                   uuid.UUID        `json:"id"`
 	ApplicationID        uuid.UUID        `json:"applicationId"`
+	Name                 interface{}      `json:"name"`
 	Email                string           `json:"email"`
 	Type                 RegistrationType `json:"type"`
 	Phone                string           `json:"phone"`
 	ClassificationID     uuid.UUID        `json:"classificationId"`
+	Classification       string           `json:"classification"`
 	PrimaryRegulatorID   uuid.NullUUID    `json:"primaryRegulatorId"`
+	PrimaryRegulatorName string           `json:"primaryRegulatorName"`
 	IsBanking            bool             `json:"isBanking"`
 	VillageID            uuid.UUID        `json:"villageId"`
+	Village              string           `json:"village"`
 	StreetAddress        string           `json:"streetAddress"`
 	Category             string           `json:"category"`
 	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
+	NatureOfBusiness     string           `json:"natureOfBusiness"`
 	BusinessUpdatedAt    time.Time        `json:"businessUpdatedAt"`
 	TrackingNumber       string           `json:"trackingNumber"`
 	ApplicationType      string           `json:"applicationType"`
@@ -226,16 +245,21 @@ func (q *Queries) GetRegistrationByTrackingNumber(ctx context.Context, dollar_1 
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
+		&i.Name,
 		&i.Email,
 		&i.Type,
 		&i.Phone,
 		&i.ClassificationID,
+		&i.Classification,
 		&i.PrimaryRegulatorID,
+		&i.PrimaryRegulatorName,
 		&i.IsBanking,
 		&i.VillageID,
+		&i.Village,
 		&i.StreetAddress,
 		&i.Category,
 		&i.NatureOfBusinessID,
+		&i.NatureOfBusiness,
 		&i.BusinessUpdatedAt,
 		&i.TrackingNumber,
 		&i.ApplicationType,
