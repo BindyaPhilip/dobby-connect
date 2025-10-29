@@ -24,6 +24,7 @@ type ServiceImp interface {
 	SaveCategory(ctx context.Context, request CategoryRequest) (CategoryResponse, pkgErrors.Error)
 	SaveArticle(ctx context.Context, request ArticleRequest) (ArticleResponse, pkgErrors.Error)
 	GetPublicArticles(ctx context.Context, request ArticlePagedRequest) (httpRequests.Pagination, pkgErrors.Error)
+	DeleteArticle(ctx context.Context, request httpRequests.PagedRequest) (bool, pkgErrors.Error)
 	DeleteCategory(ctx context.Context, request httpRequests.PagedRequest) (bool, pkgErrors.Error)
 }
 
@@ -182,6 +183,14 @@ func (s service) SaveArticle(ctx context.Context, request ArticleRequest) (Artic
 
 func (s service) DeleteCategory(ctx context.Context, request httpRequests.PagedRequest) (bool, pkgErrors.Error) {
 	err := s.db.DeleteNewsCategory(ctx, utils.StringToUUID(request.Query.(string)))
+	if err != nil {
+		return false, pkgErrors.SQLError[any](err, request)
+	}
+	return true, nil
+}
+
+func (s service) DeleteArticle(ctx context.Context, request httpRequests.PagedRequest) (bool, pkgErrors.Error) {
+	err := s.db.DeleteArticle(ctx, utils.StringToUUID(request.Query.(string)))
 	if err != nil {
 		return false, pkgErrors.SQLError[any](err, request)
 	}
