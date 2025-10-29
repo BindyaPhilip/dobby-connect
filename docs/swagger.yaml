@@ -1137,9 +1137,13 @@ definitions:
     properties:
       bodyID:
         type: string
+      bodyName:
+        type: string
       id:
         type: string
       purposeID:
+        type: string
+      purposeName:
         type: string
     type: object
   internal_app_registration.DisclosureCountryAndPurposeRequest:
@@ -1499,12 +1503,13 @@ definitions:
     properties:
       itemId:
         type: string
+      itemName:
+        type: string
       options:
         items:
           type: string
         type: array
     required:
-    - itemId
     - options
     type: object
   internal_app_registration.SubmitApplicationRequest:

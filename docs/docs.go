@@ -8134,10 +8134,16 @@ const docTemplate = `{
                 "bodyID": {
                     "type": "string"
                 },
+                "bodyName": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
                 "purposeID": {
+                    "type": "string"
+                },
+                "purposeName": {
                     "type": "string"
                 }
             }
@@ -8663,11 +8669,13 @@ const docTemplate = `{
         "internal_app_registration.SingleDataCategoryResponse": {
             "type": "object",
             "required": [
-                "itemId",
                 "options"
             ],
             "properties": {
                 "itemId": {
+                    "type": "string"
+                },
+                "itemName": {
                     "type": "string"
                 },
                 "options": {

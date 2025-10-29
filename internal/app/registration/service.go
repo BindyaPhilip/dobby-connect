@@ -143,13 +143,11 @@ func (s service) GetDataCollectionPurpose(ctx context.Context, request httpReque
 		}
 	}
 
-	law, _ := s.db.GetLawForDataCollectionById(ctx, purpose.LawForDataCollectionID)
-
 	return DataCollectionPurposeResponse{
 		TrackingNumber:         registration.TrackingNumber,
 		Purpose:                purpose.Purpose,
 		LawForDataCollectionId: purpose.LawForDataCollectionID,
-		LawForDataCollection:   law.Name,
+		LawForDataCollection:   purpose.LawName,
 		TotalRecords:           purpose.TotalRecords,
 		PercentageAnnualGrowth: purpose.PercentageAnnualGrowth,
 		RetentionPeriod:        purpose.RetentionPeriod,
@@ -1033,11 +1031,13 @@ func (s service) GetDataDisclosure(ctx context.Context, request httpRequests.Pag
 	}
 
 	bodies := make([]DisclosureBodyAndPurposeResponse, 0)
-	for _, body := range dbBodies {
+	for _, disclosureBody := range dbBodies {
 		bodies = append(bodies, DisclosureBodyAndPurposeResponse{
-			ID:        body.ID,
-			BodyID:    body.DisclosureBodyID,
-			PurposeID: body.DisclosurePurposeID,
+			ID:          disclosureBody.ID,
+			BodyID:      disclosureBody.DisclosureBodyID,
+			BodyName:    disclosureBody.DisclosureBodyName,
+			PurposeID:   disclosureBody.DisclosurePurposeID,
+			PurposeName: disclosureBody.DisclosurePurposeName,
 		})
 	}
 
@@ -1129,8 +1129,9 @@ func (s service) GetDataCategories(ctx context.Context, request httpRequests.Pag
 		}
 
 		dataCategories = append(dataCategories, SingleDataCategoryResponse{
-			ItemId:  category.DataCollectionID.String(),
-			Options: options,
+			ItemId:   category.DataCollectionID.String(),
+			ItemName: category.Name,
+			Options:  options,
 		})
 	}
 
@@ -1170,8 +1171,9 @@ func (s service) GetChildrenData(ctx context.Context, request httpRequests.Paged
 		}
 
 		childrenData = append(childrenData, SingleDataCategoryResponse{
-			ItemId:  childData.DataCollectionID.String(),
-			Options: options,
+			ItemId:   childData.DataCollectionID.String(),
+			ItemName: childData.Name,
+			Options:  options,
 		})
 	}
 
@@ -1291,8 +1293,9 @@ func (s service) GetSecurityMeasures(ctx context.Context, request httpRequests.P
 			continue // Skip if we can't determine the scope
 		}
 		securityMeasures = append(securityMeasures, SingleDataCategoryResponse{
-			ItemId:  measure.DataCollectionID.String(),
-			Options: options,
+			ItemId:   measure.DataCollectionID.String(),
+			ItemName: measure.Name,
+			Options:  options,
 		})
 
 	}
