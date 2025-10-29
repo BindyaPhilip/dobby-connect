@@ -31,7 +31,7 @@ INSERT INTO registry (registration_number,
                       application_id,
                       status,
                       commencement_date)
-VALUES ($1, generate_license_number(),$2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+VALUES ($1, generate_license_number(), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number
 `
 
@@ -103,7 +103,9 @@ func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) 
 }
 
 const getRegistryEntityById = `-- name: GetRegistryEntityById :one
-SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number FROM registry WHERE id = $1
+SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number
+FROM registry
+WHERE id = $1
 `
 
 func (q *Queries) GetRegistryEntityById(ctx context.Context, id uuid.UUID) (Registry, error) {
@@ -136,7 +138,9 @@ func (q *Queries) GetRegistryEntityById(ctx context.Context, id uuid.UUID) (Regi
 }
 
 const getRegistryEntityByUserId = `-- name: GetRegistryEntityByUserId :one
-SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number FROM registry WHERE user_id = $1
+SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number
+FROM registry
+WHERE user_id = $1
 `
 
 func (q *Queries) GetRegistryEntityByUserId(ctx context.Context, userID uuid.NullUUID) (Registry, error) {
@@ -177,6 +181,7 @@ WHERE (
     $1::text = '' OR
     CONCAT_WS(
             ' ',
+            r.name,
             r.email,
             r.phone,
             r.street_address,
@@ -284,6 +289,7 @@ WHERE (
     $1::text = '' OR
     CONCAT_WS(
             ' ',
+            r.name,
             r.email,
             r.phone,
             r.street_address,
@@ -318,20 +324,19 @@ func (q *Queries) ListRegistryCount(ctx context.Context, arg ListRegistryCountPa
 
 const updateRegistryByRegistrationNumber = `-- name: UpdateRegistryByRegistrationNumber :one
 UPDATE registry
-SET
-    name = $2,
-    email = $3,
-    phone = $4,
-    classification_id = $5,
-    primary_regulator_id = $6,
-    is_banking = $7,
-    village_id = $8,
-    street_address = $9,
-    category = $10,
+SET name                  = $2,
+    email                 = $3,
+    phone                 = $4,
+    classification_id     = $5,
+    primary_regulator_id  = $6,
+    is_banking            = $7,
+    village_id            = $8,
+    street_address        = $9,
+    category              = $10,
     nature_of_business_id = $11,
-    application_id = $12,
-    status = $13,
-    updated_at = CURRENT_TIMESTAMP
+    application_id        = $12,
+    status                = $13,
+    updated_at            = CURRENT_TIMESTAMP
 WHERE registration_number = $1
 RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number
 `
@@ -396,7 +401,10 @@ func (q *Queries) UpdateRegistryByRegistrationNumber(ctx context.Context, arg Up
 }
 
 const updateRegistryName = `-- name: UpdateRegistryName :one
-UPDATE registry SET name = $1 WHERE id = $2 RETURNING id
+UPDATE registry
+SET name = $1
+WHERE id = $2
+RETURNING id
 `
 
 type UpdateRegistryNameParams struct {
