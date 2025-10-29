@@ -19,8 +19,9 @@ ON CONFLICT (registration_id) DO UPDATE
 RETURNING *;
 
 -- name: GetRegistrationDataCollectionPurposeByRegistrationId :one
-SELECT *
-FROM registration_data_collection_purposes
+SELECT *,l.name as law_name
+FROM registration_data_collection_purposes rdcp
+JOIN laws_for_data_collection l ON rdcp.law_for_data_collection_id = l.id
 WHERE registration_id = $1;
 
 -- name: DeleteRegistrationDataCollectionPurposeByRegistrationId :exec

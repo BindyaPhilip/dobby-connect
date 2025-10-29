@@ -64,28 +64,37 @@ func (q *Queries) GetDataDisclosureBodyAndPurposeByRegistrationID(ctx context.Co
 }
 
 const listDataDisclosureBodyAndPurposesByRegistrationID = `-- name: ListDataDisclosureBodyAndPurposesByRegistrationID :many
-SELECT id, registration_id, disclosure_body_id, disclosure_purpose_id, created_at, updated_at
-FROM registration_bodies_and_purpose_of_disclosure
+SELECT rbapod.id,rbapod.disclosure_body_id,ddpb.name as disclosure_body_name,rbapod.disclosure_purpose_id,ddp.name as disclosure_purpose_name
+FROM registration_bodies_and_purpose_of_disclosure rbapod
+JOIN public.data_disclosure_person_body ddpb on ddpb.id = registration_bodies_and_purpose_of_disclosure.disclosure_body_id
+JOIN public.data_disclosure_purpose ddp on rbapod.disclosure_purpose_id = ddp.id
 WHERE registration_id = $1
-ORDER BY created_at DESC
+ORDER BY rbapod.created_at DESC
 `
 
-func (q *Queries) ListDataDisclosureBodyAndPurposesByRegistrationID(ctx context.Context, registrationID uuid.UUID) ([]RegistrationBodiesAndPurposeOfDisclosure, error) {
+type ListDataDisclosureBodyAndPurposesByRegistrationIDRow struct {
+	ID                    uuid.UUID `json:"id"`
+	DisclosureBodyID      uuid.UUID `json:"disclosureBodyId"`
+	DisclosureBodyName    string    `json:"disclosureBodyName"`
+	DisclosurePurposeID   uuid.UUID `json:"disclosurePurposeId"`
+	DisclosurePurposeName string    `json:"disclosurePurposeName"`
+}
+
+func (q *Queries) ListDataDisclosureBodyAndPurposesByRegistrationID(ctx context.Context, registrationID uuid.UUID) ([]ListDataDisclosureBodyAndPurposesByRegistrationIDRow, error) {
 	rows, err := q.db.Query(ctx, listDataDisclosureBodyAndPurposesByRegistrationID, registrationID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []RegistrationBodiesAndPurposeOfDisclosure
+	var items []ListDataDisclosureBodyAndPurposesByRegistrationIDRow
 	for rows.Next() {
-		var i RegistrationBodiesAndPurposeOfDisclosure
+		var i ListDataDisclosureBodyAndPurposesByRegistrationIDRow
 		if err := rows.Scan(
 			&i.ID,
-			&i.RegistrationID,
 			&i.DisclosureBodyID,
+			&i.DisclosureBodyName,
 			&i.DisclosurePurposeID,
-			&i.CreatedAt,
-			&i.UpdatedAt,
+			&i.DisclosurePurposeName,
 		); err != nil {
 			return nil, err
 		}

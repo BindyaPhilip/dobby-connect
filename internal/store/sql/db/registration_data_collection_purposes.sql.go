@@ -7,6 +7,8 @@ package db
 
 import (
 	"context"
+	"database/sql"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -76,14 +78,34 @@ func (q *Queries) DeleteRegistrationDataCollectionPurposeByRegistrationId(ctx co
 }
 
 const getRegistrationDataCollectionPurposeByRegistrationId = `-- name: GetRegistrationDataCollectionPurposeByRegistrationId :one
-SELECT id, registration_id, purpose, law_for_data_collection_id, total_records, percentage_annual_growth, retention_period, created_at, updated_at
-FROM registration_data_collection_purposes
+SELECT rdcp.id, registration_id, purpose, law_for_data_collection_id, total_records, percentage_annual_growth, retention_period, rdcp.created_at, rdcp.updated_at, l.id, name, description, status, l.created_at, l.updated_at,l.name as law_name
+FROM registration_data_collection_purposes rdcp
+JOIN laws_for_data_collection l ON rdcp.law_for_data_collection_id = l.id
 WHERE registration_id = $1
 `
 
-func (q *Queries) GetRegistrationDataCollectionPurposeByRegistrationId(ctx context.Context, registrationID uuid.UUID) (RegistrationDataCollectionPurpose, error) {
+type GetRegistrationDataCollectionPurposeByRegistrationIdRow struct {
+	ID                     uuid.UUID      `json:"id"`
+	RegistrationID         uuid.UUID      `json:"registrationId"`
+	Purpose                string         `json:"purpose"`
+	LawForDataCollectionID uuid.UUID      `json:"lawForDataCollectionId"`
+	TotalRecords           int64          `json:"totalRecords"`
+	PercentageAnnualGrowth float32        `json:"percentageAnnualGrowth"`
+	RetentionPeriod        int64          `json:"retentionPeriod"`
+	CreatedAt              sql.NullTime   `json:"createdAt"`
+	UpdatedAt              sql.NullTime   `json:"updatedAt"`
+	ID_2                   uuid.UUID      `json:"id2"`
+	Name                   string         `json:"name"`
+	Description            sql.NullString `json:"description"`
+	Status                 string         `json:"status"`
+	CreatedAt_2            time.Time      `json:"createdAt2"`
+	UpdatedAt_2            time.Time      `json:"updatedAt2"`
+	LawName                string         `json:"lawName"`
+}
+
+func (q *Queries) GetRegistrationDataCollectionPurposeByRegistrationId(ctx context.Context, registrationID uuid.UUID) (GetRegistrationDataCollectionPurposeByRegistrationIdRow, error) {
 	row := q.db.QueryRow(ctx, getRegistrationDataCollectionPurposeByRegistrationId, registrationID)
-	var i RegistrationDataCollectionPurpose
+	var i GetRegistrationDataCollectionPurposeByRegistrationIdRow
 	err := row.Scan(
 		&i.ID,
 		&i.RegistrationID,
@@ -94,6 +116,13 @@ func (q *Queries) GetRegistrationDataCollectionPurposeByRegistrationId(ctx conte
 		&i.RetentionPeriod,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ID_2,
+		&i.Name,
+		&i.Description,
+		&i.Status,
+		&i.CreatedAt_2,
+		&i.UpdatedAt_2,
+		&i.LawName,
 	)
 	return i, err
 }

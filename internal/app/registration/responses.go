@@ -93,8 +93,9 @@ type DataCategoryResponse struct {
 }
 
 type SingleDataCategoryResponse struct {
-	ItemId  string   `json:"itemId" validate:"required"`
-	Options []string `json:"options" validate:"required"`
+	ItemId   string   `json:"itemId"`
+	ItemName string   `json:"itemName"`
+	Options  []string `json:"options" validate:"required"`
 }
 
 type AttachmentResponse struct {
@@ -109,9 +110,11 @@ type AttachmentUploadResponse struct {
 }
 
 type DisclosureBodyAndPurposeResponse struct {
-	ID        uuid.UUID `json:"id"`
-	BodyID    uuid.UUID `json:"bodyID"`
-	PurposeID uuid.UUID `json:"purposeID"`
+	ID          uuid.UUID `json:"id"`
+	BodyID      uuid.UUID `json:"bodyID"`
+	BodyName    string    `json:"bodyName"`
+	PurposeID   uuid.UUID `json:"purposeID"`
+	PurposeName string    `json:"purposeName"`
 }
 
 type DisclosureCountryAndPurposeResponse struct {
