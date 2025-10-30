@@ -1590,23 +1590,6 @@ func (s service) LegalApproveApplication(ctx context.Context, request ApproveApp
 	return request.TrackingNumber, nil
 }
 
-func formatUgandanNumber(phone string) string {
-	// Remove any existing spaces or dashes
-	cleaned := strings.ReplaceAll(phone, " ", "")
-	cleaned = strings.ReplaceAll(cleaned, "-", "")
-
-	// Remove leading zero if present
-	if strings.HasPrefix(cleaned, "0") {
-		cleaned = cleaned[1:]
-	} else if strings.HasPrefix(cleaned, "+256") {
-		return cleaned
-	} else if strings.HasPrefix(cleaned, "256") {
-		return "+" + cleaned
-	}
-
-	// Add Uganda country code
-	return "+256" + cleaned
-}
 func (s service) QueryLegalApplication(ctx context.Context, req QueryApplicationRequest) (string, pkgError.Error) {
 	return s.QueryApplication(ctx, req, "LEGAL")
 }
@@ -1688,7 +1671,7 @@ func (s service) QueryApplication(ctx context.Context, req QueryApplicationReque
 		Template: external.TemplateApplicationQueried,
 		Recipients: []external.Recipient{{
 			Email: registration.Email,
-			Phone: formatUgandanNumber(registration.Phone),
+			Phone: utils.FormatUgandanNumber(registration.Phone),
 		}},
 		Data: map[string]any{
 			"trackingNo": registration.TrackingNumber,
@@ -1830,7 +1813,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	// Get applicant details
 	var Name, RegistrationNumber string
 	newUserArgs := auth.RegisterUserRequest{
-		AccountID: BUSINESS_ACCOUNT_ID, Username: registration.Email, Phone: formatUgandanNumber(registration.Phone),
+		AccountID: BUSINESS_ACCOUNT_ID, Username: registration.Email, Phone: utils.FormatUgandanNumber(registration.Phone),
 	}
 	if registration.Type == db.RegistrationTypeINDIVIDUAL {
 		if individual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID); err == nil {
@@ -1876,7 +1859,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 			Status:             db.RegistryStatusREGISTERED,
 			Name:               Name,
 			Email:              registration.Email,
-			Phone:              formatUgandanNumber(registration.Phone),
+			Phone:              utils.FormatUgandanNumber(registration.Phone),
 			ClassificationID:   registration.ClassificationID,
 			PrimaryRegulatorID: registration.PrimaryRegulatorID,
 			IsBanking:          registration.IsBanking,
@@ -1902,7 +1885,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 			Status:             db.RegistryStatusREGISTERED,
 			Name:               Name,
 			Email:              registration.Email,
-			Phone:              formatUgandanNumber(registration.Phone),
+			Phone:              utils.FormatUgandanNumber(registration.Phone),
 			ClassificationID:   registration.ClassificationID,
 			PrimaryRegulatorID: registration.PrimaryRegulatorID,
 			IsBanking:          registration.IsBanking,
@@ -2005,7 +1988,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		Recipients: []external.Recipient{{
 			Name:  Name,
 			Email: registration.Email,
-			Phone: formatUgandanNumber(registration.Phone),
+			Phone: utils.FormatUgandanNumber(registration.Phone),
 		}},
 		Data: map[string]any{
 			"name": Name,

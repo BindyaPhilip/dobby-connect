@@ -244,3 +244,21 @@ func JSONBToStringSlice(jsonb pgtype.JSONB) ([]string, error) {
 	}
 	return arr, nil
 }
+
+func FormatUgandanNumber(phone string) string {
+	// Remove any existing spaces or dashes
+	cleaned := strings.ReplaceAll(phone, " ", "")
+	cleaned = strings.ReplaceAll(cleaned, "-", "")
+
+	// Remove leading zero if present
+	if strings.HasPrefix(cleaned, "0") {
+		cleaned = cleaned[1:]
+	} else if strings.HasPrefix(cleaned, "+256") {
+		return cleaned
+	} else if strings.HasPrefix(cleaned, "256") {
+		return "+" + cleaned
+	}
+
+	// Add Uganda country code
+	return "+256" + cleaned
+}

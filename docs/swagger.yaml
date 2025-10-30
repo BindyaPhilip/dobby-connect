@@ -1,8 +1,5835 @@
+definitions:
+  github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.AuditCategoryTypeEnum:
+    enum:
+    - 1st_party
+    - 2nd_party
+    - 3rd_party
+    type: string
+    x-enum-varnames:
+    - AuditCategoryTypeEnum1stParty
+    - AuditCategoryTypeEnum2ndParty
+    - AuditCategoryTypeEnum3rdParty
+  github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.BreachTypeEnum:
+    enum:
+    - unauthorized-access
+    - data-loss
+    - system-intrusion
+    - malware
+    - phishing
+    - insider-threat
+    - physical-theft
+    - other
+    type: string
+    x-enum-varnames:
+    - BreachTypeEnumUnauthorizedAccess
+    - BreachTypeEnumDataLoss
+    - BreachTypeEnumSystemIntrusion
+    - BreachTypeEnumMalware
+    - BreachTypeEnumPhishing
+    - BreachTypeEnumInsiderThreat
+    - BreachTypeEnumPhysicalTheft
+    - BreachTypeEnumOther
+  github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.InformationCenterResourceType:
+    enum:
+    - PDF
+    - TEXT
+    - SLIDES
+    - VIDEO
+    - CHECKLIST
+    - TEMPLATE
+    type: string
+    x-enum-varnames:
+    - InformationCenterResourceTypePDF
+    - InformationCenterResourceTypeTEXT
+    - InformationCenterResourceTypeSLIDES
+    - InformationCenterResourceTypeVIDEO
+    - InformationCenterResourceTypeCHECKLIST
+    - InformationCenterResourceTypeTEMPLATE
+  github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.RegistrationType:
+    enum:
+    - ENTITY
+    - INDIVIDUAL
+    type: string
+    x-enum-varnames:
+    - RegistrationTypeENTITY
+    - RegistrationTypeINDIVIDUAL
+  internal_app_accounts.AccountRequest:
+    properties:
+      email:
+        type: string
+      firstName:
+        type: string
+      isUgandan:
+        type: boolean
+      lastName:
+        type: string
+      name:
+        type: string
+      phone:
+        type: string
+      type:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.RegistrationType'
+    type: object
+  internal_app_accounts.AccountResponse:
+    properties:
+      applicationId:
+        type: string
+      createdAt:
+        type: string
+      email:
+        type: string
+      firstName:
+        type: string
+      id:
+        type: string
+      isUgandan:
+        type: boolean
+      lastName:
+        type: string
+      name:
+        type: string
+      phone:
+        type: string
+      type:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.RegistrationType'
+      updatedAt:
+        type: string
+      userId:
+        type: string
+    type: object
+  internal_app_compliance.ApproveComplianceRequest:
+    properties:
+      recommendations:
+        items:
+          $ref: '#/definitions/internal_app_compliance.Recommendation'
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_compliance.AttachmentRequest:
+    properties:
+      fileName:
+        type: string
+      key:
+        type: string
+      section:
+        type: string
+    type: object
+  internal_app_compliance.AttachmentResponse:
+    properties:
+      fileName:
+        type: string
+      key:
+        type: string
+      section:
+        type: string
+    type: object
+  internal_app_compliance.BreachDetailRequest:
+    properties:
+      breachType:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.BreachTypeEnum'
+      breachTypeOther:
+        type: string
+      breachYear:
+        maximum: 2030
+        minimum: 2000
+        type: integer
+      numberOfBreaches:
+        minimum: 0
+        type: integer
+      pendingCount:
+        minimum: 0
+        type: integer
+      resolvedCount:
+        minimum: 0
+        type: integer
+    required:
+    - breachType
+    - breachYear
+    type: object
+  internal_app_compliance.BreachDetailResponse:
+    properties:
+      breachType:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.BreachTypeEnum'
+      breachTypeOther:
+        type: string
+      breachYear:
+        maximum: 2030
+        minimum: 2000
+        type: integer
+      numberOfBreaches:
+        minimum: 0
+        type: integer
+      pendingCount:
+        minimum: 0
+        type: integer
+      resolvedCount:
+        minimum: 0
+        type: integer
+    required:
+    - breachType
+    - breachYear
+    type: object
+  internal_app_compliance.ComplainceAttachmentsRequest:
+    properties:
+      attachments:
+        items:
+          $ref: '#/definitions/internal_app_compliance.AttachmentRequest'
+        type: array
+      trackingNumber:
+        type: string
+    required:
+    - attachments
+    type: object
+  internal_app_compliance.ComplainceAttachmentsResponse:
+    properties:
+      attachments:
+        items:
+          $ref: '#/definitions/internal_app_compliance.AttachmentResponse'
+        type: array
+    required:
+    - attachments
+    type: object
+  internal_app_compliance.ComplainceConclusionRequest:
+    properties:
+      conclusionText:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_compliance.ComplainceConclusionResponse:
+    properties:
+      conclusionText:
+        type: string
+    type: object
+  internal_app_compliance.ComplainceDpoTeamMemberRequest:
+    properties:
+      name:
+        type: string
+      position:
+        type: string
+    type: object
+  internal_app_compliance.ComplainceDpoTeamMemberResponse:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      position:
+        type: string
+    type: object
+  internal_app_compliance.ComplainceInitRequest:
+    properties:
+      overview:
+        type: string
+      reportMonth:
+        type: integer
+      reportYear:
+        type: string
+      trackingNumber:
+        description: For all
+        type: string
+    type: object
+  internal_app_compliance.ComplainceInitResponse:
+    properties:
+      overview:
+        type: string
+      reportMonth:
+        type: integer
+      reportYear:
+        type: string
+    type: object
+  internal_app_compliance.ComplainceLeadershipAndOversightRequest:
+    properties:
+      allocatedResources:
+        type: string
+      hasJobDescription:
+        type: boolean
+      hasPerformanceAppraisal:
+        type: boolean
+      hasSeniorManagementAccess:
+        type: boolean
+      jobDescriptionFilename:
+        type: string
+      performanceAppraisalFilename:
+        type: string
+      reportingLine:
+        type: string
+      seniorManagementMeetingFrequency:
+        type: string
+      teamMembers:
+        items:
+          $ref: '#/definitions/internal_app_compliance.ComplainceDpoTeamMemberRequest'
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_compliance.ComplainceLeadershipAndOversightResponse:
+    properties:
+      allocatedResources:
+        type: string
+      hasJobDescription:
+        type: boolean
+      hasPerformanceAppraisal:
+        type: boolean
+      hasSeniorManagementAccess:
+        type: boolean
+      jobDescriptionFilename:
+        type: string
+      performanceAppraisalFilename:
+        type: string
+      reportingLine:
+        type: string
+      seniorManagementMeetingFrequency:
+        type: string
+      teamMembers:
+        items:
+          $ref: '#/definitions/internal_app_compliance.ComplainceDpoTeamMemberResponse'
+        type: array
+    type: object
+  internal_app_compliance.ComplainceNoticesPolicyProcedureRequest:
+    properties:
+      policies:
+        items:
+          $ref: '#/definitions/internal_app_compliance.ComplaincePolicy'
+        type: array
+      policiesAvailableToStaff:
+        type: boolean
+      policyCommunicationMethod:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_compliance.ComplainceNoticesPolicyProcedureResponse:
+    properties:
+      policies:
+        items:
+          $ref: '#/definitions/internal_app_compliance.ComplaincePolicy'
+        type: array
+      policiesAvailableToStaff:
+        type: boolean
+      policyCommunicationMethod:
+        type: string
+    type: object
+  internal_app_compliance.ComplaincePdpoRegistration:
+    properties:
+      changesMade:
+        additionalProperties: {}
+        type: object
+      endDate:
+        type: string
+      startDate:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_compliance.ComplaincePdpoRegistrationResponse:
+    properties:
+      changesMade:
+        additionalProperties: {}
+        type: object
+      endDate:
+        type: string
+      startDate:
+        type: string
+    type: object
+  internal_app_compliance.ComplaincePolicy:
+    properties:
+      approvalDate:
+        type: string
+      filename:
+        type: string
+      isSelected:
+        type: boolean
+      policyTitle:
+        type: string
+      reviewDate:
+        type: string
+      trainingsConducted:
+        type: integer
+    type: object
+  internal_app_compliance.ComplainceTrainingAwarenessRequest:
+    properties:
+      privacyDayReport:
+        type: string
+      privacyDayReportFilename:
+        type: string
+      staffTrainingsConducted:
+        items:
+          $ref: '#/definitions/internal_app_compliance.DpoStaffTrainingConducted'
+        type: array
+      thirdPartyTrainingsConducted:
+        items:
+          $ref: '#/definitions/internal_app_compliance.ThirdPartyTrainingConducted'
+        type: array
+      trackingNumber:
+        type: string
+      trainingsAttended:
+        items:
+          $ref: '#/definitions/internal_app_compliance.DpoTrainingAttended'
+        type: array
+    type: object
+  internal_app_compliance.ComplainceTrainingAwarenessResponse:
+    properties:
+      privacyDayReport:
+        type: string
+      privacyDayReportFilename:
+        type: string
+      staffTrainingsConducted:
+        items:
+          $ref: '#/definitions/internal_app_compliance.DpoStaffTrainingConducted'
+        type: array
+      thirdPartyTrainingsConducted:
+        items:
+          $ref: '#/definitions/internal_app_compliance.ThirdPartyTrainingConducted'
+        type: array
+      trainingsAttended:
+        items:
+          $ref: '#/definitions/internal_app_compliance.DpoTrainingAttended'
+        type: array
+    type: object
+  internal_app_compliance.ComplaintDetailRequest:
+    properties:
+      natureOfComplaint:
+        type: string
+      pendingCount:
+        type: integer
+      resolvedCount:
+        type: integer
+      totalComplaints:
+        type: integer
+    required:
+    - natureOfComplaint
+    type: object
+  internal_app_compliance.ComplaintDetailResponse:
+    properties:
+      natureOfComplaint:
+        type: string
+      pendingCount:
+        type: integer
+      resolvedCount:
+        type: integer
+      totalComplaints:
+        type: integer
+    required:
+    - natureOfComplaint
+    type: object
+  internal_app_compliance.ComplianceAuditDetailRequest:
+    properties:
+      auditDocumentPath:
+        type: string
+      categoryName:
+        type: string
+      categoryType:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.AuditCategoryTypeEnum'
+      implementationPercentage:
+        type: integer
+      numberOfAudits:
+        type: integer
+    type: object
+  internal_app_compliance.ComplianceAuditDetailResponse:
+    properties:
+      auditDocumentPath:
+        type: string
+      categoryName:
+        type: string
+      categoryType:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.AuditCategoryTypeEnum'
+      implementationPercentage:
+        type: integer
+      numberOfAudits:
+        type: integer
+    type: object
+  internal_app_compliance.ComplianceAuditRequest:
+    properties:
+      auditDetails:
+        items:
+          $ref: '#/definitions/internal_app_compliance.ComplianceAuditDetailRequest'
+        type: array
+      conductedAudits:
+        type: boolean
+      implementedMeasures:
+        type: string
+      keyFindingsSummary:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_compliance.ComplianceAuditResponse:
+    properties:
+      auditDetails:
+        items:
+          $ref: '#/definitions/internal_app_compliance.ComplianceAuditDetailResponse'
+        type: array
+      conductedAudits:
+        type: boolean
+      implementedMeasures:
+        type: string
+      keyFindingsSummary:
+        type: string
+    type: object
+  internal_app_compliance.ComplianceBreachRequest:
+    properties:
+      breachDetails:
+        items:
+          $ref: '#/definitions/internal_app_compliance.BreachDetailRequest'
+        type: array
+      frequentCauseDescription:
+        type: string
+      preventiveMeasuresImplemented:
+        type: string
+      sufferedBreaches:
+        type: boolean
+      trackingNumber:
+        type: string
+    required:
+    - sufferedBreaches
+    type: object
+  internal_app_compliance.ComplianceBreachResponse:
+    properties:
+      breachDetails:
+        items:
+          $ref: '#/definitions/internal_app_compliance.BreachDetailResponse'
+        type: array
+      frequentCauseDescription:
+        type: string
+      preventiveMeasuresImplemented:
+        type: string
+      sufferedBreaches:
+        type: boolean
+    required:
+    - sufferedBreaches
+    type: object
+  internal_app_compliance.ComplianceComplaintRequest:
+    properties:
+      commonComplaintDescription:
+        type: string
+      complaintDetails:
+        items:
+          $ref: '#/definitions/internal_app_compliance.ComplaintDetailRequest'
+        type: array
+      preventiveMeasures:
+        type: string
+      receivedComplaints:
+        type: boolean
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_compliance.ComplianceComplaintResponse:
+    properties:
+      commonComplaintDescription:
+        type: string
+      complaintDetails:
+        items:
+          $ref: '#/definitions/internal_app_compliance.ComplaintDetailResponse'
+        type: array
+      preventiveMeasures:
+        type: string
+      receivedComplaints:
+        type: boolean
+    type: object
+  internal_app_compliance.ComplianceImpactAssessmentRequest:
+    properties:
+      assessmentDetails:
+        items:
+          $ref: '#/definitions/internal_app_compliance.ImpactAssessmentDetailRequest'
+        type: array
+      conductedAssessments:
+        type: boolean
+      implementedMeasures:
+        type: string
+      keyFindingsRecommendations:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_compliance.ComplianceImpactAssessmentResponse:
+    properties:
+      assessmentDetails:
+        items:
+          $ref: '#/definitions/internal_app_compliance.ImpactAssessmentDetailResponse'
+        type: array
+      conductedAssessments:
+        type: boolean
+      implementedMeasures:
+        type: string
+      keyFindingsRecommendations:
+        type: string
+    type: object
+  internal_app_compliance.DpoStaffTrainingConducted:
+    properties:
+      department:
+        type: string
+      evidencePath:
+        type: string
+      staffCompletedTraining:
+        type: integer
+      totalStaffToTrain:
+        type: integer
+    type: object
+  internal_app_compliance.DpoTrainingAttended:
+    properties:
+      conductedBy:
+        type: string
+      evidencePath:
+        type: string
+      trainingDate:
+        type: string
+      trainingTitle:
+        type: string
+    type: object
+  internal_app_compliance.ImpactAssessmentDetailRequest:
+    properties:
+      assessmentConclusionDate:
+        type: string
+      assessmentDocumentPath:
+        type: string
+      dataActivity:
+        type: string
+    type: object
+  internal_app_compliance.ImpactAssessmentDetailResponse:
+    properties:
+      assessmentConclusionDate:
+        type: string
+      assessmentDocumentPath:
+        type: string
+      dataActivity:
+        type: string
+    type: object
+  internal_app_compliance.QueryComplianceRequest:
+    properties:
+      applicationId:
+        type: string
+      comment:
+        type: string
+      data:
+        $ref: '#/definitions/internal_app_compliance.QueryData'
+    type: object
+  internal_app_compliance.QueryData:
+    properties:
+      sections:
+        items:
+          properties:
+            fields:
+              items:
+                type: string
+              type: array
+            message:
+              type: string
+            section:
+              type: string
+          type: object
+        type: array
+    type: object
+  internal_app_compliance.Recommendation:
+    properties:
+      position:
+        type: integer
+      recommendation:
+        type: string
+      section:
+        type: string
+    type: object
+  internal_app_compliance.ThirdPartyTrainingConducted:
+    properties:
+      completedTraining:
+        type: integer
+      evidencePath:
+        type: string
+      thirdPartyName:
+        type: string
+      totalToTrain:
+        type: integer
+    type: object
+  internal_app_configurations.ClassificationResponse:
+    properties:
+      code:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      parentId:
+        $ref: '#/definitions/uuid.NullUUID'
+    type: object
+  internal_app_configurations.ClassificationsRequest:
+    properties:
+      code:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      parentId:
+        type: string
+    required:
+    - description
+    type: object
+  internal_app_configurations.DataDisclosurePersonBodyRequest:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_configurations.DataDisclosurePersonBodyResponse:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_configurations.DataDisclosurePurposeRequest:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_configurations.DataDisclosurePurposeResponse:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_configurations.DataToBeCollectedRequest:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      options:
+        items:
+          type: string
+        type: array
+      position:
+        type: integer
+      scope:
+        type: string
+      selectionType:
+        type: string
+    type: object
+  internal_app_configurations.DataToBeCollectedResponse:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      options: {}
+      position:
+        type: integer
+      scope:
+        type: string
+      selectionType:
+        type: string
+    type: object
+  internal_app_configurations.DpoTitleRequest:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.DpoTitleResponse:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.LawsForDataCollectionRequest:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.LawsForDataCollectionResponse:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.NatureOfBusinessRequest:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_configurations.NatureOfBusinessResponse:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_configurations.ProfessionalCertificationRequest:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.ProfessionalCertificationResponse:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.ProfessionalMembershipRequest:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.ProfessionalMembershipResponse:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.ProfessionalQualificationRequest:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.ProfessionalQualificationResponse:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.RegulatorRequest:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_configurations.RegulatorResponse:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_information_centers.CategoryRequest:
+    properties:
+      icon:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    required:
+    - name
+    type: object
+  internal_app_information_centers.CategoryResponse:
+    properties:
+      icon:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      resource_count:
+        type: integer
+    required:
+    - name
+    type: object
+  internal_app_information_centers.ResourceRequest:
+    properties:
+      categoryId:
+        type: string
+      description:
+        type: string
+      filename:
+        type: string
+      id:
+        type: string
+      title:
+        type: string
+      type:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.InformationCenterResourceType'
+    required:
+    - categoryId
+    - title
+    type: object
+  internal_app_information_centers.ResourceResponse:
+    properties:
+      categoryId:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      filename:
+        type: string
+      id:
+        type: string
+      title:
+        type: string
+      type:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.InformationCenterResourceType'
+      updatedAt:
+        type: string
+    required:
+    - categoryId
+    - title
+    type: object
+  internal_app_news.ArticleRequest:
+    properties:
+      authorName:
+        type: string
+      body:
+        type: string
+      categoryId:
+        type: string
+      featuredImage:
+        type: string
+      id:
+        type: string
+      shortDescription:
+        type: string
+      title:
+        type: string
+    required:
+    - body
+    - categoryId
+    - shortDescription
+    - title
+    type: object
+  internal_app_news.ArticleResponse:
+    properties:
+      authorName:
+        type: string
+      body:
+        type: string
+      categoryId:
+        type: string
+      createdAt:
+        type: string
+      featuredImage:
+        type: string
+      id:
+        type: string
+      shortDescription:
+        type: string
+      title:
+        type: string
+      updatedAt:
+        type: string
+    required:
+    - title
+    type: object
+  internal_app_news.CategoryRequest:
+    properties:
+      icon:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    required:
+    - name
+    type: object
+  internal_app_news.CategoryResponse:
+    properties:
+      articlesCount:
+        type: integer
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_payments.PRNRequest:
+    properties:
+      amount:
+        type: number
+      msisdn:
+        type: string
+      taxHead:
+        type: string
+    required:
+    - amount
+    - msisdn
+    - taxHead
+    type: object
+  internal_app_payments.PaymentRequest:
+    properties:
+      amount:
+        type: number
+      applicationId:
+        type: string
+      msisdn:
+        type: string
+      paymentMethod:
+        type: string
+      prn:
+        type: string
+      redirectURL:
+        type: string
+      trackingNumber:
+        type: string
+      transactionID:
+        type: string
+    required:
+    - amount
+    - applicationId
+    - msisdn
+    - paymentMethod
+    - prn
+    - trackingNumber
+    type: object
+  internal_app_registration.ApproveApplicationRequest:
+    properties:
+      description:
+        type: string
+      status:
+        type: string
+      trackingNumber:
+        type: string
+      userID:
+        type: string
+    type: object
+  internal_app_registration.AttachmentRequest:
+    properties:
+      fileName:
+        type: string
+      key:
+        type: string
+    type: object
+  internal_app_registration.AttachmentResponse:
+    properties:
+      fileName:
+        type: string
+      id:
+        type: string
+      key:
+        type: string
+    type: object
+  internal_app_registration.AttachmentUploadRequest:
+    properties:
+      attachments:
+        items:
+          $ref: '#/definitions/internal_app_registration.AttachmentRequest'
+        type: array
+      trackingNumber:
+        type: string
+    required:
+    - attachments
+    type: object
+  internal_app_registration.AttachmentUploadResponse:
+    properties:
+      attachments:
+        items:
+          $ref: '#/definitions/internal_app_registration.AttachmentResponse'
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_registration.DataCategoryRequest:
+    properties:
+      dataCategories:
+        items:
+          $ref: '#/definitions/internal_app_registration.SingleDataCategoryRequest'
+        type: array
+      trackingNumber:
+        type: string
+    required:
+    - dataCategories
+    - trackingNumber
+    type: object
+  internal_app_registration.DataCategoryResponse:
+    properties:
+      dataCategories:
+        items:
+          $ref: '#/definitions/internal_app_registration.SingleDataCategoryResponse'
+        type: array
+      trackingNumber:
+        type: string
+    required:
+    - dataCategories
+    - trackingNumber
+    type: object
+  internal_app_registration.DataCollectionPurposeRequest:
+    properties:
+      lawForDataCollectionId:
+        type: string
+      percentageAnnualGrowth:
+        type: number
+      purpose:
+        type: string
+      retentionPeriod:
+        type: integer
+      totalRecords:
+        type: integer
+      trackingNumber:
+        type: string
+    required:
+    - lawForDataCollectionId
+    - percentageAnnualGrowth
+    - purpose
+    - retentionPeriod
+    - totalRecords
+    - trackingNumber
+    type: object
+  internal_app_registration.DataCollectionPurposeResponse:
+    properties:
+      lawForDataCollection:
+        type: string
+      lawForDataCollectionId:
+        type: string
+      percentageAnnualGrowth:
+        type: number
+      purpose:
+        type: string
+      retentionPeriod:
+        type: integer
+      totalRecords:
+        type: integer
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_registration.DataDisclosureTransferRequest:
+    properties:
+      bodies:
+        items:
+          $ref: '#/definitions/internal_app_registration.DisclosureBodyAndPurposeRequest'
+        type: array
+      countries:
+        items:
+          $ref: '#/definitions/internal_app_registration.DisclosureCountryAndPurposeRequest'
+        type: array
+      trackingNumber:
+        type: string
+      transferDataOutside:
+        type: boolean
+    required:
+    - trackingNumber
+    type: object
+  internal_app_registration.DataDisclosureTransferResponse:
+    properties:
+      bodies:
+        items:
+          $ref: '#/definitions/internal_app_registration.DisclosureBodyAndPurposeResponse'
+        type: array
+      countries:
+        items:
+          $ref: '#/definitions/internal_app_registration.DisclosureCountryAndPurposeResponse'
+        type: array
+      trackingNumber:
+        type: string
+      transferDataOutside:
+        type: boolean
+    required:
+    - trackingNumber
+    type: object
+  internal_app_registration.DisclosureBodyAndPurposeRequest:
+    properties:
+      bodyID:
+        type: string
+      purposeID:
+        type: string
+    type: object
+  internal_app_registration.DisclosureBodyAndPurposeResponse:
+    properties:
+      bodyID:
+        type: string
+      bodyName:
+        type: string
+      id:
+        type: string
+      purposeID:
+        type: string
+      purposeName:
+        type: string
+    type: object
+  internal_app_registration.DisclosureCountryAndPurposeRequest:
+    properties:
+      countryID:
+        type: string
+      description:
+        type: string
+      purpose:
+        type: string
+    type: object
+  internal_app_registration.DisclosureCountryAndPurposeResponse:
+    properties:
+      countryID:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      purpose:
+        type: string
+    type: object
+  internal_app_registration.DpoDetailsRequest:
+    properties:
+      certifications:
+        items:
+          type: string
+        type: array
+      email:
+        type: string
+      firstName:
+        type: string
+      lastName:
+        type: string
+      memberships:
+        description: Relationships
+        items:
+          type: string
+        type: array
+      otherTitles:
+        items:
+          type: string
+        type: array
+      phone:
+        type: string
+      qualifications:
+        items:
+          type: string
+        type: array
+      titleId:
+        type: string
+      trackingNumber:
+        type: string
+      type:
+        type: string
+      villageId:
+        type: string
+      yearsOfExperience:
+        type: integer
+    required:
+    - certifications
+    - email
+    - firstName
+    - lastName
+    - memberships
+    - phone
+    - qualifications
+    - titleId
+    - trackingNumber
+    - type
+    - villageId
+    type: object
+  internal_app_registration.DpoDetailsResponse:
+    properties:
+      certifications:
+        items:
+          type: string
+        type: array
+      email:
+        type: string
+      firstName:
+        type: string
+      lastName:
+        type: string
+      memberships:
+        description: Relationships
+        items:
+          type: string
+        type: array
+      otherTitles:
+        items:
+          type: string
+        type: array
+      phone:
+        type: string
+      qualifications:
+        items:
+          type: string
+        type: array
+      titleId:
+        type: string
+      titleName:
+        type: string
+      trackingNumber:
+        type: string
+      type:
+        type: string
+      villageId:
+        type: string
+      yearsOfExperience:
+        type: integer
+    type: object
+  internal_app_registration.EntityRegistrationRequest:
+    properties:
+      category:
+        type: string
+      classificationId:
+        type: string
+      email:
+        type: string
+      entityType:
+        type: string
+      isBanking:
+        type: boolean
+      natureOfBusinessId:
+        type: string
+      organizationName:
+        type: string
+      phone:
+        type: string
+      primaryRegulatorId:
+        type: string
+      registrationNumber:
+        type: string
+      streetAddress:
+        type: string
+      trackingNumber:
+        description: For all
+        type: string
+      villageId:
+        type: string
+    required:
+    - category
+    - classificationId
+    - entityType
+    - natureOfBusinessId
+    - organizationName
+    - phone
+    - primaryRegulatorId
+    - registrationNumber
+    - streetAddress
+    - villageId
+    type: object
+  internal_app_registration.EntityRegistrationResponse:
+    properties:
+      entityType:
+        type: string
+      id:
+        type: string
+      organizationName:
+        type: string
+      registrationNumber:
+        type: string
+    required:
+    - entityType
+    - organizationName
+    - registrationNumber
+    type: object
+  internal_app_registration.IndividualRegistrationRequest:
+    properties:
+      category:
+        type: string
+      classificationId:
+        type: string
+      email:
+        type: string
+      firstName:
+        type: string
+      idNumber:
+        type: string
+      idType:
+        type: string
+      isBanking:
+        type: boolean
+      lastName:
+        type: string
+      natureOfBusinessId:
+        type: string
+      phone:
+        type: string
+      primaryRegulatorId:
+        type: string
+      streetAddress:
+        type: string
+      trackingNumber:
+        description: For all
+        type: string
+      villageId:
+        type: string
+    required:
+    - category
+    - classificationId
+    - firstName
+    - idNumber
+    - idType
+    - lastName
+    - natureOfBusinessId
+    - phone
+    - primaryRegulatorId
+    - streetAddress
+    - villageId
+    type: object
+  internal_app_registration.IndividualRegistrationResponse:
+    properties:
+      firstName:
+        type: string
+      id:
+        type: string
+      idNumber:
+        type: string
+      idType:
+        type: string
+      lastName:
+        type: string
+    required:
+    - firstName
+    - idNumber
+    - idType
+    - lastName
+    type: object
+  internal_app_registration.QueryApplicationRequest:
+    properties:
+      applicationId:
+        type: string
+      comment:
+        type: string
+      data:
+        $ref: '#/definitions/internal_app_registration.QueryData'
+    type: object
+  internal_app_registration.QueryData:
+    properties:
+      sections:
+        items:
+          properties:
+            fields:
+              items:
+                type: string
+              type: array
+            message:
+              type: string
+            section:
+              type: string
+          type: object
+        type: array
+    type: object
+  internal_app_registration.QueryResponse:
+    properties:
+      applicationId:
+        type: string
+      comment:
+        type: string
+      createdAt:
+        type: string
+      data:
+        $ref: '#/definitions/internal_app_registration.QueryData'
+      id:
+        type: string
+      status:
+        type: string
+      type:
+        type: string
+      userId:
+        type: string
+    type: object
+  internal_app_registration.RegistrationResponse:
+    properties:
+      applicationId:
+        type: string
+      category:
+        type: string
+      classification:
+        type: string
+      classificationId:
+        type: string
+      createdAt:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      isBanking:
+        type: boolean
+      name:
+        type: string
+      natureOfBusiness:
+        type: string
+      natureOfBusinessId:
+        type: string
+      phone:
+        type: string
+      primaryRegulator:
+        type: string
+      primaryRegulatorId:
+        type: string
+      status:
+        type: string
+      streetAddress:
+        type: string
+      trackingNumber:
+        type: string
+      type:
+        type: string
+      updatedAt:
+        type: string
+      village:
+        type: string
+      villageId:
+        type: string
+    type: object
+  internal_app_registration.RetryAccountCreationRequest:
+    properties:
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_registration.SecurityMeasuresRequest:
+    properties:
+      securityMeasures:
+        items:
+          $ref: '#/definitions/internal_app_registration.SingleDataCategoryRequest'
+        type: array
+      trackingNumber:
+        type: string
+    required:
+    - securityMeasures
+    - trackingNumber
+    type: object
+  internal_app_registration.SecurityMeasuresResponse:
+    properties:
+      securityMeasures:
+        items:
+          $ref: '#/definitions/internal_app_registration.SingleDataCategoryResponse'
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_registration.SingleDataCategoryRequest:
+    properties:
+      itemId:
+        type: string
+      options:
+        items:
+          type: string
+        type: array
+    required:
+    - itemId
+    - options
+    type: object
+  internal_app_registration.SingleDataCategoryResponse:
+    properties:
+      itemId:
+        type: string
+      itemName:
+        type: string
+      options:
+        items:
+          type: string
+        type: array
+    required:
+    - options
+    type: object
+  internal_app_registration.SubmitApplicationRequest:
+    properties:
+      comment:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  uuid.NullUUID:
+    properties:
+      uuid:
+        type: string
+      valid:
+        description: Valid is true if UUID is not NULL
+        type: boolean
+    type: object
 info:
   contact: {}
   description: API For PDPO
   termsOfService: http://swagger.io/terms/
   title: PDPO API
   version: "1.0"
-paths: {}
+paths:
+  /accounts:
+    get:
+      consumes:
+      - application/json
+      description: Create a user account
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            $ref: '#/definitions/internal_app_accounts.AccountResponse'
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get User Accounts
+      tags:
+      - Accounts
+    post:
+      consumes:
+      - application/json
+      description: Create a user account
+      parameters:
+      - description: Account data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_accounts.AccountRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Account
+      tags:
+      - Accounts
+  /compliance:
+    get:
+      consumes:
+      - application/json
+      description: Get main compliance report details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Compliance report details
+          schema:
+            $ref: '#/definitions/internal_app_compliance.ComplainceInitResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Compliance report not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Compliance Report
+      tags:
+      - Compliance
+  /compliance/approve-compliance:
+    post:
+      consumes:
+      - application/json
+      description: Legal approval for compliance report
+      parameters:
+      - description: Approval data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.ApproveComplianceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns success message
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Approve Compliance (Legal)
+      tags:
+      - Compliance
+  /compliance/approve-director:
+    post:
+      consumes:
+      - application/json
+      description: Director approval for compliance report
+      parameters:
+      - description: Approval data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.ApproveComplianceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns success message
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Approve Compliance (Director)
+      tags:
+      - Compliance
+  /compliance/approve-technical:
+    post:
+      consumes:
+      - application/json
+      description: Technical approval for compliance report
+      parameters:
+      - description: Approval data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.ApproveComplianceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns success message
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Approve Compliance (Technical)
+      tags:
+      - Compliance
+  /compliance/attachments:
+    get:
+      consumes:
+      - application/json
+      description: Get compliance attachments by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Compliance attachments
+          schema:
+            $ref: '#/definitions/internal_app_compliance.ComplainceAttachmentsResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Attachments not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Attachments
+      tags:
+      - Compliance
+    post:
+      consumes:
+      - application/json
+      description: Save compliance report attachments
+      parameters:
+      - description: Attachments data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.ComplainceAttachmentsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Attachments
+      tags:
+      - Compliance
+  /compliance/audits:
+    get:
+      consumes:
+      - application/json
+      description: Get audit details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Audit details
+          schema:
+            $ref: '#/definitions/internal_app_compliance.ComplianceAuditResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Audit not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Audit Information
+      tags:
+      - Compliance
+    post:
+      consumes:
+      - application/json
+      description: Save or update compliance audit information
+      parameters:
+      - description: Audit data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.ComplianceAuditRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Audit Information
+      tags:
+      - Compliance
+  /compliance/breaches:
+    get:
+      consumes:
+      - application/json
+      description: Get data breaches details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Data breaches details
+          schema:
+            $ref: '#/definitions/internal_app_compliance.ComplianceBreachResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Breaches not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Data Breaches Information
+      tags:
+      - Compliance
+    post:
+      consumes:
+      - application/json
+      description: Save or update data breaches information
+      parameters:
+      - description: Data breaches data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.ComplianceBreachRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Data Breaches Information
+      tags:
+      - Compliance
+  /compliance/complaints:
+    get:
+      consumes:
+      - application/json
+      description: Get complaints details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Complaints details
+          schema:
+            $ref: '#/definitions/internal_app_compliance.ComplianceComplaintResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Complaints not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Complaints Information
+      tags:
+      - Compliance
+    post:
+      consumes:
+      - application/json
+      description: Save or update complaints received and handling
+      parameters:
+      - description: Complaints data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.ComplianceComplaintRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Complaints Information
+      tags:
+      - Compliance
+  /compliance/conclusion:
+    get:
+      consumes:
+      - application/json
+      description: Get compliance conclusion by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Conclusion details
+          schema:
+            $ref: '#/definitions/internal_app_compliance.ComplainceConclusionResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Conclusion not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Conclusion
+      tags:
+      - Compliance
+    post:
+      consumes:
+      - application/json
+      description: Save or update compliance report conclusion
+      parameters:
+      - description: Conclusion data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.ComplainceConclusionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Conclusion
+      tags:
+      - Compliance
+  /compliance/impact-assessment:
+    get:
+      consumes:
+      - application/json
+      description: Get impact assessment details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Impact assessment details
+          schema:
+            $ref: '#/definitions/internal_app_compliance.ComplianceImpactAssessmentResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Impact assessment not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Impact Assessment
+      tags:
+      - Compliance
+    post:
+      consumes:
+      - application/json
+      description: Save or update data protection impact assessments
+      parameters:
+      - description: Impact assessment data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.ComplianceImpactAssessmentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Impact Assessment
+      tags:
+      - Compliance
+  /compliance/init:
+    post:
+      consumes:
+      - application/json
+      description: Create a new compliance report or update an existing one
+      parameters:
+      - description: Compliance report data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.ComplainceInitRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Compliance Report
+      tags:
+      - Compliance
+  /compliance/leadership-and-oversight:
+    get:
+      consumes:
+      - application/json
+      description: Get leadership and oversight details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Leadership and oversight details
+          schema:
+            $ref: '#/definitions/internal_app_compliance.ComplainceLeadershipAndOversightResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Leadership details not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Leadership and Oversight
+      tags:
+      - Compliance
+    post:
+      consumes:
+      - application/json
+      description: Save or update leadership and oversight structure
+      parameters:
+      - description: Leadership and oversight data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.ComplainceLeadershipAndOversightRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Leadership and Oversight
+      tags:
+      - Compliance
+  /compliance/list:
+    get:
+      consumes:
+      - application/json
+      description: Get all compliance reports with pagination
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Page size
+        in: query
+        name: pageSize
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Paginated compliance reports
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request parameters
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get All Compliances
+      tags:
+      - Compliance
+  /compliance/pdpo-registration:
+    get:
+      consumes:
+      - application/json
+      description: Get PDPO registration details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PDPO registration details
+          schema:
+            $ref: '#/definitions/internal_app_compliance.ComplaincePdpoRegistrationResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: PDPO registration not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get PDPO Registration Details
+      tags:
+      - Compliance
+    post:
+      consumes:
+      - application/json
+      description: Save or update PDPO registration details for compliance
+      parameters:
+      - description: PDPO registration details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.ComplaincePdpoRegistration'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save PDPO Registration Details
+      tags:
+      - Compliance
+  /compliance/policies:
+    get:
+      consumes:
+      - application/json
+      description: Get policies and procedures details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Policies and procedures details
+          schema:
+            $ref: '#/definitions/internal_app_compliance.ComplainceNoticesPolicyProcedureResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Policies not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Policies and Procedures
+      tags:
+      - Compliance
+    post:
+      consumes:
+      - application/json
+      description: Save or update policies, notices and procedures
+      parameters:
+      - description: Policies and procedures data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.ComplainceNoticesPolicyProcedureRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Policies and Procedures
+      tags:
+      - Compliance
+  /compliance/query-compliance:
+    post:
+      consumes:
+      - application/json
+      description: Legal query for compliance report
+      parameters:
+      - description: Query data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.QueryComplianceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns success message
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Query Compliance (Legal)
+      tags:
+      - Compliance
+  /compliance/query-director:
+    post:
+      consumes:
+      - application/json
+      description: Director query for compliance report
+      parameters:
+      - description: Query data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.QueryComplianceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns success message
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Query Compliance (Director)
+      tags:
+      - Compliance
+  /compliance/query-technical:
+    post:
+      consumes:
+      - application/json
+      description: Technical query for compliance report
+      parameters:
+      - description: Query data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.QueryComplianceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns success message
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Query Compliance (Technical)
+      tags:
+      - Compliance
+  /compliance/training-awareness:
+    get:
+      consumes:
+      - application/json
+      description: Get training and awareness details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Training and awareness details
+          schema:
+            $ref: '#/definitions/internal_app_compliance.ComplainceTrainingAwarenessResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Training details not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Training and Awareness
+      tags:
+      - Compliance
+    post:
+      consumes:
+      - application/json
+      description: Save or update training and awareness programs
+      parameters:
+      - description: Training and awareness data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_compliance.ComplainceTrainingAwarenessRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Cannot update in current status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Training and Awareness
+      tags:
+      - Compliance
+  /configurations/classifications:
+    get:
+      consumes:
+      - application/json
+      description: Get list of classifications with optional parent filtering
+      parameters:
+      - description: Parent classification ID for filtering
+        in: query
+        name: parentId
+        type: string
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of classifications
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.ClassificationResponse'
+            type: array
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Classifications
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new classification or update an existing one
+      parameters:
+      - description: Classification data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.ClassificationsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated classification
+          schema:
+            $ref: '#/definitions/internal_app_configurations.ClassificationResponse'
+        "400":
+          description: Invalid request (e.g., self-parenting)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Classification
+      tags:
+      - Configurations
+  /configurations/data-disclosure-bodies:
+    get:
+      consumes:
+      - application/json
+      description: Get list of data disclosure bodies/persons
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of data disclosure bodies
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.DataDisclosurePersonBodyResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Data Disclosure Bodies
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new data disclosure body or update an existing one
+      parameters:
+      - description: Data disclosure body data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.DataDisclosurePersonBodyRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated data disclosure body
+          schema:
+            $ref: '#/definitions/internal_app_configurations.DataDisclosurePersonBodyResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Data Disclosure Body
+      tags:
+      - Configurations
+  /configurations/data-disclosure-purposes:
+    get:
+      consumes:
+      - application/json
+      description: Get list of data disclosure purposes
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of data disclosure purposes
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.DataDisclosurePurposeResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Data Disclosure Purposes
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new data disclosure purpose or update an existing one
+      parameters:
+      - description: Data disclosure purpose data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.DataDisclosurePurposeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated data disclosure purpose
+          schema:
+            $ref: '#/definitions/internal_app_configurations.DataDisclosurePurposeResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Data Disclosure Purpose
+      tags:
+      - Configurations
+  /configurations/data-to-be-collected:
+    get:
+      consumes:
+      - application/json
+      description: Get list of data types that can be collected
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Scope filter (e.g.,PERSONAL,CHILDREN,SECURITY_MEASURES,)
+        in: query
+        name: scope
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      - description: User type filter (e.g., multiple,single)
+        in: query
+        name: type
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of data collection types
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.DataToBeCollectedResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Data to be Collected Types
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new data collection type
+      parameters:
+      - description: Data collection type data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.DataToBeCollectedRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created data collection type
+          schema:
+            $ref: '#/definitions/internal_app_configurations.DataToBeCollectedResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create Data Collection Type
+      tags:
+      - Configurations
+  /configurations/dpo-titles:
+    get:
+      consumes:
+      - application/json
+      description: Get list of Data Protection Officer titles
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of DPO titles
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.DpoTitleResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get DPO Titles
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new DPO title or update an existing one
+      parameters:
+      - description: DPO title data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.DpoTitleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated DPO title
+          schema:
+            $ref: '#/definitions/internal_app_configurations.DpoTitleResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update DPO Title
+      tags:
+      - Configurations
+  /configurations/laws-for-data-collection:
+    get:
+      consumes:
+      - application/json
+      description: Get list of laws governing data collection
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of data collection laws
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.LawsForDataCollectionResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Laws for Data Collection
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new law for data collection
+      parameters:
+      - description: Law for data collection data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.LawsForDataCollectionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created law for data collection
+          schema:
+            $ref: '#/definitions/internal_app_configurations.LawsForDataCollectionResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create Law for Data Collection
+      tags:
+      - Configurations
+  /configurations/nature-of-business:
+    get:
+      consumes:
+      - application/json
+      description: Get list of nature of business types
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of nature of business types
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.NatureOfBusinessResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Nature of Business List
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new nature of business type or update an existing one
+      parameters:
+      - description: Nature of business data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.NatureOfBusinessRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated nature of business
+          schema:
+            $ref: '#/definitions/internal_app_configurations.NatureOfBusinessResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Nature of Business
+      tags:
+      - Configurations
+  /configurations/professional-certifications:
+    get:
+      consumes:
+      - application/json
+      description: Get list of professional certifications
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of professional certifications
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.ProfessionalCertificationResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Professional Certifications
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new professional certification or update an existing one
+      parameters:
+      - description: Professional certification data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.ProfessionalCertificationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated professional certification
+          schema:
+            $ref: '#/definitions/internal_app_configurations.ProfessionalCertificationResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Professional Certification
+      tags:
+      - Configurations
+  /configurations/professional-membership:
+    get:
+      consumes:
+      - application/json
+      description: Get list of professional memberships
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of professional memberships
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.ProfessionalMembershipResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Professional Memberships
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new professional membership or update an existing one
+      parameters:
+      - description: Professional membership data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.ProfessionalMembershipRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated professional membership
+          schema:
+            $ref: '#/definitions/internal_app_configurations.ProfessionalMembershipResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Professional Membership
+      tags:
+      - Configurations
+  /configurations/professional-qualifications:
+    get:
+      consumes:
+      - application/json
+      description: Get list of professional qualifications
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of professional qualifications
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.ProfessionalQualificationResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Professional Qualifications
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new professional qualification or update an existing one
+      parameters:
+      - description: Professional qualification data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.ProfessionalQualificationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated professional qualification
+          schema:
+            $ref: '#/definitions/internal_app_configurations.ProfessionalQualificationResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Professional Qualification
+      tags:
+      - Configurations
+  /configurations/regulators:
+    get:
+      consumes:
+      - application/json
+      description: Get list of regulatory bodies
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of regulators
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.RegulatorResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Regulators
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a new regulator or update an existing one
+      parameters:
+      - description: Regulator data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.RegulatorRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created/updated regulator
+          schema:
+            $ref: '#/definitions/internal_app_configurations.RegulatorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or Update Regulator
+      tags:
+      - Configurations
+  /information_center/categories:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve all categories with their resource counts
+      parameters:
+      - description: Page number
+        in: query
+        minimum: 1
+        name: offset
+        type: integer
+      - description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_information_centers.CategoryResponse'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get all information center categories
+      tags:
+      - Information Center
+    post:
+      consumes:
+      - application/json
+      description: Create a new category or update an existing one
+      parameters:
+      - description: Category data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_information_centers.CategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_app_information_centers.CategoryResponse'
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/internal_app_information_centers.CategoryResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Create or update a category
+      tags:
+      - Information Center
+  /information_center/resources:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve paginated resources with filtering and search capabilities.
+        Requires authentication.
+      parameters:
+      - description: Page number
+        in: query
+        minimum: 1
+        name: offset
+        type: integer
+      - description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Resource type filter
+        enum:
+        - PDF
+        - TEXT
+        - SLIDES
+        - VIDEO
+        - CHECKLIST
+        - TEMPLATE
+        in: query
+        name: type
+        type: string
+      - description: Category ID filter
+        in: query
+        name: categoryId
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Get information center resources
+      tags:
+      - Information Center
+    post:
+      consumes:
+      - application/json
+      description: Create a new resource or update an existing one
+      parameters:
+      - description: Resource data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_information_centers.ResourceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_app_information_centers.ResourceResponse'
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/internal_app_information_centers.ResourceResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Create or update a resource
+      tags:
+      - Information Center
+  /information_center/resources/public:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve paginated public resources with filtering and search capabilities
+      parameters:
+      - description: Page number
+        in: query
+        minimum: 1
+        name: offset
+        type: integer
+      - description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Resource type filter
+        enum:
+        - PDF
+        - TEXT
+        - SLIDES
+        - VIDEO
+        - CHECKLIST
+        - TEMPLATE
+        in: query
+        name: type
+        type: string
+      - description: Category ID filter
+        in: query
+        name: categoryId
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get public information center resources
+      tags:
+      - Information Center
+  /news/articles:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve paginated articles with filtering and search capabilities.
+        Requires authentication.
+      parameters:
+      - description: Page number
+        in: query
+        minimum: 1
+        name: offset
+        type: integer
+      - description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Category ID filter
+        in: query
+        name: categoryId
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Get news articles
+      tags:
+      - News
+    post:
+      consumes:
+      - application/json
+      description: Create a new article or update an existing one
+      parameters:
+      - description: Article data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_news.ArticleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_app_news.ArticleResponse'
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/internal_app_news.ArticleResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Create or update an article
+      tags:
+      - News
+  /news/articles/public:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve paginated public articles with filtering and search capabilities
+      parameters:
+      - description: Page number
+        in: query
+        minimum: 1
+        name: offset
+        type: integer
+      - description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Category ID filter
+        in: query
+        name: categoryId
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get public news articles
+      tags:
+      - News
+  /news/categories:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve all categories with their article counts
+      parameters:
+      - description: Page number
+        in: query
+        minimum: 1
+        name: offset
+        type: integer
+      - description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_news.CategoryResponse'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get all news categories
+      tags:
+      - News
+    post:
+      consumes:
+      - application/json
+      description: Create a new category or update an existing one
+      parameters:
+      - description: Category data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_news.CategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_app_news.CategoryResponse'
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/internal_app_news.CategoryResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Create or update a category
+      tags:
+      - News
+  /payments:
+    get:
+      consumes:
+      - application/json
+      description: Get paginated list of all payments
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 15
+        description: Items per page
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Paginated payment list
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: List Payments
+      tags:
+      - Payments
+  /payments/application/{query}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve payment details by application ID
+      parameters:
+      - description: Application ID (UUID)
+        in: path
+        name: query
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment details
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Payment not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Payment by Application ID
+      tags:
+      - Payments
+  /payments/make:
+    post:
+      consumes:
+      - application/json
+      description: Initiate a payment transaction
+      parameters:
+      - description: Payment request data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_payments.PaymentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment initiated successfully
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request or missing redirect URL
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Make Payment
+      tags:
+      - Payments
+  /payments/prn/check/{query}:
+    get:
+      consumes:
+      - application/json
+      description: Check the status of a PRN
+      parameters:
+      - description: PRN number
+        in: path
+        name: query
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PRN status details
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: PRN not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Payment PRN Status
+      tags:
+      - Payments
+  /payments/prn/generate:
+    post:
+      consumes:
+      - application/json
+      description: Generate a Payment Reference Number (PRN) for URA payments
+      parameters:
+      - description: PRN generation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_payments.PRNRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PRN generated successfully
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Generate Payment PRN
+      tags:
+      - Payments
+  /payments/status/{query}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve payment details by transaction ID
+      parameters:
+      - description: Transaction ID
+        in: path
+        name: query
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment details
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Payment not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Payment by Transaction ID
+      tags:
+      - Payments
+  /registration:
+    get:
+      consumes:
+      - application/json
+      description: Get paginated list of all registrations (Admin)
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 15
+        description: Items per page
+        in: query
+        name: limit
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      - description: Type filter (INDIVIDUAL/ENTITY)
+        in: query
+        name: type
+        type: string
+      - description: Start date (YYYY-MM-DD)
+        in: query
+        name: startDate
+        type: string
+      - description: End date (YYYY-MM-DD)
+        in: query
+        name: endDate
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Paginated registration list
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get All Registrations
+      tags:
+      - Registration
+  /registration/approve-director:
+    post:
+      consumes:
+      - application/json
+      description: Director approval of registration application
+      parameters:
+      - description: Approval data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.ApproveApplicationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Director Approve Application
+      tags:
+      - Registration
+  /registration/approve-legal:
+    post:
+      consumes:
+      - application/json
+      description: Legal team approval of registration application
+      parameters:
+      - description: Approval data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.ApproveApplicationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Legal Approve Application
+      tags:
+      - Registration
+  /registration/approve-technical:
+    post:
+      consumes:
+      - application/json
+      description: Technical team approval of registration application
+      parameters:
+      - description: Approval data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.ApproveApplicationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Technical Approve Application
+      tags:
+      - Registration
+  /registration/attachments:
+    get:
+      consumes:
+      - application/json
+      description: Get registration attachments by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Registration attachments
+          schema:
+            $ref: '#/definitions/internal_app_registration.AttachmentUploadResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Attachments not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Attachments
+      tags:
+      - Registration
+    post:
+      consumes:
+      - application/json
+      description: Save registration attachments and documents
+      parameters:
+      - description: Attachments data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.AttachmentUploadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Attachments
+      tags:
+      - Registration
+  /registration/children-data:
+    get:
+      consumes:
+      - application/json
+      description: Get children data collection details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Children data collection
+          schema:
+            $ref: '#/definitions/internal_app_registration.DataCategoryResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Children data not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Children Data
+      tags:
+      - Registration
+    post:
+      consumes:
+      - application/json
+      description: Save children data collection details
+      parameters:
+      - description: Children data collection data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.DataCategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Children Data Collection
+      tags:
+      - Registration
+  /registration/data-categories:
+    get:
+      consumes:
+      - application/json
+      description: Get data categories by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Data categories
+          schema:
+            $ref: '#/definitions/internal_app_registration.DataCategoryResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Data categories not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Data Categories
+      tags:
+      - Registration
+    post:
+      consumes:
+      - application/json
+      description: Save data categories to be collected
+      parameters:
+      - description: Data categories data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.DataCategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Data Categories
+      tags:
+      - Registration
+  /registration/data-collection-purpose:
+    get:
+      consumes:
+      - application/json
+      description: Get data collection purpose details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Data collection purpose
+          schema:
+            $ref: '#/definitions/internal_app_registration.DataCollectionPurposeResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Data collection purpose not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Data Collection Purpose
+      tags:
+      - Registration
+    post:
+      consumes:
+      - application/json
+      description: Save data collection purpose and retention details
+      parameters:
+      - description: Data collection purpose data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.DataCollectionPurposeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Data Collection Purpose
+      tags:
+      - Registration
+  /registration/data-disclosure:
+    get:
+      consumes:
+      - application/json
+      description: Get data disclosure details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Data disclosure details
+          schema:
+            $ref: '#/definitions/internal_app_registration.DataDisclosureTransferResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Data disclosure not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Data Disclosure
+      tags:
+      - Registration
+    post:
+      consumes:
+      - application/json
+      description: Save data disclosure and transfer details
+      parameters:
+      - description: Data disclosure data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.DataDisclosureTransferRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Data Disclosure
+      tags:
+      - Registration
+  /registration/details:
+    get:
+      consumes:
+      - application/json
+      description: Get complete registration details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Registration details
+          schema:
+            $ref: '#/definitions/internal_app_registration.RegistrationResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Registration not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Registration Details
+      tags:
+      - Registration
+  /registration/dpo-details:
+    get:
+      consumes:
+      - application/json
+      description: Get Data Protection Officer details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: DPO details
+          schema:
+            $ref: '#/definitions/internal_app_registration.DpoDetailsResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: DPO details not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get DPO Details
+      tags:
+      - Registration
+    post:
+      consumes:
+      - application/json
+      description: Save or update Data Protection Officer details
+      parameters:
+      - description: DPO details data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.DpoDetailsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save DPO Details
+      tags:
+      - Registration
+  /registration/entity-details:
+    get:
+      consumes:
+      - application/json
+      description: Get entity/organization details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Entity details
+          schema:
+            $ref: '#/definitions/internal_app_registration.EntityRegistrationResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Entity details not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Entity Details
+      tags:
+      - Registration
+    post:
+      consumes:
+      - application/json
+      description: Save or update entity/organization registration details
+      parameters:
+      - description: Entity registration data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.EntityRegistrationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Entity/Organization Details
+      tags:
+      - Registration
+  /registration/individual-details:
+    get:
+      consumes:
+      - application/json
+      description: Get individual details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Individual details
+          schema:
+            $ref: '#/definitions/internal_app_registration.IndividualRegistrationResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Individual details not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Individual Details
+      tags:
+      - Registration
+    post:
+      consumes:
+      - application/json
+      description: Save or update individual registration details
+      parameters:
+      - description: Individual registration data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.IndividualRegistrationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Individual Details
+      tags:
+      - Registration
+  /registration/queries/{query}:
+    get:
+      consumes:
+      - application/json
+      description: Get all query responses for an application
+      parameters:
+      - description: Application ID
+        in: path
+        name: query
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of query responses
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_registration.QueryResponse'
+            type: array
+        "400":
+          description: Invalid application ID
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Query Responses
+      tags:
+      - Registration
+  /registration/queries/latest/{query}:
+    get:
+      consumes:
+      - application/json
+      description: Get the latest query response for an application
+      parameters:
+      - description: Application ID
+        in: path
+        name: query
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Latest query response
+          schema:
+            $ref: '#/definitions/internal_app_registration.QueryResponse'
+        "400":
+          description: Invalid application ID
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Latest Query Response
+      tags:
+      - Registration
+  /registration/query-director:
+    post:
+      consumes:
+      - application/json
+      description: Director queries on registration application
+      parameters:
+      - description: Query data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.QueryApplicationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Query Director Application
+      tags:
+      - Registration
+  /registration/query-legal:
+    post:
+      consumes:
+      - application/json
+      description: Legal team queries on registration application
+      parameters:
+      - description: Query data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.QueryApplicationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Query Legal Application
+      tags:
+      - Registration
+  /registration/query-technical:
+    post:
+      consumes:
+      - application/json
+      description: Technical team queries on registration application
+      parameters:
+      - description: Query data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.QueryApplicationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Query Technical Application
+      tags:
+      - Registration
+  /registration/retry-account:
+    post:
+      consumes:
+      - application/json
+      description: Retry user account creation for registration
+      parameters:
+      - description: Retry account data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.RetryAccountCreationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Account creation result
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Retry Account Creation
+      tags:
+      - Registration
+  /registration/security-measures:
+    get:
+      consumes:
+      - application/json
+      description: Get security measures details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Security measures
+          schema:
+            $ref: '#/definitions/internal_app_registration.SecurityMeasuresResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Security measures not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Security Measures
+      tags:
+      - Registration
+    post:
+      consumes:
+      - application/json
+      description: Save security measures implementation details
+      parameters:
+      - description: Security measures data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.SecurityMeasuresRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Security Measures
+      tags:
+      - Registration
+  /registration/submit:
+    post:
+      consumes:
+      - application/json
+      description: Submit registration application for review
+      parameters:
+      - description: Submission data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.SubmitApplicationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Submit Application
+      tags:
+      - Registration
+  /registration/user:
+    get:
+      consumes:
+      - application/json
+      description: Get paginated list of registrations for current user
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 15
+        description: Items per page
+        in: query
+        name: limit
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      - description: Type filter (INDIVIDUAL/ENTITY)
+        in: query
+        name: type
+        type: string
+      - description: Start date (YYYY-MM-DD)
+        in: query
+        name: startDate
+        type: string
+      - description: End date (YYYY-MM-DD)
+        in: query
+        name: endDate
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Paginated registration list
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get User Registrations
+      tags:
+      - Registration
 swagger: "2.0"

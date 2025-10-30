@@ -13,6 +13,7 @@ package information_centers
 //	@Failure		400		{object}	map[string]string
 //	@Failure		500		{object}	map[string]string
 //	@Router			/information_center/categories [get]
+func _() {}
 
 // GetResources godoc
 //
@@ -32,6 +33,7 @@ package information_centers
 //	@Failure		401			{object}	map[string]string
 //	@Failure		500			{object}	map[string]string
 //	@Router			/information_center/resources [get]
+func _() {}
 
 // GetPublicResources godoc
 //
@@ -49,6 +51,7 @@ package information_centers
 //	@Failure		400			{object}	map[string]string
 //	@Failure		500			{object}	map[string]string
 //	@Router			/information_center/resources/public [get]
+func _() {}
 
 // SaveCategory godoc
 //
@@ -65,6 +68,7 @@ package information_centers
 //	@Failure		401		{object}	map[string]string
 //	@Failure		500		{object}	map[string]string
 //	@Router			/information_center/categories [post]
+func _() {}
 
 // SaveResource godoc
 //
@@ -81,3 +85,4 @@ package information_centers
 //	@Failure		401		{object}	map[string]string
 //	@Failure		500		{object}	map[string]string
 //	@Router			/information_center/resources [post]
+func _() {}
