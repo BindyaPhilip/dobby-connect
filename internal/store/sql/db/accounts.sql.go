@@ -8,6 +8,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -71,12 +72,28 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (A
 }
 
 const getAccountByUserID = `-- name: GetAccountByUserID :one
-SELECT id, user_id, application_id, type, name, first_name, last_name, is_ugandan, email, phone, created_at, updated_at FROM accounts WHERE user_id = $1
+SELECT a.id, a.user_id, a.application_id, a.type, a.name, a.first_name, a.last_name, a.is_ugandan, a.email, a.phone, a.created_at, a.updated_at, ap.tracking_number FROM accounts a JOIN applications ap ON ap.id = a.application_id WHERE a.user_id = $1
 `
 
-func (q *Queries) GetAccountByUserID(ctx context.Context, userID uuid.UUID) (Account, error) {
+type GetAccountByUserIDRow struct {
+	ID             uuid.UUID        `json:"id"`
+	UserID         uuid.UUID        `json:"userId"`
+	ApplicationID  uuid.UUID        `json:"applicationId"`
+	Type           RegistrationType `json:"type"`
+	Name           sql.NullString   `json:"name"`
+	FirstName      sql.NullString   `json:"firstName"`
+	LastName       sql.NullString   `json:"lastName"`
+	IsUgandan      bool             `json:"isUgandan"`
+	Email          string           `json:"email"`
+	Phone          string           `json:"phone"`
+	CreatedAt      time.Time        `json:"createdAt"`
+	UpdatedAt      time.Time        `json:"updatedAt"`
+	TrackingNumber string           `json:"trackingNumber"`
+}
+
+func (q *Queries) GetAccountByUserID(ctx context.Context, userID uuid.UUID) (GetAccountByUserIDRow, error) {
 	row := q.db.QueryRow(ctx, getAccountByUserID, userID)
-	var i Account
+	var i GetAccountByUserIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
@@ -90,6 +107,7 @@ func (q *Queries) GetAccountByUserID(ctx context.Context, userID uuid.UUID) (Acc
 		&i.Phone,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TrackingNumber,
 	)
 	return i, err
 }

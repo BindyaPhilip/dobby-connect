@@ -19,7 +19,7 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth
-// @Success		200	{object}	AccountResponse		"Returns tracking number"
+// @Success		200	{object}	AccountResponse		"Returns user accounts"
 // @Failure		400	{object}	map[string]string	"Invalid request"
 // @Failure		401	{object}	map[string]string	"Unauthorized"
 // @Failure		500	{object}	map[string]string	"Internal server error"

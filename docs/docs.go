@@ -36,7 +36,7 @@ const docTemplate = `{
                 "summary": "Get User Accounts",
                 "responses": {
                     "200": {
-                        "description": "Returns tracking number",
+                        "description": "Returns user accounts",
                         "schema": {
                             "$ref": "#/definitions/internal_app_accounts.AccountResponse"
                         }
@@ -6652,6 +6652,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "phone": {
+                    "type": "string"
+                },
+                "trackingNumber": {
                     "type": "string"
                 },
                 "type": {

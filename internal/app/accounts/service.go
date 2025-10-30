@@ -46,18 +46,19 @@ func (s service) GetAccount(ctx context.Context, request httpRequests.PagedReque
 		return AccountResponse{}, pkgError.ValidationError[any](fmt.Errorf("account not found"), err)
 	}
 	return AccountResponse{
-		ID:            account.ID,
-		UserID:        account.UserID,
-		ApplicationID: account.ApplicationID,
-		Type:          account.Type,
-		Name:          utils.SQLNullStringToString(account.Name),
-		FirstName:     utils.SQLNullStringToString(account.FirstName),
-		LastName:      utils.SQLNullStringToString(account.LastName),
-		IsUgandan:     account.IsUgandan,
-		Email:         account.Email,
-		Phone:         account.Phone,
-		CreatedAt:     account.CreatedAt.Format(time.DateTime),
-		UpdatedAt:     account.UpdatedAt.Format(time.DateTime),
+		ID:             account.ID,
+		UserID:         account.UserID,
+		TrackingNumber: account.TrackingNumber,
+		ApplicationID:  account.ApplicationID,
+		Type:           account.Type,
+		Name:           utils.SQLNullStringToString(account.Name),
+		FirstName:      utils.SQLNullStringToString(account.FirstName),
+		LastName:       utils.SQLNullStringToString(account.LastName),
+		IsUgandan:      account.IsUgandan,
+		Email:          account.Email,
+		Phone:          account.Phone,
+		CreatedAt:      account.CreatedAt.Format(time.DateTime),
+		UpdatedAt:      account.UpdatedAt.Format(time.DateTime),
 	}, nil
 }
 

@@ -90,6 +90,8 @@ definitions:
         type: string
       phone:
         type: string
+      trackingNumber:
+        type: string
       type:
         $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.RegistrationType'
       updatedAt:
@@ -1597,7 +1599,7 @@ paths:
       - application/json
       responses:
         "200":
-          description: Returns tracking number
+          description: Returns user accounts
           schema:
             $ref: '#/definitions/internal_app_accounts.AccountResponse'
         "400":

@@ -15,4 +15,4 @@ RETURNING
     *;
 
 -- name: GetAccountByUserID :one
-SELECT * FROM accounts WHERE user_id = $1;
+SELECT a.*, ap.tracking_number FROM accounts a JOIN applications ap ON ap.id = a.application_id WHERE a.user_id = $1;
