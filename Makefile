@@ -58,7 +58,7 @@ sqlc:
 	sqlc generate
 doc:
 	swag fmt
-	swag init -g cmd/main.go --parseDependency
+	swag init -g cmd/main.go --parseDependency --parseVendor --parseInternal
 
 print-env: validate-env-file 
 	$(shell cat $(env_path) | tr -d ' ' | egrep -v '^#|^$$' | xargs -L 1)

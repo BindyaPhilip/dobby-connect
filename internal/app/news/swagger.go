@@ -13,6 +13,7 @@ package news
 //	@Failure		400		{object}	map[string]string
 //	@Failure		500		{object}	map[string]string
 //	@Router			/news/categories [get]
+func _() {}
 
 // GetArticles godoc
 //
@@ -31,6 +32,7 @@ package news
 //	@Failure		401			{object}	map[string]string
 //	@Failure		500			{object}	map[string]string
 //	@Router			/news/articles [get]
+func _() {}
 
 // GetPublicArticles godoc
 //
@@ -47,6 +49,7 @@ package news
 //	@Failure		400			{object}	map[string]string
 //	@Failure		500			{object}	map[string]string
 //	@Router			/news/articles/public [get]
+func _() {}
 
 // SaveCategory godoc
 //
@@ -63,6 +66,7 @@ package news
 //	@Failure		401		{object}	map[string]string
 //	@Failure		500		{object}	map[string]string
 //	@Router			/news/categories [post]
+func _() {}
 
 // SaveArticle godoc
 //
@@ -79,3 +83,4 @@ package news
 //	@Failure		401		{object}	map[string]string
 //	@Failure		500		{object}	map[string]string
 //	@Router			/news/articles [post]
+func _() {}

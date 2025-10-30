@@ -378,6 +378,21 @@ func (ns NullSeniorManagementMeetingFrequencyType) Value() (driver.Value, error)
 	return string(ns.SeniorManagementMeetingFrequencyType), nil
 }
 
+type Account struct {
+	ID            uuid.UUID        `json:"id"`
+	UserID        uuid.UUID        `json:"userId"`
+	ApplicationID uuid.UUID        `json:"applicationId"`
+	Type          RegistrationType `json:"type"`
+	Name          sql.NullString   `json:"name"`
+	FirstName     sql.NullString   `json:"firstName"`
+	LastName      sql.NullString   `json:"lastName"`
+	IsUgandan     bool             `json:"isUgandan"`
+	Email         string           `json:"email"`
+	Phone         string           `json:"phone"`
+	CreatedAt     time.Time        `json:"createdAt"`
+	UpdatedAt     time.Time        `json:"updatedAt"`
+}
+
 type AdminUnit struct {
 	ID   uuid.UUID    `json:"id"`
 	Name string       `json:"name"`
