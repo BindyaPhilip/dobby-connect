@@ -16,7 +16,6 @@ import (
 
 	"github.com/go-kit/kit/auth/jwt"
 	"github.com/go-kit/kit/endpoint"
-	"github.com/google/uuid"
 	errorz "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 	"github.com/kod2ulz/gostart/api"
 	"github.com/kod2ulz/gostart/collections"
@@ -414,10 +413,9 @@ func (c *httpClient) UserCan(token string, permissions ...string) endpoint.Endpo
 }
 
 type RegisterUserRequest struct {
-	Username  string          `json:"username"`
-	Phone     string          `json:"phone"`
-	AccountID uuid.UUID       `json:"accountId"`
-	Profile   *ProfileRequest `json:"profile"`
+	Username string          `json:"username"`
+	Phone    string          `json:"phone"`
+	Profile  *ProfileRequest `json:"profile"`
 }
 
 type ProfileRequest struct {
@@ -430,6 +428,7 @@ func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest
 	fmt.Println("Host:", c.hostUrl("api/register"))
 	//fmt.Println("Header: Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey)))
 	jsonBody, err := json.Marshal(param)
+	fmt.Println(string(jsonBody))
 	if err != nil {
 		fmt.Printf("Error marshalling JSON: %v\n", err)
 		return
