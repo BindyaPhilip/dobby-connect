@@ -5326,6 +5326,146 @@ const docTemplate = `{
                 }
             }
         },
+        "/registration/declaration": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get registration declaration by tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Registration"
+                ],
+                "summary": "Get Registration declaration",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Declaration",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_registration.DeclarationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Data disclosure not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Save or update declaration details",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Registration"
+                ],
+                "summary": "Save Declaration Details",
+                "parameters": [
+                    {
+                        "description": "Declaration Data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_registration.DeclarationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/registration/details": {
             "get": {
                 "security": [
@@ -8318,6 +8458,58 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_app_registration.DeclarationRequest": {
+            "type": "object",
+            "required": [
+                "dateSubmitted",
+                "declarantName",
+                "personSubmittingName",
+                "personSubmittingTitle"
+            ],
+            "properties": {
+                "dateSubmitted": {
+                    "type": "string"
+                },
+                "declarantName": {
+                    "type": "string"
+                },
+                "personSubmittingName": {
+                    "type": "string"
+                },
+                "personSubmittingTitle": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_registration.DeclarationResponse": {
+            "type": "object",
+            "required": [
+                "dateSubmitted",
+                "declarantName",
+                "personSubmittingName",
+                "personSubmittingTitle"
+            ],
+            "properties": {
+                "dateSubmitted": {
+                    "type": "string"
+                },
+                "declarantName": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "personSubmittingName": {
+                    "type": "string"
+                },
+                "personSubmittingTitle": {
+                    "type": "string"
+                }
+            }
+        },
         "internal_app_registration.DisclosureBodyAndPurposeRequest": {
             "type": "object",
             "properties": {
@@ -8526,7 +8718,10 @@ const docTemplate = `{
             ],
             "properties": {
                 "category": {
-                    "type": "string"
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "classificationId": {
                     "type": "string"
@@ -8606,7 +8801,10 @@ const docTemplate = `{
             ],
             "properties": {
                 "category": {
-                    "type": "string"
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "classificationId": {
                     "type": "string"
@@ -8751,7 +8949,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "category": {
-                    "type": "string"
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "classification": {
                     "type": "string"

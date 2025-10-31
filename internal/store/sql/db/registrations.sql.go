@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 )
 
 const createRegistration = `-- name: CreateRegistration :one
@@ -51,7 +52,7 @@ type CreateRegistrationParams struct {
 	IsBanking          bool             `json:"isBanking"`
 	VillageID          uuid.UUID        `json:"villageId"`
 	StreetAddress      string           `json:"streetAddress"`
-	Category           string           `json:"category"`
+	Category           pgtype.JSONB     `json:"category"`
 	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
 }
 
@@ -66,7 +67,7 @@ type CreateRegistrationRow struct {
 	IsBanking          bool             `json:"isBanking"`
 	VillageID          uuid.UUID        `json:"villageId"`
 	StreetAddress      string           `json:"streetAddress"`
-	Category           string           `json:"category"`
+	Category           pgtype.JSONB     `json:"category"`
 	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
 	UpdatedAt          time.Time        `json:"updatedAt"`
 }
@@ -139,7 +140,7 @@ type GetRegistrationByApplicationIDRow struct {
 	IsBanking            bool             `json:"isBanking"`
 	VillageID            uuid.UUID        `json:"villageId"`
 	StreetAddress        string           `json:"streetAddress"`
-	Category             string           `json:"category"`
+	Category             pgtype.JSONB     `json:"category"`
 	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
 	BusinessUpdatedAt    time.Time        `json:"businessUpdatedAt"`
 	TrackingNumber       string           `json:"trackingNumber"`
@@ -228,7 +229,7 @@ type GetRegistrationByTrackingNumberRow struct {
 	VillageID            uuid.UUID        `json:"villageId"`
 	Village              string           `json:"village"`
 	StreetAddress        string           `json:"streetAddress"`
-	Category             string           `json:"category"`
+	Category             pgtype.JSONB     `json:"category"`
 	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
 	NatureOfBusiness     string           `json:"natureOfBusiness"`
 	BusinessUpdatedAt    time.Time        `json:"businessUpdatedAt"`
@@ -362,7 +363,7 @@ type ListRegistrationsRow struct {
 	IsBanking            bool             `json:"isBanking"`
 	VillageID            uuid.UUID        `json:"villageId"`
 	StreetAddress        string           `json:"streetAddress"`
-	Category             string           `json:"category"`
+	Category             pgtype.JSONB     `json:"category"`
 	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
 	BusinessUpdatedAt    time.Time        `json:"businessUpdatedAt"`
 	TrackingNumber       string           `json:"trackingNumber"`
@@ -543,7 +544,7 @@ type UpsertRegistrationParams struct {
 	IsBanking          bool             `json:"isBanking"`
 	VillageID          uuid.UUID        `json:"villageId"`
 	StreetAddress      string           `json:"streetAddress"`
-	Category           string           `json:"category"`
+	Category           pgtype.JSONB     `json:"category"`
 	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
 }
 
@@ -558,7 +559,7 @@ type UpsertRegistrationRow struct {
 	IsBanking          bool             `json:"isBanking"`
 	VillageID          uuid.UUID        `json:"villageId"`
 	StreetAddress      string           `json:"streetAddress"`
-	Category           string           `json:"category"`
+	Category           pgtype.JSONB     `json:"category"`
 	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
 	UpdatedAt          time.Time        `json:"updatedAt"`
 }

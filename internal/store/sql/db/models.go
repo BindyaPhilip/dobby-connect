@@ -815,7 +815,7 @@ type Registration struct {
 	IsBanking          bool             `json:"isBanking"`
 	VillageID          uuid.UUID        `json:"villageId"`
 	StreetAddress      string           `json:"streetAddress"`
-	Category           string           `json:"category"`
+	Category           pgtype.JSONB     `json:"category"`
 	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
 	UpdatedAt          time.Time        `json:"updatedAt"`
 	ApplicationID      uuid.UUID        `json:"applicationId"`
@@ -873,6 +873,17 @@ type RegistrationDataCollectionPurpose struct {
 	UpdatedAt              sql.NullTime `json:"updatedAt"`
 }
 
+type RegistrationDeclaration struct {
+	ID                    uuid.UUID    `json:"id"`
+	RegistrationID        uuid.UUID    `json:"registrationId"`
+	DeclarantName         string       `json:"declarantName"`
+	PersonSubmittingName  string       `json:"personSubmittingName"`
+	PersonSubmittingTitle string       `json:"personSubmittingTitle"`
+	DateSubmitted         time.Time    `json:"dateSubmitted"`
+	CreatedAt             sql.NullTime `json:"createdAt"`
+	UpdatedAt             sql.NullTime `json:"updatedAt"`
+}
+
 type RegistrationRenewal struct {
 	ID            uuid.UUID `json:"id"`
 	RegistryID    uuid.UUID `json:"registryId"`
@@ -902,7 +913,7 @@ type Registry struct {
 	IsBanking              bool             `json:"isBanking"`
 	VillageID              uuid.UUID        `json:"villageId"`
 	StreetAddress          string           `json:"streetAddress"`
-	Category               string           `json:"category"`
+	Category               pgtype.JSONB     `json:"category"`
 	NatureOfBusinessID     uuid.UUID        `json:"natureOfBusinessId"`
 	DateOfEffect           time.Time        `json:"dateOfEffect"`
 	ApplicationID          uuid.UUID        `json:"applicationId"`

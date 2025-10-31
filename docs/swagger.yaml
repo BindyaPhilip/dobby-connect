@@ -1182,6 +1182,42 @@ definitions:
     required:
     - trackingNumber
     type: object
+  internal_app_registration.DeclarationRequest:
+    properties:
+      dateSubmitted:
+        type: string
+      declarantName:
+        type: string
+      personSubmittingName:
+        type: string
+      personSubmittingTitle:
+        type: string
+      trackingNumber:
+        type: string
+    required:
+    - dateSubmitted
+    - declarantName
+    - personSubmittingName
+    - personSubmittingTitle
+    type: object
+  internal_app_registration.DeclarationResponse:
+    properties:
+      dateSubmitted:
+        type: string
+      declarantName:
+        type: string
+      id:
+        type: string
+      personSubmittingName:
+        type: string
+      personSubmittingTitle:
+        type: string
+    required:
+    - dateSubmitted
+    - declarantName
+    - personSubmittingName
+    - personSubmittingTitle
+    type: object
   internal_app_registration.DisclosureBodyAndPurposeRequest:
     properties:
       bodyID:
@@ -1315,7 +1351,9 @@ definitions:
   internal_app_registration.EntityRegistrationRequest:
     properties:
       category:
-        type: string
+        items:
+          type: string
+        type: array
       classificationId:
         type: string
       email:
@@ -1371,7 +1409,9 @@ definitions:
   internal_app_registration.IndividualRegistrationRequest:
     properties:
       category:
-        type: string
+        items:
+          type: string
+        type: array
       classificationId:
         type: string
       email:
@@ -1479,7 +1519,9 @@ definitions:
       applicationId:
         type: string
       category:
-        type: string
+        items:
+          type: string
+        type: array
       classification:
         type: string
       classificationId:
@@ -5061,6 +5103,96 @@ paths:
       security:
       - BearerAuth: []
       summary: Save Data Disclosure
+      tags:
+      - Registration
+  /registration/declaration:
+    get:
+      consumes:
+      - application/json
+      description: Get registration declaration by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Declaration
+          schema:
+            $ref: '#/definitions/internal_app_registration.DeclarationResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Data disclosure not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Registration declaration
+      tags:
+      - Registration
+    post:
+      consumes:
+      - application/json
+      description: Save or update declaration details
+      parameters:
+      - description: Declaration Data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_registration.DeclarationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Declaration Details
       tags:
       - Registration
   /registration/details:

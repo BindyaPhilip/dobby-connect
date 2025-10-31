@@ -6,16 +6,16 @@ import (
 
 type EntityRegistrationRequest struct {
 	//For all
-	TrackingNumber     string `json:"trackingNumber"`
-	Email              string `json:"email" validate:"required|email"`
-	Phone              string `json:"phone" validate:"required"`
-	ClassificationId   string `json:"classificationId" validate:"required"`
-	PrimaryRegulatorId string `json:"primaryRegulatorId" validate:"required"`
-	IsBanking          bool   `json:"isBanking"`
-	VillageId          string `json:"villageId" validate:"required"`
-	StreetAddress      string `json:"streetAddress" validate:"required"`
-	Category           string `json:"category" validate:"required"`
-	NatureOfBusinessId string `json:"natureOfBusinessId" validate:"required"`
+	TrackingNumber     string   `json:"trackingNumber"`
+	Email              string   `json:"email" validate:"required|email"`
+	Phone              string   `json:"phone" validate:"required"`
+	ClassificationId   string   `json:"classificationId" validate:"required"`
+	PrimaryRegulatorId string   `json:"primaryRegulatorId" validate:"required"`
+	IsBanking          bool     `json:"isBanking"`
+	VillageId          string   `json:"villageId" validate:"required"`
+	StreetAddress      string   `json:"streetAddress" validate:"required"`
+	Category           []string `json:"category" validate:"required"`
+	NatureOfBusinessId string   `json:"natureOfBusinessId" validate:"required"`
 
 	RegistrationNumber string `json:"registrationNumber" validate:"required"`
 	EntityType         string `json:"entityType" validate:"required"`
@@ -24,16 +24,16 @@ type EntityRegistrationRequest struct {
 
 type IndividualRegistrationRequest struct {
 	//For all
-	TrackingNumber     string `json:"trackingNumber"`
-	Email              string `json:"email" validate:"required|email"`
-	Phone              string `json:"phone" validate:"required"`
-	ClassificationId   string `json:"classificationId" validate:"required"`
-	PrimaryRegulatorId string `json:"primaryRegulatorId" validate:"required"`
-	IsBanking          bool   `json:"isBanking"`
-	VillageId          string `json:"villageId" validate:"required"`
-	StreetAddress      string `json:"streetAddress" validate:"required"`
-	Category           string `json:"category" validate:"required"`
-	NatureOfBusinessId string `json:"natureOfBusinessId" validate:"required"`
+	TrackingNumber     string   `json:"trackingNumber"`
+	Email              string   `json:"email" validate:"required|email"`
+	Phone              string   `json:"phone" validate:"required"`
+	ClassificationId   string   `json:"classificationId" validate:"required"`
+	PrimaryRegulatorId string   `json:"primaryRegulatorId" validate:"required"`
+	IsBanking          bool     `json:"isBanking"`
+	VillageId          string   `json:"villageId" validate:"required"`
+	StreetAddress      string   `json:"streetAddress" validate:"required"`
+	Category           []string `json:"category" validate:"required"`
+	NatureOfBusinessId string   `json:"natureOfBusinessId" validate:"required"`
 
 	IdNumber  string `json:"idNumber" validate:"required"`
 	IdType    string `json:"idType" validate:"required"`
@@ -148,4 +148,12 @@ func (r DataDisclosureTransferRequest) validate() error {
 		return nil
 	}
 	return nil
+}
+
+type DeclarationRequest struct {
+	TrackingNumber        string `json:"trackingNumber"`
+	DeclarantName         string `json:"declarantName" validate:"required"`
+	PersonSubmittingName  string `json:"personSubmittingName" validate:"required"`
+	PersonSubmittingTitle string `json:"personSubmittingTitle" validate:"required"`
+	DateSubmitted         string `json:"dateSubmitted" validate:"required"`
 }
