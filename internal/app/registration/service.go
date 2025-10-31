@@ -101,7 +101,8 @@ func (s service) RetryAccountCreation(ctx context.Context, request RetryAccountC
 	}
 
 	newUserArgs := auth.RegisterUserRequest{
-		AccountID: BUSINESS_ACCOUNT_ID, Username: registration.Email, Phone: registration.Phone,
+		Username: registration.Email,
+		Phone:    registration.Phone,
 	}
 	if registration.Type == db.RegistrationTypeINDIVIDUAL {
 		if individual, err := s.db.FindIndividualByRegistrationId(ctx, registration.ID); err == nil {

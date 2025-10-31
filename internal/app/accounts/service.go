@@ -9,7 +9,6 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 
 	"github.com/govnet-pdpo/pdpo-core-api/auth"
-	"github.com/govnet-pdpo/pdpo-core-api/internal/app/registration"
 	"github.com/pkg/errors"
 
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -89,7 +88,8 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 	}
 
 	newUserArgs := auth.RegisterUserRequest{
-		AccountID: registration.BUSINESS_ACCOUNT_ID, Username: request.Email, Phone: utils.FormatUgandanNumber(request.Phone),
+		Username: request.Email,
+		Phone:    request.Phone,
 	}
 
 	if request.Type == db.RegistrationTypeINDIVIDUAL {
@@ -107,7 +107,6 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
-	fmt.Println(data)
 	application, err := s.createApplication(ctx, utils.ApplicationTypeRegistration, "RG")
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
