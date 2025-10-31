@@ -339,8 +339,10 @@ definitions:
     properties:
       approvalDate:
         type: string
-      filename:
-        type: string
+      attachments:
+        items:
+          type: string
+        type: array
       isSelected:
         type: boolean
       policyTitle:

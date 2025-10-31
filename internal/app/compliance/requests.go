@@ -82,12 +82,12 @@ func (r *ComplainceLeadershipAndOversightRequest) Validate() error {
 }
 
 type ComplaincePolicy struct {
-	PolicyTitle        string `json:"policyTitle"`
-	IsSelected         bool   `json:"isSelected"`
-	ApprovalDate       string `json:"approvalDate"`
-	ReviewDate         string `json:"reviewDate"`
-	TrainingsConducted int64  `json:"trainingsConducted"`
-	Filename           string `json:"filename"`
+	PolicyTitle        string   `json:"policyTitle"`
+	IsSelected         bool     `json:"isSelected"`
+	ApprovalDate       string   `json:"approvalDate"`
+	ReviewDate         string   `json:"reviewDate"`
+	TrainingsConducted int64    `json:"trainingsConducted"`
+	Attachments        []string `json:"attachments"`
 }
 type ComplainceNoticesPolicyProcedureRequest struct {
 	TrackingNumber            string             `json:"trackingNumber"`

@@ -103,14 +103,13 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 		return "", pkgError.SQLError[any](errors.New("Profile data not set for the registration type"), request)
 	}
 
-	application, err := s.createApplication(ctx, utils.ApplicationTypeRegistration, "RG")
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-
 	data, err := auth.Http(nil).RegisterUser(ctx, newUserArgs)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
+	}
+	application, err := s.createApplication(ctx, utils.ApplicationTypeRegistration, "RG")
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
 	}
 	_, err = s.db.CreateAccount(ctx, db.CreateAccountParams{
 		ApplicationID: application.ID,
