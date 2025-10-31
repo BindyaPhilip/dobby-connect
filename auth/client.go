@@ -425,10 +425,7 @@ type ProfileRequest struct {
 
 func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest) (out RegistrationResponse, err error) {
 	out = RegistrationResponse{}
-	fmt.Println("Host:", c.hostUrl("api/register"))
-	//fmt.Println("Header: Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey)))
 	jsonBody, err := json.Marshal(param)
-	fmt.Println(string(jsonBody))
 	if err != nil {
 		fmt.Printf("Error marshalling JSON: %v\n", err)
 		return
@@ -447,6 +444,9 @@ func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest
 	client := &gohttp.Client{}
 	resp, err := client.Do(req)
 	fmt.Println(resp)
+	fmt.Println(resp.Header)
+	fmt.Println(resp.StatusCode)
+	fmt.Println(resp.Body)
 	if err != nil {
 		fmt.Printf("Error sending request: %v\n", err)
 		return
