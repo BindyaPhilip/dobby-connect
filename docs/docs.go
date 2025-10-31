@@ -7030,8 +7030,11 @@ const docTemplate = `{
                 "approvalDate": {
                     "type": "string"
                 },
-                "filename": {
-                    "type": "string"
+                "attachments": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "isSelected": {
                     "type": "boolean"

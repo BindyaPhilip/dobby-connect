@@ -352,7 +352,7 @@ func (s service) SavePolicies(ctx context.Context, request ComplainceNoticesPoli
 				IsSelected:         policy.IsSelected,
 				ApprovalDate:       utils.StringToTime(policy.ApprovalDate),
 				ReviewDate:         utils.StringToTime(policy.ReviewDate),
-				Filename:           utils.StringToNullString(policy.Filename),
+				Attachments:        utils.StringSliceToJsonB(policy.Attachments),
 			})
 			if txErr != nil {
 				return "", pkgError.SQLError[any](txErr, request)
@@ -932,13 +932,17 @@ func (s service) GetPolicies(ctx context.Context, request httpRequests.PagedRequ
 
 	policies := make([]ComplaincePolicy, 0)
 	for _, policyDetail := range details {
+		attachments, err := utils.JSONBToStringSlice(policyDetail.Attachments)
+		if err != nil {
+			return ComplainceNoticesPolicyProcedureResponse{}, pkgError.ValidationError[any](err, nil)
+		}
 		policies = append(policies, ComplaincePolicy{
 			PolicyTitle:        policyDetail.PolicyTitle,
 			IsSelected:         policyDetail.IsSelected,
 			ApprovalDate:       policyDetail.ApprovalDate.Format("2006-01-02"),
 			ReviewDate:         policyDetail.ReviewDate.Format("2006-01-02"),
 			TrainingsConducted: policyDetail.TrainingsConducted,
-			Filename:           policyDetail.Filename.String,
+			Attachments:        attachments,
 		})
 	}
 
