@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 )
 
 const createRegistry = `-- name: CreateRegistry :one
@@ -32,7 +33,7 @@ INSERT INTO registry (registration_number,
                       status,
                       commencement_date)
 VALUES ($1, generate_license_number(), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
-RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number
+RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number, category
 `
 
 type CreateRegistryParams struct {
@@ -47,7 +48,7 @@ type CreateRegistryParams struct {
 	IsBanking          bool             `json:"isBanking"`
 	VillageID          uuid.UUID        `json:"villageId"`
 	StreetAddress      string           `json:"streetAddress"`
-	Category           string           `json:"category"`
+	Category           pgtype.JSONB     `json:"category"`
 	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
 	DateOfEffect       time.Time        `json:"dateOfEffect"`
 	ApplicationID      uuid.UUID        `json:"applicationId"`
@@ -87,7 +88,6 @@ func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) 
 		&i.IsBanking,
 		&i.VillageID,
 		&i.StreetAddress,
-		&i.Category,
 		&i.NatureOfBusinessID,
 		&i.DateOfEffect,
 		&i.ApplicationID,
@@ -98,12 +98,13 @@ func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) 
 		&i.Type,
 		&i.UserID,
 		&i.PdpoRegistrationNumber,
+		&i.Category,
 	)
 	return i, err
 }
 
 const getRegistryEntityById = `-- name: GetRegistryEntityById :one
-SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number
+SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number, category
 FROM registry
 WHERE id = $1
 `
@@ -122,7 +123,6 @@ func (q *Queries) GetRegistryEntityById(ctx context.Context, id uuid.UUID) (Regi
 		&i.IsBanking,
 		&i.VillageID,
 		&i.StreetAddress,
-		&i.Category,
 		&i.NatureOfBusinessID,
 		&i.DateOfEffect,
 		&i.ApplicationID,
@@ -133,12 +133,13 @@ func (q *Queries) GetRegistryEntityById(ctx context.Context, id uuid.UUID) (Regi
 		&i.Type,
 		&i.UserID,
 		&i.PdpoRegistrationNumber,
+		&i.Category,
 	)
 	return i, err
 }
 
 const getRegistryEntityByUserId = `-- name: GetRegistryEntityByUserId :one
-SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number
+SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number, category
 FROM registry
 WHERE user_id = $1
 `
@@ -157,7 +158,6 @@ func (q *Queries) GetRegistryEntityByUserId(ctx context.Context, userID uuid.Nul
 		&i.IsBanking,
 		&i.VillageID,
 		&i.StreetAddress,
-		&i.Category,
 		&i.NatureOfBusinessID,
 		&i.DateOfEffect,
 		&i.ApplicationID,
@@ -168,12 +168,13 @@ func (q *Queries) GetRegistryEntityByUserId(ctx context.Context, userID uuid.Nul
 		&i.Type,
 		&i.UserID,
 		&i.PdpoRegistrationNumber,
+		&i.Category,
 	)
 	return i, err
 }
 
 const listRegistry = `-- name: ListRegistry :many
-SELECT r.id, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.is_banking, r.village_id, r.street_address, r.category, r.nature_of_business_id, r.date_of_effect, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at, r.type, r.user_id, r.pdpo_registration_number,
+SELECT r.id, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.is_banking, r.village_id, r.street_address, r.nature_of_business_id, r.date_of_effect, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at, r.type, r.user_id, r.pdpo_registration_number, r.category,
        a.tracking_number as tracking_number
 FROM registry r
          JOIN applications a ON a.id = r.application_id
@@ -217,7 +218,6 @@ type ListRegistryRow struct {
 	IsBanking              bool             `json:"isBanking"`
 	VillageID              uuid.UUID        `json:"villageId"`
 	StreetAddress          string           `json:"streetAddress"`
-	Category               string           `json:"category"`
 	NatureOfBusinessID     uuid.UUID        `json:"natureOfBusinessId"`
 	DateOfEffect           time.Time        `json:"dateOfEffect"`
 	ApplicationID          uuid.UUID        `json:"applicationId"`
@@ -228,6 +228,7 @@ type ListRegistryRow struct {
 	Type                   RegistrationType `json:"type"`
 	UserID                 uuid.NullUUID    `json:"userId"`
 	PdpoRegistrationNumber string           `json:"pdpoRegistrationNumber"`
+	Category               pgtype.JSONB     `json:"category"`
 	TrackingNumber         string           `json:"trackingNumber"`
 }
 
@@ -258,7 +259,6 @@ func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]L
 			&i.IsBanking,
 			&i.VillageID,
 			&i.StreetAddress,
-			&i.Category,
 			&i.NatureOfBusinessID,
 			&i.DateOfEffect,
 			&i.ApplicationID,
@@ -269,6 +269,7 @@ func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]L
 			&i.Type,
 			&i.UserID,
 			&i.PdpoRegistrationNumber,
+			&i.Category,
 			&i.TrackingNumber,
 		); err != nil {
 			return nil, err
@@ -338,7 +339,7 @@ SET name                  = $2,
     status                = $13,
     updated_at            = CURRENT_TIMESTAMP
 WHERE registration_number = $1
-RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number
+RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number, category
 `
 
 type UpdateRegistryByRegistrationNumberParams struct {
@@ -351,7 +352,7 @@ type UpdateRegistryByRegistrationNumberParams struct {
 	IsBanking          bool           `json:"isBanking"`
 	VillageID          uuid.UUID      `json:"villageId"`
 	StreetAddress      string         `json:"streetAddress"`
-	Category           string         `json:"category"`
+	Category           pgtype.JSONB   `json:"category"`
 	NatureOfBusinessID uuid.UUID      `json:"natureOfBusinessId"`
 	ApplicationID      uuid.UUID      `json:"applicationId"`
 	Status             RegistryStatus `json:"status"`
@@ -385,7 +386,6 @@ func (q *Queries) UpdateRegistryByRegistrationNumber(ctx context.Context, arg Up
 		&i.IsBanking,
 		&i.VillageID,
 		&i.StreetAddress,
-		&i.Category,
 		&i.NatureOfBusinessID,
 		&i.DateOfEffect,
 		&i.ApplicationID,
@@ -396,6 +396,7 @@ func (q *Queries) UpdateRegistryByRegistrationNumber(ctx context.Context, arg Up
 		&i.Type,
 		&i.UserID,
 		&i.PdpoRegistrationNumber,
+		&i.Category,
 	)
 	return i, err
 }

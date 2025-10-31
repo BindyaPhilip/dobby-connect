@@ -913,7 +913,6 @@ type Registry struct {
 	IsBanking              bool             `json:"isBanking"`
 	VillageID              uuid.UUID        `json:"villageId"`
 	StreetAddress          string           `json:"streetAddress"`
-	Category               string           `json:"category"`
 	NatureOfBusinessID     uuid.UUID        `json:"natureOfBusinessId"`
 	DateOfEffect           time.Time        `json:"dateOfEffect"`
 	ApplicationID          uuid.UUID        `json:"applicationId"`
@@ -924,6 +923,7 @@ type Registry struct {
 	Type                   RegistrationType `json:"type"`
 	UserID                 uuid.NullUUID    `json:"userId"`
 	PdpoRegistrationNumber string           `json:"pdpoRegistrationNumber"`
+	Category               pgtype.JSONB     `json:"category"`
 }
 
 type Regulator struct {
