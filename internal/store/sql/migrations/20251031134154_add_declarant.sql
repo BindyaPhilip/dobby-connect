@@ -13,6 +13,8 @@ CREATE TABLE registration_declaration
     CONSTRAINT fk_registration_declaration FOREIGN KEY (registration_id) REFERENCES registrations (id) on UPDATE cascade on delete cascade,
     CONSTRAINT uk_registration_declaration_reg_id UNIQUE (registration_id)
 );
+-- +goose StatementEnd
+
 -- +goose Down
 -- +goose StatementBegin
 DROP TABLE registration_declaration;
