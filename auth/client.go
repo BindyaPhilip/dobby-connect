@@ -434,7 +434,7 @@ func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest
 		fmt.Printf("Error marshalling JSON: %v\n", err)
 		return
 	}
-	req, err := gohttp.NewRequest("POST", c.hostUrl("api/admin/users"), bytes.NewBuffer(jsonBody))
+	req, err := gohttp.NewRequest("POST", c.hostUrl("api/register"), bytes.NewBuffer(jsonBody))
 	if err != nil {
 		fmt.Printf("Error creating request: %v\n", err)
 		return
