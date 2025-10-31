@@ -1966,6 +1966,11 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		resultErr = pkgError.SQLError[any](err, request)
 		return "", resultErr
 	}
+	categories, err := utils.JSONBToStringSlice(registration.Category)
+	if err != nil {
+		resultErr = pkgError.ValidationError[any](err, request)
+		return "", resultErr
+	}
 
 	// Generate certificate with dynamic data
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "CERTIFICATE_OF_REGISTRATION", license.LicenseNumber.String, map[string]interface{}{
@@ -1980,7 +1985,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 				"year":    fmt.Sprintf("%d", startDate.Year()),
 			},
 			"registrationNumber": LicenseNumber,
-			"registrationType":   registration.Category,
+			"registrationType":   strings.Join(categories, " / "),
 			"signatoryTitle":     "National Personal Data Protection Director",
 			"validityPeriod":     "twelve months",
 		},
