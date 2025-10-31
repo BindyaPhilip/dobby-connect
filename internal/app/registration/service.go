@@ -564,7 +564,6 @@ func (s service) GetRegistrations(ctx context.Context, request httpRequests.Page
 }
 
 func (s service) SaveEntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, pkgError.Error) {
-
 	villageId := utils.StringToUUID(request.VillageId)
 	villageId_, err := s.processVillageId(ctx, villageId)
 	if err != nil {
@@ -1812,12 +1811,9 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 
 	// Get applicant details
 	var Name, RegistrationNumber string
-	newUserArgs := auth.RegisterUserRequest{
-		AccountID: BUSINESS_ACCOUNT_ID, Username: registration.Email, Phone: utils.FormatUgandanNumber(registration.Phone),
-	}
+
 	if registration.Type == db.RegistrationTypeINDIVIDUAL {
 		if individual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID); err == nil {
-			newUserArgs.Profile = &auth.ProfileRequest{FirstName: individual.FirstName, LastName: individual.LastName}
 			RegistrationNumber = individual.IDNumber
 			Name = fmt.Sprintf("%s %s", individual.FirstName, individual.LastName)
 		} else {
@@ -1832,7 +1828,7 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 		if entity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, registration.ID); err == nil {
 			Name = entity.OrganisationName
 			RegistrationNumber = entity.RegistrationNumber
-			newUserArgs.Profile = &auth.ProfileRequest{FirstName: entity.OrganisationName, LastName: entity.RegistrationNumber}
+
 		} else {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return "", pkgError.ValidationError[any](errors.New("Entity details not found! "), request.TrackingNumber)
@@ -1849,11 +1845,11 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	)
 
 	if app.Type == utils.ApplicationTypeRegistration {
-		registeredUser, err := auth.Http(nil).RegisterUser(ctx, newUserArgs)
+		account, err := qtx.GetAccountByApplicationID(ctx, registration.ApplicationID)
 		// Create registry entry
 		registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
 			ApplicationID:      registration.ApplicationID,
-			UserID:             utils.NullUUID(utils.StringToUUID(registeredUser.Data.Id)),
+			UserID:             utils.NullUUID(account.UserID),
 			RegistrationNumber: RegistrationNumber,
 			Type:               registration.Type,
 			Status:             db.RegistryStatusREGISTERED,
@@ -1977,10 +1973,6 @@ func (s service) DirectorApproveApplication(ctx context.Context, request Approve
 	})
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
-	}
-
-	if newUserArgs.Profile == nil {
-		return "", pkgError.SQLError[any](errors.New("Profile data not set! "), request)
 	}
 
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
