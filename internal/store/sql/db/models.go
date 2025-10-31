@@ -815,11 +815,11 @@ type Registration struct {
 	IsBanking          bool             `json:"isBanking"`
 	VillageID          uuid.UUID        `json:"villageId"`
 	StreetAddress      string           `json:"streetAddress"`
-	Category           pgtype.JSONB     `json:"category"`
 	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
 	UpdatedAt          time.Time        `json:"updatedAt"`
 	ApplicationID      uuid.UUID        `json:"applicationId"`
 	Type               RegistrationType `json:"type"`
+	Category           pgtype.JSONB     `json:"category"`
 }
 
 type RegistrationBodiesAndPurposeOfDisclosure struct {
@@ -913,7 +913,7 @@ type Registry struct {
 	IsBanking              bool             `json:"isBanking"`
 	VillageID              uuid.UUID        `json:"villageId"`
 	StreetAddress          string           `json:"streetAddress"`
-	Category               pgtype.JSONB     `json:"category"`
+	Category               string           `json:"category"`
 	NatureOfBusinessID     uuid.UUID        `json:"natureOfBusinessId"`
 	DateOfEffect           time.Time        `json:"dateOfEffect"`
 	ApplicationID          uuid.UUID        `json:"applicationId"`
