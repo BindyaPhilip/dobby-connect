@@ -447,6 +447,7 @@ func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest
 	// 4. Create an HTTP client and send the request
 	client := &gohttp.Client{}
 	resp, err := client.Do(req)
+	fmt.Println(resp)
 	if err != nil {
 		fmt.Printf("Error sending request: %v\n", err)
 		return

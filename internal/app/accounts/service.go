@@ -107,6 +107,7 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
+	fmt.Println(data)
 	application, err := s.createApplication(ctx, utils.ApplicationTypeRegistration, "RG")
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
