@@ -24,7 +24,7 @@ type RegistryResponse struct {
 	IsBanking          bool      `json:"isBanking"`
 	VillageID          uuid.UUID `json:"villageId"`
 	StreetAddress      string    `json:"streetAddress"`
-	Category           string    `json:"category"`
+	Category           []string  `json:"category"`
 	NatureOfBusinessID uuid.UUID `json:"natureOfBusinessId"`
 	DateOfEffect       string    `json:"dateOfEffect"`
 	ApplicationID      uuid.UUID `json:"applicationId"`

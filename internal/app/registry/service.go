@@ -96,6 +96,11 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 
 	for _, item := range data {
 
+		categories, err := utils.JSONBToStringSlice(item.Category)
+		if err != nil {
+			return pagination, pkgError.ValidationError[any](err, nil)
+		}
+
 		res = append(res, RegistryResponse{
 			ID:                 item.ID,
 			UserID:             item.UserID.UUID,
@@ -110,7 +115,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 			IsBanking:          item.IsBanking,
 			VillageID:          item.VillageID,
 			StreetAddress:      item.StreetAddress,
-			Category:           item.Category,
+			Category:           categories,
 			NatureOfBusinessID: item.NatureOfBusinessID,
 			DateOfEffect:       item.DateOfEffect.Format(time.DateOnly),
 			ApplicationID:      item.ApplicationID,
