@@ -71,6 +71,30 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (A
 	return i, err
 }
 
+const getAccountByApplicationID = `-- name: GetAccountByApplicationID :one
+SELECT id, user_id, application_id, type, name, first_name, last_name, is_ugandan, email, phone, created_at, updated_at FROM accounts WHERE application_id = $1
+`
+
+func (q *Queries) GetAccountByApplicationID(ctx context.Context, applicationID uuid.UUID) (Account, error) {
+	row := q.db.QueryRow(ctx, getAccountByApplicationID, applicationID)
+	var i Account
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ApplicationID,
+		&i.Type,
+		&i.Name,
+		&i.FirstName,
+		&i.LastName,
+		&i.IsUgandan,
+		&i.Email,
+		&i.Phone,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getAccountByUserID = `-- name: GetAccountByUserID :one
 SELECT a.id, a.user_id, a.application_id, a.type, a.name, a.first_name, a.last_name, a.is_ugandan, a.email, a.phone, a.created_at, a.updated_at, ap.tracking_number FROM accounts a JOIN applications ap ON ap.id = a.application_id WHERE a.user_id = $1
 `
