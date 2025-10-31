@@ -442,7 +442,7 @@ func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest
 
 	// 3. Set custom headers
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey))) // Example custom header
+	//req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey))) // Example custom header
 
 	// 4. Create an HTTP client and send the request
 	client := &gohttp.Client{}
