@@ -12,11 +12,11 @@ ALTER TABLE registry
 -- Set constraints
 ALTER TABLE registrations
     ALTER COLUMN category SET NOT NULL,
-    ALTER COLUMN category SET DEFAULT '[]'::jsonb;
+    ALTER COLUMN category SET DEFAULT '{}'::jsonb;
 
 ALTER TABLE registry
     ALTER COLUMN category SET NOT NULL,
-    ALTER COLUMN category SET DEFAULT '[]'::jsonb;
+    ALTER COLUMN category SET DEFAULT '{}'::jsonb;
 -- +goose StatementEnd
 
 -- +goose Down
