@@ -26,7 +26,7 @@ type RegistrationResponse struct {
 	VillageId          uuid.UUID `json:"villageId"`
 	Village            string    `json:"village"`
 	StreetAddress      string    `json:"streetAddress"`
-	Category           string    `json:"category"`
+	Category           []string  `json:"category"`
 	NatureOfBusinessId uuid.UUID `json:"natureOfBusinessId"`
 	NatureOfBusiness   string    `json:"natureOfBusiness"`
 	Type               string    `json:"type"`
@@ -107,6 +107,14 @@ type AttachmentResponse struct {
 type AttachmentUploadResponse struct {
 	TrackingNumber string               `json:"trackingNumber"`
 	Attachments    []AttachmentResponse `json:"attachments"`
+}
+
+type DeclarationResponse struct {
+	ID                    uuid.UUID `json:"id"`
+	DeclarantName         string    `json:"declarantName" validate:"required"`
+	PersonSubmittingName  string    `json:"personSubmittingName" validate:"required"`
+	PersonSubmittingTitle string    `json:"personSubmittingTitle" validate:"required"`
+	DateSubmitted         string    `json:"dateSubmitted" validate:"required"`
 }
 
 type DisclosureBodyAndPurposeResponse struct {

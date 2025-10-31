@@ -126,6 +126,20 @@ func _() {}
 // @Router			/registration/attachments [post]
 func _() {}
 
+// @Summary		Save Declaration Details
+// @Description	Save or update declaration details
+// @Tags			Registration
+// @Accept			json
+// @Produce		json
+// @Security		BearerAuth
+// @Param			request	body		DeclarationRequest	true	"Declaration Data"
+// @Success		200		{object}	map[string]string			"Returns tracking number"
+// @Failure		400		{object}	map[string]string			"Invalid request"
+// @Failure		401		{object}	map[string]string			"Unauthorized"
+// @Failure		500		{object}	map[string]string			"Internal server error"
+// @Router			/registration/declaration [post]
+func _() {}
+
 // @Summary		Submit Application
 // @Description	Submit registration application for review
 // @Tags			Registration
@@ -394,6 +408,21 @@ func _() {}
 // @Failure		404				{object}	map[string]string				"Data disclosure not found"
 // @Failure		500				{object}	map[string]string				"Internal server error"
 // @Router			/registration/data-disclosure [get]
+func _() {}
+
+// @Summary		Get Registration declaration
+// @Description	Get registration declaration by tracking number
+// @Tags			Registration
+// @Accept			json
+// @Produce		json
+// @Security		BearerAuth
+// @Param			trackingNumber	query		string							true	"Tracking number"
+// @Success		200				{object}	DeclarationResponse	"Declaration"
+// @Failure		400				{object}	map[string]string				"Invalid tracking number"
+// @Failure		401				{object}	map[string]string				"Unauthorized"
+// @Failure		404				{object}	map[string]string				"Data disclosure not found"
+// @Failure		500				{object}	map[string]string				"Internal server error"
+// @Router			/registration/declaration [get]
 func _() {}
 
 // @Summary		Get Security Measures

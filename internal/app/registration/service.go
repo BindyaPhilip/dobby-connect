@@ -62,6 +62,8 @@ type RegistrationServiceImpl interface {
 	GetQueryResponse(ctx context.Context, request httpRequests.PagedRequest) ([]QueryResponse, pkgError.Error)
 	GetLatestQueryResponse(ctx context.Context, request httpRequests.PagedRequest) (QueryResponse, pkgError.Error)
 	GetForm3(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
+	SaveDeclaration(ctx context.Context, req DeclarationRequest) (string, pkgError.Error)
+	GetDeclaration(ctx context.Context, request httpRequests.PagedRequest) (DeclarationResponse, pkgError.Error)
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) RegistrationServiceImpl {
@@ -418,7 +420,7 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		VillageID:          villageId_,
 		IsBanking:          request.IsBanking,
 		StreetAddress:      request.StreetAddress,
-		Category:           request.Category,
+		Category:           utils.StringSliceToJsonB(request.Category),
 		Type:               db.RegistrationTypeINDIVIDUAL,
 		PrimaryRegulatorID: uuid.NullUUID{UUID: primaryRegulatorId, Valid: len(request.PrimaryRegulatorId) > 6},
 	})
@@ -470,6 +472,28 @@ func (s service) GetUserRegistrations(ctx context.Context, request httpRequests.
 	return s.GetRegistrations(ctx, request)
 }
 
+func (s service) GetDeclaration(ctx context.Context, request httpRequests.PagedRequest) (DeclarationResponse, pkgError.Error) {
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return DeclarationResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+	}
+
+	declarant, err := s.db.FindRegistrationDeclarationByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DeclarationResponse{}, pkgError.ValidationError[any](errors.New("Individual details not submitted for this tracking number!"), trackingNumber)
+		}
+		return DeclarationResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	return DeclarationResponse{
+		ID:                    declarant.ID,
+		DeclarantName:         declarant.DeclarantName,
+		PersonSubmittingName:  declarant.PersonSubmittingName,
+		PersonSubmittingTitle: declarant.PersonSubmittingTitle,
+		DateSubmitted:         declarant.DateSubmitted.Format(time.DateOnly),
+	}, nil
+}
 func (s service) GetRegistrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 
 	pagination := httpRequests.Pagination{}
@@ -537,12 +561,16 @@ func (s service) GetRegistrations(ctx context.Context, request httpRequests.Page
 	res := make([]RegistrationResponse, 0)
 
 	for _, item := range data {
+		categories, err := utils.JSONBToStringSlice(item.Category)
+		if err != nil {
+			return pagination, pkgError.ValidationError[any](err, nil)
+		}
 		res = append(res, RegistrationResponse{
 			ID:                 item.ID,
 			Email:              item.Email,
 			Name:               item.Name.(string),
 			Phone:              item.Phone,
-			Category:           item.Category,
+			Category:           categories,
 			Type:               item.ApplicationType,
 			Status:             item.ApplicationStatus,
 			StreetAddress:      item.StreetAddress,
@@ -602,7 +630,7 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 		VillageID:          villageId_,
 		IsBanking:          request.IsBanking,
 		StreetAddress:      request.StreetAddress,
-		Category:           request.Category,
+		Category:           utils.StringSliceToJsonB(request.Category),
 		Type:               db.RegistrationTypeENTITY,
 		PrimaryRegulatorID: uuid.NullUUID{UUID: primaryRegulatorId, Valid: len(request.PrimaryRegulatorId) > 6},
 	})
@@ -754,6 +782,24 @@ func (s service) validateDataOption(ctx context.Context, categories SingleDataCa
 	}
 
 	return item, nil
+}
+
+func (s service) SaveDeclaration(ctx context.Context, request DeclarationRequest) (string, pkgError.Error) {
+	reg, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	_, err = s.db.UpsertRegistrationDeclaration(ctx, db.UpsertRegistrationDeclarationParams{
+		RegistrationID:        reg.ID,
+		DeclarantName:         request.DeclarantName,
+		PersonSubmittingName:  request.PersonSubmittingName,
+		PersonSubmittingTitle: request.PersonSubmittingTitle,
+		DateSubmitted:         utils.StringToTime(request.DateSubmitted),
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	return request.TrackingNumber, nil
 }
 
 func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureTransferRequest) (string, pkgError.Error) {
@@ -981,6 +1027,8 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		return RegistrationResponse{}, pkgError.ValidationError[any](err, request)
 	}
 
+	categories, err := utils.JSONBToStringSlice(item.Category)
+
 	res := RegistrationResponse{
 		ID:                 item.ID,
 		ApplicationId:      item.ApplicationID,
@@ -997,7 +1045,7 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		VillageId:          item.VillageID,
 		Village:            item.Village,
 		StreetAddress:      item.StreetAddress,
-		Category:           item.Category,
+		Category:           categories,
 		NatureOfBusinessId: item.NatureOfBusinessID,
 		NatureOfBusiness:   item.NatureOfBusiness,
 		Type:               string(item.Type),

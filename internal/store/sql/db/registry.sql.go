@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 )
 
 const createRegistry = `-- name: CreateRegistry :one
@@ -47,7 +48,7 @@ type CreateRegistryParams struct {
 	IsBanking          bool             `json:"isBanking"`
 	VillageID          uuid.UUID        `json:"villageId"`
 	StreetAddress      string           `json:"streetAddress"`
-	Category           string           `json:"category"`
+	Category           pgtype.JSONB     `json:"category"`
 	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
 	DateOfEffect       time.Time        `json:"dateOfEffect"`
 	ApplicationID      uuid.UUID        `json:"applicationId"`
@@ -217,7 +218,7 @@ type ListRegistryRow struct {
 	IsBanking              bool             `json:"isBanking"`
 	VillageID              uuid.UUID        `json:"villageId"`
 	StreetAddress          string           `json:"streetAddress"`
-	Category               string           `json:"category"`
+	Category               pgtype.JSONB     `json:"category"`
 	NatureOfBusinessID     uuid.UUID        `json:"natureOfBusinessId"`
 	DateOfEffect           time.Time        `json:"dateOfEffect"`
 	ApplicationID          uuid.UUID        `json:"applicationId"`
@@ -351,7 +352,7 @@ type UpdateRegistryByRegistrationNumberParams struct {
 	IsBanking          bool           `json:"isBanking"`
 	VillageID          uuid.UUID      `json:"villageId"`
 	StreetAddress      string         `json:"streetAddress"`
-	Category           string         `json:"category"`
+	Category           pgtype.JSONB   `json:"category"`
 	NatureOfBusinessID uuid.UUID      `json:"natureOfBusinessId"`
 	ApplicationID      uuid.UUID      `json:"applicationId"`
 	Status             RegistryStatus `json:"status"`
