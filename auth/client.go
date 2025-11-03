@@ -448,6 +448,7 @@ func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest
 	if err != nil {
 		return out, fmt.Errorf("error reading response body: %w", err)
 	}
+	fmt.Println(body)
 
 	// Check for non-success status codes
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -458,6 +459,8 @@ func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest
 	if err != nil {
 		return out, fmt.Errorf("error unmarshalling response: %w", err)
 	}
+	fmt.Println(out)
+	fmt.Println(err)
 
 	return out, nil
 }
