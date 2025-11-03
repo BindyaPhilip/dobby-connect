@@ -336,6 +336,7 @@ func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest
 	// Create an HTTP client and send the request
 	client := &gohttp.Client{}
 	resp, err := client.Do(req)
+
 	if err != nil {
 		return out, fmt.Errorf("error sending request: %w", err)
 	}
@@ -353,6 +354,8 @@ func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest
 	if err != nil {
 		return out, fmt.Errorf("error reading response body: %w", err)
 	}
+	fmt.Println(string(body))
+	fmt.Println(resp.StatusCode)
 
 	// Check for non-success status codes
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
