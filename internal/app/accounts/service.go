@@ -65,26 +65,6 @@ func (s service) GetAccount(ctx context.Context, request httpRequests.PagedReque
 	}, nil
 }
 
-func (s service) createApplication(ctx context.Context, appType, prefix string) (db.Application, error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil {
-		return db.Application{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
-	}
-
-	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
-		Prefix: prefix,
-		Type:   appType,
-		Status: utils.ApplicationStatusDraft,
-		UserID: utils.NullUUID(user.ID()),
-	})
-
-	if err != nil {
-		return db.Application{}, pkgError.SQLError[any](err, nil)
-	}
-
-	return app, nil
-}
-
 func (s service) SaveAccount(ctx context.Context, request AccountRequest) (string, pkgError.Error) {
 	err := request.Validate()
 	if err != nil {
@@ -112,14 +92,14 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
-	fmt.Println(data)
-	fmt.Println("Now creating an application")
-	application, err := s.createApplication(ctx, utils.ApplicationTypeRegistration, "RG")
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-	fmt.Println("Application created")
-	acc, err := s.db.CreateAccount(ctx, db.CreateAccountParams{
+	application, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
+		Prefix: "RG",
+		Type:   utils.ApplicationTypeRegistration,
+		Status: utils.ApplicationStatusDraft,
+		UserID: utils.NullUUID(utils.StringToUUID(data.Data.Id)),
+	})
+
+	_, err = s.db.CreateAccount(ctx, db.CreateAccountParams{
 		ApplicationID: application.ID,
 		UserID:        utils.StringToUUID(data.Data.Id),
 		Type:          request.Type,
@@ -130,7 +110,6 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 		Email:         request.Email,
 		Phone:         request.Phone,
 	})
-	fmt.Println(acc)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
