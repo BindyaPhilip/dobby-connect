@@ -1,4 +1,4 @@
-package registration
+package accounts
 
 import (
 	"context"
