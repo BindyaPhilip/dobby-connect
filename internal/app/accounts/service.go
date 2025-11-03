@@ -112,11 +112,14 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
+	fmt.Println(data)
+	fmt.Println("Now creating an application")
 	application, err := s.createApplication(ctx, utils.ApplicationTypeRegistration, "RG")
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
-	_, err = s.db.CreateAccount(ctx, db.CreateAccountParams{
+	fmt.Println("Application created")
+	acc, err := s.db.CreateAccount(ctx, db.CreateAccountParams{
 		ApplicationID: application.ID,
 		UserID:        utils.StringToUUID(data.Data.Id),
 		Type:          request.Type,
@@ -127,6 +130,7 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 		Email:         request.Email,
 		Phone:         request.Phone,
 	})
+	fmt.Println(acc)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
