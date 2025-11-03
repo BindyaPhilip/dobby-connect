@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"log"
 	"math"
 	"path/filepath"
 	"strings"
@@ -67,9 +66,7 @@ type RegistrationServiceImpl interface {
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) RegistrationServiceImpl {
-	if err := initBusinessAccount(db.Queries, context.TODO()); err != nil {
-		log.Fatal(err)
-	}
+
 	return &service{
 		db:                 db,
 		config:             config,
