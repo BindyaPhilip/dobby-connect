@@ -322,45 +322,49 @@ func (c *httpClient) RegisterUser(ctx context.Context, param RegisterUserRequest
 	out = RegistrationResponse{}
 	jsonBody, err := json.Marshal(param)
 	if err != nil {
-		fmt.Printf("Error marshalling JSON: %v\n", err)
-		return
+		return out, fmt.Errorf("error marshalling JSON: %w", err)
 	}
-	req, err := gohttp.NewRequest("POST", c.hostUrl("api/register"), bytes.NewBuffer(jsonBody))
+
+	req, err := gohttp.NewRequestWithContext(ctx, "POST", c.hostUrl("api/register"), bytes.NewBuffer(jsonBody))
 	if err != nil {
-		fmt.Printf("Error creating request: %v\n", err)
-		return
+		return out, fmt.Errorf("error creating request: %w", err)
 	}
 
-	// 3. Set custom headers
+	// Set custom headers
 	req.Header.Set("Content-Type", "application/json")
-	//req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", ctx.Value(jwt.JWTContextKey))) // Example custom header
 
-	// 4. Create an HTTP client and send the request
+	// Create an HTTP client and send the request
 	client := &gohttp.Client{}
 	resp, err := client.Do(req)
 	if err != nil {
-		fmt.Printf("Error sending request: %v\n", err)
-		return
+		return out, fmt.Errorf("error sending request: %w", err)
 	}
-	defer func(Body io.ReadCloser) {
-		err := Body.Close()
-		if err != nil {
-			fmt.Printf("Error closing body: %v\n", err)
-		}
-	}(resp.Body) // Ensure the response body is closed
 
-	// 5. Read and print the response
+	defer func(Body io.ReadCloser) {
+		closeErr := Body.Close()
+		if closeErr != nil {
+			// Log the close error but don't override the main error
+			fmt.Printf("Error closing body: %v\n", closeErr)
+		}
+	}(resp.Body)
+
+	// Read the response body
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		fmt.Printf("Error reading response body: %v\n", err)
-		return
+		return out, fmt.Errorf("error reading response body: %w", err)
+	}
+
+	// Check for non-success status codes
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return out, fmt.Errorf("HTTP %d: %s", resp.StatusCode, string(body))
 	}
 
 	err = json.Unmarshal(body, &out)
 	if err != nil {
-		return
+		return out, fmt.Errorf("error unmarshalling response: %w", err)
 	}
-	return
+
+	return out, nil
 }
 
 func Authorize(client SessionVerifier, next endpoint.Endpoint) endpoint.Endpoint {
