@@ -66,6 +66,31 @@ func (q *Queries) CreateApplicationTaskQueue(ctx context.Context, arg CreateAppl
 	return i, err
 }
 
+const getApplicationTaskQueueByUserAndStatus = `-- name: GetApplicationTaskQueueByUserAndStatus :one
+SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id FROM application_task_queue WHERE to_user_id = $1 AND status = $2
+`
+
+type GetApplicationTaskQueueByUserAndStatusParams struct {
+	ToUserID uuid.NullUUID              `json:"toUserId"`
+	Status   ApplicationTaskQueueStatus `json:"status"`
+}
+
+func (q *Queries) GetApplicationTaskQueueByUserAndStatus(ctx context.Context, arg GetApplicationTaskQueueByUserAndStatusParams) (ApplicationTaskQueue, error) {
+	row := q.db.QueryRow(ctx, getApplicationTaskQueueByUserAndStatus, arg.ToUserID, arg.Status)
+	var i ApplicationTaskQueue
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.FromUserID,
+		&i.Type,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ToUserID,
+	)
+	return i, err
+}
+
 const updateTaskAndRelease = `-- name: UpdateTaskAndRelease :exec
 UPDATE application_task_queue
 SET status = $2, updated_at = now()

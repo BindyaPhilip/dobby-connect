@@ -112,10 +112,16 @@ func (p *paymentRoutine) checkPaymentStatus() {
 		return
 	}
 	for _, payment := range payments {
+		tx, err := p.db.DB.BeginTx(ctx, utils.TxOptions())
+		if err != nil {
+			continue
+		}
+
+		qtx := p.db.WithTx(tx)
 		billio := external.NewBillioService(p.config, p.logger)
 		resp, err := billio.CheckTransactionStatus(ctx, payment.TransactionID)
 		if err != nil {
-			if _, err := p.db.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+			if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 				Status: "FAILED",
 				Reason: sqlx.NullString{
 					String: err.Error(),
@@ -126,42 +132,72 @@ func (p *paymentRoutine) checkPaymentStatus() {
 				p.logger.Error("Error updating payment record", zap.Any("Error", err))
 				continue
 			}
-			if _, err := p.db.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+			if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 				Status: "FAILED",
 				ID:     payment.ID,
 			}); err != nil {
+				tx.Rollback(ctx)
 				p.logger.Error("Error updating payment record", zap.Any("Error", err))
 				continue
 			}
 			continue
 		}
 		if resp.Data.Status == "SUCCESS" {
-			if _, err := p.db.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+			if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 				Status: "SUCCESS",
 				ID:     payment.ID,
 			}); err != nil {
+				tx.Rollback(ctx)
 				p.logger.Error("Error updating payment record", zap.Any("Error", err))
 				continue
 			}
-			if _, err := p.db.UpdatePaymentMnoTransaction(ctx, db.UpdatePaymentMnoTransactionParams{
+			if _, err := qtx.UpdatePaymentMnoTransaction(ctx, db.UpdatePaymentMnoTransactionParams{
 				MnoTransactionID: sqlx.NullString{
 					String: resp.Data.ThirdPartyTransactionID.String,
 					Valid:  true,
 				},
 				ID: payment.ID,
 			}); err != nil {
+				tx.Rollback(ctx)
 				p.logger.Error("Error updating payment record", zap.Any("Error", err))
 				continue
 			}
-			if _, err := p.db.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+			if _, err := qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 				Status: "SUBMITTED",
 				ID:     payment.ApplicationID,
 			}); err != nil {
+				tx.Rollback(ctx)
 				p.logger.Error("Error updating payment record", zap.Any("Error", err))
 				continue
 			}
+
+			var batchParams = []db.CreatePendingActionsBatchParams{
+				{ApplicationID: payment.ApplicationID,
+					UserType:      "TECHNICAL",
+					ApprovalLevel: 1},
+				{ApplicationID: payment.ApplicationID,
+					UserType:      "TECHNICAL",
+					ApprovalLevel: 2},
+				{ApplicationID: payment.ApplicationID,
+					UserType:      "LEGAL",
+					ApprovalLevel: 1},
+				{ApplicationID: payment.ApplicationID,
+					UserType:      "LEGAL",
+					ApprovalLevel: 2},
+				{
+					ApplicationID: payment.ApplicationID,
+					UserType:      "DIRECTOR",
+					ApprovalLevel: 1},
+			}
+
+			// Execute batch
+			results := qtx.CreatePendingActionsBatch(ctx, batchParams)
+			if results != nil {
+				tx.Rollback(ctx)
+				continue
+			}
 		} else if resp.Data.Status == "FAILED" {
-			if _, err := p.db.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+			if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 				Status: "FAILED",
 				Reason: sqlx.NullString{
 					String: resp.Data.Message,
@@ -169,10 +205,14 @@ func (p *paymentRoutine) checkPaymentStatus() {
 				},
 				ID: payment.ID,
 			}); err != nil {
+				tx.Rollback(ctx)
 				p.logger.Error("Error updating payment record", zap.Any("Error", err))
 				continue
 			}
 		}
-		continue
+		err = tx.Commit(ctx)
+		if err != nil {
+			continue
+		}
 	}
 }

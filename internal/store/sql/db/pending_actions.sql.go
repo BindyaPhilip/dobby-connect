@@ -37,6 +37,44 @@ func (q *Queries) CreatePendingActions(ctx context.Context, arg CreatePendingAct
 	return i, err
 }
 
+const deletePendingActionsById = `-- name: DeletePendingActionsById :exec
+DELETE
+FROM pending_actions
+WHERE id = $1
+`
+
+func (q *Queries) DeletePendingActionsById(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deletePendingActionsById, id)
+	return err
+}
+
+const getEarliestPendingActions = `-- name: GetEarliestPendingActions :one
+SELECT id, application_id, approval_level, user_type, created_at
+FROM pending_actions
+WHERE approval_level = $1
+  AND user_type = $2
+ORDER BY created_at
+LIMIT 1
+`
+
+type GetEarliestPendingActionsParams struct {
+	ApprovalLevel int64  `json:"approvalLevel"`
+	UserType      string `json:"userType"`
+}
+
+func (q *Queries) GetEarliestPendingActions(ctx context.Context, arg GetEarliestPendingActionsParams) (PendingAction, error) {
+	row := q.db.QueryRow(ctx, getEarliestPendingActions, arg.ApprovalLevel, arg.UserType)
+	var i PendingAction
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.ApprovalLevel,
+		&i.UserType,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getPendingActionsByApplicationID = `-- name: GetPendingActionsByApplicationID :one
 SELECT id, application_id, approval_level, user_type, created_at
 FROM pending_actions

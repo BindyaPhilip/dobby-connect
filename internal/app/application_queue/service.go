@@ -1,0 +1,129 @@
+package applicationqueue
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"github.com/google/uuid"
+	"github.com/govnet-pdpo/pdpo-core-api/auth"
+	"github.com/govnet-pdpo/pdpo-core-api/config"
+	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
+	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
+	"github.com/jackc/pgx/v4"
+	"github.com/pkg/errors"
+	"time"
+)
+
+type ApplicationQueueServiceImpl interface {
+	AutoAssignApplication(ctx context.Context, request AutoAssignmentRequest) (ApplicationResponse, pkgError.Error)
+	ManualAssignApplication(ctx context.Context, request ManualAssignmentRequest) (ApplicationResponse, pkgError.Error)
+}
+
+func NewApplicationQueueServiceServiceImpl(db *internalSql.SqlDB, config *config.Config) ApplicationQueueServiceImpl {
+	return &service{
+		db:     db,
+		config: config,
+	}
+}
+
+type service struct {
+	db     *internalSql.SqlDB
+	config *config.Config
+}
+
+func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignmentRequest) (ApplicationResponse, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
+		return ApplicationResponse{}, pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return ApplicationResponse{}, pkgError.InternalError[any](fmt.Errorf("failed to start transaction"), request)
+	}
+	// safety rollback in case of panic or manual return
+	defer func(tx pgx.Tx, ctx context.Context) {
+		err := tx.Rollback(ctx)
+		if err != nil {
+
+		}
+	}(tx, ctx)
+
+	qtx := s.db.WithTx(tx)
+
+	// Check if user already has an assigned task
+	task, err := qtx.GetApplicationTaskQueueByUserAndStatus(ctx, db.GetApplicationTaskQueueByUserAndStatusParams{
+		ToUserID: utils.NullUUID(user.ID()),
+		Status:   db.ApplicationTaskQueueStatusASSIGNED,
+	})
+
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
+	}
+
+	if err == nil {
+		app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
+		if err != nil {
+			return ApplicationResponse{}, pkgError.SQLError[any](err, request)
+		}
+		resp := ApplicationResponse{
+			ID:             app.ID,
+			TaskID:         task.ID,
+			TrackingNumber: app.TrackingNumber,
+			Type:           app.Type,
+			Status:         app.Status,
+			CreatedAt:      task.CreatedAt.Format(time.DateTime),
+			UpdatedAt:      task.UpdatedAt.Format(time.DateTime),
+		}
+		if commitErr := tx.Commit(ctx); commitErr != nil {
+			return ApplicationResponse{}, pkgError.SQLError[any](commitErr, request)
+		}
+		return resp, nil
+	}
+
+	pendingAction, err := qtx.GetEarliestPendingActions(ctx, db.GetEarliestPendingActionsParams{
+		ApprovalLevel: request.ApprovalLevel,
+		UserType:      request.UserType,
+	})
+	if err != nil {
+		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
+	}
+	newTask, err := qtx.CreateApplicationTaskQueue(ctx, db.CreateApplicationTaskQueueParams{
+		ToUserID:      utils.NullUUID(user.ID()),
+		Status:        db.ApplicationTaskQueueStatusASSIGNED,
+		ApplicationID: pendingAction.ApplicationID,
+	})
+	if err != nil {
+		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
+	}
+
+	err = qtx.DeletePendingActionsById(ctx, pendingAction.ID)
+	if err != nil {
+		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
+	}
+	app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
+	if err != nil {
+		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
+	}
+
+	return ApplicationResponse{
+		ID:             pendingAction.ApplicationID,
+		TaskID:         newTask.ID,
+		TrackingNumber: app.TrackingNumber,
+		Type:           app.Type,
+		Status:         app.Status,
+		CreatedAt:      newTask.CreatedAt.Format(time.DateTime),
+		UpdatedAt:      newTask.UpdatedAt.Format(time.DateTime),
+	}, nil
+}
+
+func (s service) ManualAssignApplication(ctx context.Context, request ManualAssignmentRequest) (ApplicationResponse, pkgError.Error) {
+	//TODO implement me
+	panic("implement me")
+}
