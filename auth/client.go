@@ -9,11 +9,12 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
-	"github.com/google/uuid"
 	"io"
 	gohttp "net/http"
 	"strings"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/go-kit/kit/auth/jwt"
 	"github.com/go-kit/kit/endpoint"

@@ -21,7 +21,7 @@ INSERT INTO application_statuses (application_id,
                                   status,
                                   description)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, application_id, status, user_id, type, description, created_at, data
+RETURNING id, application_id, status, user_id, type, description, created_at, data, level
 `
 
 type CreateApplicationStatusParams struct {
@@ -52,6 +52,7 @@ func (q *Queries) CreateApplicationStatus(ctx context.Context, arg CreateApplica
 		&i.Description,
 		&i.CreatedAt,
 		&i.Data,
+		&i.Level,
 	)
 	return i, err
 }
@@ -74,7 +75,7 @@ func (q *Queries) ExistsByApplicationIdTypeAndStatus(ctx context.Context, arg Ex
 }
 
 const getLastEntryByApplicationId = `-- name: GetLastEntryByApplicationId :one
-SELECT id, application_id, status, user_id, type, description, created_at, data
+SELECT id, application_id, status, user_id, type, description, created_at, data, level
 FROM application_statuses
 WHERE application_id = $1
 ORDER BY created_at DESC
@@ -93,6 +94,7 @@ func (q *Queries) GetLastEntryByApplicationId(ctx context.Context, applicationID
 		&i.Description,
 		&i.CreatedAt,
 		&i.Data,
+		&i.Level,
 	)
 	return i, err
 }
@@ -131,7 +133,7 @@ func (q *Queries) GetUserAssignedApplicationById(ctx context.Context, arg GetUse
 }
 
 const listApplicationStatusByIDAndStatus = `-- name: ListApplicationStatusByIDAndStatus :many
-SELECT id, application_id, status, user_id, type, description, created_at, data
+SELECT id, application_id, status, user_id, type, description, created_at, data, level
 FROM application_statuses
 WHERE application_id = $1 AND status = $2
 ORDER BY created_at DESC
@@ -160,6 +162,45 @@ func (q *Queries) ListApplicationStatusByIDAndStatus(ctx context.Context, arg Li
 			&i.Description,
 			&i.CreatedAt,
 			&i.Data,
+			&i.Level,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listApplicationStatusByTrackingNumber = `-- name: ListApplicationStatusByTrackingNumber :many
+SELECT aps.id, aps.application_id, aps.status, aps.user_id, aps.type, aps.description, aps.created_at, aps.data, aps.level
+FROM application_statuses aps
+JOIN applications a on aps.application_id = a.id
+WHERE a.tracking_number = $1
+ORDER BY aps.created_at DESC
+`
+
+func (q *Queries) ListApplicationStatusByTrackingNumber(ctx context.Context, trackingNumber string) ([]ApplicationStatus, error) {
+	rows, err := q.db.Query(ctx, listApplicationStatusByTrackingNumber, trackingNumber)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ApplicationStatus
+	for rows.Next() {
+		var i ApplicationStatus
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.Status,
+			&i.UserID,
+			&i.Type,
+			&i.Description,
+			&i.CreatedAt,
+			&i.Data,
+			&i.Level,
 		); err != nil {
 			return nil, err
 		}

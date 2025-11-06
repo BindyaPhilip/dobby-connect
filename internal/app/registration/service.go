@@ -36,12 +36,8 @@ type RegistrationServiceImpl interface {
 	SaveSecurityMeasures(ctx context.Context, request SecurityMeasuresRequest) (string, pkgError.Error)
 	SaveAttachments(ctx context.Context, request AttachmentUploadRequest) (string, pkgError.Error)
 	SubmitApplication(ctx context.Context, request SubmitApplicationRequest) (string, pkgError.Error)
-	TechnicalApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error)
-	LegalApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error)
-	DirectorApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error)
-	QueryLegalApplication(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error)
-	QueryTechnicalApplication(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error)
-	QueryDirectorApplication(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error)
+	ApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error)
+
 	RespondQuery(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error)
 
 	// New get methods - only tracking number as parameter
@@ -1466,28 +1462,20 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 	return request.TrackingNumber, nil
 
 }
-func (s service) TechnicalApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
+
+func (s service) ApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
 	registrationByTrackingNumber, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
-	request.Status = utils.ApplicationStatusApproved
 
-	if registrationByTrackingNumber.ApplicationStatus != utils.ApplicationStatusSubmitted && registrationByTrackingNumber.ApplicationStatus != utils.ApplicationStatusAwaitingTechnicalReview {
-		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or Awaiting technical review not '%s'", registrationByTrackingNumber.ApplicationStatus)), request.TrackingNumber)
-	}
-
-	checkTech, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
+	_, err = s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
 		ApplicationID: registrationByTrackingNumber.ApplicationID,
-		UserType:      "TECHNICAL",
+		UserType:      request.UserType,
 		Status:        utils.ApplicationStatusApproved,
 	})
-	if checkTech {
-		///TODO Check if it was bounced back by director, other wise block 2nd approval
-		return request.TrackingNumber, pkgError.ValidationError[any](errors.New("Technical already approved the registrationByTrackingNumber. "), request)
-	}
 
 	newApplicationStatus := utils.ApplicationStatusAwaitingLegalReview
 	checkLegal, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
 		ApplicationID: registrationByTrackingNumber.ApplicationID,
-		UserType:      "LEGAL",
+		UserType:      request.UserType,
 		Status:        utils.ApplicationStatusApproved,
 	})
 
@@ -1517,18 +1505,18 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
-
-	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-		ApplicationID: registrationByTrackingNumber.ApplicationID,
-		Status:        strings.ToUpper(request.Status),
-		Type:          "TECHNICAL",
-		Data:          data,
-		UserID:        utils.StringToUUID(request.UserID),
-		Description:   sql.NullString{String: request.Description, Valid: len(request.Description) > 0},
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
-	}
+	//
+	//_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+	//	ApplicationID: registrationByTrackingNumber.ApplicationID,
+	//	Status:        strings.ToUpper(request.Status),
+	//	Type:          "TECHNICAL",
+	//	Data:          data,
+	//	UserID:        utils.StringToUUID(request.UserID),
+	//	Description:   sql.NullString{String: request.Description, Valid: len(request.Description) > 0},
+	//})
+	//if err != nil {
+	//	return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
+	//}
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     registrationByTrackingNumber.ApplicationID,
@@ -1541,95 +1529,6 @@ func (s service) TechnicalApproveApplication(ctx context.Context, request Approv
 	err = tx.Commit(ctx)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
-	}
-
-	return request.TrackingNumber, nil
-}
-
-func (s service) LegalApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil {
-		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
-	}
-	application, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
-	request.Status = utils.ApplicationStatusApproved
-
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number! "), request.TrackingNumber)
-		}
-		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
-	}
-
-	if application.ApplicationStatus != utils.ApplicationStatusSubmitted && application.ApplicationStatus != utils.ApplicationStatusAwaitingLegalReview {
-		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or awaiting legal review not '%s'", application.ApplicationStatus)), request.TrackingNumber)
-	}
-
-	checkLegal, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
-		ApplicationID: application.ApplicationID,
-		UserType:      "LEGAL",
-		Status:        utils.ApplicationStatusApproved,
-	})
-	if checkLegal {
-		///TODO Check if it was bounced back by director, other wise block 2nd approval
-		return request.TrackingNumber, pkgError.ValidationError[any](errors.New("Legal already approved the application. "), request)
-	}
-
-	newApplicationStatus := utils.ApplicationStatusAwaitingTechnicalReview
-	checkTech, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
-		ApplicationID: application.ApplicationID,
-		UserType:      "TECHNICAL",
-		Status:        utils.ApplicationStatusApproved,
-	})
-	if checkTech {
-		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
-	}
-
-	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
-	}
-
-	defer func() {
-		if r := recover(); r != nil {
-			_ = tx.Rollback(ctx)
-			panic(r)
-		} else if err != nil {
-			fmt.Println("Rolling back transaction:", err)
-			_ = tx.Rollback(ctx)
-		}
-	}()
-
-	qtx := s.db.WithTx(tx)
-	var data pgtype.JSONB
-	err = data.Set(nil)
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
-	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-		ApplicationID: application.ApplicationID,
-		Status:        strings.ToUpper(request.Status),
-		Type:          "LEGAL",
-		UserID:        utils.StringToUUID(request.UserID),
-		Data:          data,
-		Description:   sql.NullString{String: request.Description, Valid: len(request.Description) > 0},
-	})
-
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
-	}
-
-	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     application.ApplicationID,
-		Status: strings.ToUpper(newApplicationStatus),
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
-	}
-
-	err = tx.Commit(ctx)
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
 	}
 
 	return request.TrackingNumber, nil
@@ -1766,294 +1665,292 @@ func (s service) GetForm3(ctx context.Context, request httpRequests.PagedRequest
 	return fileName, nil
 }
 
-func (s service) DirectorApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		return "", pkgError.InternalError[any](fmt.Errorf("user not autenticated"), nil)
-	} /*else if !user.HasRealm(auth.REALM_ADMIN) {
-		return "", pkgError.InternalError[any](fmt.Errorf("you're not authorized for this action"), nil)
-	}*/
-
-	signature, err := s.db.FindActiveSignaturesByUserId(ctx, user.ID())
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](fmt.Errorf("No signature configured for you! "), nil)
-		}
-
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil)
-	}
-
-	// Get registration first and check for errors
-	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](errors.New("application not found"), request.TrackingNumber)
-		}
-		return "", pkgError.SQLError[any](err, request)
-	}
-
-	// Validate application status
-	if registration.ApplicationStatus != utils.ApplicationStatusAwaitingDirectorReview {
-		return "", pkgError.ValidationError[any](errors.New("application status must be awaiting director review"), request.TrackingNumber)
-	}
-
-	request.Status = utils.ApplicationStatusApproved
-
-	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("unable to start transaction"), request)
-	}
-
-	// Use a named return variable for proper error handling in defer
-	var resultErr pkgError.Error
-	defer func() {
-		if r := recover(); r != nil {
-			_ = tx.Rollback(ctx)
-			fmt.Println("Recovered in f", r)
-			panic(r)
-		} else if resultErr != nil {
-			fmt.Println("Rolling back transaction:", resultErr)
-			_ = tx.Rollback(ctx)
-		}
-	}()
-
-	var data pgtype.JSONB
-	err = data.Set(nil)
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
-
-	qtx := s.db.WithTx(tx)
-
-	// Create director task
-	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-		ApplicationID: registration.ApplicationID,
-		Type:          "DIRECTOR",
-		Data:          data,
-		Status:        request.Status,
-		UserID:        utils.StringToUUID(request.UserID),
-	})
-	if err != nil {
-		resultErr = pkgError.SQLError[any](err, request)
-		return "", resultErr
-	}
-
-	// Update application status
-	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     registration.ApplicationID,
-		Status: utils.ApplicationStatusApproved,
-	})
-	if err != nil {
-		resultErr = pkgError.SQLError[any](err, request)
-		return "", resultErr
-	}
-
-	startDate := time.Now()
-
-	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-
-	// Get applicant details
-	var Name, RegistrationNumber string
-
-	if registration.Type == db.RegistrationTypeINDIVIDUAL {
-		if individual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID); err == nil {
-			RegistrationNumber = individual.IDNumber
-			Name = fmt.Sprintf("%s %s", individual.FirstName, individual.LastName)
-		} else {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return "", pkgError.ValidationError[any](errors.New("Individual details not found "), request.TrackingNumber)
-			}
-			resultErr = pkgError.SQLError[any](err, nil)
-			return "", resultErr
-		}
-
-	} else {
-		if entity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, registration.ID); err == nil {
-			Name = entity.OrganisationName
-			RegistrationNumber = entity.RegistrationNumber
-
-		} else {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return "", pkgError.ValidationError[any](errors.New("Entity details not found! "), request.TrackingNumber)
-			}
-			resultErr = pkgError.SQLError[any](err, nil)
-			return "", resultErr
-		}
-
-	}
-	var (
-		registryID    uuid.UUID
-		userID        uuid.NullUUID
-		LicenseNumber string
-	)
-
-	if app.Type == utils.ApplicationTypeRegistration {
-		account, err := qtx.GetAccountByApplicationID(ctx, registration.ApplicationID)
-		// Create registry entry
-		registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
-			ApplicationID:      registration.ApplicationID,
-			UserID:             utils.NullUUID(account.UserID),
-			RegistrationNumber: RegistrationNumber,
-			Type:               registration.Type,
-			Status:             db.RegistryStatusREGISTERED,
-			Name:               Name,
-			Email:              registration.Email,
-			Phone:              utils.FormatUgandanNumber(registration.Phone),
-			ClassificationID:   registration.ClassificationID,
-			PrimaryRegulatorID: registration.PrimaryRegulatorID,
-			IsBanking:          registration.IsBanking,
-			VillageID:          registration.VillageID,
-			StreetAddress:      registration.StreetAddress,
-			Category:           registration.Category,
-			NatureOfBusinessID: registration.NatureOfBusinessID,
-			CommencementDate:   startDate,
-			DateOfEffect:       startDate,
-		})
-		registryID = registry.ID
-		userID = registry.UserID
-		LicenseNumber = registry.PdpoRegistrationNumber
-
-		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
-		}
-
-	} else {
-		registry, err := qtx.UpdateRegistryByRegistrationNumber(ctx, db.UpdateRegistryByRegistrationNumberParams{
-			ApplicationID:      app.ID,
-			RegistrationNumber: RegistrationNumber,
-			Status:             db.RegistryStatusREGISTERED,
-			Name:               Name,
-			Email:              registration.Email,
-			Phone:              utils.FormatUgandanNumber(registration.Phone),
-			ClassificationID:   registration.ClassificationID,
-			PrimaryRegulatorID: registration.PrimaryRegulatorID,
-			IsBanking:          registration.IsBanking,
-			VillageID:          registration.VillageID,
-			StreetAddress:      registration.StreetAddress,
-			Category:           registration.Category,
-			NatureOfBusinessID: registration.NatureOfBusinessID,
-		})
-		registryID = registry.ID
-		userID = registry.UserID
-		LicenseNumber = registry.PdpoRegistrationNumber
-
-		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
-		}
-
-		last, err := qtx.GetLicenseByApplicationID(ctx, registry.ApplicationID)
-		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
-		}
-		startDate = last.ExpiryDate
-	}
-
-	// Create license record
-	license, err := qtx.CreateLicense(ctx, db.CreateLicenseParams{
-		ApplicationID: app.ID,
-		UserID:        userID,
-		LicenseNumber: utils.StringToNullString(LicenseNumber),
-		RegistryID:    registryID,
-		IssueDate:     startDate,
-		ExpiryDate:    startDate.AddDate(1, 0, 0),
-	})
-	if err != nil {
-		resultErr = pkgError.SQLError[any](err, request)
-		return "", resultErr
-	}
-	categories, err := utils.JSONBToStringSlice(registration.Category)
-	if err != nil {
-		resultErr = pkgError.ValidationError[any](err, request)
-		return "", resultErr
-	}
-
-	// Generate certificate with dynamic data
-	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "CERTIFICATE_OF_REGISTRATION", license.LicenseNumber.String, map[string]interface{}{
-		"data": map[string]interface{}{
-			"img":         fmt.Sprintf("%s/storage/preview?fileName=%s", s.config.App.Docfy.BaseUrl, signature.FileName),
-			"actName":     "Data Protection and Privacy Act, 2019",
-			"companyName": Name,
-			"issueDate": map[string]interface{}{
-				"day":     fmt.Sprintf("%d", startDate.Day()),
-				"month":   startDate.Month().String(),
-				"ordinal": getDayOrdinal(startDate.Day()),
-				"year":    fmt.Sprintf("%d", startDate.Year()),
-			},
-			"registrationNumber": LicenseNumber,
-			"registrationType":   strings.Join(categories, " / "),
-			"signatoryTitle":     "National Personal Data Protection Director",
-			"validityPeriod":     "twelve months",
-		},
-		"description": fmt.Sprintf("Data Protection and Privacy Act Certificate for %s", Name),
-		"folderName":  fmt.Sprintf("PDPO-%s-%d", startDate.Month().String(), startDate.Year()),
-		"formNo":      "4",
-		"meta": map[string]interface{}{
-			"certificateType": "Data Protection Registration",
-			"year":            fmt.Sprintf("%d", startDate.Year()),
-		},
-		"regulationNo": "19(2)",
-		"trackingNo":   request.TrackingNumber,
-	})
-	if err != nil {
-		resultErr = pkgError.SQLError[any](err, request)
-		return "", resultErr
-	}
-
-	newFileName := fmt.Sprintf("signed_%s", fileName)
-	fileName, err = s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
-		FileKey:      fileName,
-		FileName:     newFileName,
-		ResponseType: "json",
-		PropertyItems: []external.PropertyItem{
-			{
-				Type:        "qr",
-				PropertyKey: fmt.Sprintf("%s/storage/preview/%s", s.config.App.Docfy.BaseUrl, newFileName),
-				Position:    "TopRight",
-				Size:        5},
-		}})
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-
-	_, err = qtx.UpdateLicenseFileName(ctx, db.UpdateLicenseFileNameParams{
-		Filename: utils.StringToNullString(newFileName),
-		ID:       license.ID,
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-
-	err = s.notificationClient.Send(ctx, external.NotificationPayload{
-		Template: external.TemplateLicenseApproved,
-		Recipients: []external.Recipient{{
-			Name:  Name,
-			Email: registration.Email,
-			Phone: utils.FormatUgandanNumber(registration.Phone),
-		}},
-		Data: map[string]any{
-			"name": Name,
-		},
-		Attachments: []string{fmt.Sprintf("govnet-labs-nitau-pdpo/%s", fileName)},
-	})
-	if err != nil {
-		resultErr = pkgError.SQLError[any](err, request)
-		return "", resultErr
-	}
-
-	err = tx.Commit(ctx)
-	if err != nil {
-		fmt.Println("Error committing transaction:" + err.Error())
-		if er2 := tx.Rollback(ctx); er2 != nil {
-			return "", pkgError.SQLError[any](errors.Wrap(err, er2.Error()), request)
-		}
-		return "", pkgError.SQLError[any](err, request)
-	}
-
-	return request.TrackingNumber, nil
-}
+//func (s service) DirectorApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
+//	var user = auth.User{}
+//	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
+//		return "", pkgError.InternalError[any](fmt.Errorf("user not autenticated"), nil)
+//	} /*else if !user.HasRealm(auth.REALM_ADMIN) {
+//		return "", pkgError.InternalError[any](fmt.Errorf("you're not authorized for this action"), nil)
+//	}*/
+//
+//	signature, err := s.db.FindActiveSignaturesByUserId(ctx, user.ID())
+//	if err != nil {
+//		if errors.Is(err, pgx.ErrNoRows) {
+//			return "", pkgError.ValidationError[any](fmt.Errorf("No signature configured for you! "), nil)
+//		}
+//
+//		return "", pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil)
+//	}
+//
+//	// Get registration first and check for errors
+//	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+//	if err != nil {
+//		if errors.Is(err, pgx.ErrNoRows) {
+//			return "", pkgError.ValidationError[any](errors.New("application not found"), request.TrackingNumber)
+//		}
+//		return "", pkgError.SQLError[any](err, request)
+//	}
+//
+//	// Validate application status
+//	if registration.ApplicationStatus != utils.ApplicationStatusAwaitingDirectorReview {
+//		return "", pkgError.ValidationError[any](errors.New("application status must be awaiting director review"), request.TrackingNumber)
+//	}
+//
+//	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+//	if err != nil {
+//		return "", pkgError.SQLError[any](errors.New("unable to start transaction"), request)
+//	}
+//
+//	// Use a named return variable for proper error handling in defer
+//	var resultErr pkgError.Error
+//	defer func() {
+//		if r := recover(); r != nil {
+//			_ = tx.Rollback(ctx)
+//			fmt.Println("Recovered in f", r)
+//			panic(r)
+//		} else if resultErr != nil {
+//			fmt.Println("Rolling back transaction:", resultErr)
+//			_ = tx.Rollback(ctx)
+//		}
+//	}()
+//
+//	var data pgtype.JSONB
+//	err = data.Set(nil)
+//	if err != nil {
+//		return "", pkgError.ValidationError[any](err, request)
+//	}
+//
+//	qtx := s.db.WithTx(tx)
+//
+//	// Create director task
+//	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+//		ApplicationID: registration.ApplicationID,
+//		Type:          "DIRECTOR",
+//		Data:          data,
+//		Status:        request.Status,
+//		UserID:        utils.StringToUUID(request.UserID),
+//	})
+//	if err != nil {
+//		resultErr = pkgError.SQLError[any](err, request)
+//		return "", resultErr
+//	}
+//
+//	// Update application status
+//	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+//		ID:     registration.ApplicationID,
+//		Status: utils.ApplicationStatusApproved,
+//	})
+//	if err != nil {
+//		resultErr = pkgError.SQLError[any](err, request)
+//		return "", resultErr
+//	}
+//
+//	startDate := time.Now()
+//
+//	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+//	if err != nil {
+//		return "", pkgError.SQLError[any](err, request)
+//	}
+//
+//	// Get applicant details
+//	var Name, RegistrationNumber string
+//
+//	if registration.Type == db.RegistrationTypeINDIVIDUAL {
+//		if individual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID); err == nil {
+//			RegistrationNumber = individual.IDNumber
+//			Name = fmt.Sprintf("%s %s", individual.FirstName, individual.LastName)
+//		} else {
+//			if errors.Is(err, pgx.ErrNoRows) {
+//				return "", pkgError.ValidationError[any](errors.New("Individual details not found "), request.TrackingNumber)
+//			}
+//			resultErr = pkgError.SQLError[any](err, nil)
+//			return "", resultErr
+//		}
+//
+//	} else {
+//		if entity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, registration.ID); err == nil {
+//			Name = entity.OrganisationName
+//			RegistrationNumber = entity.RegistrationNumber
+//
+//		} else {
+//			if errors.Is(err, pgx.ErrNoRows) {
+//				return "", pkgError.ValidationError[any](errors.New("Entity details not found! "), request.TrackingNumber)
+//			}
+//			resultErr = pkgError.SQLError[any](err, nil)
+//			return "", resultErr
+//		}
+//
+//	}
+//	var (
+//		registryID    uuid.UUID
+//		userID        uuid.NullUUID
+//		LicenseNumber string
+//	)
+//
+//	if app.Type == utils.ApplicationTypeRegistration {
+//		account, err := qtx.GetAccountByApplicationID(ctx, registration.ApplicationID)
+//		// Create registry entry
+//		registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
+//			ApplicationID:      registration.ApplicationID,
+//			UserID:             utils.NullUUID(account.UserID),
+//			RegistrationNumber: RegistrationNumber,
+//			Type:               registration.Type,
+//			Status:             db.RegistryStatusREGISTERED,
+//			Name:               Name,
+//			Email:              registration.Email,
+//			Phone:              utils.FormatUgandanNumber(registration.Phone),
+//			ClassificationID:   registration.ClassificationID,
+//			PrimaryRegulatorID: registration.PrimaryRegulatorID,
+//			IsBanking:          registration.IsBanking,
+//			VillageID:          registration.VillageID,
+//			StreetAddress:      registration.StreetAddress,
+//			Category:           registration.Category,
+//			NatureOfBusinessID: registration.NatureOfBusinessID,
+//			CommencementDate:   startDate,
+//			DateOfEffect:       startDate,
+//		})
+//		registryID = registry.ID
+//		userID = registry.UserID
+//		LicenseNumber = registry.PdpoRegistrationNumber
+//
+//		if err != nil {
+//			return "", pkgError.SQLError[any](err, request)
+//		}
+//
+//	} else {
+//		registry, err := qtx.UpdateRegistryByRegistrationNumber(ctx, db.UpdateRegistryByRegistrationNumberParams{
+//			ApplicationID:      app.ID,
+//			RegistrationNumber: RegistrationNumber,
+//			Status:             db.RegistryStatusREGISTERED,
+//			Name:               Name,
+//			Email:              registration.Email,
+//			Phone:              utils.FormatUgandanNumber(registration.Phone),
+//			ClassificationID:   registration.ClassificationID,
+//			PrimaryRegulatorID: registration.PrimaryRegulatorID,
+//			IsBanking:          registration.IsBanking,
+//			VillageID:          registration.VillageID,
+//			StreetAddress:      registration.StreetAddress,
+//			Category:           registration.Category,
+//			NatureOfBusinessID: registration.NatureOfBusinessID,
+//		})
+//		registryID = registry.ID
+//		userID = registry.UserID
+//		LicenseNumber = registry.PdpoRegistrationNumber
+//
+//		if err != nil {
+//			return "", pkgError.SQLError[any](err, request)
+//		}
+//
+//		last, err := qtx.GetLicenseByApplicationID(ctx, registry.ApplicationID)
+//		if err != nil {
+//			return "", pkgError.SQLError[any](err, request)
+//		}
+//		startDate = last.ExpiryDate
+//	}
+//
+//	// Create license record
+//	license, err := qtx.CreateLicense(ctx, db.CreateLicenseParams{
+//		ApplicationID: app.ID,
+//		UserID:        userID,
+//		LicenseNumber: utils.StringToNullString(LicenseNumber),
+//		RegistryID:    registryID,
+//		IssueDate:     startDate,
+//		ExpiryDate:    startDate.AddDate(1, 0, 0),
+//	})
+//	if err != nil {
+//		resultErr = pkgError.SQLError[any](err, request)
+//		return "", resultErr
+//	}
+//	categories, err := utils.JSONBToStringSlice(registration.Category)
+//	if err != nil {
+//		resultErr = pkgError.ValidationError[any](err, request)
+//		return "", resultErr
+//	}
+//
+//	// Generate certificate with dynamic data
+//	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "CERTIFICATE_OF_REGISTRATION", license.LicenseNumber.String, map[string]interface{}{
+//		"data": map[string]interface{}{
+//			"img":         fmt.Sprintf("%s/storage/preview?fileName=%s", s.config.App.Docfy.BaseUrl, signature.FileName),
+//			"actName":     "Data Protection and Privacy Act, 2019",
+//			"companyName": Name,
+//			"issueDate": map[string]interface{}{
+//				"day":     fmt.Sprintf("%d", startDate.Day()),
+//				"month":   startDate.Month().String(),
+//				"ordinal": getDayOrdinal(startDate.Day()),
+//				"year":    fmt.Sprintf("%d", startDate.Year()),
+//			},
+//			"registrationNumber": LicenseNumber,
+//			"registrationType":   strings.Join(categories, " / "),
+//			"signatoryTitle":     "National Personal Data Protection Director",
+//			"validityPeriod":     "twelve months",
+//		},
+//		"description": fmt.Sprintf("Data Protection and Privacy Act Certificate for %s", Name),
+//		"folderName":  fmt.Sprintf("PDPO-%s-%d", startDate.Month().String(), startDate.Year()),
+//		"formNo":      "4",
+//		"meta": map[string]interface{}{
+//			"certificateType": "Data Protection Registration",
+//			"year":            fmt.Sprintf("%d", startDate.Year()),
+//		},
+//		"regulationNo": "19(2)",
+//		"trackingNo":   request.TrackingNumber,
+//	})
+//	if err != nil {
+//		resultErr = pkgError.SQLError[any](err, request)
+//		return "", resultErr
+//	}
+//
+//	newFileName := fmt.Sprintf("signed_%s", fileName)
+//	fileName, err = s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
+//		FileKey:      fileName,
+//		FileName:     newFileName,
+//		ResponseType: "json",
+//		PropertyItems: []external.PropertyItem{
+//			{
+//				Type:        "qr",
+//				PropertyKey: fmt.Sprintf("%s/storage/preview/%s", s.config.App.Docfy.BaseUrl, newFileName),
+//				Position:    "TopRight",
+//				Size:        5},
+//		}})
+//	if err != nil {
+//		return "", pkgError.SQLError[any](err, request)
+//	}
+//
+//	_, err = qtx.UpdateLicenseFileName(ctx, db.UpdateLicenseFileNameParams{
+//		Filename: utils.StringToNullString(newFileName),
+//		ID:       license.ID,
+//	})
+//	if err != nil {
+//		return "", pkgError.SQLError[any](err, request)
+//	}
+//
+//	err = s.notificationClient.Send(ctx, external.NotificationPayload{
+//		Template: external.TemplateLicenseApproved,
+//		Recipients: []external.Recipient{{
+//			Name:  Name,
+//			Email: registration.Email,
+//			Phone: utils.FormatUgandanNumber(registration.Phone),
+//		}},
+//		Data: map[string]any{
+//			"name": Name,
+//		},
+//		Attachments: []string{fmt.Sprintf("govnet-labs-nitau-pdpo/%s", fileName)},
+//	})
+//	if err != nil {
+//		resultErr = pkgError.SQLError[any](err, request)
+//		return "", resultErr
+//	}
+//
+//	err = tx.Commit(ctx)
+//	if err != nil {
+//		fmt.Println("Error committing transaction:" + err.Error())
+//		if er2 := tx.Rollback(ctx); er2 != nil {
+//			return "", pkgError.SQLError[any](errors.Wrap(err, er2.Error()), request)
+//		}
+//		return "", pkgError.SQLError[any](err, request)
+//	}
+//
+//	return request.TrackingNumber, nil
+//}
 
 func (s service) GetQueryResponse(ctx context.Context, request httpRequests.PagedRequest) ([]QueryResponse, pkgError.Error) {
 	data, err := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{

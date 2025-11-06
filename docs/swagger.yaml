@@ -655,6 +655,8 @@ definitions:
         type: string
       parentId:
         $ref: '#/definitions/uuid.NullUUID'
+      status:
+        type: string
     type: object
   internal_app_configurations.ClassificationsRequest:
     properties:
@@ -682,6 +684,8 @@ definitions:
         type: string
       name:
         type: string
+      status:
+        type: string
     type: object
   internal_app_configurations.DataDisclosurePurposeRequest:
     properties:
@@ -695,6 +699,8 @@ definitions:
       id:
         type: string
       name:
+        type: string
+      status:
         type: string
     type: object
   internal_app_configurations.DataToBeCollectedRequest:
@@ -730,6 +736,8 @@ definitions:
       scope:
         type: string
       selectionType:
+        type: string
+      status:
         type: string
     type: object
   internal_app_configurations.DpoTitleRequest:
@@ -788,6 +796,8 @@ definitions:
       id:
         type: string
       name:
+        type: string
+      status:
         type: string
     type: object
   internal_app_configurations.ProfessionalCertificationRequest:
@@ -868,6 +878,8 @@ definitions:
       id:
         type: string
       name:
+        type: string
+      status:
         type: string
     type: object
   internal_app_information_centers.CategoryRequest:
@@ -1040,13 +1052,13 @@ definitions:
     type: object
   internal_app_registration.ApproveApplicationRequest:
     properties:
+      approvalLevel:
+        type: integer
       description:
-        type: string
-      status:
         type: string
       trackingNumber:
         type: string
-      userID:
+      userType:
         type: string
     type: object
   internal_app_registration.AttachmentRequest:
@@ -1617,6 +1629,21 @@ definitions:
       comment:
         type: string
       trackingNumber:
+        type: string
+    type: object
+  internal_app_tracking.TrackingResponse:
+    properties:
+      createdAt:
+        type: string
+      description:
+        type: string
+      level:
+        type: integer
+      status:
+        type: string
+      type:
+        type: string
+      userId:
         type: string
     type: object
   uuid.NullUUID:
@@ -5968,4 +5995,46 @@ paths:
       summary: Get User Registrations
       tags:
       - Registration
+  /tracking:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve the status history and details for a specific tracking
+        number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Successfully retrieved tracking information
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_tracking.TrackingResponse'
+            type: array
+        "400":
+          description: Invalid request parameters
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Tracking number not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get tracking information
+      tags:
+      - Tracking
 swagger: "2.0"

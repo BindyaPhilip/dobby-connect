@@ -6669,6 +6669,68 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/tracking": {
+            "get": {
+                "description": "Retrieve the status history and details for a specific tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tracking"
+                ],
+                "summary": "Get tracking information",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successfully retrieved tracking information",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/internal_app_tracking.TrackingResponse"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request parameters",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Tracking number not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -7655,6 +7717,9 @@ const docTemplate = `{
                 },
                 "parentId": {
                     "$ref": "#/definitions/uuid.NullUUID"
+                },
+                "status": {
+                    "type": "string"
                 }
             }
         },
@@ -7697,6 +7762,9 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
+                },
+                "status": {
+                    "type": "string"
                 }
             }
         },
@@ -7718,6 +7786,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "name": {
+                    "type": "string"
+                },
+                "status": {
                     "type": "string"
                 }
             }
@@ -7771,6 +7842,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "selectionType": {
+                    "type": "string"
+                },
+                "status": {
                     "type": "string"
                 }
             }
@@ -7861,6 +7935,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "name": {
+                    "type": "string"
+                },
+                "status": {
                     "type": "string"
                 }
             }
@@ -7985,6 +8062,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "name": {
+                    "type": "string"
+                },
+                "status": {
                     "type": "string"
                 }
             }
@@ -8243,16 +8323,16 @@ const docTemplate = `{
         "internal_app_registration.ApproveApplicationRequest": {
             "type": "object",
             "properties": {
-                "description": {
-                    "type": "string"
+                "approvalLevel": {
+                    "type": "integer"
                 },
-                "status": {
+                "description": {
                     "type": "string"
                 },
                 "trackingNumber": {
                     "type": "string"
                 },
-                "userID": {
+                "userType": {
                     "type": "string"
                 }
             }
@@ -9098,6 +9178,29 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_tracking.TrackingResponse": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "level": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "userId": {
                     "type": "string"
                 }
             }

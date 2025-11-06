@@ -13,6 +13,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/payments"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/registration"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/registry"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/tracking"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/user"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpEncoders"
@@ -29,6 +30,7 @@ type Handler struct {
 	UserService              user.UserServiceImpl
 	NewsService              news.ServiceImp
 	AccountService           accounts.AccountServiceImpl
+	TrackingService          tracking.TrackingServiceImpl
 
 	// another service
 }
@@ -47,6 +49,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		InformationCenterService: information_centers.NewInformationCentersServiceImpl(db, config),
 		NewsService:              news.NewNewsServiceImpl(db, config),
 		AccountService:           accounts.NewAccountServiceImpl(db, config),
+		TrackingService:          tracking.NewTrackingServiceImpl(db, config, logger),
 	}
 
 	handler._initRoutines(db, logger, config)
@@ -64,6 +67,7 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	information_centers.InitializeRoutes(router, h.InformationCenterService, _transport, authorize)
 	news.InitializeRoutes(router, h.NewsService, _transport, authorize)
 	accounts.InitializeRoutes(router, h.AccountService, _transport, authorize)
+	tracking.InitializeRoutes(router, h.TrackingService, _transport, authorize)
 }
 
 func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config) {

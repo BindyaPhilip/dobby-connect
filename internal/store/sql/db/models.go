@@ -430,6 +430,7 @@ type ApplicationStatus struct {
 	Description   sql.NullString `json:"description"`
 	CreatedAt     time.Time      `json:"createdAt"`
 	Data          pgtype.JSONB   `json:"data"`
+	Level         int64          `json:"level"`
 }
 
 type ApplicationTaskQueue struct {
@@ -777,6 +778,14 @@ type PdpoDpoTitle struct {
 	Status      string         `json:"status"`
 	CreatedAt   time.Time      `json:"createdAt"`
 	UpdatedAt   time.Time      `json:"updatedAt"`
+}
+
+type PendingAction struct {
+	ID            uuid.UUID `json:"id"`
+	ApplicationID uuid.UUID `json:"applicationId"`
+	ApprovalLevel int64     `json:"approvalLevel"`
+	UserType      string    `json:"userType"`
+	CreatedAt     time.Time `json:"createdAt"`
 }
 
 type ProfessionalCertification struct {
