@@ -46,7 +46,7 @@ func (s service) GetAccount(ctx context.Context, request httpRequests.PagedReque
 	}
 	account, err := s.db.GetAccountByUserID(ctx, user.ID())
 	if err != nil {
-		return AccountResponse{}, pkgError.ValidationError[any](fmt.Errorf("account not found"), err)
+		return AccountResponse{}, pkgError.SQLError[any](fmt.Errorf("account not found"), err)
 	}
 	return AccountResponse{
 		ID:             account.ID,

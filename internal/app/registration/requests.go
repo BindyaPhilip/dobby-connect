@@ -116,8 +116,8 @@ type SubmitApplicationRequest struct {
 
 type ApproveApplicationRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
-	Status         string `json:"status"`
-	UserID         string `json:"userID"`
+	ApprovalLevel  int64  `json:"approvalLevel"`
+	UserType       string `json:"userType"`
 	Description    string `json:"description"`
 }
 
