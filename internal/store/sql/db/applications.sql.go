@@ -48,39 +48,44 @@ func (q *Queries) CreateApplication(ctx context.Context, arg CreateApplicationPa
 	return i, err
 }
 
-const getApplicationByTrackingNumber = `-- name: GetApplicationByTrackingNumber :one
-SELECT id,
-       tracking_number,
-       type,
-       status,
-       user_id,
-       created_at,
-       updated_at
+const findApplicationByID = `-- name: FindApplicationByID :one
+SELECT id, tracking_number, type, status, created_at, updated_at, user_id
 FROM applications
-WHERE tracking_number = $1
+WHERE id = $1
 `
 
-type GetApplicationByTrackingNumberRow struct {
-	ID             uuid.UUID     `json:"id"`
-	TrackingNumber string        `json:"trackingNumber"`
-	Type           string        `json:"type"`
-	Status         string        `json:"status"`
-	UserID         uuid.NullUUID `json:"userId"`
-	CreatedAt      time.Time     `json:"createdAt"`
-	UpdatedAt      time.Time     `json:"updatedAt"`
-}
-
-func (q *Queries) GetApplicationByTrackingNumber(ctx context.Context, trackingNumber string) (GetApplicationByTrackingNumberRow, error) {
-	row := q.db.QueryRow(ctx, getApplicationByTrackingNumber, trackingNumber)
-	var i GetApplicationByTrackingNumberRow
+func (q *Queries) FindApplicationByID(ctx context.Context, id uuid.UUID) (Application, error) {
+	row := q.db.QueryRow(ctx, findApplicationByID, id)
+	var i Application
 	err := row.Scan(
 		&i.ID,
 		&i.TrackingNumber,
 		&i.Type,
 		&i.Status,
-		&i.UserID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UserID,
+	)
+	return i, err
+}
+
+const getApplicationByTrackingNumber = `-- name: GetApplicationByTrackingNumber :one
+SELECT id, tracking_number, type, status, created_at, updated_at, user_id
+FROM applications
+WHERE tracking_number = $1
+`
+
+func (q *Queries) GetApplicationByTrackingNumber(ctx context.Context, trackingNumber string) (Application, error) {
+	row := q.db.QueryRow(ctx, getApplicationByTrackingNumber, trackingNumber)
+	var i Application
+	err := row.Scan(
+		&i.ID,
+		&i.TrackingNumber,
+		&i.Type,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.UserID,
 	)
 	return i, err
 }

@@ -1835,6 +1835,36 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 		ID:     complaince.ApplicationId,
 		Status: utils.ApplicationStatusSubmitted,
 	})
+	var batchParams = []db.CreatePendingActionsBatchParams{
+		{ApplicationID: complaince.ApplicationId,
+			UserType:      "TECHNICAL",
+			ApprovalLevel: 1},
+		{ApplicationID: complaince.ApplicationId,
+			UserType:      "TECHNICAL",
+			ApprovalLevel: 2},
+		{ApplicationID: complaince.ApplicationId,
+			UserType:      "LEGAL",
+			ApprovalLevel: 1},
+		{ApplicationID: complaince.ApplicationId,
+			UserType:      "LEGAL",
+			ApprovalLevel: 2},
+		{ApplicationID: complaince.ApplicationId,
+			UserType:      "COMPLIANCE",
+			ApprovalLevel: 1},
+		{ApplicationID: complaince.ApplicationId,
+			UserType:      "COMPLIANCE",
+			ApprovalLevel: 2},
+		{
+			ApplicationID: complaince.ApplicationId,
+			UserType:      "DIRECTOR",
+			ApprovalLevel: 1},
+	}
+
+	// Execute batch
+	results := qtx.CreatePendingActionsBatch(ctx, batchParams)
+	if results != nil {
+		tx.Rollback(ctx)
+	}
 	if err != nil {
 		return "", nil
 	}

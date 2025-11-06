@@ -18,15 +18,14 @@ FROM applications
 WHERE user_id = $1 AND status = $2 AND type = $3;
 
 -- name: GetApplicationByTrackingNumber :one
-SELECT id,
-       tracking_number,
-       type,
-       status,
-       user_id,
-       created_at,
-       updated_at
+SELECT *
 FROM applications
 WHERE tracking_number = $1;
+
+-- name: FindApplicationByID :one
+SELECT *
+FROM applications
+WHERE id = $1;
 
 -- name: UpdateApplicationStatus :one
 UPDATE applications

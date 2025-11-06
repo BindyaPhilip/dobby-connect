@@ -10,6 +10,9 @@ INSERT INTO application_task_queue (
          )
 RETURNING id, application_id, type, to_user_id, from_user_id, status, created_at, updated_at;
 
+-- name: GetApplicationTaskQueueByUserAndStatus :one
+SELECT * FROM application_task_queue WHERE to_user_id = $1 AND status = $2;
+
 -- name: UpdateTaskAndRelease :exec
 UPDATE application_task_queue
 SET status = $2, updated_at = now()

@@ -935,6 +935,14 @@ type Registry struct {
 	Category               pgtype.JSONB     `json:"category"`
 }
 
+type RegistryPolicy struct {
+	ID         uuid.UUID `json:"id"`
+	RegistryID uuid.UUID `json:"registryId"`
+	Title      string    `json:"title"`
+	CreatedAt  time.Time `json:"createdAt"`
+	UpdatedAt  time.Time `json:"updatedAt"`
+}
+
 type Regulator struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
