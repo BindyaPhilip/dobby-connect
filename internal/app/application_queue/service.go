@@ -3,6 +3,9 @@ package applicationqueue
 import (
 	"context"
 	"fmt"
+	"strconv"
+	"time"
+
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/auth"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -12,8 +15,6 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/jackc/pgx/v4"
 	"github.com/pkg/errors"
-	"strconv"
-	"time"
 )
 
 type ApplicationQueueServiceImpl interface {

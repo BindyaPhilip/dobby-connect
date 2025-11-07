@@ -1052,13 +1052,9 @@ definitions:
     type: object
   internal_app_registration.ApproveApplicationRequest:
     properties:
-      approvalLevel:
-        type: integer
       description:
         type: string
-      trackingNumber:
-        type: string
-      userType:
+      taskId:
         type: string
     type: object
   internal_app_registration.AttachmentRequest:
@@ -1324,7 +1320,7 @@ definitions:
     properties:
       certifications:
         items:
-          type: string
+          $ref: '#/definitions/internal_app_registration.IdName'
         type: array
       email:
         type: string
@@ -1335,7 +1331,7 @@ definitions:
       memberships:
         description: Relationships
         items:
-          type: string
+          $ref: '#/definitions/internal_app_registration.IdName'
         type: array
       otherTitles:
         items:
@@ -1345,7 +1341,7 @@ definitions:
         type: string
       qualifications:
         items:
-          type: string
+          $ref: '#/definitions/internal_app_registration.IdName'
         type: array
       titleId:
         type: string
@@ -1417,6 +1413,13 @@ definitions:
     - entityType
     - organizationName
     - registrationNumber
+    type: object
+  internal_app_registration.IdName:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
     type: object
   internal_app_registration.IndividualRegistrationRequest:
     properties:
