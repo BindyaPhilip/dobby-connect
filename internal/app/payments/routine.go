@@ -181,11 +181,7 @@ func (p *paymentRoutine) checkPaymentStatus() {
 			}
 
 			// Execute batch
-			results := qtx.CreatePendingActionsBatch(ctx, batchParams)
-			if results != nil {
-				tx.Rollback(ctx)
-				continue
-			}
+			qtx.CreatePendingActionsBatch(ctx, batchParams)
 		} else if resp.Data.Status == "FAILED" {
 			if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 				Status: "FAILED",
