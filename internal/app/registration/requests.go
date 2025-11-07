@@ -115,10 +115,8 @@ type SubmitApplicationRequest struct {
 }
 
 type ApproveApplicationRequest struct {
-	TrackingNumber string `json:"trackingNumber"`
-	ApprovalLevel  int64  `json:"approvalLevel"`
-	UserType       string `json:"userType"`
-	Description    string `json:"description"`
+	TaskID      string `json:"taskId"`
+	Description string `json:"description"`
 }
 
 type RetryAccountCreationRequest struct {

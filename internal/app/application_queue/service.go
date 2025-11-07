@@ -54,8 +54,9 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	qtx := s.db.WithTx(tx)
 
 	// Check if user already has an assigned task
-	task, err := qtx.GetApplicationTaskQueueByUserAndStatus(ctx, db.GetApplicationTaskQueueByUserAndStatusParams{
+	task, err := qtx.GetApplicationTaskQueueByUserTypeAndStatus(ctx, db.GetApplicationTaskQueueByUserTypeAndStatusParams{
 		ToUserID: utils.NullUUID(user.ID()),
+		Type:     db.ApplicationTaskQueueType(request.UserType),
 		Status:   db.ApplicationTaskQueueStatusASSIGNED,
 	})
 
@@ -90,8 +91,10 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	if err != nil {
 		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
 	}
+
 	newTask, err := qtx.CreateApplicationTaskQueue(ctx, db.CreateApplicationTaskQueueParams{
 		ToUserID:      utils.NullUUID(user.ID()),
+		Type:          db.ApplicationTaskQueueType(request.UserType),
 		Status:        db.ApplicationTaskQueueStatusASSIGNED,
 		ApplicationID: pendingAction.ApplicationID,
 	})
