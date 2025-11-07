@@ -13,6 +13,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/jackc/pgx/v4"
 	"github.com/pkg/errors"
+	"strconv"
 	"time"
 )
 
@@ -84,8 +85,13 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 		return resp, nil
 	}
 
+	ApprovalLevel, err := strconv.ParseInt(request.ApprovalLevel, 10, 64)
+	if err != nil {
+		return ApplicationResponse{}, pkgError.ValidationError[any](errors.New("Invalid approval level an integer is expected"), request)
+	}
+
 	pendingAction, err := qtx.GetEarliestPendingActions(ctx, db.GetEarliestPendingActionsParams{
-		ApprovalLevel: request.ApprovalLevel,
+		ApprovalLevel: ApprovalLevel,
 		UserType:      request.UserType,
 	})
 	if err != nil {
