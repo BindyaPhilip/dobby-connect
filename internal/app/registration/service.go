@@ -463,8 +463,99 @@ func (s service) GetUserRegistrations(ctx context.Context, request httpRequests.
 	if err := user.ContextLoad(ctx); err != nil {
 		return httpRequests.Pagination{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
-	request.UserId = user.ID().String()
-	return s.GetRegistrations(ctx, request)
+	pagination := httpRequests.Pagination{}
+
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
+	}
+
+	if limit < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
+	}
+
+	pagination.Page = int(page)
+	pagination.Limit = int(limit)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.ListRegistrationsCount(ctx, db.ListRegistrationsCountParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasType:   request.Type != "",
+		Type:      request.Type,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		HasUserID: true,
+		UserID:    utils.NullUUID(user.ID()),
+		StartDate: startDate,
+		EndDate:   endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListRegistrations(ctx, db.ListRegistrationsParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasType:   request.Type != "",
+		Type:      request.Type,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		HasUserID: true,
+		UserID:    utils.NullUUID(user.ID()),
+		StartDate: startDate,
+		EndDate:   endDate,
+		Limit:     limit,
+		Offset:    (page - 1) * limit,
+	})
+
+	if err != nil {
+		return pagination, pkgError.SQLError[any](err, nil)
+	}
+
+	res := make([]RegistrationResponse, 0)
+
+	for _, item := range data {
+		categories, err := utils.JSONBToStringSlice(item.Category)
+		if err != nil {
+			return pagination, pkgError.ValidationError[any](err, nil)
+		}
+		res = append(res, RegistrationResponse{
+			ID:                 item.ID,
+			Email:              item.Email,
+			Name:               item.Name.(string),
+			Phone:              item.Phone,
+			Category:           categories,
+			Type:               item.ApplicationType,
+			Status:             item.ApplicationStatus,
+			StreetAddress:      item.StreetAddress,
+			ClassificationId:   item.ClassificationID,
+			NatureOfBusinessId: item.NatureOfBusinessID,
+			PrimaryRegulatorId: item.PrimaryRegulatorID.UUID,
+			VillageId:          item.VillageID,
+			IsBanking:          item.IsBanking,
+			TrackingNumber:     item.TrackingNumber,
+			ApplicationId:      item.ApplicationID,
+			CreatedAt:          item.ApplicationCreatedAt.Format(time.DateTime),
+			UpdatedAt:          item.ApplicationUpdatedAt.Format(time.DateTime),
+		})
+	}
+
+	pagination.Rows = res
+
+	return pagination, nil
 }
 
 func (s service) GetDeclaration(ctx context.Context, request httpRequests.PagedRequest) (DeclarationResponse, pkgError.Error) {
@@ -1639,7 +1730,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	var dataCategoryResponse map[string][]string
+	dataCategoryResponse := make(map[string][]string)
 	dataCategories, err := s.GetDataCategories(ctx, request)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1651,7 +1742,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		dataCategoryResponse[sm.ItemName] = append(dataCategoryResponse[sm.ItemName], sm.Options...)
 	}
 
-	var childrenDataResponse map[string][]string
+	childrenDataResponse := make(map[string][]string)
 	collectsChildrenData := "No"
 	childrenData, err := s.GetChildrenData(ctx, request)
 	if err != nil {
@@ -1667,7 +1758,8 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		collectsChildrenData = "Yes"
 	}
 
-	var securityMeasuresResponse map[string][]string
+	securityMeasuresResponse := make(map[string][]string)
+
 	securityMeasures, err := s.GetSecurityMeasures(ctx, request)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1686,12 +1778,13 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		}
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	var bodies []map[string]string
+
+	bodies := make([]map[string]string, 0)
 	for _, body := range disclosure.Bodies {
 		bodies = append(bodies, map[string]string{"BodyName": body.BodyName, "PurposeName": body.PurposeName})
 	}
 
-	var countries []map[string]string
+	countries := make([]map[string]string, 0)
 	for _, cty := range disclosure.Countries {
 		countries = append(countries, map[string]string{"CountryName": cty.CountryID.String(), "PurposeName": cty.Purpose})
 	}
