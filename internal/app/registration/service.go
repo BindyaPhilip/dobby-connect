@@ -1323,36 +1323,45 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 	}
 
 	// Get memberships
-	memberships, err := s.db.ListDPOMembershipsByDPO(ctx, dpoDetails.ID)
+	dbMemberships, err := s.db.ListDPOMembershipsByDPO(ctx, dpoDetails.ID)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return DpoDetailsResponse{}, pkgError.SQLError[any](errors.New("Error fetching DPO memberships"), request)
 	}
 
-	membershipIDs := make([]string, 0)
-	for _, membership := range memberships {
-		membershipIDs = append(membershipIDs, membership.ProfessionalMembershipID.String())
+	memberships := make([]IdName, 0)
+	for _, membership := range dbMemberships {
+		memberships = append(memberships, IdName{
+			ID:   membership.ProfessionalMembershipID,
+			Name: membership.MembershipName,
+		})
 	}
 
 	// Get certifications
-	certifications, err := s.db.ListDPOCertificationsByDPO(ctx, dpoDetails.ID)
+	dbCertifications, err := s.db.ListDPOCertificationsByDPO(ctx, dpoDetails.ID)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return DpoDetailsResponse{}, pkgError.SQLError[any](errors.New("Error fetching DPO certifications"), request)
 	}
 
-	certificationIDs := make([]string, 0)
-	for _, cert := range certifications {
-		certificationIDs = append(certificationIDs, cert.ProfessionalCertificationID.String())
+	certifications := make([]IdName, 0)
+	for _, cert := range dbCertifications {
+		certifications = append(certifications, IdName{
+			ID:   cert.ProfessionalCertificationID,
+			Name: cert.CertificationName,
+		})
 	}
 
 	// Get qualifications
-	qualifications, err := s.db.ListDPOQualificationsByDPO(ctx, dpoDetails.ID)
+	dbQualifications, err := s.db.ListDPOQualificationsByDPO(ctx, dpoDetails.ID)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return DpoDetailsResponse{}, pkgError.SQLError[any](errors.New("Error fetching DPO qualifications"), request)
 	}
 
-	qualificationIDs := make([]string, 0)
-	for _, qual := range qualifications {
-		qualificationIDs = append(qualificationIDs, qual.ProfessionalQualificationID.String())
+	qualifications := make([]IdName, 0)
+	for _, qual := range dbQualifications {
+		qualifications = append(qualifications, IdName{
+			ID:   qual.ProfessionalQualificationID,
+			Name: qual.QualificationName,
+		})
 	}
 
 	// Parse other titles
@@ -1373,9 +1382,9 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 		VillageID:         dpoDetails.VillageID,
 		TitleID:           dpoDetails.TitleID,
 		TitleName:         dpoDetails.TitleName,
-		Memberships:       membershipIDs,
-		Certifications:    certificationIDs,
-		Qualifications:    qualificationIDs,
+		Memberships:       memberships,
+		Certifications:    certifications,
+		Qualifications:    qualifications,
 	}, nil
 }
 
@@ -1797,13 +1806,31 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
+	categories, err := utils.JSONBToStringSlice(registration.Category)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	qualifications := make([]string, 0)
+	for _, qual := range dpo.Qualifications {
+		qualifications = append(qualifications, qual.Name)
+	}
+	certifications := make([]string, 0)
+	for _, cert := range dpo.Certifications {
+		certifications = append(certifications, cert.Name)
+	}
+	memberships := make([]string, 0)
+	for _, memb := range dpo.Memberships {
+		memberships = append(memberships, memb.Name)
+	}
+
 	body := map[string]interface{}{
 		"Organization": map[string]interface{}{
 			"IsMobileMoneyAgent": registration.IsBanking,
 			"EntityType":         "Private Company Limited by Shares",
 			"Classification":     registration.Classification,
 			"NatureOfBusiness":   registration.NatureOfBusiness,
-			"Category":           registration.Category,
+			"Category":           strings.Join(categories, ","),
 			"RegistrationNumber": registration.TrackingNumber,
 			"Name":               registration.Name,
 			"Email":              registration.Email,
@@ -1842,10 +1869,10 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 			"ProfessionalTitle": dpo.TitleName,
 			"OtherTitles":       strings.Join(dpo.OtherTitles, " / "),
 			"DPOType":           dpo.Type,
-			"Qualifications":    strings.Join(dpo.Qualifications, " , "),
+			"Qualifications":    strings.Join(qualifications, " , "),
 			"YearsOfExperience": dpo.YearsOfExperience,
-			"Certifications":    strings.Join(dpo.Certifications, " , "),
-			"Memberships":       strings.Join(dpo.Memberships, " , "),
+			"Certifications":    strings.Join(certifications, " , "),
+			"Memberships":       strings.Join(memberships, " , "),
 		},
 		"DataCollection": dataCategoryResponse,
 		"ChildrenData": map[string]interface{}{
@@ -1872,79 +1899,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 	}
 	fmt.Println(body)
 
-	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "REGISTRATION_FORM", request.TrackingNumber, map[string]interface{}{
-		"Organization": map[string]interface{}{
-			"IsMobileMoneyAgent": registration.IsBanking,
-			"EntityType":         "Private Company Limited by Shares",
-			"Classification":     registration.Classification,
-			"NatureOfBusiness":   registration.NatureOfBusiness,
-			"Category":           registration.Category,
-			"RegistrationNumber": registration.TrackingNumber,
-			"Name":               registration.Name,
-			"Email":              registration.Email,
-			"Phone":              registration.Phone,
-		},
-		"Business": map[string]interface{}{
-			"MainSector":             "Information and Communication",
-			"SubSector":              "Software Development",
-			"Activity":               "AI-powered data analytics for public sector",
-			"CountryOfIncorporation": "Uganda",
-			"Nature":                 registration.NatureOfBusiness,
-			"PrimaryRegulator":       registration.PrimaryRegulatorName,
-		},
-		"Address": map[string]interface{}{
-			"Country":   "Uganda",
-			"District":  "Kampala",
-			"County":    "Central",
-			"SubCounty": "Kampala Central",
-			"Parish":    "Kampala Parish",
-			"Village":   "Nakasero",
-			"Street":    "Plot 123, Lumumba Avenue",
-		},
-		"DPO": map[string]interface{}{
-			"FirstName": dpo.FirstName,
-			"LastName":  dpo.LastName,
-			"Email":     dpo.Email,
-			"Phone":     dpo.Phone,
-			"Address": map[string]interface{}{
-				"Country":   "Uganda",
-				"District":  "Kampala",
-				"County":    "Central",
-				"SubCounty": "Kampala Central",
-				"Parish":    "Kampala Parish",
-				"Village":   "Nakasero",
-			},
-			"ProfessionalTitle": dpo.TitleName,
-			"OtherTitles":       strings.Join(dpo.OtherTitles, " / "),
-			"DPOType":           dpo.Type,
-			"Qualifications":    strings.Join(dpo.Qualifications, " , "),
-			"YearsOfExperience": dpo.YearsOfExperience,
-			"Certifications":    strings.Join(dpo.Certifications, " , "),
-			"Memberships":       strings.Join(dpo.Memberships, " , "),
-		},
-		"DataCollection": dataCategoryResponse,
-		"ChildrenData": map[string]interface{}{
-			"CollectsChildrenData": collectsChildrenData,
-			"ChildrenData":         childrenDataResponse,
-		},
-		"Purpose": map[string]interface{}{
-			"Purpose":         dataCollectionPurpose.Purpose,
-			"Law":             dataCollectionPurpose.LawForDataCollection,
-			"RetentionPeriod": dataCollectionPurpose.RetentionPeriod,
-			"AnnualGrowth":    dataCollectionPurpose.PercentageAnnualGrowth,
-		},
-		"Disclosure": map[string]interface{}{
-			"Bodies":                 bodies,
-			"Countries":              countries,
-			"TransfersOutsideUganda": disclosure.TransferDataOutside,
-		},
-		"Security": securityMeasuresResponse,
-		"Documents": map[string]interface{}{
-			"HasSecurityPolicy":       true,
-			"HasForm3":                true,
-			"HasDataProtectionPolicy": true,
-		},
-	})
+	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "REGISTRATION_FORM", request.TrackingNumber, body)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}

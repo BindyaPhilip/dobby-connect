@@ -54,6 +54,11 @@ type SecurityMeasuresResponse struct {
 	SecurityMeasures []SingleDataCategoryResponse `json:"securityMeasures"`
 }
 
+type IdName struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+}
+
 type DpoDetailsResponse struct {
 	TrackingNumber    string    `json:"trackingNumber"`
 	Email             string    `json:"email"`
@@ -67,9 +72,9 @@ type DpoDetailsResponse struct {
 	TitleID           uuid.UUID `json:"titleId"`
 	TitleName         string    `json:"titleName"`
 	// Relationships
-	Memberships    []string `json:"memberships"`
-	Certifications []string `json:"certifications"`
-	Qualifications []string `json:"qualifications"`
+	Memberships    []IdName `json:"memberships"`
+	Certifications []IdName `json:"certifications"`
+	Qualifications []IdName `json:"qualifications"`
 }
 
 type EntityRegistrationResponse struct {
