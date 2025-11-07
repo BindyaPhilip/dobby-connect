@@ -1897,7 +1897,12 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 			"HasDataProtectionPolicy": true,
 		},
 	}
-	fmt.Println(body)
+	b, err := json.MarshalIndent(body, "", "  ")
+	if err != nil {
+		fmt.Println("marshal error:", err)
+	}
+
+	fmt.Println(string(b))
 
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "REGISTRATION_FORM", request.TrackingNumber, body)
 	if err != nil {
