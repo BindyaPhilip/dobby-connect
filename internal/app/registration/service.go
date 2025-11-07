@@ -1797,6 +1797,81 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
+	body := map[string]interface{}{
+		"Organization": map[string]interface{}{
+			"IsMobileMoneyAgent": registration.IsBanking,
+			"EntityType":         "Private Company Limited by Shares",
+			"Classification":     registration.Classification,
+			"NatureOfBusiness":   registration.NatureOfBusiness,
+			"Category":           registration.Category,
+			"RegistrationNumber": registration.TrackingNumber,
+			"Name":               registration.Name,
+			"Email":              registration.Email,
+			"Phone":              registration.Phone,
+		},
+		"Business": map[string]interface{}{
+			"MainSector":             "Information and Communication",
+			"SubSector":              "Software Development",
+			"Activity":               "AI-powered data analytics for public sector",
+			"CountryOfIncorporation": "Uganda",
+			"Nature":                 registration.NatureOfBusiness,
+			"PrimaryRegulator":       registration.PrimaryRegulatorName,
+		},
+		"Address": map[string]interface{}{
+			"Country":   "Uganda",
+			"District":  "Kampala",
+			"County":    "Central",
+			"SubCounty": "Kampala Central",
+			"Parish":    "Kampala Parish",
+			"Village":   "Nakasero",
+			"Street":    "Plot 123, Lumumba Avenue",
+		},
+		"DPO": map[string]interface{}{
+			"FirstName": dpo.FirstName,
+			"LastName":  dpo.LastName,
+			"Email":     dpo.Email,
+			"Phone":     dpo.Phone,
+			"Address": map[string]interface{}{
+				"Country":   "Uganda",
+				"District":  "Kampala",
+				"County":    "Central",
+				"SubCounty": "Kampala Central",
+				"Parish":    "Kampala Parish",
+				"Village":   "Nakasero",
+			},
+			"ProfessionalTitle": dpo.TitleName,
+			"OtherTitles":       strings.Join(dpo.OtherTitles, " / "),
+			"DPOType":           dpo.Type,
+			"Qualifications":    strings.Join(dpo.Qualifications, " , "),
+			"YearsOfExperience": dpo.YearsOfExperience,
+			"Certifications":    strings.Join(dpo.Certifications, " , "),
+			"Memberships":       strings.Join(dpo.Memberships, " , "),
+		},
+		"DataCollection": dataCategoryResponse,
+		"ChildrenData": map[string]interface{}{
+			"CollectsChildrenData": collectsChildrenData,
+			"ChildrenData":         childrenDataResponse,
+		},
+		"Purpose": map[string]interface{}{
+			"Purpose":         dataCollectionPurpose.Purpose,
+			"Law":             dataCollectionPurpose.LawForDataCollection,
+			"RetentionPeriod": dataCollectionPurpose.RetentionPeriod,
+			"AnnualGrowth":    dataCollectionPurpose.PercentageAnnualGrowth,
+		},
+		"Disclosure": map[string]interface{}{
+			"Bodies":                 bodies,
+			"Countries":              countries,
+			"TransfersOutsideUganda": disclosure.TransferDataOutside,
+		},
+		"Security": securityMeasuresResponse,
+		"Documents": map[string]interface{}{
+			"HasSecurityPolicy":       true,
+			"HasForm3":                true,
+			"HasDataProtectionPolicy": true,
+		},
+	}
+	fmt.Println(body)
+
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "REGISTRATION_FORM", request.TrackingNumber, map[string]interface{}{
 		"Organization": map[string]interface{}{
 			"IsMobileMoneyAgent": registration.IsBanking,
