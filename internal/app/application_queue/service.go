@@ -2,7 +2,6 @@ package applicationqueue
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/auth"
@@ -61,7 +60,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 		Status:   db.ApplicationTaskQueueStatusASSIGNED,
 	})
 
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return ApplicationResponse{}, pkgError.SQLError[any](errors.Wrapf(err, "Failed to find queue"), request)
 	}
 

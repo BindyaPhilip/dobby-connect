@@ -176,17 +176,7 @@ func (p *paymentRoutine) checkPaymentStatus() {
 					UserType:      "TECHNICAL",
 					ApprovalLevel: 1},
 				{ApplicationID: payment.ApplicationID,
-					UserType:      "TECHNICAL",
-					ApprovalLevel: 2},
-				{ApplicationID: payment.ApplicationID,
 					UserType:      "LEGAL",
-					ApprovalLevel: 1},
-				{ApplicationID: payment.ApplicationID,
-					UserType:      "LEGAL",
-					ApprovalLevel: 2},
-				{
-					ApplicationID: payment.ApplicationID,
-					UserType:      "DIRECTOR",
 					ApprovalLevel: 1},
 			}
 

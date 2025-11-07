@@ -56,6 +56,7 @@ type RegistrationServiceImpl interface {
 	RetryAccountCreation(ctx context.Context, request RetryAccountCreationRequest) (interface{}, pkgError.Error)
 	GetQueryResponse(ctx context.Context, request httpRequests.PagedRequest) ([]QueryResponse, pkgError.Error)
 	GetLatestQueryResponse(ctx context.Context, request httpRequests.PagedRequest) (QueryResponse, pkgError.Error)
+	GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	GetForm3(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	SaveDeclaration(ctx context.Context, req DeclarationRequest) (string, pkgError.Error)
 	GetDeclaration(ctx context.Context, request httpRequests.PagedRequest) (DeclarationResponse, pkgError.Error)
@@ -1483,22 +1484,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 	//	newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
 	//}
 	//
-	//tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
-	//if err != nil {
-	//	return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
-	//}
-	//
-	//defer func() {
-	//	if r := recover(); r != nil {
-	//		_ = tx.Rollback(ctx)
-	//		panic(r)
-	//	} else if err != nil {
-	//		fmt.Println("Rolling back transaction:", err)
-	//		_ = tx.Rollback(ctx)
-	//	}
-	//}()
-	//
-	//qtx := s.db.WithTx(tx)
+
 	//
 	//var data pgtype.JSONB
 	//err = data.Set(nil)
@@ -1630,6 +1616,171 @@ func (s service) QueryApplication(ctx context.Context, req QueryApplicationReque
 	}
 
 	return registration.TrackingNumber, nil
+}
+
+func (s service) GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
+	// Generate certificate with dynamic data
+
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return "", pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+	}
+
+	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+		}
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	dpo, err := s.GetDPODetails(ctx, request)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	var dataCategoryResponse map[string][]string
+	dataCategories, err := s.GetDataCategories(ctx, request)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+		}
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+	for _, sm := range dataCategories.DataCategories {
+		dataCategoryResponse[sm.ItemName] = append(dataCategoryResponse[sm.ItemName], sm.Options...)
+	}
+
+	var childrenDataResponse map[string][]string
+	collectsChildrenData := "No"
+	childrenData, err := s.GetChildrenData(ctx, request)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+		}
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+	for _, sm := range childrenData.DataCategories {
+		childrenDataResponse[sm.ItemName] = append(childrenDataResponse[sm.ItemName], sm.Options...)
+	}
+	if len(childrenDataResponse) > 0 {
+		collectsChildrenData = "Yes"
+	}
+
+	var securityMeasuresResponse map[string][]string
+	securityMeasures, err := s.GetSecurityMeasures(ctx, request)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+		}
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+	for _, sm := range securityMeasures.SecurityMeasures {
+		securityMeasuresResponse[sm.ItemName] = append(securityMeasuresResponse[sm.ItemName], sm.Options...)
+	}
+
+	disclosure, err := s.GetDataDisclosure(ctx, request)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+		}
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+	var bodies []map[string]string
+	for _, body := range disclosure.Bodies {
+		bodies = append(bodies, map[string]string{"BodyName": body.BodyName, "PurposeName": body.PurposeName})
+	}
+
+	var countries []map[string]string
+	for _, cty := range disclosure.Countries {
+		countries = append(countries, map[string]string{"CountryName": cty.CountryID.String(), "PurposeName": cty.Purpose})
+	}
+
+	dataCollectionPurpose, err := s.GetDataCollectionPurpose(ctx, request)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+		}
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "REGISTRATION_FORM", request.TrackingNumber, map[string]interface{}{
+		"Organization": map[string]interface{}{
+			"IsMobileMoneyAgent": registration.IsBanking,
+			"EntityType":         "Private Company Limited by Shares",
+			"Classification":     registration.Classification,
+			"NatureOfBusiness":   registration.NatureOfBusiness,
+			"Category":           registration.Category,
+			"RegistrationNumber": registration.TrackingNumber,
+			"Name":               registration.Name,
+			"Email":              registration.Email,
+			"Phone":              registration.Phone,
+		},
+		"Business": map[string]interface{}{
+			"MainSector":             "Information and Communication",
+			"SubSector":              "Software Development",
+			"Activity":               "AI-powered data analytics for public sector",
+			"CountryOfIncorporation": "Uganda",
+			"Nature":                 registration.NatureOfBusiness,
+			"PrimaryRegulator":       registration.PrimaryRegulatorName,
+		},
+		"Address": map[string]interface{}{
+			"Country":   "Uganda",
+			"District":  "Kampala",
+			"County":    "Central",
+			"SubCounty": "Kampala Central",
+			"Parish":    "Kampala Parish",
+			"Village":   "Nakasero",
+			"Street":    "Plot 123, Lumumba Avenue",
+		},
+		"DPO": map[string]interface{}{
+			"FirstName": dpo.FirstName,
+			"LastName":  dpo.LastName,
+			"Email":     dpo.Email,
+			"Phone":     dpo.Phone,
+			"Address": map[string]interface{}{
+				"Country":   "Uganda",
+				"District":  "Kampala",
+				"County":    "Central",
+				"SubCounty": "Kampala Central",
+				"Parish":    "Kampala Parish",
+				"Village":   "Nakasero",
+			},
+			"ProfessionalTitle": dpo.TitleName,
+			"OtherTitles":       strings.Join(dpo.OtherTitles, " / "),
+			"DPOType":           dpo.Type,
+			"Qualifications":    strings.Join(dpo.Qualifications, " , "),
+			"YearsOfExperience": dpo.YearsOfExperience,
+			"Certifications":    strings.Join(dpo.Certifications, " , "),
+			"Memberships":       strings.Join(dpo.Memberships, " , "),
+		},
+		"DataCollection": dataCategoryResponse,
+		"ChildrenData": map[string]interface{}{
+			"CollectsChildrenData": collectsChildrenData,
+			"ChildrenData":         childrenDataResponse,
+		},
+		"Purpose": map[string]interface{}{
+			"Purpose":         dataCollectionPurpose.Purpose,
+			"Law":             dataCollectionPurpose.LawForDataCollection,
+			"RetentionPeriod": dataCollectionPurpose.RetentionPeriod,
+			"AnnualGrowth":    dataCollectionPurpose.PercentageAnnualGrowth,
+		},
+		"Disclosure": map[string]interface{}{
+			"Bodies":                 bodies,
+			"Countries":              countries,
+			"TransfersOutsideUganda": disclosure.TransferDataOutside,
+		},
+		"Security": securityMeasuresResponse,
+		"Documents": map[string]interface{}{
+			"HasSecurityPolicy":       true,
+			"HasForm3":                true,
+			"HasDataProtectionPolicy": true,
+		},
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	return fileName, nil
 }
 
 func (s service) GetForm3(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
