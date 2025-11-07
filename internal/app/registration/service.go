@@ -391,12 +391,7 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 	var applicationID uuid.UUID
 	var trackingNumber string
 	if request.TrackingNumber == "" {
-		application, err := s.createApplication(ctx, utils.ApplicationTypeRegistration, "RG")
-		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
-		}
-		applicationID = application.ID
-		trackingNumber = application.TrackingNumber
+		return "", pkgError.ValidationError[any](errors.New("No tracking number provided"), request)
 	} else {
 		application, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
 		if err != nil {
@@ -691,12 +686,7 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 	var applicationID uuid.UUID
 	var trackingNumber string
 	if request.TrackingNumber == "" {
-		application, err := s.createApplication(ctx, utils.ApplicationTypeRegistration, "RG")
-		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
-		}
-		applicationID = application.ID
-		trackingNumber = application.TrackingNumber
+		return "", pkgError.ValidationError[any](errors.New("No tracking number provided"), request)
 	} else {
 		application, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
 
