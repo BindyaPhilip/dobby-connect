@@ -9,8 +9,8 @@ package tracking
 //	@Accept			json
 //	@Produce		json
 //	@Success		200	{array}		TrackingResponse	"Successfully retrieved tracking information"
-//	@Failure		400	{object}	map[string]string		"Invalid request parameters"
-//	@Failure		404	{object}	map[string]string		"Tracking number not found"
-//	@Failure		500	{object}	map[string]string		"Internal server error"
+//	@Failure		400	{object}	map[string]string	"Invalid request parameters"
+//	@Failure		404	{object}	map[string]string	"Tracking number not found"
+//	@Failure		500	{object}	map[string]string	"Internal server error"
 //	@Router			/tracking [get]
 func _() {}

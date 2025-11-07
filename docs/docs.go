@@ -8323,16 +8323,10 @@ const docTemplate = `{
         "internal_app_registration.ApproveApplicationRequest": {
             "type": "object",
             "properties": {
-                "approvalLevel": {
-                    "type": "integer"
-                },
                 "description": {
                     "type": "string"
                 },
-                "trackingNumber": {
-                    "type": "string"
-                },
-                "userType": {
+                "taskId": {
                     "type": "string"
                 }
             }
@@ -8728,7 +8722,7 @@ const docTemplate = `{
                 "certifications": {
                     "type": "array",
                     "items": {
-                        "type": "string"
+                        "$ref": "#/definitions/internal_app_registration.IdName"
                     }
                 },
                 "email": {
@@ -8744,7 +8738,7 @@ const docTemplate = `{
                     "description": "Relationships",
                     "type": "array",
                     "items": {
-                        "type": "string"
+                        "$ref": "#/definitions/internal_app_registration.IdName"
                     }
                 },
                 "otherTitles": {
@@ -8759,7 +8753,7 @@ const docTemplate = `{
                 "qualifications": {
                     "type": "array",
                     "items": {
-                        "type": "string"
+                        "$ref": "#/definitions/internal_app_registration.IdName"
                     }
                 },
                 "titleId": {
@@ -8860,6 +8854,17 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "registrationNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_registration.IdName": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "name": {
                     "type": "string"
                 }
             }
