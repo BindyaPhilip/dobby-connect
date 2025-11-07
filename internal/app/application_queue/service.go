@@ -92,7 +92,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return ApplicationResponse{}, nil
+			return ApplicationResponse{}, pkgError.NotFoundError[AutoAssignmentRequest](errors.New("No tasks in queue"), request)
 		}
 		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
 	}
