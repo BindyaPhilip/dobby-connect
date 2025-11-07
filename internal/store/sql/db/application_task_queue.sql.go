@@ -66,17 +66,18 @@ func (q *Queries) CreateApplicationTaskQueue(ctx context.Context, arg CreateAppl
 	return i, err
 }
 
-const getApplicationTaskQueueByUserAndStatus = `-- name: GetApplicationTaskQueueByUserAndStatus :one
-SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id FROM application_task_queue WHERE to_user_id = $1 AND status = $2
+const getApplicationTaskQueueByUserTypeAndStatus = `-- name: GetApplicationTaskQueueByUserTypeAndStatus :one
+SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id FROM application_task_queue WHERE to_user_id = $1 AND status = $2 AND type = $3
 `
 
-type GetApplicationTaskQueueByUserAndStatusParams struct {
+type GetApplicationTaskQueueByUserTypeAndStatusParams struct {
 	ToUserID uuid.NullUUID              `json:"toUserId"`
 	Status   ApplicationTaskQueueStatus `json:"status"`
+	Type     ApplicationTaskQueueType   `json:"type"`
 }
 
-func (q *Queries) GetApplicationTaskQueueByUserAndStatus(ctx context.Context, arg GetApplicationTaskQueueByUserAndStatusParams) (ApplicationTaskQueue, error) {
-	row := q.db.QueryRow(ctx, getApplicationTaskQueueByUserAndStatus, arg.ToUserID, arg.Status)
+func (q *Queries) GetApplicationTaskQueueByUserTypeAndStatus(ctx context.Context, arg GetApplicationTaskQueueByUserTypeAndStatusParams) (ApplicationTaskQueue, error) {
+	row := q.db.QueryRow(ctx, getApplicationTaskQueueByUserTypeAndStatus, arg.ToUserID, arg.Status, arg.Type)
 	var i ApplicationTaskQueue
 	err := row.Scan(
 		&i.ID,

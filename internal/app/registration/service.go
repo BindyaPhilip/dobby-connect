@@ -1464,47 +1464,47 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 }
 
 func (s service) ApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
-	registrationByTrackingNumber, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
-
-	_, err = s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
-		ApplicationID: registrationByTrackingNumber.ApplicationID,
-		UserType:      request.UserType,
-		Status:        utils.ApplicationStatusApproved,
-	})
-
-	newApplicationStatus := utils.ApplicationStatusAwaitingLegalReview
-	checkLegal, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
-		ApplicationID: registrationByTrackingNumber.ApplicationID,
-		UserType:      request.UserType,
-		Status:        utils.ApplicationStatusApproved,
-	})
-
-	if checkLegal {
-		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
-	}
-
-	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
-	}
-
-	defer func() {
-		if r := recover(); r != nil {
-			_ = tx.Rollback(ctx)
-			panic(r)
-		} else if err != nil {
-			fmt.Println("Rolling back transaction:", err)
-			_ = tx.Rollback(ctx)
-		}
-	}()
-
-	qtx := s.db.WithTx(tx)
-
-	var data pgtype.JSONB
-	err = data.Set(nil)
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
+	//registrationByTrackingNumber, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
+	//
+	//_, err = s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
+	//	ApplicationID: registrationByTrackingNumber.ApplicationID,
+	//	UserType:      request.UserType,
+	//	Status:        utils.ApplicationStatusApproved,
+	//})
+	//
+	//newApplicationStatus := utils.ApplicationStatusAwaitingLegalReview
+	//checkLegal, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
+	//	ApplicationID: registrationByTrackingNumber.ApplicationID,
+	//	UserType:      request.UserType,
+	//	Status:        utils.ApplicationStatusApproved,
+	//})
+	//
+	//if checkLegal {
+	//	newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
+	//}
+	//
+	//tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	//if err != nil {
+	//	return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+	//}
+	//
+	//defer func() {
+	//	if r := recover(); r != nil {
+	//		_ = tx.Rollback(ctx)
+	//		panic(r)
+	//	} else if err != nil {
+	//		fmt.Println("Rolling back transaction:", err)
+	//		_ = tx.Rollback(ctx)
+	//	}
+	//}()
+	//
+	//qtx := s.db.WithTx(tx)
+	//
+	//var data pgtype.JSONB
+	//err = data.Set(nil)
+	//if err != nil {
+	//	return "", pkgError.ValidationError[any](err, request)
+	//}
 	//
 	//_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 	//	ApplicationID: registrationByTrackingNumber.ApplicationID,
@@ -1518,20 +1518,20 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 	//	return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
 	//}
 
-	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     registrationByTrackingNumber.ApplicationID,
-		Status: strings.ToUpper(newApplicationStatus),
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
-	}
+	//_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+	//	ID:     registrationByTrackingNumber.ApplicationID,
+	//	Status: strings.ToUpper(newApplicationStatus),
+	//})
+	//if err != nil {
+	//	return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
+	//}
+	//
+	//err = tx.Commit(ctx)
+	//if err != nil {
+	//	return "", pkgError.SQLError[any](err, request)
+	//}
 
-	err = tx.Commit(ctx)
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-
-	return request.TrackingNumber, nil
+	return "", nil
 }
 
 func (s service) QueryLegalApplication(ctx context.Context, req QueryApplicationRequest) (string, pkgError.Error) {
