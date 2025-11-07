@@ -1729,7 +1729,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	dataCategoryResponse := make(map[string][]string)
+	dataCategoryResponse := make(map[string]string)
 	dataCategories, err := s.GetDataCategories(ctx, request)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1738,10 +1738,10 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 	for _, sm := range dataCategories.DataCategories {
-		dataCategoryResponse[sm.ItemName] = append(dataCategoryResponse[sm.ItemName], sm.Options...)
+		dataCategoryResponse[sm.ItemName] = strings.Join(sm.Options, ", ")
 	}
 
-	childrenDataResponse := make(map[string][]string)
+	childrenDataResponse := make(map[string]string)
 	collectsChildrenData := "No"
 	childrenData, err := s.GetChildrenData(ctx, request)
 	if err != nil {
@@ -1751,13 +1751,13 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 	for _, sm := range childrenData.DataCategories {
-		childrenDataResponse[sm.ItemName] = append(childrenDataResponse[sm.ItemName], sm.Options...)
+		childrenDataResponse[sm.ItemName] = strings.Join(sm.Options, ", ")
 	}
 	if len(childrenDataResponse) > 0 {
 		collectsChildrenData = "Yes"
 	}
 
-	securityMeasuresResponse := make(map[string][]string)
+	securityMeasuresResponse := make(map[string]string)
 
 	securityMeasures, err := s.GetSecurityMeasures(ctx, request)
 	if err != nil {
@@ -1767,7 +1767,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 	for _, sm := range securityMeasures.SecurityMeasures {
-		securityMeasuresResponse[sm.ItemName] = append(securityMeasuresResponse[sm.ItemName], sm.Options...)
+		securityMeasuresResponse[sm.ItemName] = strings.Join(sm.Options, ", ")
 	}
 
 	disclosure, err := s.GetDataDisclosure(ctx, request)
