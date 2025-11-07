@@ -62,15 +62,15 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	})
 
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
+		return ApplicationResponse{}, pkgError.SQLError[any](errors.Wrapf(err, "Failed to find queue"), request)
 	}
 
 	if err == nil {
 		app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
 		if err != nil {
-			return ApplicationResponse{}, pkgError.SQLError[any](err, request)
+			return ApplicationResponse{}, pkgError.SQLError[any](errors.Wrapf(err, "Couldn't find application for task:%s", task.ID.String()), request)
 		}
-		resp := ApplicationResponse{
+		return ApplicationResponse{
 			ID:             app.ID,
 			TaskID:         task.ID,
 			TrackingNumber: app.TrackingNumber,
@@ -78,11 +78,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 			Status:         app.Status,
 			CreatedAt:      task.CreatedAt.Format(time.DateTime),
 			UpdatedAt:      task.UpdatedAt.Format(time.DateTime),
-		}
-		if commitErr := tx.Commit(ctx); commitErr != nil {
-			return ApplicationResponse{}, pkgError.SQLError[any](commitErr, request)
-		}
-		return resp, nil
+		}, nil
 	}
 
 	ApprovalLevel, err := strconv.ParseInt(request.ApprovalLevel, 10, 64)
@@ -95,6 +91,9 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 		UserType:      request.UserType,
 	})
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ApplicationResponse{}, pkgError.NotFoundError[AutoAssignmentRequest](errors.New("No tasks in queue"), request)
+		}
 		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
 	}
 
