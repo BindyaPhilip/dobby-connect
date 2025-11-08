@@ -12,6 +12,6 @@ func InitializeRoutes(router *mux.Router, svc TrackingServiceImpl, _transport ht
 	group := router.PathPrefix("/tracking").Subrouter()
 
 	// NEW: Get individual details by tracking number
-	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetTracking)))
+	_transport.GetWithQuery(group, "", httpEncoders.EndpointHandler(svc.GetTracking))
 	return group
 }
