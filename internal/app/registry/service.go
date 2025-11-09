@@ -269,6 +269,7 @@ func (s service) GetEntityCurrentLicense(ctx context.Context, request httpReques
 		Name:               item.Name,
 		RegistryID:         item.RegistryID,
 		ApplicationID:      item.ApplicationID,
+		IsBanking:          item.IsBanking,
 		UserID:             item.UserID.UUID,
 		RegistrationDate:   item.RegistrationDate.Format(time.DateOnly),
 		IsActive:           item.ExpiryDate.After(time.Now()),
