@@ -109,96 +109,91 @@ func (p *paymentRoutine) checkPaymentStatus() {
 		Limit:  20,
 	})
 	if err != nil {
+		p.logger.Error("Error fetching payments", zap.Error(err))
 		return
 	}
+
 	for _, payment := range payments {
 		tx, err := p.db.DB.BeginTx(ctx, utils.TxOptions())
 		if err != nil {
+			p.logger.Error("Failed to begin tx", zap.Error(err))
+			continue
+		}
+		qtx := p.db.WithTx(tx)
+
+		billio := external.NewBillioService(p.config, p.logger)
+		resp, err := billio.CheckTransactionStatus(ctx, payment.TransactionID)
+
+		if err != nil {
+			// mark failed
+			_, uerr := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+				Status: "FAILED",
+				Reason: sqlx.NullString{String: err.Error(), Valid: true},
+				ID:     payment.ID,
+			})
+			if uerr != nil {
+				p.logger.Error("Failed to update FAILED status", zap.Error(uerr))
+				_ = tx.Rollback(ctx)
+				continue
+			}
+			_ = tx.Commit(ctx)
 			continue
 		}
 
-		qtx := p.db.WithTx(tx)
-		billio := external.NewBillioService(p.config, p.logger)
-		resp, err := billio.CheckTransactionStatus(ctx, payment.TransactionID)
-		if err != nil {
-			if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
-				Status: "FAILED",
-				Reason: sqlx.NullString{
-					String: err.Error(),
-					Valid:  true,
-				},
-				ID: payment.ID,
-			}); err != nil {
-				p.logger.Error("Error updating payment record", zap.Any("Error", err))
-				continue
-			}
-			if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
-				Status: "FAILED",
-				ID:     payment.ID,
-			}); err != nil {
-				tx.Rollback(ctx)
-				p.logger.Error("Error updating payment record", zap.Any("Error", err))
-				continue
-			}
-			continue
-		}
-		if resp.Data.Status == "SUCCESS" {
+		switch resp.Data.Status {
+		case "SUCCESS":
 			if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 				Status: "SUCCESS",
 				ID:     payment.ID,
 			}); err != nil {
-				tx.Rollback(ctx)
-				p.logger.Error("Error updating payment record", zap.Any("Error", err))
+				p.logger.Error("Failed updating payment status", zap.Error(err))
+				_ = tx.Rollback(ctx)
 				continue
 			}
+
 			if _, err := qtx.UpdatePaymentMnoTransaction(ctx, db.UpdatePaymentMnoTransactionParams{
-				MnoTransactionID: sqlx.NullString{
-					String: resp.Data.ThirdPartyTransactionID.String,
-					Valid:  true,
-				},
-				ID: payment.ID,
+				MnoTransactionID: sqlx.NullString{String: resp.Data.ThirdPartyTransactionID.String, Valid: true},
+				ID:               payment.ID,
 			}); err != nil {
-				tx.Rollback(ctx)
-				p.logger.Error("Error updating payment record", zap.Any("Error", err))
+				p.logger.Error("Failed updating mno tx", zap.Error(err))
+				_ = tx.Rollback(ctx)
 				continue
 			}
+
 			if _, err := qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 				Status: "SUBMITTED",
 				ID:     payment.ApplicationID,
 			}); err != nil {
-				tx.Rollback(ctx)
-				p.logger.Error("Error updating payment record", zap.Any("Error", err))
+				p.logger.Error("Failed updating app status", zap.Error(err))
+				_ = tx.Rollback(ctx)
 				continue
 			}
 
-			var batchParams = []db.CreatePendingActionsBatchParams{
-				{ApplicationID: payment.ApplicationID,
-					UserType:      "TECHNICAL",
-					ApprovalLevel: 1},
-				{ApplicationID: payment.ApplicationID,
-					UserType:      "LEGAL",
-					ApprovalLevel: 1},
+			// IMPORTANT: handle error
+			if err := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
+				{ApplicationID: payment.ApplicationID, UserType: "TECHNICAL", ApprovalLevel: 1},
+				{ApplicationID: payment.ApplicationID, UserType: "LEGAL", ApprovalLevel: 1},
+			}); err != nil {
+				p.logger.Error("Failed creating pending actions batch")
+				_ = tx.Rollback(ctx)
+				continue
 			}
 
-			// Execute batch
-			qtx.CreatePendingActionsBatch(ctx, batchParams)
-		} else if resp.Data.Status == "FAILED" {
+		case "FAILED":
 			if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 				Status: "FAILED",
-				Reason: sqlx.NullString{
-					String: resp.Data.Message,
-					Valid:  true,
-				},
-				ID: payment.ID,
+				Reason: sqlx.NullString{String: resp.Data.Message, Valid: true},
+				ID:     payment.ID,
 			}); err != nil {
-				tx.Rollback(ctx)
-				p.logger.Error("Error updating payment record", zap.Any("Error", err))
+				p.logger.Error("Failed updating FAILED status", zap.Error(err))
+				_ = tx.Rollback(ctx)
 				continue
 			}
 		}
-		err = tx.Commit(ctx)
-		if err != nil {
-			continue
+
+		if err := tx.Commit(ctx); err != nil {
+			p.logger.Error("Failed to commit transaction", zap.Error(err))
+			_ = tx.Rollback(ctx)
 		}
 	}
 }
