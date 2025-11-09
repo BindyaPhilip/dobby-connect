@@ -183,6 +183,10 @@ SELECT r.id         AS id,
            WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
            WHEN r.type = 'ENTITY' THEN e.organisation_name
            END      AS name,
+       CASE
+           WHEN r.type = 'INDIVIDUAL' THEN i.id_number
+           WHEN r.type = 'ENTITY' THEN e.registration_number
+           END      AS registration_number,
        r.email,
        r.type,
        r.phone,
@@ -218,6 +222,7 @@ type GetRegistrationByTrackingNumberRow struct {
 	ID                   uuid.UUID        `json:"id"`
 	ApplicationID        uuid.UUID        `json:"applicationId"`
 	Name                 interface{}      `json:"name"`
+	RegistrationNumber   interface{}      `json:"registrationNumber"`
 	Email                string           `json:"email"`
 	Type                 RegistrationType `json:"type"`
 	Phone                string           `json:"phone"`
@@ -247,6 +252,7 @@ func (q *Queries) GetRegistrationByTrackingNumber(ctx context.Context, dollar_1 
 		&i.ID,
 		&i.ApplicationID,
 		&i.Name,
+		&i.RegistrationNumber,
 		&i.Email,
 		&i.Type,
 		&i.Phone,

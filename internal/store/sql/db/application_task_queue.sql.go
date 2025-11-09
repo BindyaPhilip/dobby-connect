@@ -55,6 +55,22 @@ func (q *Queries) CreateApplicationTaskQueue(ctx context.Context, arg CreateAppl
 	return i, err
 }
 
+const existsUnApprovedTasksForApplication = `-- name: ExistsUnApprovedTasksForApplication :one
+SELECT EXISTS(
+    SELECT 1
+    FROM application_task_queue
+    WHERE application_id = $1
+      AND status != 'APPROVED'
+) AS has_unapproved_tasks
+`
+
+func (q *Queries) ExistsUnApprovedTasksForApplication(ctx context.Context, applicationID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, existsUnApprovedTasksForApplication, applicationID)
+	var has_unapproved_tasks bool
+	err := row.Scan(&has_unapproved_tasks)
+	return has_unapproved_tasks, err
+}
+
 const findApplicationTaskQueueByID = `-- name: FindApplicationTaskQueueByID :one
 SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level
 FROM application_task_queue

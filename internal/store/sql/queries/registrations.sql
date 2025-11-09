@@ -172,6 +172,10 @@ SELECT r.id         AS id,
            WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
            WHEN r.type = 'ENTITY' THEN e.organisation_name
            END      AS name,
+       CASE
+           WHEN r.type = 'INDIVIDUAL' THEN i.id_number
+           WHEN r.type = 'ENTITY' THEN e.registration_number
+           END      AS registration_number,
        r.email,
        r.type,
        r.phone,

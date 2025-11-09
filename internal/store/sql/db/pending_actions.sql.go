@@ -48,6 +48,20 @@ func (q *Queries) DeletePendingActionsById(ctx context.Context, id uuid.UUID) er
 	return err
 }
 
+const existsPendingActionsForApplication = `-- name: ExistsPendingActionsForApplication :one
+SELECT EXISTS(
+    SELECT 1 FROM pending_actions
+    WHERE application_id = $1
+) AS exists
+`
+
+func (q *Queries) ExistsPendingActionsForApplication(ctx context.Context, applicationID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, existsPendingActionsForApplication, applicationID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const getEarliestPendingActions = `-- name: GetEarliestPendingActions :one
 SELECT p.id, p.application_id, p.approval_level, p.user_type, p.created_at
 FROM pending_actions p
