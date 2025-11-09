@@ -177,3 +177,37 @@ func (q *Queries) ListApplicationStatusByTrackingNumber(ctx context.Context, tra
 	}
 	return items, nil
 }
+
+const listApplicationStatuses = `-- name: ListApplicationStatuses :many
+    SELECT id, application_id, status, user_id, type, description, created_at, data, level FROM application_statuses
+`
+
+func (q *Queries) ListApplicationStatuses(ctx context.Context) ([]ApplicationStatus, error) {
+	rows, err := q.db.Query(ctx, listApplicationStatuses)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ApplicationStatus
+	for rows.Next() {
+		var i ApplicationStatus
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.Status,
+			&i.UserID,
+			&i.Type,
+			&i.Description,
+			&i.CreatedAt,
+			&i.Data,
+			&i.Level,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

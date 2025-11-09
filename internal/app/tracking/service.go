@@ -34,6 +34,7 @@ type service struct {
 func (s service) GetTracking(ctx context.Context, request httpRequests.PagedRequest) ([]TrackingResponse, pkgError.Error) {
 	statuses, err := s.db.ListApplicationStatusByTrackingNumber(ctx, request.TrackingNumber)
 	fmt.Println(statuses)
+	fmt.Println(s.db.ListApplicationStatuses(ctx))
 	if err != nil {
 		return nil, pkgError.SQLError[any](err, request)
 	}
