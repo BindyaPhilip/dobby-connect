@@ -68,10 +68,11 @@ func (ns NullApplicationTaskQueueStatus) Value() (driver.Value, error) {
 type ApplicationTaskQueueType string
 
 const (
-	ApplicationTaskQueueTypeNA        ApplicationTaskQueueType = "NA"
-	ApplicationTaskQueueTypeLEGAL     ApplicationTaskQueueType = "LEGAL"
-	ApplicationTaskQueueTypeTECHNICAL ApplicationTaskQueueType = "TECHNICAL"
-	ApplicationTaskQueueTypeDIRECTOR  ApplicationTaskQueueType = "DIRECTOR"
+	ApplicationTaskQueueTypeNA         ApplicationTaskQueueType = "NA"
+	ApplicationTaskQueueTypeLEGAL      ApplicationTaskQueueType = "LEGAL"
+	ApplicationTaskQueueTypeTECHNICAL  ApplicationTaskQueueType = "TECHNICAL"
+	ApplicationTaskQueueTypeDIRECTOR   ApplicationTaskQueueType = "DIRECTOR"
+	ApplicationTaskQueueTypeCOMPLIANCE ApplicationTaskQueueType = "COMPLIANCE"
 )
 
 func (e *ApplicationTaskQueueType) Scan(src interface{}) error {
