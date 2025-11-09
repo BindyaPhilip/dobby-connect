@@ -186,7 +186,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 			{ApplicationID: payment.ApplicationID, UserType: "TECHNICAL", ApprovalLevel: 1},
 			{ApplicationID: payment.ApplicationID, UserType: "LEGAL", ApprovalLevel: 1},
 		}); err != nil {
-			fmt.Println("failed creating pending actions batch")
+			fmt.Printf("failed creating pending actions batch: %w", err)
 			return fmt.Errorf("failed creating pending actions batch: %w", err)
 		}
 
