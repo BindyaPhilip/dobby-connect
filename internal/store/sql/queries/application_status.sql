@@ -8,6 +8,9 @@ INSERT INTO application_statuses (application_id,
 VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
+-- name: ListApplicationStatuses :many
+    SELECT * FROM application_statuses;
+
 -- name: ListApplicationStatusByIDAndStatus :many
 SELECT *
 FROM application_statuses
