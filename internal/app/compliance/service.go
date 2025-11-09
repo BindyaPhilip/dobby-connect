@@ -481,7 +481,6 @@ func (s service) SaveTrainingAwareness(ctx context.Context, request ComplainceTr
 			return "", pkgError.SQLError[any](txErr, request)
 		}
 	}
-
 	return request.TrackingNumber, nil
 }
 

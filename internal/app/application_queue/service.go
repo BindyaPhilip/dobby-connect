@@ -58,6 +58,16 @@ func (s service) GetAllTasks(ctx context.Context, request httpRequests.PagedRequ
 }
 
 func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignmentRequest) (ApplicationResponse, pkgError.Error) {
+	if request.ApplicationType == "" {
+		return ApplicationResponse{}, pkgError.ValidationError[any](errors.New("application type is required"), request)
+	}
+
+	if request.ApprovalLevel == "" {
+		return ApplicationResponse{}, pkgError.ValidationError[any](errors.New("approval level is required"), request)
+	}
+	if request.UserType == "" {
+		return ApplicationResponse{}, pkgError.ValidationError[any](errors.New("user type is required"), request)
+	}
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
 		return ApplicationResponse{}, pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
@@ -111,6 +121,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	}
 
 	pendingAction, err := qtx.GetEarliestPendingActions(ctx, db.GetEarliestPendingActionsParams{
+		Type:          request.ApplicationType,
 		ApprovalLevel: ApprovalLevel,
 		UserType:      request.UserType,
 	})

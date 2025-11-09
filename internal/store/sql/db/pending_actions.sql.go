@@ -49,21 +49,23 @@ func (q *Queries) DeletePendingActionsById(ctx context.Context, id uuid.UUID) er
 }
 
 const getEarliestPendingActions = `-- name: GetEarliestPendingActions :one
-SELECT id, application_id, approval_level, user_type, created_at
-FROM pending_actions
-WHERE approval_level = $1
-  AND user_type = $2
-ORDER BY created_at
+SELECT p.id, p.application_id, p.approval_level, p.user_type, p.created_at
+FROM pending_actions p
+JOIN applications a ON pending_actions.application_id = a.id
+WHERE p.approval_level = $1
+  AND p.user_type = $2 AND a.type = $3
+ORDER BY p.created_at
 LIMIT 1
 `
 
 type GetEarliestPendingActionsParams struct {
 	ApprovalLevel int64  `json:"approvalLevel"`
 	UserType      string `json:"userType"`
+	Type          string `json:"type"`
 }
 
 func (q *Queries) GetEarliestPendingActions(ctx context.Context, arg GetEarliestPendingActionsParams) (PendingAction, error) {
-	row := q.db.QueryRow(ctx, getEarliestPendingActions, arg.ApprovalLevel, arg.UserType)
+	row := q.db.QueryRow(ctx, getEarliestPendingActions, arg.ApprovalLevel, arg.UserType, arg.Type)
 	var i PendingAction
 	err := row.Scan(
 		&i.ID,

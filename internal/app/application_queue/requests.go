@@ -5,8 +5,9 @@ import (
 )
 
 type AutoAssignmentRequest struct {
-	UserType      string `json:"userType"`
-	ApprovalLevel string `json:"approvalLevel"`
+	ApplicationType string `json:"applicationType"`
+	UserType        string `json:"userType"`
+	ApprovalLevel   string `json:"approvalLevel"`
 }
 
 type ManualAssignmentRequest struct {
