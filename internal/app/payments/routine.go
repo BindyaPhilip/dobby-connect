@@ -119,7 +119,6 @@ func (p *paymentRoutine) checkPaymentStatus() {
 		err := p.processSinglePayment(ctx, payment)
 		if err != nil {
 			p.logger.Error("Failed to process payment",
-				zap.Error(err),
 				zap.String("payment_id", payment.ID.String()),
 				zap.String("transaction_id", payment.TransactionID))
 		}
