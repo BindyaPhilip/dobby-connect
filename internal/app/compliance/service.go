@@ -1837,6 +1837,28 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 	if err != nil {
 		return "", nil
 	}
+	batchResults := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
+		{ApplicationID: complaince.ApplicationId, UserType: "TECHNICAL", ApprovalLevel: 1},
+		{ApplicationID: complaince.ApplicationId, UserType: "LEGAL", ApprovalLevel: 1},
+		{ApplicationID: complaince.ApplicationId, UserType: "COMPLIANCE", ApprovalLevel: 1},
+	})
+
+	// Check for errors during batch execution
+	var hasError bool
+	batchResults.Query(func(i int, actions []db.PendingAction, err error) {
+		if err != nil {
+			hasError = true
+		}
+	})
+
+	// Close and check for close errors
+	if err := batchResults.Close(); err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	if hasError {
+		return "", pkgError.SQLError[any](err, request)
+	}
 	err = tx.Commit(ctx)
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
