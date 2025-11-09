@@ -166,9 +166,9 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 		ID:             pendingAction.ApplicationID,
 		TaskID:         newTask.ID,
 		TrackingNumber: app.TrackingNumber,
-		Type:           string(task.Type),
-		ApprovalLevel:  task.ApprovalLevel,
-		Status:         string(task.Status),
+		Type:           string(newTask.Type),
+		ApprovalLevel:  newTask.ApprovalLevel,
+		Status:         string(newTask.Status),
 		CreatedAt:      newTask.CreatedAt.Format(time.DateTime),
 		UpdatedAt:      newTask.UpdatedAt.Format(time.DateTime),
 	}, nil

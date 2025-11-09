@@ -4,7 +4,7 @@ import "github.com/google/uuid"
 
 type ApplicationResponse struct {
 	ID             uuid.UUID `json:"id"`
-	TaskID         uuid.UUID `json:"taskID"`
+	TaskID         uuid.UUID `json:"taskId"`
 	TrackingNumber string    `json:"trackingNumber"`
 	ApprovalLevel  int64     `json:"approvalLevel"`
 	Type           string    `json:"type"`
