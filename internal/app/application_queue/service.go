@@ -3,6 +3,7 @@ package applicationqueue
 import (
 	"context"
 	"fmt"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"strconv"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 type ApplicationQueueServiceImpl interface {
 	AutoAssignApplication(ctx context.Context, request AutoAssignmentRequest) (ApplicationResponse, pkgError.Error)
 	ManualAssignApplication(ctx context.Context, request ManualAssignmentRequest) (ApplicationResponse, pkgError.Error)
+	GetAllTasks(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationResponse, pkgError.Error)
 }
 
 func NewApplicationQueueServiceServiceImpl(db *internalSql.SqlDB, config *config.Config) ApplicationQueueServiceImpl {
@@ -32,6 +34,27 @@ func NewApplicationQueueServiceServiceImpl(db *internalSql.SqlDB, config *config
 type service struct {
 	db     *internalSql.SqlDB
 	config *config.Config
+}
+
+func (s service) GetAllTasks(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationResponse, pkgError.Error) {
+	dbTasks, err := s.db.ListApplicationTaskQueueByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+	tasks := make([]ApplicationResponse, 0)
+	for _, task := range dbTasks {
+		tasks = append(tasks, ApplicationResponse{
+			ID:             task.ApplicationID,
+			TaskID:         task.ID,
+			TrackingNumber: request.TrackingNumber,
+			ApprovalLevel:  task.ApprovalLevel,
+			Type:           string(task.Type),
+			Status:         string(task.Status),
+			CreatedAt:      task.CreatedAt.Format(time.DateTime),
+			UpdatedAt:      task.UpdatedAt.Format(time.DateTime),
+		})
+	}
+	return tasks, nil
 }
 
 func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignmentRequest) (ApplicationResponse, pkgError.Error) {
@@ -55,7 +78,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	qtx := s.db.WithTx(tx)
 
 	// Check if user already has an assigned task
-	task, err := qtx.GetApplicationTaskQueueByUserTypeAndStatus(ctx, db.GetApplicationTaskQueueByUserTypeAndStatusParams{
+	task, err := qtx.FindApplicationTaskQueueByUserTypeAndStatus(ctx, db.FindApplicationTaskQueueByUserTypeAndStatusParams{
 		ToUserID: utils.NullUUID(user.ID()),
 		Type:     db.ApplicationTaskQueueType(request.UserType),
 		Status:   db.ApplicationTaskQueueStatusASSIGNED,
@@ -71,11 +94,12 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 			return ApplicationResponse{}, pkgError.SQLError[any](errors.Wrapf(err, "Couldn't find application for task:%s", task.ID.String()), request)
 		}
 		return ApplicationResponse{
-			ID:             app.ID,
+			ID:             task.ApplicationID,
 			TaskID:         task.ID,
 			TrackingNumber: app.TrackingNumber,
-			Type:           app.Type,
-			Status:         app.Status,
+			ApprovalLevel:  task.ApprovalLevel,
+			Type:           string(task.Type),
+			Status:         string(task.Status),
 			CreatedAt:      task.CreatedAt.Format(time.DateTime),
 			UpdatedAt:      task.UpdatedAt.Format(time.DateTime),
 		}, nil
@@ -100,6 +124,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	newTask, err := qtx.CreateApplicationTaskQueue(ctx, db.CreateApplicationTaskQueueParams{
 		ToUserID:      utils.NullUUID(user.ID()),
 		Type:          db.ApplicationTaskQueueType(request.UserType),
+		ApprovalLevel: ApprovalLevel,
 		Status:        db.ApplicationTaskQueueStatusASSIGNED,
 		ApplicationID: pendingAction.ApplicationID,
 	})
@@ -111,7 +136,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	if err != nil {
 		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
 	}
-	app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
+	app, err := qtx.FindApplicationByID(ctx, newTask.ApplicationID)
 	if err != nil {
 		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
 	}
@@ -124,8 +149,9 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 		ID:             pendingAction.ApplicationID,
 		TaskID:         newTask.ID,
 		TrackingNumber: app.TrackingNumber,
-		Type:           app.Type,
-		Status:         app.Status,
+		Type:           string(task.Type),
+		ApprovalLevel:  task.ApprovalLevel,
+		Status:         string(task.Status),
 		CreatedAt:      newTask.CreatedAt.Format(time.DateTime),
 		UpdatedAt:      newTask.UpdatedAt.Format(time.DateTime),
 	}, nil

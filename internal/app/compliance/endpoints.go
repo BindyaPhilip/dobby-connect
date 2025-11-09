@@ -22,8 +22,6 @@ func InitializeRoutes(router *mux.Router, svc ComplainceServiceImpl, _transport 
 	_transport.Post(group, "/conclusion", authorize(httpEncoders.EndpointHandler(svc.SaveConclusion)))
 	_transport.Post(group, "/attachments", authorize(httpEncoders.EndpointHandler(svc.SaveAttachments)))
 	_transport.Post(group, "/submit", authorize(httpEncoders.EndpointHandler(svc.SubmitCompliance)))
-	_transport.Post(group, "/approve-compliance", authorize(httpEncoders.EndpointHandler[ApproveComplianceRequest, string](svc.LegalApproveCompliance)))
-	_transport.Post(group, "/approve-technical", authorize(httpEncoders.EndpointHandler[ApproveComplianceRequest, string](svc.TechnicalApproveCompliance)))
 	_transport.Post(group, "/approve-director", authorize(httpEncoders.EndpointHandler(svc.DirectorApproveCompliance)))
 	_transport.Post(group, "/query-director", authorize(httpEncoders.EndpointHandler(svc.QueryDirector)))
 	_transport.Post(group, "/query-compliance", authorize(httpEncoders.EndpointHandler(svc.QueryCompliance)))
