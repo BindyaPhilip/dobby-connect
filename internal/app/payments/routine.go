@@ -155,12 +155,14 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 		return tx.Commit(ctx)
 	}
 	fmt.Println(resp)
+	fmt.Println(resp.Data.Status)
 	switch resp.Data.Status {
 	case "SUCCESS":
 		if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "SUCCESS",
 			ID:     payment.ID,
 		}); err != nil {
+			fmt.Println("failed updating payment status: %w", err)
 			return fmt.Errorf("failed updating payment status: %w", err)
 		}
 
@@ -168,6 +170,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 			MnoTransactionID: sqlx.NullString{String: resp.Data.ThirdPartyTransactionID.String, Valid: true},
 			ID:               payment.ID,
 		}); err != nil {
+			fmt.Printf("failed updating mno tx: %w", err)
 			return fmt.Errorf("failed updating mno tx: %w", err)
 		}
 
@@ -175,6 +178,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 			Status: "SUBMITTED",
 			ID:     payment.ApplicationID,
 		}); err != nil {
+			fmt.Printf("failed updating application status: %w", err)
 			return fmt.Errorf("failed updating app status: %w", err)
 		}
 
@@ -182,6 +186,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 			{ApplicationID: payment.ApplicationID, UserType: "TECHNICAL", ApprovalLevel: 1},
 			{ApplicationID: payment.ApplicationID, UserType: "LEGAL", ApprovalLevel: 1},
 		}); err != nil {
+			fmt.Println("failed creating pending actions batch")
 			return fmt.Errorf("failed creating pending actions batch: %w", err)
 		}
 
