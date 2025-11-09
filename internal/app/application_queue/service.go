@@ -56,6 +56,8 @@ func (s service) GetAllTasks(ctx context.Context, request httpRequests.PagedRequ
 			ApprovalLevel:  task.ApprovalLevel,
 			Type:           string(task.Type),
 			Status:         string(task.Status),
+			UserID:         task.ToUserID.UUID,
+			FromUserID:     task.FromUserID.UUID,
 			CreatedAt:      task.CreatedAt.Format(time.DateTime),
 			UpdatedAt:      task.UpdatedAt.Format(time.DateTime),
 		})
@@ -169,6 +171,8 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 		Type:           string(newTask.Type),
 		ApprovalLevel:  newTask.ApprovalLevel,
 		Status:         string(newTask.Status),
+		UserID:         newTask.ToUserID.UUID,
+		FromUserID:     newTask.FromUserID.UUID,
 		CreatedAt:      newTask.CreatedAt.Format(time.DateTime),
 		UpdatedAt:      newTask.UpdatedAt.Format(time.DateTime),
 	}, nil

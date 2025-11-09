@@ -132,9 +132,9 @@ type QueryData struct {
 }
 
 type QueryApplicationRequest struct {
-	ApplicationID string    `json:"applicationId"`
-	Comment       string    `json:"comment"`
-	Data          QueryData `json:"data"`
+	TaskID  string    `json:"taskId"`
+	Comment string    `json:"comment"`
+	Data    QueryData `json:"data"`
 }
 
 func (r DataDisclosureTransferRequest) validate() error {

@@ -24,8 +24,6 @@ func InitializeRoutes(router *mux.Router, svc RegistrationServiceImpl, _transpor
 	_transport.Post(group, "/approve", authorize(httpEncoders.EndpointHandler(svc.ApproveApplication)))
 	_transport.Post(group, "/retry-account", authorize(httpEncoders.EndpointHandler(svc.RetryAccountCreation)))
 	//_transport.Post(group, "/query-director", authorize(httpEncoders.EndpointHandler(svc.QueryDirectorApplication)))
-	//_transport.Post(group, "/query-legal", authorize(httpEncoders.EndpointHandler(svc.QueryLegalApplication)))
-	//_transport.Post(group, "/query-technical", authorize(httpEncoders.EndpointHandler(svc.QueryTechnicalApplication)))
 
 	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetRegistrations)))
 	_transport.GetWithQuery(group, "/preview", httpEncoders.EndpointHandler(svc.GetPreview))
