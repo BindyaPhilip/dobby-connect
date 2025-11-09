@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -37,7 +38,12 @@ type service struct {
 }
 
 func (s service) GetAllTasks(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationResponse, pkgError.Error) {
-	dbTasks, err := s.db.ListApplicationTaskQueueByTrackingNumber(ctx, request.TrackingNumber)
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return nil, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+	}
+
+	dbTasks, err := s.db.ListApplicationTaskQueueByTrackingNumber(ctx, strings.TrimSpace(trackingNumber))
 	if err != nil {
 		return nil, pkgError.SQLError[any](err, request)
 	}

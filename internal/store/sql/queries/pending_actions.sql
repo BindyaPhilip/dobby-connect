@@ -28,3 +28,9 @@ WHERE p.approval_level = $1
   AND p.user_type = $2 AND a.type = $3
 ORDER BY p.created_at
 LIMIT 1;
+
+-- name: ExistsPendingActionsForApplication :one
+SELECT EXISTS(
+    SELECT 1 FROM pending_actions
+    WHERE application_id = $1
+) AS exists;

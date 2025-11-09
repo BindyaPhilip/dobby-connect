@@ -23,19 +23,17 @@ const (
 )
 
 const (
-	ApplicationStatusDraft                    string = "DRAFT"
-	ApplicationStatusPending                  string = "PENDING"
-	ApplicationStatusSubmitted                string = "SUBMITTED"
-	StatusActive                              string = "ACTIVE"
-	StatusInActive                            string = "INACTIVE"
-	StatusApproved                            string = "APPROVED"
-	ApplicationStatusApproved                 string = "APPROVED"
-	ApplicationStatusAwaitingTechnicalReview  string = "AWAITING_TECHNICAL_REVIEW"
-	ApplicationStatusAwaitingLegalReview      string = "AWAITING_LEGAL_REVIEW"
-	ApplicationStatusAwaitingComplianceReview string = "AWAITING_COMPLIANCE_REVIEW"
-	ApplicationStatusAwaitingDirectorReview   string = "AWAITING_DIRECTOR_REVIEW"
-	ApplicationStatusQueried                  string = "QUERIED"
-	ApplicationStatusAwaitingPayment          string = "AWAITING_PAYMENT"
+	ApplicationStatusDraft                   string = "DRAFT"
+	ApplicationStatusSubmitted               string = "SUBMITTED"
+	StatusActive                             string = "ACTIVE"
+	StatusInActive                           string = "INACTIVE"
+	ApplicationStatusApproved                string = "APPROVED"
+	ApplicationStatusUnderReview             string = "UNDER_REVIEW"
+	ApplicationStatusAwaitingTechnicalReview string = "AWAITING_TECHNICAL_REVIEW"
+	ApplicationStatusAwaitingLegalReview     string = "AWAITING_LEGAL_REVIEW"
+	ApplicationStatusAwaitingDirectorReview  string = "AWAITING_DIRECTOR_REVIEW"
+	ApplicationStatusQueried                 string = "QUERIED"
+	ApplicationStatusAwaitingPayment         string = "AWAITING_PAYMENT"
 )
 
 func NumericToFloat(num pgtype.Numeric) float64 {
