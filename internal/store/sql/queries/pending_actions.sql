@@ -23,7 +23,7 @@ WHERE id = $1;
 -- name: GetEarliestPendingActions :one
 SELECT p.*
 FROM pending_actions p
-JOIN applications a ON pending_actions.application_id = a.id
+JOIN applications a ON p.application_id = a.id
 WHERE p.approval_level = $1
   AND p.user_type = $2 AND a.type = $3
 ORDER BY p.created_at
