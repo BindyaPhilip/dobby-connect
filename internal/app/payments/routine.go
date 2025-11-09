@@ -182,12 +182,29 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 			return fmt.Errorf("failed updating app status: %w", err)
 		}
 
-		if err := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
+		batchResults := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
 			{ApplicationID: payment.ApplicationID, UserType: "TECHNICAL", ApprovalLevel: 1},
 			{ApplicationID: payment.ApplicationID, UserType: "LEGAL", ApprovalLevel: 1},
-		}); err != nil {
-			fmt.Printf("failed creating pending actions batch: %w", err)
-			return fmt.Errorf("failed creating pending actions batch: %w", err)
+		})
+
+		// Check for errors during batch execution
+		var hasError bool
+		batchResults.Query(func(i int, actions []db.PendingAction, err error) {
+			if err != nil {
+				hasError = true
+				p.logger.Error("Failed creating pending actions in batch",
+					zap.Error(err),
+					zap.Int("batch_index", i))
+			}
+		})
+
+		// Close and check for close errors
+		if err := batchResults.Close(); err != nil {
+			return fmt.Errorf("failed to close batch: %w", err)
+		}
+
+		if hasError {
+			return fmt.Errorf("one or more batch operations failed")
 		}
 
 	case "FAILED":
