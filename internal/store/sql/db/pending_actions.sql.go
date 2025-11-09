@@ -65,7 +65,7 @@ func (q *Queries) ExistsPendingActionsForApplication(ctx context.Context, applic
 const getEarliestPendingActions = `-- name: GetEarliestPendingActions :one
 SELECT p.id, p.application_id, p.approval_level, p.user_type, p.created_at
 FROM pending_actions p
-JOIN applications a ON pending_actions.application_id = a.id
+JOIN applications a ON p.application_id = a.id
 WHERE p.approval_level = $1
   AND p.user_type = $2 AND a.type = $3
 ORDER BY p.created_at
