@@ -143,47 +143,13 @@ func (q *Queries) ListApplicationStatusByIDAndStatus(ctx context.Context, arg Li
 const listApplicationStatusByTrackingNumber = `-- name: ListApplicationStatusByTrackingNumber :many
 SELECT aps.id, aps.application_id, aps.status, aps.user_id, aps.type, aps.description, aps.created_at, aps.data, aps.level
 FROM application_statuses aps
-JOIN applications a on aps.application_id = a.id
-WHERE a.tracking_number = $1
+JOIN applications a on a.id =aps.application_id
+WHERE a.tracking_number = $1::text
 ORDER BY aps.created_at DESC
 `
 
-func (q *Queries) ListApplicationStatusByTrackingNumber(ctx context.Context, trackingNumber string) ([]ApplicationStatus, error) {
-	rows, err := q.db.Query(ctx, listApplicationStatusByTrackingNumber, trackingNumber)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ApplicationStatus
-	for rows.Next() {
-		var i ApplicationStatus
-		if err := rows.Scan(
-			&i.ID,
-			&i.ApplicationID,
-			&i.Status,
-			&i.UserID,
-			&i.Type,
-			&i.Description,
-			&i.CreatedAt,
-			&i.Data,
-			&i.Level,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listApplicationStatuses = `-- name: ListApplicationStatuses :many
-    SELECT id, application_id, status, user_id, type, description, created_at, data, level FROM application_statuses
-`
-
-func (q *Queries) ListApplicationStatuses(ctx context.Context) ([]ApplicationStatus, error) {
-	rows, err := q.db.Query(ctx, listApplicationStatuses)
+func (q *Queries) ListApplicationStatusByTrackingNumber(ctx context.Context, dollar_1 string) ([]ApplicationStatus, error) {
+	rows, err := q.db.Query(ctx, listApplicationStatusByTrackingNumber, dollar_1)
 	if err != nil {
 		return nil, err
 	}

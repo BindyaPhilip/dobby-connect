@@ -154,8 +154,8 @@ func _() {}
 // @Router			/registration/submit [post]
 func _() {}
 
-// @Summary		Legal Approve Application
-// @Description	Legal team approval of registration application
+// @Summary		Approve Application
+// @Description	Approval of registration application
 // @Tags			Registration
 // @Accept			json
 // @Produce		json
@@ -165,35 +165,7 @@ func _() {}
 // @Failure		400		{object}	map[string]string			"Invalid request"
 // @Failure		401		{object}	map[string]string			"Unauthorized"
 // @Failure		500		{object}	map[string]string			"Internal server error"
-// @Router			/registration/approve-legal [post]
-func _() {}
-
-// @Summary		Technical Approve Application
-// @Description	Technical team approval of registration application
-// @Tags			Registration
-// @Accept			json
-// @Produce		json
-// @Security		BearerAuth
-// @Param			request	body		ApproveApplicationRequest	true	"Approval data"
-// @Success		200		{object}	map[string]string			"Returns tracking number"
-// @Failure		400		{object}	map[string]string			"Invalid request"
-// @Failure		401		{object}	map[string]string			"Unauthorized"
-// @Failure		500		{object}	map[string]string			"Internal server error"
-// @Router			/registration/approve-technical [post]
-func _() {}
-
-// @Summary		Director Approve Application
-// @Description	Director approval of registration application
-// @Tags			Registration
-// @Accept			json
-// @Produce		json
-// @Security		BearerAuth
-// @Param			request	body		ApproveApplicationRequest	true	"Approval data"
-// @Success		200		{object}	map[string]string			"Returns tracking number"
-// @Failure		400		{object}	map[string]string			"Invalid request"
-// @Failure		401		{object}	map[string]string			"Unauthorized"
-// @Failure		500		{object}	map[string]string			"Internal server error"
-// @Router			/registration/approve-director [post]
+// @Router			/registration/approve [post]
 func _() {}
 
 // @Summary		Retry Account Creation
@@ -210,8 +182,8 @@ func _() {}
 // @Router			/registration/retry-account [post]
 func _() {}
 
-// @Summary		Query Director Application
-// @Description	Director queries on registration application
+// @Summary		Query Application
+// @Description	queries on registration application
 // @Tags			Registration
 // @Accept			json
 // @Produce		json
@@ -221,35 +193,7 @@ func _() {}
 // @Failure		400		{object}	map[string]string		"Invalid request"
 // @Failure		401		{object}	map[string]string		"Unauthorized"
 // @Failure		500		{object}	map[string]string		"Internal server error"
-// @Router			/registration/query-director [post]
-func _() {}
-
-// @Summary		Query Legal Application
-// @Description	Legal team queries on registration application
-// @Tags			Registration
-// @Accept			json
-// @Produce		json
-// @Security		BearerAuth
-// @Param			request	body		QueryApplicationRequest	true	"Query data"
-// @Success		200		{object}	map[string]string		"Returns tracking number"
-// @Failure		400		{object}	map[string]string		"Invalid request"
-// @Failure		401		{object}	map[string]string		"Unauthorized"
-// @Failure		500		{object}	map[string]string		"Internal server error"
-// @Router			/registration/query-legal [post]
-func _() {}
-
-// @Summary		Query Technical Application
-// @Description	Technical team queries on registration application
-// @Tags			Registration
-// @Accept			json
-// @Produce		json
-// @Security		BearerAuth
-// @Param			request	body		QueryApplicationRequest	true	"Query data"
-// @Success		200		{object}	map[string]string		"Returns tracking number"
-// @Failure		400		{object}	map[string]string		"Invalid request"
-// @Failure		401		{object}	map[string]string		"Unauthorized"
-// @Failure		500		{object}	map[string]string		"Internal server error"
-// @Router			/registration/query-technical [post]
+// @Router			/registration/query [post]
 func _() {}
 
 // @Summary		Get All Registrations

@@ -2,8 +2,11 @@ package tracking
 
 import (
 	"context"
-	"fmt"
+	"encoding/json"
 	"time"
+
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/registration"
+	"github.com/pkg/errors"
 
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
@@ -32,18 +35,24 @@ type service struct {
 }
 
 func (s service) GetTracking(ctx context.Context, request httpRequests.PagedRequest) ([]TrackingResponse, pkgError.Error) {
+	if request.TrackingNumber == "" {
+		return nil, pkgError.ValidationError[any](errors.New("tracking number is required"), request)
+	}
 	statuses, err := s.db.ListApplicationStatusByTrackingNumber(ctx, request.TrackingNumber)
-	fmt.Println(statuses)
-	fmt.Println(s.db.ListApplicationStatuses(ctx))
 	if err != nil {
 		return nil, pkgError.SQLError[any](err, request)
 	}
 	trackingResponses := make([]TrackingResponse, 0)
 	for _, status := range statuses {
+		var data registration.QueryData
+		if err := json.Unmarshal(status.Data.Bytes, &data); err != nil {
+			return nil, pkgError.ValidationError[any](err, "Failed to convert data")
+		}
 		trackingResponses = append(trackingResponses, TrackingResponse{
 			Status:      status.Status,
 			UserID:      status.UserID,
 			Type:        status.Type,
+			Data:        data,
 			Description: utils.SQLNullStringToString(status.Description),
 			CreatedAt:   status.CreatedAt.Format(time.DateTime),
 			Level:       status.Level,
