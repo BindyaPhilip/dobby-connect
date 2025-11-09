@@ -1,4 +1,20 @@
 definitions:
+  github_com_govnet-pdpo_pdpo-core-api_internal_app_registration.QueryData:
+    properties:
+      sections:
+        items:
+          properties:
+            fields:
+              items:
+                type: string
+              type: array
+            message:
+              type: string
+            section:
+              type: string
+          type: object
+        type: array
+    type: object
   github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.AuditCategoryTypeEnum:
     enum:
     - 1st_party
@@ -1487,12 +1503,12 @@ definitions:
     type: object
   internal_app_registration.QueryApplicationRequest:
     properties:
-      applicationId:
-        type: string
       comment:
         type: string
       data:
         $ref: '#/definitions/internal_app_registration.QueryData'
+      taskId:
+        type: string
     type: object
   internal_app_registration.QueryData:
     properties:
@@ -1638,6 +1654,8 @@ definitions:
     properties:
       createdAt:
         type: string
+      data:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_registration.QueryData'
       description:
         type: string
       level:
@@ -4553,11 +4571,11 @@ paths:
       summary: Get All Registrations
       tags:
       - Registration
-  /registration/approve-director:
+  /registration/approve:
     post:
       consumes:
       - application/json
-      description: Director approval of registration application
+      description: Approval of registration application
       parameters:
       - description: Approval data
         in: body
@@ -4594,95 +4612,7 @@ paths:
             type: object
       security:
       - BearerAuth: []
-      summary: Director Approve Application
-      tags:
-      - Registration
-  /registration/approve-legal:
-    post:
-      consumes:
-      - application/json
-      description: Legal team approval of registration application
-      parameters:
-      - description: Approval data
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_registration.ApproveApplicationRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns tracking number
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - BearerAuth: []
-      summary: Legal Approve Application
-      tags:
-      - Registration
-  /registration/approve-technical:
-    post:
-      consumes:
-      - application/json
-      description: Technical team approval of registration application
-      parameters:
-      - description: Approval data
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_registration.ApproveApplicationRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns tracking number
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - BearerAuth: []
-      summary: Technical Approve Application
+      summary: Approve Application
       tags:
       - Registration
   /registration/attachments:
@@ -5626,11 +5556,11 @@ paths:
       summary: Get Latest Query Response
       tags:
       - Registration
-  /registration/query-director:
+  /registration/query:
     post:
       consumes:
       - application/json
-      description: Director queries on registration application
+      description: queries on registration application
       parameters:
       - description: Query data
         in: body
@@ -5667,95 +5597,7 @@ paths:
             type: object
       security:
       - BearerAuth: []
-      summary: Query Director Application
-      tags:
-      - Registration
-  /registration/query-legal:
-    post:
-      consumes:
-      - application/json
-      description: Legal team queries on registration application
-      parameters:
-      - description: Query data
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_registration.QueryApplicationRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns tracking number
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - BearerAuth: []
-      summary: Query Legal Application
-      tags:
-      - Registration
-  /registration/query-technical:
-    post:
-      consumes:
-      - application/json
-      description: Technical team queries on registration application
-      parameters:
-      - description: Query data
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_registration.QueryApplicationRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns tracking number
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - BearerAuth: []
-      summary: Query Technical Application
+      summary: Query Application
       tags:
       - Registration
   /registration/retry-account:

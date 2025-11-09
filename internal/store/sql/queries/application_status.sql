@@ -8,9 +8,6 @@ INSERT INTO application_statuses (application_id,
 VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
--- name: ListApplicationStatuses :many
-    SELECT * FROM application_statuses;
-
 -- name: ListApplicationStatusByIDAndStatus :many
 SELECT *
 FROM application_statuses
@@ -20,8 +17,8 @@ ORDER BY created_at DESC;
 -- name: ListApplicationStatusByTrackingNumber :many
 SELECT aps.*
 FROM application_statuses aps
-JOIN applications a on aps.application_id = a.id
-WHERE a.tracking_number = $1
+JOIN applications a on a.id =aps.application_id
+WHERE a.tracking_number = $1::text
 ORDER BY aps.created_at DESC;
 
 

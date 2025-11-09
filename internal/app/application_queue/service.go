@@ -3,10 +3,11 @@ package applicationqueue
 import (
 	"context"
 	"fmt"
-	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/auth"
