@@ -116,6 +116,7 @@ func (p *paymentRoutine) checkPaymentStatus() {
 
 	for _, payment := range payments {
 		// Process each payment in its own transaction
+		fmt.Printf("Processing payment %s", payment.Prn)
 		err := p.processSinglePayment(ctx, payment)
 		if err != nil {
 			p.logger.Error("Failed to process payment",
@@ -153,7 +154,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 		}
 		return tx.Commit(ctx)
 	}
-
+	fmt.Println(resp)
 	switch resp.Data.Status {
 	case "SUCCESS":
 		if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
