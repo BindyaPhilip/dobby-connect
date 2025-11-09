@@ -17,8 +17,8 @@ INSERT INTO application_task_queue (application_id,
                                     approval_level,
                                     to_user_id,
                                     from_user_id,
-                                    status)
-VALUES ($1, $2, $3, $4, $5, $6)
+                                    status, updated_at, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, now(), now())
 RETURNING id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level
 `
 
@@ -99,7 +99,7 @@ SELECT id, application_id, from_user_id, type, status, created_at, updated_at, t
 FROM application_task_queue
 WHERE to_user_id = $1
   AND status = $2
-  AND type = $3
+  AND type = $3 ORDER BY updated_at
 `
 
 type FindApplicationTaskQueueByUserTypeAndStatusParams struct {
@@ -123,6 +123,40 @@ func (q *Queries) FindApplicationTaskQueueByUserTypeAndStatus(ctx context.Contex
 		&i.ApprovalLevel,
 	)
 	return i, err
+}
+
+const findQueriedTasksForApplication = `-- name: FindQueriedTasksForApplication :many
+SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level FROM application_task_queue WHERE status = 'QUERIED' AND application_id = $1
+`
+
+func (q *Queries) FindQueriedTasksForApplication(ctx context.Context, applicationID uuid.UUID) ([]ApplicationTaskQueue, error) {
+	rows, err := q.db.Query(ctx, findQueriedTasksForApplication, applicationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ApplicationTaskQueue
+	for rows.Next() {
+		var i ApplicationTaskQueue
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.FromUserID,
+			&i.Type,
+			&i.Status,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ToUserID,
+			&i.ApprovalLevel,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getUserAssignedApplicationById = `-- name: GetUserAssignedApplicationById :one

@@ -1528,10 +1528,27 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 		Type:          "USER",
 		UserID:        user.ID(),
 		Data:          data,
-		Description:   sql.NullString{String: request.Comment, Valid: len(request.Comment) > 0},
+		Description:   utils.StringToNullString(request.Comment),
 	})
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Creating application status error: "+err.Error()), request)
+	}
+
+	queriedTasks, err := qtx.FindQueriedTasksForApplication(ctx, application.ApplicationID)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	for _, queried := range queriedTasks {
+		_, err = qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
+			ApplicationID: application.ApplicationID,
+			ApprovalLevel: queried.ApprovalLevel,
+			UserType:      string(queried.Type),
+		})
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New("Creating pending actions error: "+err.Error()), request)
+		}
+
 	}
 
 	err = tx.Commit(ctx)

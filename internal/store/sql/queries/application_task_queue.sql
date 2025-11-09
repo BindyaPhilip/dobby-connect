@@ -4,8 +4,8 @@ INSERT INTO application_task_queue (application_id,
                                     approval_level,
                                     to_user_id,
                                     from_user_id,
-                                    status)
-VALUES ($1, $2, $3, $4, $5, $6)
+                                    status, updated_at, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, now(), now())
 RETURNING *;
 
 -- name: FindApplicationTaskQueueByUserTypeAndStatus :one
@@ -13,7 +13,7 @@ SELECT *
 FROM application_task_queue
 WHERE to_user_id = $1
   AND status = $2
-  AND type = $3;
+  AND type = $3 ORDER BY updated_at;
 
 -- name: FindApplicationTaskQueueByID :one
 SELECT *
@@ -51,3 +51,6 @@ SET status     = $2,
     updated_at = now()
 WHERE id = $1
 RETURNING id;
+
+-- name: FindQueriedTasksForApplication :many
+SELECT * FROM application_task_queue WHERE status = 'QUERIED' AND application_id = $1;
