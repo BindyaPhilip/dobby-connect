@@ -7,77 +7,39 @@ package db
 
 import (
 	"context"
-	"time"
 
 	"github.com/google/uuid"
 )
 
 const createApplicationTaskQueue = `-- name: CreateApplicationTaskQueue :one
-INSERT INTO application_task_queue (
-    application_id,
-    type,
-    to_user_id,
-    from_user_id,
-    status
-) VALUES (
-             $1, $2, $3, $4, $5
-         )
-RETURNING id, application_id, type, to_user_id, from_user_id, status, created_at, updated_at
+INSERT INTO application_task_queue (application_id,
+                                    type,
+                                    approval_level,
+                                    to_user_id,
+                                    from_user_id,
+                                    status)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level
 `
 
 type CreateApplicationTaskQueueParams struct {
 	ApplicationID uuid.UUID                  `json:"applicationId"`
 	Type          ApplicationTaskQueueType   `json:"type"`
+	ApprovalLevel int64                      `json:"approvalLevel"`
 	ToUserID      uuid.NullUUID              `json:"toUserId"`
 	FromUserID    uuid.NullUUID              `json:"fromUserId"`
 	Status        ApplicationTaskQueueStatus `json:"status"`
 }
 
-type CreateApplicationTaskQueueRow struct {
-	ID            uuid.UUID                  `json:"id"`
-	ApplicationID uuid.UUID                  `json:"applicationId"`
-	Type          ApplicationTaskQueueType   `json:"type"`
-	ToUserID      uuid.NullUUID              `json:"toUserId"`
-	FromUserID    uuid.NullUUID              `json:"fromUserId"`
-	Status        ApplicationTaskQueueStatus `json:"status"`
-	CreatedAt     time.Time                  `json:"createdAt"`
-	UpdatedAt     time.Time                  `json:"updatedAt"`
-}
-
-func (q *Queries) CreateApplicationTaskQueue(ctx context.Context, arg CreateApplicationTaskQueueParams) (CreateApplicationTaskQueueRow, error) {
+func (q *Queries) CreateApplicationTaskQueue(ctx context.Context, arg CreateApplicationTaskQueueParams) (ApplicationTaskQueue, error) {
 	row := q.db.QueryRow(ctx, createApplicationTaskQueue,
 		arg.ApplicationID,
 		arg.Type,
+		arg.ApprovalLevel,
 		arg.ToUserID,
 		arg.FromUserID,
 		arg.Status,
 	)
-	var i CreateApplicationTaskQueueRow
-	err := row.Scan(
-		&i.ID,
-		&i.ApplicationID,
-		&i.Type,
-		&i.ToUserID,
-		&i.FromUserID,
-		&i.Status,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
-const getApplicationTaskQueueByUserTypeAndStatus = `-- name: GetApplicationTaskQueueByUserTypeAndStatus :one
-SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id FROM application_task_queue WHERE to_user_id = $1 AND status = $2 AND type = $3
-`
-
-type GetApplicationTaskQueueByUserTypeAndStatusParams struct {
-	ToUserID uuid.NullUUID              `json:"toUserId"`
-	Status   ApplicationTaskQueueStatus `json:"status"`
-	Type     ApplicationTaskQueueType   `json:"type"`
-}
-
-func (q *Queries) GetApplicationTaskQueueByUserTypeAndStatus(ctx context.Context, arg GetApplicationTaskQueueByUserTypeAndStatusParams) (ApplicationTaskQueue, error) {
-	row := q.db.QueryRow(ctx, getApplicationTaskQueueByUserTypeAndStatus, arg.ToUserID, arg.Status, arg.Type)
 	var i ApplicationTaskQueue
 	err := row.Scan(
 		&i.ID,
@@ -88,13 +50,140 @@ func (q *Queries) GetApplicationTaskQueueByUserTypeAndStatus(ctx context.Context
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ToUserID,
+		&i.ApprovalLevel,
 	)
 	return i, err
 }
 
+const findApplicationTaskQueueByID = `-- name: FindApplicationTaskQueueByID :one
+SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level
+FROM application_task_queue
+WHERE id = $1
+`
+
+func (q *Queries) FindApplicationTaskQueueByID(ctx context.Context, id uuid.UUID) (ApplicationTaskQueue, error) {
+	row := q.db.QueryRow(ctx, findApplicationTaskQueueByID, id)
+	var i ApplicationTaskQueue
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.FromUserID,
+		&i.Type,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ToUserID,
+		&i.ApprovalLevel,
+	)
+	return i, err
+}
+
+const findApplicationTaskQueueByUserTypeAndStatus = `-- name: FindApplicationTaskQueueByUserTypeAndStatus :one
+SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level
+FROM application_task_queue
+WHERE to_user_id = $1
+  AND status = $2
+  AND type = $3
+`
+
+type FindApplicationTaskQueueByUserTypeAndStatusParams struct {
+	ToUserID uuid.NullUUID              `json:"toUserId"`
+	Status   ApplicationTaskQueueStatus `json:"status"`
+	Type     ApplicationTaskQueueType   `json:"type"`
+}
+
+func (q *Queries) FindApplicationTaskQueueByUserTypeAndStatus(ctx context.Context, arg FindApplicationTaskQueueByUserTypeAndStatusParams) (ApplicationTaskQueue, error) {
+	row := q.db.QueryRow(ctx, findApplicationTaskQueueByUserTypeAndStatus, arg.ToUserID, arg.Status, arg.Type)
+	var i ApplicationTaskQueue
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.FromUserID,
+		&i.Type,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ToUserID,
+		&i.ApprovalLevel,
+	)
+	return i, err
+}
+
+const getUserAssignedApplicationById = `-- name: GetUserAssignedApplicationById :one
+SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level
+FROM application_task_queue
+WHERE application_id = $1
+  AND type = $2
+  AND to_user_id = $3
+  AND status = 'ASSIGNED'
+ORDER BY created_at DESC
+LIMIT 1
+`
+
+type GetUserAssignedApplicationByIdParams struct {
+	ApplicationID uuid.UUID                `json:"applicationId"`
+	Type          ApplicationTaskQueueType `json:"type"`
+	ToUserID      uuid.NullUUID            `json:"toUserId"`
+}
+
+func (q *Queries) GetUserAssignedApplicationById(ctx context.Context, arg GetUserAssignedApplicationByIdParams) (ApplicationTaskQueue, error) {
+	row := q.db.QueryRow(ctx, getUserAssignedApplicationById, arg.ApplicationID, arg.Type, arg.ToUserID)
+	var i ApplicationTaskQueue
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.FromUserID,
+		&i.Type,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ToUserID,
+		&i.ApprovalLevel,
+	)
+	return i, err
+}
+
+const listApplicationTaskQueueByTrackingNumber = `-- name: ListApplicationTaskQueueByTrackingNumber :many
+SELECT atq.id, atq.application_id, atq.from_user_id, atq.type, atq.status, atq.created_at, atq.updated_at, atq.to_user_id, atq.approval_level
+FROM application_task_queue atq
+JOIN applications a ON atq.application_id = a.id
+WHERE a.tracking_number = $1
+`
+
+func (q *Queries) ListApplicationTaskQueueByTrackingNumber(ctx context.Context, trackingNumber string) ([]ApplicationTaskQueue, error) {
+	rows, err := q.db.Query(ctx, listApplicationTaskQueueByTrackingNumber, trackingNumber)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ApplicationTaskQueue
+	for rows.Next() {
+		var i ApplicationTaskQueue
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.FromUserID,
+			&i.Type,
+			&i.Status,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ToUserID,
+			&i.ApprovalLevel,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateTaskAndRelease = `-- name: UpdateTaskAndRelease :exec
 UPDATE application_task_queue
-SET status = $2, updated_at = now()
+SET status     = $2,
+    updated_at = now()
 WHERE id = $1
 RETURNING id
 `

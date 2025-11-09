@@ -57,18 +57,17 @@ func (q *Queries) CreateApplicationStatus(ctx context.Context, arg CreateApplica
 	return i, err
 }
 
-const existsByApplicationIdTypeAndStatus = `-- name: ExistsByApplicationIdTypeAndStatus :one
-SELECT EXISTS(SELECT 1 FROM application_statuses WHERE application_id = $1 AND "type" = $2 AND status = $3)
+const existsApplicationStatusByTaskID = `-- name: ExistsApplicationStatusByTaskID :one
+SELECT EXISTS(SELECT 1 FROM application_statuses aps JOIN application_task_queue atq ON aps.application_id = atq.application_id AND atq.type=aps.type WHERE atq.id = $1 AND aps.status = $2)
 `
 
-type ExistsByApplicationIdTypeAndStatusParams struct {
-	ApplicationID uuid.UUID `json:"applicationId"`
-	UserType      string    `json:"userType"`
-	Status        string    `json:"status"`
+type ExistsApplicationStatusByTaskIDParams struct {
+	TaskID uuid.UUID `json:"taskId"`
+	Status string    `json:"status"`
 }
 
-func (q *Queries) ExistsByApplicationIdTypeAndStatus(ctx context.Context, arg ExistsByApplicationIdTypeAndStatusParams) (bool, error) {
-	row := q.db.QueryRow(ctx, existsByApplicationIdTypeAndStatus, arg.ApplicationID, arg.UserType, arg.Status)
+func (q *Queries) ExistsApplicationStatusByTaskID(ctx context.Context, arg ExistsApplicationStatusByTaskIDParams) (bool, error) {
+	row := q.db.QueryRow(ctx, existsApplicationStatusByTaskID, arg.TaskID, arg.Status)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
@@ -95,39 +94,6 @@ func (q *Queries) GetLastEntryByApplicationId(ctx context.Context, applicationID
 		&i.CreatedAt,
 		&i.Data,
 		&i.Level,
-	)
-	return i, err
-}
-
-const getUserAssignedApplicationById = `-- name: GetUserAssignedApplicationById :one
-SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id
-FROM application_task_queue
-WHERE application_id = $1
-  AND type = $2
-  AND to_user_id = $3
-  AND status = 'ASSIGNED'
-ORDER BY created_at DESC
-LIMIT 1
-`
-
-type GetUserAssignedApplicationByIdParams struct {
-	ApplicationID uuid.UUID                `json:"applicationId"`
-	Type          ApplicationTaskQueueType `json:"type"`
-	ToUserID      uuid.NullUUID            `json:"toUserId"`
-}
-
-func (q *Queries) GetUserAssignedApplicationById(ctx context.Context, arg GetUserAssignedApplicationByIdParams) (ApplicationTaskQueue, error) {
-	row := q.db.QueryRow(ctx, getUserAssignedApplicationById, arg.ApplicationID, arg.Type, arg.ToUserID)
-	var i ApplicationTaskQueue
-	err := row.Scan(
-		&i.ID,
-		&i.ApplicationID,
-		&i.FromUserID,
-		&i.Type,
-		&i.Status,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.ToUserID,
 	)
 	return i, err
 }

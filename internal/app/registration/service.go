@@ -1555,13 +1555,17 @@ func (s service) SubmitApplication(ctx context.Context, request SubmitApplicatio
 }
 
 func (s service) ApproveApplication(ctx context.Context, request ApproveApplicationRequest) (string, pkgError.Error) {
-	//registrationByTrackingNumber, err := s.db.GetRegistrationByTrackingNumber(ctx, request.TrackingNumber)
-	//
-	//_, err = s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
-	//	ApplicationID: registrationByTrackingNumber.ApplicationID,
-	//	UserType:      request.UserType,
-	//	Status:        utils.ApplicationStatusApproved,
-	//})
+	task, err := s.db.FindApplicationTaskQueueByID(ctx, utils.StringToUUID(request.TaskID))
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	_, err = s.db.ExistsApplicationStatusByTaskID(ctx, db.ExistsApplicationStatusByTaskIDParams{
+		TaskID: task.ID,
+		Status: utils.ApplicationStatusApproved,
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
 	//
 	//newApplicationStatus := utils.ApplicationStatusAwaitingLegalReview
 	//checkLegal, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
@@ -1573,8 +1577,6 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 	//if checkLegal {
 	//	newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
 	//}
-	//
-
 	//
 	//var data pgtype.JSONB
 	//err = data.Set(nil)
@@ -1593,7 +1595,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 	//if err != nil {
 	//	return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
 	//}
-
+	//
 	//_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 	//	ID:     registrationByTrackingNumber.ApplicationID,
 	//	Status: strings.ToUpper(newApplicationStatus),

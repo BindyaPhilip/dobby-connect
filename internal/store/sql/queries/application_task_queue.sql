@@ -1,20 +1,45 @@
 -- name: CreateApplicationTaskQueue :one
-INSERT INTO application_task_queue (
-    application_id,
-    type,
-    to_user_id,
-    from_user_id,
-    status
-) VALUES (
-             $1, $2, $3, $4, $5
-         )
-RETURNING id, application_id, type, to_user_id, from_user_id, status, created_at, updated_at;
+INSERT INTO application_task_queue (application_id,
+                                    type,
+                                    approval_level,
+                                    to_user_id,
+                                    from_user_id,
+                                    status)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING *;
 
--- name: GetApplicationTaskQueueByUserTypeAndStatus :one
-SELECT * FROM application_task_queue WHERE to_user_id = $1 AND status = $2 AND type = $3;
+-- name: FindApplicationTaskQueueByUserTypeAndStatus :one
+SELECT *
+FROM application_task_queue
+WHERE to_user_id = $1
+  AND status = $2
+  AND type = $3;
+
+-- name: FindApplicationTaskQueueByID :one
+SELECT *
+FROM application_task_queue
+WHERE id = $1;
+
+
+-- name: ListApplicationTaskQueueByTrackingNumber :many
+SELECT atq.*
+FROM application_task_queue atq
+JOIN applications a ON atq.application_id = a.id
+WHERE a.tracking_number = $1;
+
+-- name: GetUserAssignedApplicationById :one
+SELECT *
+FROM application_task_queue
+WHERE application_id = $1
+  AND type = $2
+  AND to_user_id = $3
+  AND status = 'ASSIGNED'
+ORDER BY created_at DESC
+LIMIT 1;
 
 -- name: UpdateTaskAndRelease :exec
 UPDATE application_task_queue
-SET status = $2, updated_at = now()
+SET status     = $2,
+    updated_at = now()
 WHERE id = $1
 RETURNING id;

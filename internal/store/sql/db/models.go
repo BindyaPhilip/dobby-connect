@@ -443,6 +443,7 @@ type ApplicationTaskQueue struct {
 	CreatedAt     time.Time                  `json:"createdAt"`
 	UpdatedAt     time.Time                  `json:"updatedAt"`
 	ToUserID      uuid.NullUUID              `json:"toUserId"`
+	ApprovalLevel int64                      `json:"approvalLevel"`
 }
 
 type ApplicationsTrackingMetum struct {

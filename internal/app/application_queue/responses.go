@@ -6,6 +6,7 @@ type ApplicationResponse struct {
 	ID             uuid.UUID `json:"id"`
 	TaskID         uuid.UUID `json:"taskID"`
 	TrackingNumber string    `json:"trackingNumber"`
+	ApprovalLevel  int64     `json:"approvalLevel"`
 	Type           string    `json:"type"`
 	Status         string    `json:"status"`
 	CreatedAt      string    `json:"createdAt"`

@@ -53,8 +53,8 @@ type ComplainceServiceImpl interface {
 	GetConclusion(ctx context.Context, request httpRequests.PagedRequest) (ComplainceConclusionResponse, pkgError.Error)
 	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (ComplainceAttachmentsResponse, pkgError.Error)
 
-	TechnicalApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error)
-	LegalApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error)
+	//TechnicalApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error)
+	//LegalApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error)
 	DirectorApproveCompliance(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	QueryCompliance(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
 	QueryTechnical(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
@@ -1224,185 +1224,185 @@ func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedR
 	}, nil
 }
 
-func (s service) TechnicalApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil {
-		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
-	}
-	if len(request.Recommendations) < 1 {
-		return "", pkgError.ValidationError[any](errors.New("Recommendations are required"), request)
-	}
+//func (s service) TechnicalApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error) {
+//	var user = auth.User{}
+//	if err := user.ContextLoad(ctx); err != nil {
+//		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+//	}
+//	if len(request.Recommendations) < 1 {
+//		return "", pkgError.ValidationError[any](errors.New("Recommendations are required"), request)
+//	}
+//
+//	recommendations, err := json.Marshal(request.Recommendations)
+//	if err != nil {
+//		return "", pkgError.ValidationError[any](err, request)
+//	}
+//
+//	reg, err := s.db.GetComplainceByTrackingNumber(ctx, request.TrackingNumber)
+//
+//	if reg.ApplicationStatus != utils.ApplicationStatusSubmitted && reg.ApplicationStatus != utils.ApplicationStatusAwaitingTechnicalReview {
+//		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or Awaiting technical review not '%s'", reg.ApplicationStatus)), request.TrackingNumber)
+//	}
+//
+//	checkTech, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
+//		ApplicationID: reg.ApplicationID,
+//		UserType:      "TECHNICAL",
+//		Status:        utils.ApplicationStatusApproved,
+//	})
+//	if checkTech {
+//		///TODO Check if it was bounced back by director, other wise block 2nd approval
+//		return request.TrackingNumber, pkgError.ValidationError[any](errors.New("Technical already approved the reg. "), request)
+//	}
+//
+//	newApplicationStatus := utils.ApplicationStatusAwaitingComplianceReview
+//	checkLegal, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
+//		ApplicationID: reg.ApplicationID,
+//		UserType:      "COMPLIANCE",
+//		Status:        utils.ApplicationStatusApproved,
+//	})
+//
+//	if checkLegal {
+//		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
+//	}
+//
+//	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+//	if err != nil {
+//		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+//	}
+//
+//	defer func() {
+//		if r := recover(); r != nil {
+//			_ = tx.Rollback(ctx)
+//			panic(r)
+//		} else if err != nil {
+//			fmt.Println("Rolling back transaction:", err)
+//			_ = tx.Rollback(ctx)
+//		}
+//	}()
+//
+//	qtx := s.db.WithTx(tx)
+//
+//	if err != nil {
+//		return "", pkgError.ValidationError[any](err, request)
+//	}
+//
+//	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+//		ApplicationID: reg.ApplicationID,
+//		Status:        utils.ApplicationStatusApproved,
+//		Type:          "TECHNICAL",
+//		Data:          utils.ByteArrayToJsonB(recommendations),
+//		UserID:        user.ID()})
+//	if err != nil {
+//		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
+//	}
+//
+//	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+//		ID:     reg.ApplicationID,
+//		Status: strings.ToUpper(newApplicationStatus),
+//	})
+//	if err != nil {
+//		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
+//	}
+//
+//	err = tx.Commit(ctx)
+//	if err != nil {
+//		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction"), request)
+//	}
+//
+//	return request.TrackingNumber, nil
+//}
 
-	recommendations, err := json.Marshal(request.Recommendations)
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
-
-	reg, err := s.db.GetComplainceByTrackingNumber(ctx, request.TrackingNumber)
-
-	if reg.ApplicationStatus != utils.ApplicationStatusSubmitted && reg.ApplicationStatus != utils.ApplicationStatusAwaitingTechnicalReview {
-		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or Awaiting technical review not '%s'", reg.ApplicationStatus)), request.TrackingNumber)
-	}
-
-	checkTech, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
-		ApplicationID: reg.ApplicationID,
-		UserType:      "TECHNICAL",
-		Status:        utils.ApplicationStatusApproved,
-	})
-	if checkTech {
-		///TODO Check if it was bounced back by director, other wise block 2nd approval
-		return request.TrackingNumber, pkgError.ValidationError[any](errors.New("Technical already approved the reg. "), request)
-	}
-
-	newApplicationStatus := utils.ApplicationStatusAwaitingComplianceReview
-	checkLegal, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
-		ApplicationID: reg.ApplicationID,
-		UserType:      "COMPLIANCE",
-		Status:        utils.ApplicationStatusApproved,
-	})
-
-	if checkLegal {
-		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
-	}
-
-	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
-	}
-
-	defer func() {
-		if r := recover(); r != nil {
-			_ = tx.Rollback(ctx)
-			panic(r)
-		} else if err != nil {
-			fmt.Println("Rolling back transaction:", err)
-			_ = tx.Rollback(ctx)
-		}
-	}()
-
-	qtx := s.db.WithTx(tx)
-
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
-
-	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-		ApplicationID: reg.ApplicationID,
-		Status:        utils.ApplicationStatusApproved,
-		Type:          "TECHNICAL",
-		Data:          utils.ByteArrayToJsonB(recommendations),
-		UserID:        user.ID()})
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
-	}
-
-	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     reg.ApplicationID,
-		Status: strings.ToUpper(newApplicationStatus),
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
-	}
-
-	err = tx.Commit(ctx)
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction"), request)
-	}
-
-	return request.TrackingNumber, nil
-}
-
-func (s service) LegalApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil {
-		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
-	}
-	if len(request.Recommendations) < 1 {
-		return "", pkgError.ValidationError[any](errors.New("Recommendations are required"), request)
-	}
-	recommendations, err := json.Marshal(request.Recommendations)
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
-	reg, err := s.db.GetComplainceByTrackingNumber(ctx, request.TrackingNumber)
-
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number! "), request.TrackingNumber)
-		}
-		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
-	}
-
-	if reg.ApplicationStatus != utils.ApplicationStatusSubmitted && reg.ApplicationStatus != utils.ApplicationStatusAwaitingComplianceReview {
-		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or awaiting compliance review not '%s'", reg.ApplicationStatus)), request.TrackingNumber)
-	}
-
-	checkLegal, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
-		ApplicationID: reg.ApplicationID,
-		UserType:      "COMPLIANCE",
-		Status:        utils.ApplicationStatusApproved,
-	})
-	if checkLegal {
-		///TODO Check if it was bounced back by director, other wise block 2nd approval
-		return request.TrackingNumber, pkgError.ValidationError[any](errors.New("Compliance already approved the application. "), request)
-	}
-
-	newApplicationStatus := utils.ApplicationStatusAwaitingTechnicalReview
-	checkTech, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
-		ApplicationID: reg.ApplicationID,
-		UserType:      "TECHNICAL",
-		Status:        utils.ApplicationStatusApproved,
-	})
-	if checkTech {
-		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
-	}
-
-	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
-	}
-
-	defer func() {
-		if r := recover(); r != nil {
-			_ = tx.Rollback(ctx)
-			panic(r)
-		} else if err != nil {
-			fmt.Println("Rolling back transaction:", err)
-			_ = tx.Rollback(ctx)
-		}
-	}()
-
-	qtx := s.db.WithTx(tx)
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
-	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-		ApplicationID: reg.ApplicationID,
-		Status:        utils.ApplicationStatusApproved,
-		Type:          "COMPLIANCE",
-		UserID:        user.ID(),
-		Data:          utils.ByteArrayToJsonB(recommendations),
-	})
-
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
-	}
-
-	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     reg.ApplicationID,
-		Status: strings.ToUpper(newApplicationStatus),
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
-	}
-
-	err = tx.Commit(ctx)
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
-	}
-
-	return request.TrackingNumber, nil
-}
+//func (s service) LegalApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error) {
+//	var user = auth.User{}
+//	if err := user.ContextLoad(ctx); err != nil {
+//		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+//	}
+//	if len(request.Recommendations) < 1 {
+//		return "", pkgError.ValidationError[any](errors.New("Recommendations are required"), request)
+//	}
+//	recommendations, err := json.Marshal(request.Recommendations)
+//	if err != nil {
+//		return "", pkgError.ValidationError[any](err, request)
+//	}
+//	reg, err := s.db.GetComplainceByTrackingNumber(ctx, request.TrackingNumber)
+//
+//	if err != nil {
+//		if errors.Is(err, pgx.ErrNoRows) {
+//			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number! "), request.TrackingNumber)
+//		}
+//		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+//	}
+//
+//	if reg.ApplicationStatus != utils.ApplicationStatusSubmitted && reg.ApplicationStatus != utils.ApplicationStatusAwaitingComplianceReview {
+//		return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Application status must be submitted or awaiting compliance review not '%s'", reg.ApplicationStatus)), request.TrackingNumber)
+//	}
+//
+//	checkLegal, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
+//		ApplicationID: reg.ApplicationID,
+//		UserType:      "COMPLIANCE",
+//		Status:        utils.ApplicationStatusApproved,
+//	})
+//	if checkLegal {
+//		///TODO Check if it was bounced back by director, other wise block 2nd approval
+//		return request.TrackingNumber, pkgError.ValidationError[any](errors.New("Compliance already approved the application. "), request)
+//	}
+//
+//	newApplicationStatus := utils.ApplicationStatusAwaitingTechnicalReview
+//	checkTech, err := s.db.ExistsByApplicationIdTypeAndStatus(ctx, db.ExistsByApplicationIdTypeAndStatusParams{
+//		ApplicationID: reg.ApplicationID,
+//		UserType:      "TECHNICAL",
+//		Status:        utils.ApplicationStatusApproved,
+//	})
+//	if checkTech {
+//		newApplicationStatus = utils.ApplicationStatusAwaitingDirectorReview
+//	}
+//
+//	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+//	if err != nil {
+//		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+//	}
+//
+//	defer func() {
+//		if r := recover(); r != nil {
+//			_ = tx.Rollback(ctx)
+//			panic(r)
+//		} else if err != nil {
+//			fmt.Println("Rolling back transaction:", err)
+//			_ = tx.Rollback(ctx)
+//		}
+//	}()
+//
+//	qtx := s.db.WithTx(tx)
+//	if err != nil {
+//		return "", pkgError.ValidationError[any](err, request)
+//	}
+//	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+//		ApplicationID: reg.ApplicationID,
+//		Status:        utils.ApplicationStatusApproved,
+//		Type:          "COMPLIANCE",
+//		UserID:        user.ID(),
+//		Data:          utils.ByteArrayToJsonB(recommendations),
+//	})
+//
+//	if err != nil {
+//		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
+//	}
+//
+//	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+//		ID:     reg.ApplicationID,
+//		Status: strings.ToUpper(newApplicationStatus),
+//	})
+//	if err != nil {
+//		return "", pkgError.SQLError[any](errors.New("Unable to update technical task status "), request)
+//	}
+//
+//	err = tx.Commit(ctx)
+//	if err != nil {
+//		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+//	}
+//
+//	return request.TrackingNumber, nil
+//}
 
 func formatUgandanNumber(phone string) string {
 	// Remove any existing spaces or dashes

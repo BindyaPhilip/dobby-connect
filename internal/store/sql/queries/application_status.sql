@@ -21,15 +21,6 @@ JOIN applications a on aps.application_id = a.id
 WHERE a.tracking_number = $1
 ORDER BY aps.created_at DESC;
 
--- name: GetUserAssignedApplicationById :one
-SELECT *
-FROM application_task_queue
-WHERE application_id = $1
-  AND type = $2
-  AND to_user_id = $3
-  AND status = 'ASSIGNED'
-ORDER BY created_at DESC
-LIMIT 1;
 
 -- name: GetLastEntryByApplicationId :one
 SELECT *
@@ -38,5 +29,5 @@ WHERE application_id = $1
 ORDER BY created_at DESC
 LIMIT 1;
 
--- name: ExistsByApplicationIdTypeAndStatus :one
-SELECT EXISTS(SELECT 1 FROM application_statuses WHERE application_id = @application_id AND "type" = @user_type AND status = @status);
+-- name: ExistsApplicationStatusByTaskID :one
+SELECT EXISTS(SELECT 1 FROM application_statuses aps JOIN application_task_queue atq ON aps.application_id = atq.application_id AND atq.type=aps.type WHERE atq.id = @task_id AND aps.status = @status);
