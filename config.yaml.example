@@ -5,6 +5,10 @@ app:
   credentials:
     username: "adminer"
     password: "gxqAZwnQ49ezaWRX6p2GjmLtUM3PVdEc"
+  notify:
+    baseUrl: "http://10.25.2.100:26601/api"
+  docfy:
+    baseUrl: "https://docfy.pdpo.labs.govnet.ug/api"
 storage:
   dsn: "host=localhost user=govnet password=DsZvtX7qU98FxpMW6jdmhaewfYQBSb24 dbname=nfa port=25604 sslmode=disable"
   schema: autoflow

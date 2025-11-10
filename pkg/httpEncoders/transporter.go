@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
 	"net/http"
 	"strconv"
 
@@ -30,7 +29,7 @@ func DecodePost(_ context.Context, r *http.Request) (request interface{}, err er
 
 type ParamTransformerFunc func(any) any
 
-func withDefaut(s any) ParamTransformerFunc {
+func withDefault(s any) ParamTransformerFunc {
 	return func(val any) any {
 		if val == nil {
 			return s
@@ -84,27 +83,38 @@ func (e *PagedQueryEnvelope) FromPath(pathParams map[string]string, name string,
 	}
 }
 
-func DecodePagedQueryRequest(_ context.Context, req *http.Request) (request any, err error) {
+func decodeWithDefault(value, def string) string {
+	if value == "" {
+		return def
+	}
+	return value
+}
+
+func DecodePagedQueryRequest(_ context.Context, req *http.Request) (any, error) {
 	pathParams := mux.Vars(req)
-	query := pathParams["query"]
 	queryParams := req.URL.Query()
-	var out PagedQueryEnvelope = map[string]any{"Query": query}
-	// -- path params
-	out.FromPath(pathParams, "id")
-	// -- query Params
-	out.FromQuery(queryParams.Get, "page", withDefaut(1), paramToInt)
-	out.FromQuery(queryParams.Get, "limit", withDefaut(16), paramToInt)
-	out.FromQuery(queryParams.Get, "reference")
-	out.FromQuery(queryParams.Get, "siteId")
-	out.FromQuery(queryParams.Get, "activityId")
-	out.FromQuery(queryParams.Get, "startDate")
-	out.FromQuery(queryParams.Get, "endDate")
-	out.FromQuery(queryParams.Get, "status")
-	out.FromQuery(queryParams.Get, "name")
-	out.FromQuery(queryParams.Get, "email")
-	out.FromQuery(queryParams.Get, "trackingNumber")
-	out.FromQuery(queryParams.Get, "brn")
-	out.FromQuery(queryParams.Get, "utbLicenseNumber")
+	out := make(PagedQueryEnvelope)
+
+	// --- Include all path params dynamically
+	for k, v := range pathParams {
+		out[k] = v
+	}
+
+	// --- Default pagination params
+	page := paramToInt(decodeWithDefault(queryParams.Get("page"), "1"))
+	limit := paramToInt(decodeWithDefault(queryParams.Get("limit"), "16"))
+	out["page"] = page
+	out["limit"] = limit
+
+	for key, values := range queryParams {
+		// skip pagination since we already handled it
+		if key == "page" || key == "limit" {
+			continue
+		}
+		// single-value assumption, but can be extended to support multi
+		out[key] = values[0]
+	}
+
 	return out, nil
 }
 
@@ -126,7 +136,7 @@ func EndpointHandler[HandlerRequest any, HandlerResponse any](handler EndpointHa
 		if err != nil {
 			return err, nil
 		}
-		log.Printf("Response %v", resp)
+		//log.Printf("Response %v", resp)
 		return resp, nil
 	}
 }
@@ -135,6 +145,7 @@ type Transporter interface {
 	Post(router *mux.Router, path string, handler endpoint.Endpoint)
 	GetWithQuery(router *mux.Router, path string, handler endpoint.Endpoint)
 	Put(router *mux.Router, path string, handler endpoint.Endpoint)
+	Delete(router *mux.Router, path string, handler endpoint.Endpoint)
 }
 
 func NewTransport(config *config.Config, options ...transport.ServerOption) *transporterImpl {
@@ -152,6 +163,10 @@ type transporterImpl struct {
 
 func (t *transporterImpl) Post(router *mux.Router, path string, handler endpoint.Endpoint) {
 	router.Path(path).Methods(http.MethodOptions, http.MethodPost).Handler(transport.NewServer(handler, DecodePost, EncodeResponse, t.options...))
+}
+
+func (t *transporterImpl) Delete(router *mux.Router, path string, handler endpoint.Endpoint) {
+	router.Path(path).Methods(http.MethodOptions, http.MethodDelete).Handler(transport.NewServer(handler, DecodePagedQueryRequest, EncodeResponse, t.options...))
 }
 
 func (t *transporterImpl) GetWithQuery(router *mux.Router, path string, handler endpoint.Endpoint) {

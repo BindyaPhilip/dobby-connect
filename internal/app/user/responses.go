@@ -12,3 +12,9 @@ type UserCreatedResponse struct {
 type UserData struct {
 	ID string `json:"id"`
 }
+
+type SignatureResponse struct {
+	UserId    string `json:"userId" validate:"required"`
+	FileName  string `json:"fileName" validate:"required"`
+	CreatedAt string `json:"createdAt" validate:"required"`
+}

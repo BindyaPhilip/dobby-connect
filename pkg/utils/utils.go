@@ -2,7 +2,9 @@ package utils
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
+	"log"
 	"math/rand"
 	"slices"
 	"strconv"
@@ -11,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
+	"github.com/jackc/pgx/v4"
 )
 
 type NotificationTemplate string
@@ -19,12 +22,18 @@ const (
 	LicenseApplicationStatus NotificationTemplate = "pdpo.application.status"
 )
 
-type ApplicationStatus string
-
 const (
-	ApplicationStatusDRAFT    ApplicationStatus = "DRAFT"
-	ApplicationStatusPENDING  ApplicationStatus = "PENDING"
-	ApplicationStatusAPPROVED ApplicationStatus = "APPROVED"
+	ApplicationStatusDraft                   string = "DRAFT"
+	ApplicationStatusSubmitted               string = "SUBMITTED"
+	StatusActive                             string = "ACTIVE"
+	StatusInActive                           string = "INACTIVE"
+	ApplicationStatusApproved                string = "APPROVED"
+	ApplicationStatusUnderReview             string = "UNDER_REVIEW"
+	ApplicationStatusAwaitingTechnicalReview string = "AWAITING_TECHNICAL_REVIEW"
+	ApplicationStatusAwaitingLegalReview     string = "AWAITING_LEGAL_REVIEW"
+	ApplicationStatusAwaitingDirectorReview  string = "AWAITING_DIRECTOR_REVIEW"
+	ApplicationStatusQueried                 string = "QUERIED"
+	ApplicationStatusAwaitingPayment         string = "AWAITING_PAYMENT"
 )
 
 func NumericToFloat(num pgtype.Numeric) float64 {
@@ -182,4 +191,72 @@ func MapValues[K comparable, T any](_map map[K]T) []T {
 func CleanEmail(email string) string {
 	parts := strings.Split(email, "@")
 	return fmt.Sprintf("%s@%s", strings.Split(parts[0], "+")[0], parts[1])
+}
+
+const (
+	ApplicationTypeRegistration string = "REGISTRATION"
+	ApplicationTypeRenewal      string = "RENEWAL"
+	ApplicationTypeComplaince   string = "COMPLAINCE"
+
+	DataCollectionScopePersonalData     string = "PERSONAL"
+	DataCollectionScopeChildren         string = "CHILDREN"
+	DataCollectionScopeSecurityMeasures string = "SECURITY_MEASURES"
+)
+
+func TxOptions() pgx.TxOptions {
+	return pgx.TxOptions{
+		IsoLevel:   pgx.ReadCommitted,
+		AccessMode: pgx.ReadWrite,
+	}
+}
+
+func ByteArrayToJsonB(ba []byte) pgtype.JSONB {
+	var otherTitles pgtype.JSONB
+	err := otherTitles.Set(ba)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	return otherTitles
+}
+
+func StringSliceToJsonB(slices []string) pgtype.JSONB {
+	otherTitlesBytes, err := json.Marshal(slices)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	var otherTitles pgtype.JSONB
+	err = otherTitles.Set(otherTitlesBytes)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	return otherTitles
+}
+
+func JSONBToStringSlice(jsonb pgtype.JSONB) ([]string, error) {
+	var arr []string
+	if err := json.Unmarshal(jsonb.Bytes, &arr); err != nil {
+		return nil, err
+	}
+	return arr, nil
+}
+
+func FormatUgandanNumber(phone string) string {
+	// Remove any existing spaces or dashes
+	cleaned := strings.ReplaceAll(phone, " ", "")
+	cleaned = strings.ReplaceAll(cleaned, "-", "")
+
+	// Remove leading zero if present
+	if strings.HasPrefix(cleaned, "0") {
+		cleaned = cleaned[1:]
+	} else if strings.HasPrefix(cleaned, "+256") {
+		return cleaned
+	} else if strings.HasPrefix(cleaned, "256") {
+		return "+" + cleaned
+	}
+
+	// Add Uganda country code
+	return "+256" + cleaned
 }

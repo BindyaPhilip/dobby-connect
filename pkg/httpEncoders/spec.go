@@ -123,8 +123,8 @@ func paramToNilUUID(s any) any {
 func (r QueryRequest) LoadFromHttp(req *http.Request) (param HttpRequestParam, err error) {
 	return QueryRequest{
 		ID:     FromHttpPath(req, "id", paramToNilUUID).(uuid.NullUUID),
-		Query:  FromHttpQuery(req, "query", withDefaut("")).(string),
-		Limit:  FromHttpQuery(req, "limit", withDefaut(10), paramToInt).(int),
-		Offset: FromHttpQuery(req, "offset", withDefaut(0), paramToInt).(int),
+		Query:  FromHttpQuery(req, "query", withDefault("")).(string),
+		Limit:  FromHttpQuery(req, "limit", withDefault(10), paramToInt).(int),
+		Offset: FromHttpQuery(req, "offset", withDefault(0), paramToInt).(int),
 	}, nil
 }

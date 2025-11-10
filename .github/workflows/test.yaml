@@ -1,4 +1,4 @@
-name: PDPO Core API(Test)
+name: PDPO Core API (Test)
 env:
   GOPRIVATE: "github.com/govnet-*"
 on:

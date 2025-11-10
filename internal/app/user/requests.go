@@ -13,3 +13,8 @@ type UserProfile struct {
 	Bio         string `json:"bio" validate:"required"`
 	AvatarUrl   string `json:"avatarUrl" validate:"required"`
 }
+
+type SignatureRequest struct {
+	UserId   string `json:"userId" validate:"required"`
+	FileName string `json:"fileName" validate:"required"`
+}

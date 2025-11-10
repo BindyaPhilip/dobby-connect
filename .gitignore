@@ -30,3 +30,4 @@ config.yaml
 .github/config
 logs.log
 app.log
+pdpo-core-api.log

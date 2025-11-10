@@ -38,6 +38,7 @@ var (
 		Server:           serverDefaultConfig,
 		App:              appDefaultConfig,
 		Storage:          storageConfig,
+		Docs:             docsConfig,
 		Logging:          loggingConfig,
 		ExternalServices: externalServiceConfig,
 	}
@@ -80,14 +81,18 @@ var (
 	}
 
 	storageConfig = StorageConfig{
-		DSN:    "host=127.0.0.1 user=postgres password=password dbname=billio port=5432 sslmode=disable",
+		DSN:    "host=127.0.0.1 user=postgres password=password dbname=xyz port=5432 sslmode=disable",
 		Schema: "",
 		Driver: "postgres",
 	}
 
+	docsConfig = DocumentationConfig{
+		URL: "http://127.0.0.1:26601/swagger/index.html",
+	}
+
 	loggingConfig = LoggingConfig{
 		Enabled: false,
-		File:    "/var/log/application.log",
+		File:    "/configs/logs.log",
 	}
 
 	externalServiceConfig = ExternalServiceConfig{
@@ -102,10 +107,12 @@ var (
 )
 
 type Config struct {
-	Server           ServerConfig          `yaml:"server"`
-	App              AppConfig             `yaml:"app"`
-	Storage          StorageConfig         `yaml:"storage"`
-	Logging          LoggingConfig         `yaml:"logging"`
+	Server  ServerConfig        `yaml:"server"`
+	App     AppConfig           `yaml:"app"`
+	Storage StorageConfig       `yaml:"storage"`
+	Logging LoggingConfig       `yaml:"logging"`
+	Docs    DocumentationConfig `yaml:"documentation"`
+
 	ExternalServices ExternalServiceConfig `yaml:"externalServiceConfig"`
 	Env              string                `yaml:"env"`
 	Log              string                `yaml:"log"`
@@ -143,6 +150,13 @@ type AppConfig struct {
 	Permissions struct {
 		Enabled bool `yaml:"enabled"`
 	}
+	Notify struct {
+		BaseUrl string `yaml:"baseUrl"`
+	}
+
+	Docfy struct {
+		BaseUrl string `yaml:"baseUrl"`
+	}
 	AsymmetricKey         []byte `yaml:"asymmetricKey"`
 	GeneralAuthPrivateKey string `yaml:"general_auth_private_key"`
 	AdminAuthPrivateKey   string `yaml:"admin_auth_private_key"`
@@ -163,8 +177,13 @@ type StorageConfig struct {
 }
 
 type LoggingConfig struct {
-	Enabled bool   `yaml:"enabled"`
-	File    string `yaml:"file"`
+	Enabled  bool   `yaml:"enabled"`
+	File     string `yaml:"file"`
+	LogLevel string `yaml:"logLevel"`
+}
+
+type DocumentationConfig struct {
+	URL string
 }
 
 type ExternalServiceConfig struct {
@@ -180,6 +199,7 @@ type ExternalServiceConfig struct {
 		Username  string `yaml:"username"`
 		Password  string `yaml:"password"`
 		Signature string `yaml:"signature"`
+		TaxHead   string `yaml:"taxHead"`
 	} `yaml:"uraConfig"`
 	NiraConfig struct {
 		BaseURL  string `yaml:"baseURL"`
