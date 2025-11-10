@@ -130,7 +130,6 @@ func (q *Queries) GetExpiringLicenses(ctx context.Context, arg GetExpiringLicens
 const getLastLicenseByUserID = `-- name: GetLastLicenseByUserID :one
 SELECT r.name as name,
        r.registration_number,
-       r.is_banking,
        r.commencement_date as registration_date,
        l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename, l.user_id
 FROM licenses l
@@ -141,7 +140,6 @@ WHERE l.user_id = $1 ORDER BY l.created_at DESC LIMIT 1
 type GetLastLicenseByUserIDRow struct {
 	Name               string         `json:"name"`
 	RegistrationNumber string         `json:"registrationNumber"`
-	IsBanking          bool           `json:"isBanking"`
 	RegistrationDate   time.Time      `json:"registrationDate"`
 	ID                 uuid.UUID      `json:"id"`
 	RegistryID         uuid.UUID      `json:"registryId"`
@@ -155,13 +153,13 @@ type GetLastLicenseByUserIDRow struct {
 	UserID             uuid.NullUUID  `json:"userId"`
 }
 
+// r.is_banking,
 func (q *Queries) GetLastLicenseByUserID(ctx context.Context, userID uuid.NullUUID) (GetLastLicenseByUserIDRow, error) {
 	row := q.db.QueryRow(ctx, getLastLicenseByUserID, userID)
 	var i GetLastLicenseByUserIDRow
 	err := row.Scan(
 		&i.Name,
 		&i.RegistrationNumber,
-		&i.IsBanking,
 		&i.RegistrationDate,
 		&i.ID,
 		&i.RegistryID,
@@ -180,7 +178,6 @@ func (q *Queries) GetLastLicenseByUserID(ctx context.Context, userID uuid.NullUU
 const getLicenseByApplicationID = `-- name: GetLicenseByApplicationID :one
 SELECT r.name as name,
        r.registration_number,
-       r.is_banking,
        r.commencement_date as registration_date,
        l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename, l.user_id
 FROM licenses l
@@ -191,7 +188,6 @@ WHERE l.application_id = $1 ORDER BY l.created_at DESC LIMIT 1
 type GetLicenseByApplicationIDRow struct {
 	Name               string         `json:"name"`
 	RegistrationNumber string         `json:"registrationNumber"`
-	IsBanking          bool           `json:"isBanking"`
 	RegistrationDate   time.Time      `json:"registrationDate"`
 	ID                 uuid.UUID      `json:"id"`
 	RegistryID         uuid.UUID      `json:"registryId"`
@@ -205,13 +201,13 @@ type GetLicenseByApplicationIDRow struct {
 	UserID             uuid.NullUUID  `json:"userId"`
 }
 
+// r.is_banking,
 func (q *Queries) GetLicenseByApplicationID(ctx context.Context, applicationID uuid.UUID) (GetLicenseByApplicationIDRow, error) {
 	row := q.db.QueryRow(ctx, getLicenseByApplicationID, applicationID)
 	var i GetLicenseByApplicationIDRow
 	err := row.Scan(
 		&i.Name,
 		&i.RegistrationNumber,
-		&i.IsBanking,
 		&i.RegistrationDate,
 		&i.ID,
 		&i.RegistryID,

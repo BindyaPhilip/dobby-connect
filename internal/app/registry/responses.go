@@ -42,7 +42,7 @@ type LicenseResponse struct {
 	UserID             uuid.UUID `json:"userId"`
 	ApplicationID      uuid.UUID `json:"applicationId"`
 	IsActive           bool      `json:"isActive"`
-	IsBanking          bool      `json:"isActive"`
+	IsBanking          bool      `json:"isBanking"`
 	RegistrationDate   string    `json:"registrationDate"`
 	IssueDate          string    `json:"issueDate"`
 	ExpiryDate         string    `json:"expiryDate"`
