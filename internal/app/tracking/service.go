@@ -58,8 +58,9 @@ func (s service) GetTracking(ctx context.Context, request httpRequests.PagedRequ
 	for _, status := range statuses {
 		var data registration.QueryData
 		if err := json.Unmarshal(status.Data.Bytes, &data); err != nil {
-			return nil, pkgError.ValidationError[any](err, "Failed to convert data")
+			fmt.Println(fmt.Sprintf("Error '%s' unmarshalling tracking data: '%v'", err.Error(), status.Data))
 		}
+
 		trackingResponses = append(trackingResponses, TrackingResponse{
 			Status:      status.Status,
 			UserID:      status.UserID,
