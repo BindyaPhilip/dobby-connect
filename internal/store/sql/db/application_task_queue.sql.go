@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -95,22 +96,48 @@ func (q *Queries) FindApplicationTaskQueueByID(ctx context.Context, id uuid.UUID
 }
 
 const findApplicationTaskQueueByUserTypeAndStatus = `-- name: FindApplicationTaskQueueByUserTypeAndStatus :one
-SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level
-FROM application_task_queue
-WHERE to_user_id = $1
-  AND status = $2
-  AND type = $3 ORDER BY updated_at
+SELECT atq.id, application_id, from_user_id, atq.type, atq.status, atq.created_at, atq.updated_at, to_user_id, approval_level, a.id, tracking_number, a.type, a.status, a.created_at, a.updated_at, user_id
+FROM application_task_queue atq
+JOIN applications a ON atq.application_id = a.id
+WHERE atq.to_user_id = $1
+  AND atq.status = $2
+  AND atq.type = $3 AND a.type = $4 ORDER BY atq.created_at
 `
 
 type FindApplicationTaskQueueByUserTypeAndStatusParams struct {
 	ToUserID uuid.NullUUID              `json:"toUserId"`
 	Status   ApplicationTaskQueueStatus `json:"status"`
 	Type     ApplicationTaskQueueType   `json:"type"`
+	Type_2   string                     `json:"type2"`
 }
 
-func (q *Queries) FindApplicationTaskQueueByUserTypeAndStatus(ctx context.Context, arg FindApplicationTaskQueueByUserTypeAndStatusParams) (ApplicationTaskQueue, error) {
-	row := q.db.QueryRow(ctx, findApplicationTaskQueueByUserTypeAndStatus, arg.ToUserID, arg.Status, arg.Type)
-	var i ApplicationTaskQueue
+type FindApplicationTaskQueueByUserTypeAndStatusRow struct {
+	ID             uuid.UUID                  `json:"id"`
+	ApplicationID  uuid.UUID                  `json:"applicationId"`
+	FromUserID     uuid.NullUUID              `json:"fromUserId"`
+	Type           ApplicationTaskQueueType   `json:"type"`
+	Status         ApplicationTaskQueueStatus `json:"status"`
+	CreatedAt      time.Time                  `json:"createdAt"`
+	UpdatedAt      time.Time                  `json:"updatedAt"`
+	ToUserID       uuid.NullUUID              `json:"toUserId"`
+	ApprovalLevel  int64                      `json:"approvalLevel"`
+	ID_2           uuid.UUID                  `json:"id2"`
+	TrackingNumber string                     `json:"trackingNumber"`
+	Type_2         string                     `json:"type2"`
+	Status_2       string                     `json:"status2"`
+	CreatedAt_2    time.Time                  `json:"createdAt2"`
+	UpdatedAt_2    time.Time                  `json:"updatedAt2"`
+	UserID         uuid.NullUUID              `json:"userId"`
+}
+
+func (q *Queries) FindApplicationTaskQueueByUserTypeAndStatus(ctx context.Context, arg FindApplicationTaskQueueByUserTypeAndStatusParams) (FindApplicationTaskQueueByUserTypeAndStatusRow, error) {
+	row := q.db.QueryRow(ctx, findApplicationTaskQueueByUserTypeAndStatus,
+		arg.ToUserID,
+		arg.Status,
+		arg.Type,
+		arg.Type_2,
+	)
+	var i FindApplicationTaskQueueByUserTypeAndStatusRow
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
@@ -121,6 +148,13 @@ func (q *Queries) FindApplicationTaskQueueByUserTypeAndStatus(ctx context.Contex
 		&i.UpdatedAt,
 		&i.ToUserID,
 		&i.ApprovalLevel,
+		&i.ID_2,
+		&i.TrackingNumber,
+		&i.Type_2,
+		&i.Status_2,
+		&i.CreatedAt_2,
+		&i.UpdatedAt_2,
+		&i.UserID,
 	)
 	return i, err
 }

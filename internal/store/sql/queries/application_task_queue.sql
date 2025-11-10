@@ -9,11 +9,12 @@ VALUES ($1, $2, $3, $4, $5, $6, now(), now())
 RETURNING *;
 
 -- name: FindApplicationTaskQueueByUserTypeAndStatus :one
-SELECT *
-FROM application_task_queue
-WHERE to_user_id = $1
-  AND status = $2
-  AND type = $3 ORDER BY updated_at;
+SELECT atq.*
+FROM application_task_queue atq
+JOIN applications a ON atq.application_id = a.id
+WHERE atq.to_user_id = $1
+  AND atq.status = $2
+  AND atq.type = $3 AND a.type = $4 ORDER BY atq.created_at;
 
 -- name: FindApplicationTaskQueueByID :one
 SELECT *
