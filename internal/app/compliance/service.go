@@ -2,7 +2,6 @@ package compliance
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -53,13 +52,9 @@ type ComplainceServiceImpl interface {
 	GetConclusion(ctx context.Context, request httpRequests.PagedRequest) (ComplainceConclusionResponse, pkgError.Error)
 	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (ComplainceAttachmentsResponse, pkgError.Error)
 
-	//TechnicalApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error)
-	//LegalApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error)
-	DirectorApproveCompliance(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
+	ApproveCompliance(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	QueryCompliance(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
-	QueryTechnical(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
-	QueryDirector(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
-	RespondQuery(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
+
 	GetCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetRecommendations(ctx context.Context, request httpRequests.PagedRequest) ([]Recommendation, pkgError.Error)
 	GetUserCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
@@ -1420,96 +1415,97 @@ func formatUgandanNumber(phone string) string {
 	// Add Uganda country code
 	return "+256" + cleaned
 }
-func (s service) QueryCompliance(ctx context.Context, req QueryComplianceRequest) (string, pkgError.Error) {
-	return s.QueryApplication(ctx, req, "COMPLIANCE")
-}
-func (s service) QueryTechnical(ctx context.Context, req QueryComplianceRequest) (string, pkgError.Error) {
-	return s.QueryApplication(ctx, req, "TECHNICAL")
-}
 
-func (s service) QueryDirector(ctx context.Context, req QueryComplianceRequest) (string, pkgError.Error) {
-	return s.QueryApplication(ctx, req, "DIRECTOR")
-}
-
-func (s service) RespondQuery(ctx context.Context, req QueryComplianceRequest) (string, pkgError.Error) {
-	return s.QueryApplication(ctx, req, "USER")
-}
-func (s service) QueryApplication(ctx context.Context, req QueryComplianceRequest, userType string) (string, pkgError.Error) {
+func (s service) QueryCompliance(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error) {
 	var user auth.User
 	if err := user.ContextLoad(ctx); err != nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
-	applicationID := utils.StringToUUID(req.ApplicationID)
-	compliance, err := s.db.GetComplainceByApplicationID(ctx, applicationID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](errors.New("invalid application id"), req.ApplicationID)
-		}
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to fetch application: %w", err), req)
-	}
-
-	// Validate status before querying
-	if compliance.ApplicationStatus == utils.ApplicationStatusDraft ||
-		compliance.ApplicationStatus == utils.ApplicationStatusAwaitingPayment || compliance.ApplicationStatus == utils.ApplicationStatusQueried {
-		return "", pkgError.ValidationError[any](
-			fmt.Errorf("application with status '%s' can't be queried", compliance.ApplicationStatus),
-			compliance.TrackingNumber,
-		)
-	}
-
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), req)
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
 	}
+
+	// Use a named return value for proper rollback handling
 	defer func() {
-		if r := recover(); r != nil {
+		if p := recover(); p != nil {
 			_ = tx.Rollback(ctx)
-			fmt.Println("Recovered in QueryApplication:", r)
-			panic(r)
+			panic(p) // re-throw panic after rollback
 		} else if err != nil {
-			fmt.Println("Rolling back transaction:", err)
 			_ = tx.Rollback(ctx)
 		}
 	}()
 
 	qtx := s.db.WithTx(tx)
-	newStatus := utils.ApplicationStatusQueried
 
-	data, err := json.Marshal(req.Data)
-
-	// 1. Create application status record
-	if _, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-		ApplicationID: applicationID,
-		Status:        newStatus,
-		Type:          userType,
-		UserID:        user.UID,
-		Data:          utils.ByteArrayToJsonB(data),
-		Description:   sql.NullString{String: req.Comment, Valid: len(req.Comment) > 0},
-	}); err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to create application status: %w", err), req)
-	}
-
-	// 2. Update main application status
-	if _, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     applicationID,
-		Status: strings.ToUpper(newStatus),
-	}); err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to update application status: %w", err), req)
-	}
-
-	registryEntity, err := s.db.GetRegistryEntityById(ctx, applicationID)
+	task, err := qtx.FindApplicationTaskQueueByID(ctx, utils.StringToUUID(request.TaskId))
 	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to update application status: %w", err), req)
+		return "", pkgError.SQLError[any](err, request)
 	}
+	if task.ToUserID.UUID != user.ID() {
+		return "", pkgError.ValidationError[any](fmt.Errorf("task task does not belong to user"), nil)
+	}
+	if task.Status != db.ApplicationTaskQueueStatusASSIGNED {
+		return "", pkgError.ValidationError[any](fmt.Errorf("task task is not ASSIGNED"), nil)
+	}
+	exists, err := qtx.ExistsApplicationStatusByTaskID(ctx, db.ExistsApplicationStatusByTaskIDParams{
+		TaskID: task.ID,
+		Status: utils.ApplicationStatusApproved,
+	})
+
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	if exists {
+		return "", pkgError.ValidationError[any](fmt.Errorf("task already approved"), request)
+	}
+	app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     app.ID,
+		Status: utils.ApplicationStatusQueried,
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	err = qtx.UpdateTaskAndRelease(ctx, db.UpdateTaskAndReleaseParams{
+		ID:     task.ID,
+		Status: db.ApplicationTaskQueueStatusQUERIED,
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	data, err := json.Marshal(request.Data)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: app.ID,
+		Status:        utils.ApplicationStatusQueried,
+		Type:          string(task.Type),
+		Data:          utils.ByteArrayToJsonB(data),
+		UserID:        task.ToUserID.UUID,
+		Description:   utils.StringToNullString(request.Comment),
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to update task status "), request)
+	}
+	registration, err := qtx.GetRegistrationByApplicationID(ctx, app.ID)
 
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateComplianceQueried,
 		Recipients: []external.Recipient{{
-			Email: registryEntity.Email,
-			Phone: formatUgandanNumber(registryEntity.Phone),
+			Email: registration.Email,
+			Phone: utils.FormatUgandanNumber(registration.Phone),
 		}},
 		Data: map[string]any{
-			"trackingNo": compliance.TrackingNumber,
+			"trackingNo": registration.TrackingNumber,
 		},
 	})
 	if err != nil {
@@ -1517,13 +1513,12 @@ func (s service) QueryApplication(ctx context.Context, req QueryComplianceReques
 	}
 
 	if err = tx.Commit(ctx); err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to commit transaction: %w", err), req)
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to commit transaction: %w", err), request)
 	}
-
-	return compliance.TrackingNumber, nil
+	return app.TrackingNumber, nil
 }
 
-func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
+func (s service) ApproveCompliance(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
@@ -1561,7 +1556,7 @@ func (s service) DirectorApproveCompliance(ctx context.Context, request httpRequ
 	defer func() {
 		if r := recover(); r != nil {
 			_ = tx.Rollback(ctx)
-			fmt.Printf("Recovered from panic in DirectorApproveCompliance: %v\n", r)
+			fmt.Printf("Recovered from panic in ApproveCompliance: %v\n", r)
 			resultErr = pkgError.InternalError[any](fmt.Errorf("panic occurred: %v", r), nil)
 		} else if resultErr != nil {
 			fmt.Printf("Rolling back transaction due to error: %v\n", resultErr)

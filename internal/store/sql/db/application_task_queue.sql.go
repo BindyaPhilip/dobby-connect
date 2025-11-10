@@ -55,6 +55,22 @@ func (q *Queries) CreateApplicationTaskQueue(ctx context.Context, arg CreateAppl
 	return i, err
 }
 
+const existsApplicationTaskQueueByTaskID = `-- name: ExistsApplicationTaskQueueByTaskID :one
+    SELECT EXISTS(SELECT 1 FROM application_task_queue WHERE id = $1 AND status = $2)
+`
+
+type ExistsApplicationTaskQueueByTaskIDParams struct {
+	ID     uuid.UUID                  `json:"id"`
+	Status ApplicationTaskQueueStatus `json:"status"`
+}
+
+func (q *Queries) ExistsApplicationTaskQueueByTaskID(ctx context.Context, arg ExistsApplicationTaskQueueByTaskIDParams) (bool, error) {
+	row := q.db.QueryRow(ctx, existsApplicationTaskQueueByTaskID, arg.ID, arg.Status)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const existsUnApprovedTasksForApplication = `-- name: ExistsUnApprovedTasksForApplication :one
 SELECT EXISTS(
     SELECT 1

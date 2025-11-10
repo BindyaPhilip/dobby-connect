@@ -224,9 +224,9 @@ type QueryData struct {
 }
 
 type QueryComplianceRequest struct {
-	ApplicationID string    `json:"applicationId"`
-	Comment       string    `json:"comment"`
-	Data          QueryData `json:"data"`
+	TaskId  string    `json:"taskId"`
+	Comment string    `json:"comment"`
+	Data    QueryData `json:"data"`
 }
 
 type SubmitComplianceRequest struct {

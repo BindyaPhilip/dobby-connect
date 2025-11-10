@@ -21,6 +21,8 @@ SELECT *
 FROM application_task_queue
 WHERE id = $1;
 
+-- name: ExistsApplicationTaskQueueByTaskID :one
+    SELECT EXISTS(SELECT 1 FROM application_task_queue WHERE id = $1 AND status = $2);
 
 -- name: ListApplicationTaskQueueByTrackingNumber :many
 SELECT atq.*
