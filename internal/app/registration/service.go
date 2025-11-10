@@ -1759,6 +1759,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
 			}
+			fmt.Println("Get license by application")
 			last, err := qtx.GetLicenseByApplicationID(ctx, app.ID)
 			fmt.Println(last)
 			fmt.Println(err)
