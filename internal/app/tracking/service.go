@@ -3,6 +3,7 @@ package tracking
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"time"
 
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/registration"
@@ -41,12 +42,12 @@ func (s service) GetTracking(ctx context.Context, request httpRequests.PagedRequ
 
 	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
-		return nil, pkgError.ValidationError[any](err, request)
+		return nil, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Checking tracking number ('%s') error: %s", request.TrackingNumber, err.Error())), request)
 	}
 
 	statuses, err := s.db.ListApplicationStatusApplicationId(ctx, app.ID)
 	if err != nil {
-		return nil, pkgError.SQLError[any](err, request)
+		return nil, pkgError.SQLError[any](errors.New(fmt.Sprintf("Listing status by application ID (%s) error: %s", app.ID.String(), err.Error())), request)
 	}
 
 	if len(statuses) == 0 {
