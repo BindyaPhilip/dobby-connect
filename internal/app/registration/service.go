@@ -1737,6 +1737,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			}
 
 		} else {
+			fmt.Println("Updating registry")
 			registry, err := qtx.UpdateRegistryByRegistrationNumber(ctx, db.UpdateRegistryByRegistrationNumberParams{
 				ApplicationID:      app.ID,
 				RegistrationNumber: regNo,
@@ -1759,12 +1760,14 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
 			}
-
+			fmt.Println("Getting active license")
 			last, err := qtx.GetLicenseByApplicationID(ctx, registry.ApplicationID)
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
 			}
 			startDate = last.ExpiryDate
+			fmt.Println("THE START DATE IS ")
+			fmt.Println(startDate)
 		}
 		fmt.Println("Creating ***** license ")
 		// Create license record
