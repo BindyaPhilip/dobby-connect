@@ -115,8 +115,8 @@ type SubmitApplicationRequest struct {
 }
 
 type ApproveApplicationRequest struct {
-	TaskID      string `json:"taskId"`
-	Description string `json:"description"`
+	TaskID  string `json:"taskId"`
+	Comment string `json:"comment"`
 }
 
 type RetryAccountCreationRequest struct {

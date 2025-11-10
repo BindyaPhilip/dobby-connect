@@ -116,6 +116,8 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 			ID:             task.ApplicationID,
 			TaskID:         task.ID,
 			TrackingNumber: app.TrackingNumber,
+			FromUserID:     task.FromUserID.UUID,
+			UserID:         task.ToUserID.UUID,
 			ApprovalLevel:  task.ApprovalLevel,
 			Type:           string(task.Type),
 			Status:         string(task.Status),
