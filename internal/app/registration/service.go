@@ -1593,6 +1593,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		TaskID: task.ID,
 		Status: utils.ApplicationStatusApproved,
 	})
+	fmt.Println("Application exists")
 
 	if err != nil {
 		fmt.Printf("Failed to check existing application %w", err)
@@ -1606,6 +1607,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		fmt.Printf("Failed to find application %w", err)
 		return "", pkgError.SQLError[any](err, request)
 	}
+	fmt.Println("Application by ID reached")
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     app.ID,
@@ -1613,8 +1615,9 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 	})
 	if err != nil {
 		fmt.Printf("Failed to update application status %w", err)
-		return "", pkgError.SQLError[any](err, request)
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to update application status to under review"), request)
 	}
+	fmt.Println("Application status changed to under review")
 
 	err = qtx.UpdateTaskAndRelease(ctx, db.UpdateTaskAndReleaseParams{
 		ID:     task.ID,
@@ -1622,15 +1625,15 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 	})
 	if err != nil {
 		fmt.Println("Failed to update tasks")
-		return "", pkgError.SQLError[any](err, request)
+		return "", pkgError.SQLError[any](fmt.Errorf("Failed to update tasks to Approved"), request)
 	}
-
+	fmt.Println("Task updated and released")
 	var data pgtype.JSONB
 	err = data.Set(nil)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
-
+	fmt.Printf("Creating app status for type %s", task.Type)
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: app.ID,
 		Status:        utils.ApplicationStatusApproved,
@@ -1640,8 +1643,9 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		Description:   utils.StringToNullString(request.Comment),
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update task status "), request)
+		return "", pkgError.SQLError[any](fmt.Errorf("Unable to update task status "), request)
 	}
+
 	if task.Type != db.ApplicationTaskQueueTypeDIRECTOR {
 		if task.ApprovalLevel == 1 {
 			_, err := qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
@@ -1650,7 +1654,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 				UserType:      string(task.Type),
 			})
 			if err != nil {
-				return "", pkgError.SQLError[any](err, request)
+				return "", pkgError.SQLError[any](fmt.Errorf("failed to create director pending action"), request)
 			}
 		}
 		// Check if we need to create director pending action
@@ -1672,7 +1676,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 				UserType:      string(db.ApplicationTaskQueueTypeDIRECTOR),
 			})
 			if err != nil {
-				return "", pkgError.SQLError[any](err, request)
+				return "", pkgError.SQLError[any](fmt.Errorf("failed to create director task %w", err), request)
 			}
 		}
 	}
@@ -1691,7 +1695,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, app.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](errors.New("application not found"), request)
+			return "", pkgError.ValidationError[any](errors.New("registration not found"), request)
 		}
 		return "", pkgError.SQLError[any](err, request)
 	}
