@@ -1581,6 +1581,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 	}()
 
 	qtx := s.db.WithTx(tx)
+	fmt.Println("Finding task")
 	task, err := qtx.FindApplicationTaskQueueByID(ctx, utils.StringToUUID(request.TaskID))
 	if err != nil {
 		fmt.Println("Find application task queue by id")
@@ -1589,6 +1590,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 	if task.ToUserID.UUID != user.ID() {
 		return "", pkgError.ValidationError[any](fmt.Errorf("task task does not belong to user"), nil)
 	}
+	fmt.Println("Checking application exists")
 	exists, err := qtx.ExistsApplicationStatusByTaskID(ctx, db.ExistsApplicationStatusByTaskIDParams{
 		TaskID: task.ID,
 		Status: utils.ApplicationStatusApproved,
@@ -1873,9 +1875,6 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	var user auth.User
 	if err := user.ContextLoad(ctx); err != nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
-	}
-	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		return "", pkgError.InternalError[any](fmt.Errorf("user not autenticated"), nil)
 	}
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
