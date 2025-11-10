@@ -30,4 +30,4 @@ ORDER BY created_at DESC
 LIMIT 1;
 
 -- name: ExistsApplicationStatusByTaskID :one
-SELECT EXISTS(SELECT 1 FROM application_statuses aps JOIN application_task_queue atq ON aps.application_id = atq.application_id AND atq.type=aps.type WHERE atq.id = @task_id AND aps.status = @status);
+SELECT EXISTS(SELECT 1 FROM application_statuses aps JOIN application_task_queue atq ON aps.application_id = atq.application_id AND atq.type::text = aps.type::text WHERE atq.id = @task_id AND aps.status = @status);
