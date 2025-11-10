@@ -1591,13 +1591,13 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		return "", pkgError.ValidationError[any](fmt.Errorf("task task does not belong to user"), nil)
 	}
 
-	exists, err := qtx.ExistsApplicationStatusByTaskID(ctx, db.ExistsApplicationStatusByTaskIDParams{
-		TaskID: task.ID,
-		Status: utils.ApplicationStatusApproved,
+	exists, err := qtx.ExistsApplicationTaskQueueByTaskID(ctx, db.ExistsApplicationTaskQueueByTaskIDParams{
+		ID:     task.ID,
+		Status: db.ApplicationTaskQueueStatusAPPROVED,
 	})
 
 	if err != nil {
-		fmt.Printf("Failed to check existing application %w", err)
+
 		return "", pkgError.SQLError[any](err, request)
 	}
 	if exists {
@@ -1605,7 +1605,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 	}
 	app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
 	if err != nil {
-		fmt.Printf("Failed to find application %w", err)
+
 		return "", pkgError.SQLError[any](err, request)
 	}
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
@@ -1884,7 +1884,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	}()
 
 	qtx := s.db.WithTx(tx)
-	fmt.Printf("Finding task %s", request.TaskID)
+
 	task, err := qtx.FindApplicationTaskQueueByID(ctx, utils.StringToUUID(request.TaskID))
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
