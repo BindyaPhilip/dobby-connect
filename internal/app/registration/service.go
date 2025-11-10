@@ -1763,6 +1763,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			fmt.Println("Getting active license")
 			last, err := qtx.GetLicenseByApplicationID(ctx, app.ID)
 			if err != nil {
+
 				return "", pkgError.SQLError[any](err, request)
 			}
 			fmt.Println(last)
