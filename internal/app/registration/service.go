@@ -1766,7 +1766,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			}
 			startDate = last.ExpiryDate
 		}
-
+		fmt.Println("Creating ***** license ")
 		// Create license record
 		license, err := qtx.CreateLicense(ctx, db.CreateLicenseParams{
 			ApplicationID: app.ID,
@@ -1776,6 +1776,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			IssueDate:     startDate,
 			ExpiryDate:    startDate.AddDate(1, 0, 0),
 		})
+
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
@@ -1783,6 +1784,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		if err != nil {
 			return "", pkgError.ValidationError[any](err, request)
 		}
+		fmt.Println("NOW GENERATING CERTIFICATE FOR RENEWAL")
 
 		// Generate certificate with dynamic data
 		fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "CERTIFICATE_OF_REGISTRATION", license.LicenseNumber.String, map[string]interface{}{
@@ -1814,6 +1816,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
+		fmt.Println("NOW SIGNING DOCUMENT")
 
 		newFileName := fmt.Sprintf("signed_%s", fileName)
 		fileName, err = s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
@@ -1838,6 +1841,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
+		fmt.Println("Sending message")
 
 		err = s.notificationClient.Send(ctx, external.NotificationPayload{
 			Template: external.TemplateLicenseApproved,
