@@ -58,7 +58,7 @@ func (q *Queries) CreateApplicationStatus(ctx context.Context, arg CreateApplica
 }
 
 const existsApplicationStatusByTaskID = `-- name: ExistsApplicationStatusByTaskID :one
-SELECT EXISTS(SELECT 1 FROM application_statuses aps JOIN application_task_queue atq ON aps.application_id = atq.application_id AND atq.type=aps.type WHERE atq.id = $1 AND aps.status = $2)
+SELECT EXISTS(SELECT 1 FROM application_statuses aps JOIN application_task_queue atq ON aps.application_id = atq.application_id AND atq.type::text = aps.type::text WHERE atq.id = $1 AND aps.status = $2)
 `
 
 type ExistsApplicationStatusByTaskIDParams struct {
