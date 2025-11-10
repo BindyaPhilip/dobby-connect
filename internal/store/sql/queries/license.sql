@@ -97,6 +97,7 @@ ORDER BY expiry_date ASC;
 -- name: ListLicense :many
 SELECT
     r.name as name,
+    r.is_banking,
     r.registration_number,
     l.*
 FROM licenses l

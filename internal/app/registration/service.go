@@ -1897,11 +1897,11 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		return "", pkgError.ValidationError[any](fmt.Errorf("task task does not belong to user"), nil)
 	}
 	if task.Status != db.ApplicationTaskQueueStatusASSIGNED {
-		return "", pkgError.ValidationError[any](fmt.Errorf("task task is not ASSIGNED"), nil)
+		return "", pkgError.ValidationError[any](fmt.Errorf("task is not ASSIGNED"), nil)
 	}
-	exists, err := qtx.ExistsApplicationStatusByTaskID(ctx, db.ExistsApplicationStatusByTaskIDParams{
-		TaskID: task.ID,
-		Status: utils.ApplicationStatusApproved,
+	exists, err := qtx.ExistsApplicationTaskQueueByTaskID(ctx, db.ExistsApplicationTaskQueueByTaskIDParams{
+		ID:     task.ID,
+		Status: db.ApplicationTaskQueueStatusAPPROVED,
 	})
 
 	if err != nil {
