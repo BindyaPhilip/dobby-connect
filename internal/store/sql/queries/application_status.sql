@@ -29,5 +29,8 @@ WHERE application_id = $1
 ORDER BY created_at DESC
 LIMIT 1;
 
+-- name: ListApplicationStatusApplicationId :many
+SELECT * FROM application_statuses aps WHERE aps.application_id = $1::uuid ORDER BY aps.created_at DESC;
+
 -- name: ExistsApplicationStatusByTaskID :one
 SELECT EXISTS(SELECT 1 FROM application_statuses aps JOIN application_task_queue atq ON aps.application_id = atq.application_id AND atq.type::text = aps.type::text WHERE atq.id = @task_id AND aps.status = @status);

@@ -38,10 +38,21 @@ func (s service) GetTracking(ctx context.Context, request httpRequests.PagedRequ
 	if request.TrackingNumber == "" {
 		return nil, pkgError.ValidationError[any](errors.New("tracking number is required"), request)
 	}
-	statuses, err := s.db.ListApplicationStatusByTrackingNumber(ctx, request.TrackingNumber)
+
+	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return nil, pkgError.ValidationError[any](err, request)
+	}
+
+	statuses, err := s.db.ListApplicationStatusApplicationId(ctx, app.ID)
 	if err != nil {
 		return nil, pkgError.SQLError[any](err, request)
 	}
+
+	if len(statuses) == 0 {
+		return nil, pkgError.ValidationError[any](errors.New("No tracking data for: "+request.TrackingNumber), request)
+	}
+
 	trackingResponses := make([]TrackingResponse, 0)
 	for _, status := range statuses {
 		var data registration.QueryData
