@@ -153,8 +153,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 		}
 		return tx.Commit(ctx)
 	}
-	switch resp.Data.Status {
-	case "SUCCESS":
+	if resp.Data.Status == "SUCCESS" {
 		if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "SUCCESS",
 			ID:     payment.ID,
@@ -200,8 +199,14 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 		if hasError {
 			return fmt.Errorf("one or more batch operations failed")
 		}
+	} else if resp.Data.Status == "FAILED" {
+		if _, err := qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+			Status: "FAILED",
+			ID:     payment.ApplicationID,
+		}); err != nil {
+			return fmt.Errorf("failed updating app status: %w", err)
+		}
 
-	case "FAILED":
 		if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "FAILED",
 			Reason: sqlx.NullString{String: resp.Data.Message, Valid: true},
