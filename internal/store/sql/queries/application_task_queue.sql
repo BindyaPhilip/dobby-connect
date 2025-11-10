@@ -50,8 +50,7 @@ LIMIT 1;
 UPDATE application_task_queue
 SET status     = $2,
     updated_at = now()
-WHERE id = $1
-RETURNING id;
+WHERE id = $1;
 
 -- name: FindQueriedTasksForApplication :many
 SELECT * FROM application_task_queue WHERE status = 'QUERIED' AND application_id = $1;
