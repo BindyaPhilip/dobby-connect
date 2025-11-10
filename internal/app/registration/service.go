@@ -1583,6 +1583,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 	qtx := s.db.WithTx(tx)
 	task, err := qtx.FindApplicationTaskQueueByID(ctx, utils.StringToUUID(request.TaskID))
 	if err != nil {
+		fmt.Println("Find application task queue by id")
 		return "", pkgError.SQLError[any](err, request)
 	}
 	if task.ToUserID.UUID != user.ID() {
@@ -1594,6 +1595,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 	})
 
 	if err != nil {
+		fmt.Printf("Failed to check existing application %w", err)
 		return "", pkgError.SQLError[any](err, request)
 	}
 	if exists {
@@ -1601,6 +1603,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 	}
 	app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
 	if err != nil {
+		fmt.Printf("Failed to find application %w", err)
 		return "", pkgError.SQLError[any](err, request)
 	}
 
@@ -1609,6 +1612,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		Status: utils.ApplicationStatusUnderReview,
 	})
 	if err != nil {
+		fmt.Printf("Failed to update application status %w", err)
 		return "", pkgError.SQLError[any](err, request)
 	}
 
@@ -1617,6 +1621,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		Status: db.ApplicationTaskQueueStatusAPPROVED,
 	})
 	if err != nil {
+		fmt.Println("Failed to update tasks")
 		return "", pkgError.SQLError[any](err, request)
 	}
 
