@@ -1893,6 +1893,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	}()
 
 	qtx := s.db.WithTx(tx)
+	fmt.Printf("Finding task %s", request.TaskID)
 	task, err := qtx.FindApplicationTaskQueueByID(ctx, utils.StringToUUID(request.TaskID))
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
