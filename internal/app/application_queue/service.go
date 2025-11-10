@@ -100,6 +100,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	task, err := qtx.FindApplicationTaskQueueByUserTypeAndStatus(ctx, db.FindApplicationTaskQueueByUserTypeAndStatusParams{
 		ToUserID: utils.NullUUID(user.ID()),
 		Type:     db.ApplicationTaskQueueType(request.UserType),
+		Type_2:   request.ApplicationType,
 		Status:   db.ApplicationTaskQueueStatusASSIGNED,
 	})
 
