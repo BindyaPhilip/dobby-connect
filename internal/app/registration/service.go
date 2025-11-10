@@ -1737,7 +1737,6 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			}
 
 		} else {
-			fmt.Println("Updating registry")
 			registry, err := qtx.UpdateRegistryByRegistrationNumber(ctx, db.UpdateRegistryByRegistrationNumberParams{
 				ApplicationID:      app.ID,
 				RegistrationNumber: regNo,
@@ -1760,18 +1759,15 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
 			}
-			fmt.Println("Getting active license")
+			fmt.Println("Get license by application")
 			last, err := qtx.GetLicenseByApplicationID(ctx, app.ID)
+			fmt.Println(last)
+			fmt.Println(err)
 			if err != nil {
-
 				return "", pkgError.SQLError[any](err, request)
 			}
-			fmt.Println(last)
 			startDate = last.ExpiryDate
-			fmt.Println("THE START DATE IS ")
-			fmt.Println(startDate)
 		}
-		fmt.Println("Creating ***** license ")
 		// Create license record
 		license, err := qtx.CreateLicense(ctx, db.CreateLicenseParams{
 			ApplicationID: app.ID,
@@ -1789,7 +1785,6 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		if err != nil {
 			return "", pkgError.ValidationError[any](err, request)
 		}
-		fmt.Println("NOW GENERATING CERTIFICATE FOR RENEWAL")
 
 		// Generate certificate with dynamic data
 		fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "CERTIFICATE_OF_REGISTRATION", license.LicenseNumber.String, map[string]interface{}{

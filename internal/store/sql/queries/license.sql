@@ -29,7 +29,7 @@ LIMIT 1;
 -- name: GetLastLicenseByUserID :one
 SELECT r.name as name,
        r.registration_number,
---        r.is_banking,
+       r.is_banking,
        r.commencement_date as registration_date,
        l.*
 FROM licenses l
@@ -39,7 +39,7 @@ WHERE l.user_id = $1 ORDER BY l.created_at DESC LIMIT 1;
 -- name: GetLicenseByApplicationID :one
 SELECT r.name as name,
        r.registration_number,
---        r.is_banking,
+       r.is_banking,
        r.commencement_date as registration_date,
        l.*
 FROM licenses l
