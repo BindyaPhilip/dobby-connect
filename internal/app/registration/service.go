@@ -1632,7 +1632,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		Type:          string(task.Type),
 		Data:          data,
 		UserID:        task.ToUserID.UUID,
-		Description:   sql.NullString{String: request.Description, Valid: len(request.Description) > 0},
+		Description:   utils.StringToNullString(request.Comment),
 	})
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to update task status "), request)
