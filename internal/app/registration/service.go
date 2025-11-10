@@ -1761,10 +1761,11 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 				return "", pkgError.SQLError[any](err, request)
 			}
 			fmt.Println("Getting active license")
-			last, err := qtx.GetLicenseByApplicationID(ctx, registry.ApplicationID)
+			last, err := qtx.GetLicenseByApplicationID(ctx, app.ID)
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
 			}
+			fmt.Println(last)
 			startDate = last.ExpiryDate
 			fmt.Println("THE START DATE IS ")
 			fmt.Println(startDate)
