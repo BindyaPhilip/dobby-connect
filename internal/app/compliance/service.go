@@ -37,8 +37,8 @@ type ComplainceServiceImpl interface {
 	SaveBreaches(ctx context.Context, request ComplianceBreachRequest) (string, pkgError.Error)
 	SaveImpactAssessment(ctx context.Context, request ComplianceImpactAssessmentRequest) (string, pkgError.Error)
 	SaveAudit(ctx context.Context, request ComplianceAuditRequest) (string, pkgError.Error)
-	SaveConclusion(ctx context.Context, request ComplainceConclusionRequest) (string, pkgError.Error)
 	SaveAttachments(ctx context.Context, request ComplainceAttachmentsRequest) (string, pkgError.Error)
+	SaveDeclaration(ctx context.Context, request DeclarationRequest) (string, pkgError.Error)
 	SubmitCompliance(ctx context.Context, request SubmitComplianceRequest) (string, pkgError.Error)
 
 	GetComplaince(ctx context.Context, request httpRequests.PagedRequest) (ComplianceResponse, pkgError.Error)
@@ -50,18 +50,15 @@ type ComplainceServiceImpl interface {
 	GetBreaches(ctx context.Context, request httpRequests.PagedRequest) (ComplianceBreachResponse, pkgError.Error)
 	GetImpactAssessment(ctx context.Context, request httpRequests.PagedRequest) (ComplianceImpactAssessmentResponse, pkgError.Error)
 	GetAudit(ctx context.Context, request httpRequests.PagedRequest) (ComplianceAuditResponse, pkgError.Error)
-	GetConclusion(ctx context.Context, request httpRequests.PagedRequest) (ComplainceConclusionResponse, pkgError.Error)
 	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (ComplainceAttachmentsResponse, pkgError.Error)
-
+	GetDeclaration(ctx context.Context, request httpRequests.PagedRequest) (DeclarationResponse, pkgError.Error)
 	ApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error)
 	QueryCompliance(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
-	SaveDeclaration(ctx context.Context, request DeclarationRequest) (string, pkgError.Error)
 
 	GetCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetRecommendations(ctx context.Context, request httpRequests.PagedRequest) ([]Recommendation, pkgError.Error)
 	GetUserCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
-	GetDeclaration(ctx context.Context, request httpRequests.PagedRequest) (DeclarationResponse, pkgError.Error)
 }
 
 func NewComplainceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplainceServiceImpl {
@@ -78,47 +75,6 @@ type service struct {
 	config             *config.Config
 	docfyService       external.DocfyService
 	notificationClient external.NotificationClient
-}
-
-func (s service) GetDeclaration(ctx context.Context, request httpRequests.PagedRequest) (DeclarationResponse, pkgError.Error) {
-	trackingNumber := request.TrackingNumber
-	if trackingNumber == "" {
-		return DeclarationResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
-	}
-
-	declarant, err := s.db.FindComplianceDeclarationByTrackingNumber(ctx, trackingNumber)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return DeclarationResponse{}, pkgError.ValidationError[any](errors.New("Individual details not submitted for this tracking number!"), trackingNumber)
-		}
-		return DeclarationResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
-	}
-
-	return DeclarationResponse{
-		ID:                    declarant.ID,
-		DeclarantName:         declarant.DeclarantName,
-		PersonSubmittingName:  declarant.PersonSubmittingName,
-		PersonSubmittingTitle: declarant.PersonSubmittingTitle,
-		DateSubmitted:         declarant.DateSubmitted.Format(time.DateOnly),
-	}, nil
-}
-
-func (s service) SaveDeclaration(ctx context.Context, request DeclarationRequest) (string, pkgError.Error) {
-	compliance, err := s.canUpdate(ctx, request.TrackingNumber)
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
-	_, err = s.db.UpsertComplianceDeclaration(ctx, db.UpsertComplianceDeclarationParams{
-		ComplianceID:          compliance.ID,
-		DeclarantName:         request.DeclarantName,
-		PersonSubmittingName:  request.PersonSubmittingName,
-		PersonSubmittingTitle: request.PersonSubmittingTitle,
-		DateSubmitted:         utils.StringToTime(request.DateSubmitted),
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-	return request.TrackingNumber, nil
 }
 
 func (s service) GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
@@ -1017,7 +973,7 @@ func (s service) SaveAudit(ctx context.Context, request ComplianceAuditRequest) 
 	return request.TrackingNumber, nil
 }
 
-func (s service) SaveConclusion(ctx context.Context, request ComplainceConclusionRequest) (string, pkgError.Error) {
+func (s service) SaveDeclaration(ctx context.Context, request DeclarationRequest) (string, pkgError.Error) {
 	complaince, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
@@ -1027,9 +983,22 @@ func (s service) SaveConclusion(ctx context.Context, request ComplainceConclusio
 		ID:             complaince.ID,
 		ConclusionText: utils.StringToNullString(request.ConclusionText),
 	})
+
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
+	_, err = s.db.UpsertComplianceDeclaration(ctx, db.UpsertComplianceDeclarationParams{
+		ComplianceID:          complaince.ID,
+		DeclarantName:         request.DeclarantName,
+		PersonSubmittingTitle: request.PersonSubmittingTitle,
+		PersonSubmittingName:  request.PersonSubmittingName,
+		DateSubmitted:         utils.StringToTime(request.DateSubmitted),
+	})
+
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
 	return request.TrackingNumber, nil
 }
 
@@ -1443,21 +1412,28 @@ func (s service) GetAudit(ctx context.Context, request httpRequests.PagedRequest
 	}, nil
 }
 
-func (s service) GetConclusion(ctx context.Context, request httpRequests.PagedRequest) (ComplainceConclusionResponse, pkgError.Error) {
+func (s service) GetDeclaration(ctx context.Context, request httpRequests.PagedRequest) (DeclarationResponse, pkgError.Error) {
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
-		return ComplainceConclusionResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+		return DeclarationResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
 	complaince, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return ComplainceConclusionResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+			return DeclarationResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
 		}
-		return ComplainceConclusionResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return DeclarationResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	return ComplainceConclusionResponse{
-		ConclusionText: complaince.ConclusionText.String,
+
+	declaration, err := s.db.FindComplianceDeclarationByComplianceID(ctx, complaince.ID)
+	return DeclarationResponse{
+		ID:                    declaration.ID,
+		DeclarantName:         declaration.DeclarantName,
+		PersonSubmittingName:  declaration.PersonSubmittingName,
+		PersonSubmittingTitle: declaration.PersonSubmittingTitle,
+		DateSubmitted:         declaration.DateSubmitted.Format(time.DateTime),
+		ConclusionText:        complaince.ConclusionText.String,
 	}, nil
 }
 

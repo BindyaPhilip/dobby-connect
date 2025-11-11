@@ -141,11 +141,6 @@ type ComplianceComplaintRequest struct {
 	ComplaintDetails           []ComplaintDetailRequest `json:"complaintDetails"`
 }
 
-type ComplainceConclusionRequest struct {
-	TrackingNumber string `json:"trackingNumber"`
-	ConclusionText string `json:"conclusionText"`
-}
-
 type AttachmentRequest struct {
 	Key      string `json:"key"`
 	Section  string `json:"section"`
@@ -236,6 +231,7 @@ type DeclarationRequest struct {
 	PersonSubmittingName  string `json:"personSubmittingName"`
 	PersonSubmittingTitle string `json:"personSubmittingTitle"`
 	DateSubmitted         string `json:"dateSubmitted"`
+	ConclusionText        string `json:"conclusionText"`
 }
 
 type SubmitComplianceRequest struct {

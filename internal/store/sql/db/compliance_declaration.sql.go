@@ -12,17 +12,12 @@ import (
 	"github.com/google/uuid"
 )
 
-const findComplianceDeclarationByTrackingNumber = `-- name: FindComplianceDeclarationByTrackingNumber :one
-SELECT
-    cd.id, cd.compliance_id, cd.declarant_name, cd.person_submitting_name, cd.person_submitting_title, cd.date_submitted, cd.created_at, cd.updated_at
-FROM compliance_declaration cd
-         JOIN complaince r ON cd.compliance_id = r.id
-         JOIN applications a ON r.application_id = a.id
-WHERE a.tracking_number = $1
+const findComplianceDeclarationByComplianceID = `-- name: FindComplianceDeclarationByComplianceID :one
+SELECT id, compliance_id, declarant_name, person_submitting_name, person_submitting_title, date_submitted, created_at, updated_at FROM compliance_declaration WHERE compliance_id = $1
 `
 
-func (q *Queries) FindComplianceDeclarationByTrackingNumber(ctx context.Context, trackingNumber string) (ComplianceDeclaration, error) {
-	row := q.db.QueryRow(ctx, findComplianceDeclarationByTrackingNumber, trackingNumber)
+func (q *Queries) FindComplianceDeclarationByComplianceID(ctx context.Context, complianceID uuid.UUID) (ComplianceDeclaration, error) {
+	row := q.db.QueryRow(ctx, findComplianceDeclarationByComplianceID, complianceID)
 	var i ComplianceDeclaration
 	err := row.Scan(
 		&i.ID,

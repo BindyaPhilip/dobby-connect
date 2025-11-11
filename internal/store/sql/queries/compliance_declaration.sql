@@ -22,10 +22,5 @@ SET declarant_name = $1,
 RETURNING *;
 
 
--- name: FindComplianceDeclarationByTrackingNumber :one
-SELECT
-    cd.*
-FROM compliance_declaration cd
-         JOIN complaince r ON cd.compliance_id = r.id
-         JOIN applications a ON r.application_id = a.id
-WHERE a.tracking_number = $1;
+-- name: FindComplianceDeclarationByComplianceID :one
+SELECT * FROM compliance_declaration WHERE compliance_id = $1;

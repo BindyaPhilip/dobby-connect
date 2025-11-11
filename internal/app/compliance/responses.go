@@ -69,10 +69,6 @@ type ComplianceComplaintResponse struct {
 	ComplaintDetails           []ComplaintDetailResponse `json:"complaintDetails"`
 }
 
-type ComplainceConclusionResponse struct {
-	ConclusionText string `json:"conclusionText"`
-}
-
 type AttachmentResponse struct {
 	Key      string `json:"key"`
 	Section  string `json:"section"`
@@ -161,4 +157,5 @@ type DeclarationResponse struct {
 	PersonSubmittingName  string    `json:"personSubmittingName"`
 	PersonSubmittingTitle string    `json:"personSubmittingTitle"`
 	DateSubmitted         string    `json:"dateSubmitted"`
+	ConclusionText        string    `json:"conclusionText"`
 }
