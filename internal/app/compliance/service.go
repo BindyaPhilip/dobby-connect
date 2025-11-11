@@ -168,7 +168,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 
 	complaints, err := s.GetComplaints(ctx, request)
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+		return "", pkgError.SQLError[any](errors.New("Could not find compliant"), request)
 	}
 
 	compliantDetails := make([]map[string]string, 0)
@@ -183,7 +183,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 
 	impactAssessment, err := s.GetImpactAssessment(ctx, request)
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+		return "", pkgError.SQLError[any](errors.New("Could not find impact assessment"), request)
 	}
 
 	assessmentDetails := make([]map[string]string, 0)
@@ -196,12 +196,12 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 
 	declaration, err := s.GetDeclaration(ctx, request)
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+		return "", pkgError.SQLError[any](errors.New("No declaration"), request)
 	}
 
 	policies, err := s.GetPolicies(ctx, request)
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+		return "", pkgError.SQLError[any](errors.New("No policies"), request)
 	}
 
 	policyDetails := make([]map[string]string, 0)
@@ -216,7 +216,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 
 	leadership, err := s.GetLeadershipAndOversight(ctx, request)
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+		return "", pkgError.SQLError[any](errors.New("No leadership"), request)
 	}
 	teamMembers := make([]map[string]string, 0)
 	for _, tm := range leadership.TeamMembers {
@@ -228,7 +228,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 
 	awareness, err := s.GetTrainingAwareness(ctx, request)
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+		return "", pkgError.SQLError[any](errors.New("No training awareness"), request)
 	}
 
 	thirdParty := make([]map[string]string, 0)
@@ -260,7 +260,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 
 	registry, err := s.db.GetRegistryEntityById(ctx, compliance.RegistryID)
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+		return "", pkgError.SQLError[any](errors.New("Registry for tracking number not found"), request)
 	}
 
 	categories, err := utils.JSONBToStringSlice(registry.Category)
@@ -339,7 +339,11 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 			"ThirdPartyTrainings": thirdParty,
 		},
 	}
+	d, err := json.Marshal(body)
+	if err != nil {
 
+	}
+	fmt.Println(string(d))
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "ANNUAL_COMPLIANCE_REPORT", request.TrackingNumber, body)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
