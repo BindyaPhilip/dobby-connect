@@ -1649,11 +1649,6 @@ func (s service) ApproveCompliance(ctx context.Context, request ApproveComplianc
 			return "", pkgError.SQLError[any](err, request)
 		}
 
-		// Validate application status
-		if compliance.ApplicationStatus != utils.ApplicationStatusAwaitingDirectorReview {
-			return "", pkgError.ValidationError[any](errors.New("application status must be awaiting director review"), compliance.ApplicationStatus)
-		}
-
 		tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.New("unable to start transaction"), request)

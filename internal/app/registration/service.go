@@ -1767,6 +1767,13 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			}
 			startDate = last.ExpiryDate
 		}
+		_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+			ID:     app.ID,
+			Status: utils.ApplicationStatusApproved,
+		})
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
 		// Create license record
 		license, err := qtx.CreateLicense(ctx, db.CreateLicenseParams{
 			ApplicationID: app.ID,
