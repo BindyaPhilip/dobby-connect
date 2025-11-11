@@ -22,8 +22,10 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.GetWithQuery(group, "/data-disclosure-bodies", httpEncoders.EndpointHandler(svc.DataDisclosurePersonBodies))
 	_transport.GetWithQuery(group, "/data-disclosure-purposes", httpEncoders.EndpointHandler(svc.DataDisclosurePurposes))
 	_transport.GetWithQuery(group, "/laws-for-data-collection", httpEncoders.EndpointHandler(svc.LawsForDataCollection))
+	_transport.GetWithQuery(group, "/breach-types", httpEncoders.EndpointHandler(svc.BreachTypes))
 
 	_transport.Post(group, "/classifications", httpEncoders.EndpointHandler(svc.AddClassifications))
+	_transport.Post(group, "/breach-types", httpEncoders.EndpointHandler(svc.AddBreachType))
 	_transport.Post(group, "/regulators", httpEncoders.EndpointHandler(svc.AddRegulators))
 	_transport.Post(group, "/nature-of-business", httpEncoders.EndpointHandler(svc.AddNatureOfBusiness))
 	_transport.Post(group, "/dpo-titles", httpEncoders.EndpointHandler(svc.AddDpoTitles))
@@ -35,6 +37,7 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.Post(group, "/data-disclosure-purposes", httpEncoders.EndpointHandler(svc.AddDataDisclosurePurposes))
 	_transport.Post(group, "/laws-for-data-collection", httpEncoders.EndpointHandler(svc.AddLawsForDataCollection))
 
+	_transport.Delete(group, "/breach-type/{query}", httpEncoders.EndpointHandler(svc.DeleteBreachType))
 	_transport.Delete(group, "/data-to-be-collected/{query}", httpEncoders.EndpointHandler(svc.DeleteDataToBeCollected))
 	_transport.Delete(group, "/classifications/{query}", httpEncoders.EndpointHandler(svc.DeleteClassifications))
 	_transport.Delete(group, "/regulators/{query}", httpEncoders.EndpointHandler(svc.DeleteRegulators))

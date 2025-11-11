@@ -62,6 +62,13 @@ type LawsForDataCollectionRequest struct {
 	Status      string `json:"status"`
 }
 
+type BreachTypeRequest struct {
+	Id          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Status      string `json:"status"`
+}
+
 type DataDisclosurePersonBodyRequest struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
