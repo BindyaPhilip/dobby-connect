@@ -15,6 +15,35 @@ package compliance
 // @Router			/compliance/init [post]
 func _() {}
 
+// @Summary		Get Registration declaration
+// @Description	Get registration declaration by tracking number
+// @Tags			Registration
+// @Accept			json
+// @Produce		json
+// @Security		BearerAuth
+// @Param			trackingNumber	query		string				true	"Tracking number"
+// @Success		200				{object}	DeclarationResponse	"Declaration"
+// @Failure		400				{object}	map[string]string	"Invalid tracking number"
+// @Failure		401				{object}	map[string]string	"Unauthorized"
+// @Failure		404				{object}	map[string]string	"Data disclosure not found"
+// @Failure		500				{object}	map[string]string	"Internal server error"
+// @Router			/compliance/declaration [get]
+func _() {}
+
+// @Summary		Save Declaration Details
+// @Description	Save or update declaration details
+// @Tags			Complaince
+// @Accept			json
+// @Produce		json
+// @Security		BearerAuth
+// @Param			request	body		DeclarationRequest	true	"Declaration Data"
+// @Success		200		{object}	map[string]string	"Returns tracking number"
+// @Failure		400		{object}	map[string]string	"Invalid request"
+// @Failure		401		{object}	map[string]string	"Unauthorized"
+// @Failure		500		{object}	map[string]string	"Internal server error"
+// @Router			/compliance/declaration [post]
+func _() {}
+
 // @Summary		Save PDPO Registration Details
 // @Description	Save or update PDPO registration details for compliance
 // @Tags			Compliance
@@ -166,39 +195,11 @@ func _() {}
 // @Failure		401		{object}	map[string]string			"Unauthorized"
 // @Failure		403		{object}	map[string]string			"Forbidden"
 // @Failure		500		{object}	map[string]string			"Internal server error"
-// @Router			/compliance/approve-compliance [post]
+// @Router			/compliance/approve [post]
 func _() {}
 
-// @Summary		Approve Compliance (Technical)
-// @Description	Technical approval for compliance report
-// @Tags			Compliance
-// @Accept			json
-// @Produce		json
-// @Param			request	body		ApproveComplianceRequest	true	"Approval data"
-// @Success		200		{object}	map[string]string			"Returns success message"
-// @Failure		400		{object}	map[string]string			"Invalid request"
-// @Failure		401		{object}	map[string]string			"Unauthorized"
-// @Failure		403		{object}	map[string]string			"Forbidden"
-// @Failure		500		{object}	map[string]string			"Internal server error"
-// @Router			/compliance/approve-technical [post]
-func _() {}
-
-// @Summary		Approve Compliance (Director)
-// @Description	Director approval for compliance report
-// @Tags			Compliance
-// @Accept			json
-// @Produce		json
-// @Param			request	body		ApproveComplianceRequest	true	"Approval data"
-// @Success		200		{object}	map[string]string			"Returns success message"
-// @Failure		400		{object}	map[string]string			"Invalid request"
-// @Failure		401		{object}	map[string]string			"Unauthorized"
-// @Failure		403		{object}	map[string]string			"Forbidden"
-// @Failure		500		{object}	map[string]string			"Internal server error"
-// @Router			/compliance/approve-director [post]
-func _() {}
-
-// @Summary		Query Compliance (Director)
-// @Description	Director query for compliance report
+// @Summary		Query Compliance
+// @Description	query for compliance report
 // @Tags			Compliance
 // @Accept			json
 // @Produce		json
@@ -208,35 +209,7 @@ func _() {}
 // @Failure		401		{object}	map[string]string		"Unauthorized"
 // @Failure		403		{object}	map[string]string		"Forbidden"
 // @Failure		500		{object}	map[string]string		"Internal server error"
-// @Router			/compliance/query-director [post]
-func _() {}
-
-// @Summary		Query Compliance (Legal)
-// @Description	Legal query for compliance report
-// @Tags			Compliance
-// @Accept			json
-// @Produce		json
-// @Param			request	body		QueryComplianceRequest	true	"Query data"
-// @Success		200		{object}	map[string]string		"Returns success message"
-// @Failure		400		{object}	map[string]string		"Invalid request"
-// @Failure		401		{object}	map[string]string		"Unauthorized"
-// @Failure		403		{object}	map[string]string		"Forbidden"
-// @Failure		500		{object}	map[string]string		"Internal server error"
-// @Router			/compliance/query-compliance [post]
-func _() {}
-
-// @Summary		Query Compliance (Technical)
-// @Description	Technical query for compliance report
-// @Tags			Compliance
-// @Accept			json
-// @Produce		json
-// @Param			request	body		QueryComplianceRequest	true	"Query data"
-// @Success		200		{object}	map[string]string		"Returns success message"
-// @Failure		400		{object}	map[string]string		"Invalid request"
-// @Failure		401		{object}	map[string]string		"Unauthorized"
-// @Failure		403		{object}	map[string]string		"Forbidden"
-// @Failure		500		{object}	map[string]string		"Internal server error"
-// @Router			/compliance/query-technical [post]
+// @Router			/compliance/query
 func _() {}
 
 // @Summary		Get Compliance Report

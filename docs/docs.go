@@ -6622,13 +6622,16 @@ const docTemplate = `{
         "internal_app_compliance.ApproveComplianceRequest": {
             "type": "object",
             "properties": {
+                "comment": {
+                    "type": "string"
+                },
                 "recommendations": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/internal_app_compliance.Recommendation"
                     }
                 },
-                "trackingNumber": {
+                "taskId": {
                     "type": "string"
                 }
             }
@@ -7385,14 +7388,14 @@ const docTemplate = `{
         "internal_app_compliance.QueryComplianceRequest": {
             "type": "object",
             "properties": {
-                "applicationId": {
-                    "type": "string"
-                },
                 "comment": {
                     "type": "string"
                 },
                 "data": {
                     "$ref": "#/definitions/internal_app_compliance.QueryData"
+                },
+                "taskId": {
+                    "type": "string"
                 }
             }
         },
@@ -8072,7 +8075,7 @@ const docTemplate = `{
         "internal_app_registration.ApproveApplicationRequest": {
             "type": "object",
             "properties": {
-                "description": {
+                "comment": {
                     "type": "string"
                 },
                 "taskId": {

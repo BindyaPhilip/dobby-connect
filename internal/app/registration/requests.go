@@ -147,11 +147,3 @@ func (r DataDisclosureTransferRequest) validate() error {
 	}
 	return nil
 }
-
-type DeclarationRequest struct {
-	TrackingNumber        string `json:"trackingNumber"`
-	DeclarantName         string `json:"declarantName" validate:"required"`
-	PersonSubmittingName  string `json:"personSubmittingName" validate:"required"`
-	PersonSubmittingTitle string `json:"personSubmittingTitle" validate:"required"`
-	DateSubmitted         string `json:"dateSubmitted" validate:"required"`
-}

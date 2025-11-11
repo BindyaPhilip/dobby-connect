@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -54,10 +55,13 @@ type ComplainceServiceImpl interface {
 
 	ApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error)
 	QueryCompliance(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
+	SaveDeclaration(ctx context.Context, request DeclarationRequest) (string, pkgError.Error)
 
 	GetCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetRecommendations(ctx context.Context, request httpRequests.PagedRequest) ([]Recommendation, pkgError.Error)
 	GetUserCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
+	GetDeclaration(ctx context.Context, request httpRequests.PagedRequest) (DeclarationResponse, pkgError.Error)
 }
 
 func NewComplainceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplainceServiceImpl {
@@ -74,6 +78,273 @@ type service struct {
 	config             *config.Config
 	docfyService       external.DocfyService
 	notificationClient external.NotificationClient
+}
+
+func (s service) GetDeclaration(ctx context.Context, request httpRequests.PagedRequest) (DeclarationResponse, pkgError.Error) {
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return DeclarationResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+	}
+
+	declarant, err := s.db.FindComplianceDeclarationByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DeclarationResponse{}, pkgError.ValidationError[any](errors.New("Individual details not submitted for this tracking number!"), trackingNumber)
+		}
+		return DeclarationResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	return DeclarationResponse{
+		ID:                    declarant.ID,
+		DeclarantName:         declarant.DeclarantName,
+		PersonSubmittingName:  declarant.PersonSubmittingName,
+		PersonSubmittingTitle: declarant.PersonSubmittingTitle,
+		DateSubmitted:         declarant.DateSubmitted.Format(time.DateOnly),
+	}, nil
+}
+
+func (s service) SaveDeclaration(ctx context.Context, request DeclarationRequest) (string, pkgError.Error) {
+	compliance, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	_, err = s.db.UpsertComplianceDeclaration(ctx, db.UpsertComplianceDeclarationParams{
+		ComplianceID:          compliance.ID,
+		DeclarantName:         request.DeclarantName,
+		PersonSubmittingName:  request.PersonSubmittingName,
+		PersonSubmittingTitle: request.PersonSubmittingTitle,
+		DateSubmitted:         utils.StringToTime(request.DateSubmitted),
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	return request.TrackingNumber, nil
+}
+
+func (s service) GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return "", pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+	}
+
+	compliance, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+		}
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	audit, err := s.GetAudit(ctx, request)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	auditDetails := make([]map[string]string, 0)
+	for _, cty := range audit.AuditDetails {
+		auditDetails = append(auditDetails, map[string]string{
+			"Category":          cty.CategoryName,
+			"Type":              string(cty.CategoryType),
+			"Count":             strconv.FormatInt(cty.NumberOfAudits, 10),
+			"ImplementationPct": fmt.Sprintf("%s%", strconv.FormatInt(cty.ImplementationPercentage, 10)),
+		})
+	}
+
+	breaches, err := s.GetBreaches(ctx, request)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	breachDetails := make([]map[string]string, 0)
+	for _, brc := range breaches.BreachDetails {
+		breachDetails = append(breachDetails, map[string]string{
+			"ResolvedCount": strconv.FormatInt(brc.ResolvedCount, 10),
+			"PendingCount":  strconv.FormatInt(brc.PendingCount, 10),
+			"Count":         strconv.FormatInt(brc.NumberOfBreaches, 10),
+			"Type":          string(brc.BreachType),
+			"Year":          strconv.FormatInt(brc.BreachYear, 10),
+		})
+	}
+
+	complaints, err := s.GetComplaints(ctx, request)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	compliantDetails := make([]map[string]string, 0)
+	for _, cp := range complaints.ComplaintDetails {
+		compliantDetails = append(compliantDetails, map[string]string{
+			"Count":         strconv.FormatInt(cp.TotalComplaints, 10),
+			"PendingCount":  strconv.FormatInt(cp.PendingCount, 10),
+			"ResolvedCount": strconv.FormatInt(cp.ResolvedCount, 10),
+			"Nature":        cp.NatureOfComplaint,
+		})
+	}
+
+	impactAssessment, err := s.GetImpactAssessment(ctx, request)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	assessmentDetails := make([]map[string]string, 0)
+	for _, ia := range impactAssessment.AssessmentDetails {
+		assessmentDetails = append(assessmentDetails, map[string]string{
+			"ConclusionDate": ia.AssessmentConclusionDate,
+			"DataActivity":   ia.DataActivity,
+		})
+	}
+
+	declaration, err := s.GetDeclaration(ctx, request)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	policies, err := s.GetPolicies(ctx, request)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	policyDetails := make([]map[string]string, 0)
+	for _, pcy := range policies.Policies {
+		policyDetails = append(policyDetails, map[string]string{
+			"ReviewDate":         pcy.ReviewDate,
+			"PolicyTitle":        pcy.PolicyTitle,
+			"ApprovalDate":       pcy.ApprovalDate,
+			"TrainingsConducted": strconv.FormatInt(pcy.TrainingsConducted, 10),
+		})
+	}
+
+	leadership, err := s.GetLeadershipAndOversight(ctx, request)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+	teamMembers := make([]map[string]string, 0)
+	for _, tm := range leadership.TeamMembers {
+		teamMembers = append(teamMembers, map[string]string{
+			"Name":     tm.Name,
+			"Position": tm.Position,
+		})
+	}
+
+	awareness, err := s.GetTrainingAwareness(ctx, request)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	thirdParty := make([]map[string]string, 0)
+	for _, tpy := range awareness.ThirdPartyTrainingsConducted {
+		thirdParty = append(thirdParty, map[string]string{
+			"ThirdPartyName":    tpy.ThirdPartyName,
+			"TotalToTrain":      strconv.FormatInt(tpy.TotalToTrain, 10),
+			"CompletedTraining": strconv.FormatInt(tpy.CompletedTraining, 10),
+		})
+	}
+
+	staffTrainings := make([]map[string]string, 0)
+	for _, str := range awareness.StaffTrainingsConducted {
+		staffTrainings = append(staffTrainings, map[string]string{
+			"Department":             str.Department,
+			"TotalStaffToTrain":      strconv.FormatInt(str.TotalStaffToTrain, 10),
+			"StaffCompletedTraining": strconv.FormatInt(str.StaffCompletedTraining, 10),
+		})
+	}
+
+	dpoTrainings := make([]map[string]string, 0)
+	for _, dpo := range awareness.TrainingsAttended {
+		dpoTrainings = append(dpoTrainings, map[string]string{
+			"ConductedBy":   dpo.ConductedBy,
+			"TrainingDate":  dpo.TrainingDate,
+			"TrainingTitle": dpo.TrainingTitle,
+		})
+	}
+
+	registry, err := s.db.GetRegistryEntityById(ctx, compliance.RegistryID)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	categories, err := utils.JSONBToStringSlice(registry.Category)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, nil)
+	}
+
+	body := map[string]interface{}{
+		"Overview":    compliance.Overview,
+		"ReportYear":  compliance.ReportYear,
+		"ReportMonth": compliance.ReportMonth,
+		"Conclusion":  compliance.ConclusionText,
+		"Audits": map[string]interface{}{
+			"List":                auditDetails,
+			"ConductedAudits":     audit.ConductedAudits,
+			"ImplementedMeasures": audit.ImplementedMeasures,
+			"KeyFindingsSummary":  audit.KeyFindingsSummary,
+		},
+		"Breaches": map[string]interface{}{
+			"SufferedBreaches":              breaches.SufferedBreaches,
+			"List":                          breachDetails,
+			"PreventiveMeasuresImplemented": breaches.PreventiveMeasuresImplemented,
+			"FrequentCauseDescription":      breaches.FrequentCauseDescription,
+		},
+		"Complaints": map[string]interface{}{
+			"ReceivedCompliant":          complaints.ReceivedComplaints,
+			"List":                       compliantDetails,
+			"PreventiveMeasures":         complaints.PreventiveMeasures,
+			"CommonCompliantDescription": complaints.CommonComplaintDescription,
+		},
+
+		"Assessment": map[string]interface{}{
+			"List":                       assessmentDetails,
+			"ConductedAssessments":       impactAssessment.ConductedAssessments,
+			"ImplementedMeasures":        impactAssessment.ImplementedMeasures,
+			"KeyFindingsRecommendations": impactAssessment.KeyFindingsRecommendations,
+		},
+		"Declaration": map[string]string{
+			"DeclarantName":         declaration.DeclarantName,
+			"PersonSubmittingName":  declaration.PersonSubmittingName,
+			"PersonSubmittingTitle": declaration.PersonSubmittingTitle,
+			"DateSubmitted":         declaration.DateSubmitted,
+		},
+		"Leadership": map[string]interface{}{
+			"ReportingLine":                    leadership.ReportingLine,
+			"HasPerformanceAppraisal":          leadership.HasPerformanceAppraisal,
+			"HasSeniorManagementAccess":        leadership.HasSeniorManagementAccess,
+			"HasJobDescription":                leadership.HasJobDescription,
+			"AllocatedResources":               leadership.AllocatedResources,
+			"SeniorManagementMeetingFrequency": leadership.SeniorManagementMeetingFrequency,
+			"TeamMembers":                      teamMembers,
+		},
+		"Policies": map[string]interface{}{
+			"PoliciesAvailableToStaff":  policies.PoliciesAvailableToStaff,
+			"PolicyCommunicationMethod": policies.PolicyCommunicationMethod,
+			"List":                      policyDetails,
+		},
+		"Registration": map[string]interface{}{
+			"Changes": []string{
+				"The organisation has a new physical address located at Lugogo Bypass, Kampala Uganda.",
+				"The organisation’s nature of business was expanded to include cross-border data processing for remittance services.",
+			},
+			"HasChanges": true,
+			"RenewalStatus": map[string]interface{}{
+				"OrganizationName":   registry,
+				"Date":               registry.CreatedAt.Format(time.DateTime),
+				"RegistrationNumber": registry.PdpoRegistrationNumber,
+				"DateOfRenewal":      registry.CreatedAt.Format(time.DateTime),
+				"Categories":         categories,
+			},
+		},
+		"Awareness": map[string]interface{}{
+			"DPOTrainings":        dpoTrainings,
+			"PrivacyDayReport":    awareness.PrivacyDayReport,
+			"StaffTrainings":      staffTrainings,
+			"ThirdPartyTrainings": thirdParty,
+		},
+	}
+
+	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "ANNUAL_COMPLIANCE_REPORT", request.TrackingNumber, body)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	return fileName, nil
 }
 
 func (s service) canUpdate(ctx context.Context, trackingNumber string) (ComplianceResponse, error) {

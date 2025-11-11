@@ -603,6 +603,17 @@ type ComplainceTrainingAwareness struct {
 	PrivacyDayReportFilename string    `json:"privacyDayReportFilename"`
 }
 
+type ComplianceDeclaration struct {
+	ID                    uuid.UUID    `json:"id"`
+	ComplianceID          uuid.UUID    `json:"complianceId"`
+	DeclarantName         string       `json:"declarantName"`
+	PersonSubmittingName  string       `json:"personSubmittingName"`
+	PersonSubmittingTitle string       `json:"personSubmittingTitle"`
+	DateSubmitted         time.Time    `json:"dateSubmitted"`
+	CreatedAt             sql.NullTime `json:"createdAt"`
+	UpdatedAt             sql.NullTime `json:"updatedAt"`
+}
+
 type DataCollection struct {
 	ID            uuid.UUID      `json:"id"`
 	Name          string         `json:"name"`
@@ -891,17 +902,6 @@ type RegistrationDataCollectionPurpose struct {
 	RetentionPeriod        int64        `json:"retentionPeriod"`
 	CreatedAt              sql.NullTime `json:"createdAt"`
 	UpdatedAt              sql.NullTime `json:"updatedAt"`
-}
-
-type RegistrationDeclaration struct {
-	ID                    uuid.UUID    `json:"id"`
-	RegistrationID        uuid.UUID    `json:"registrationId"`
-	DeclarantName         string       `json:"declarantName"`
-	PersonSubmittingName  string       `json:"personSubmittingName"`
-	PersonSubmittingTitle string       `json:"personSubmittingTitle"`
-	DateSubmitted         time.Time    `json:"dateSubmitted"`
-	CreatedAt             sql.NullTime `json:"createdAt"`
-	UpdatedAt             sql.NullTime `json:"updatedAt"`
 }
 
 type RegistrationRenewal struct {

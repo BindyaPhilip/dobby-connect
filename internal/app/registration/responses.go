@@ -114,14 +114,6 @@ type AttachmentUploadResponse struct {
 	Attachments    []AttachmentResponse `json:"attachments"`
 }
 
-type DeclarationResponse struct {
-	ID                    uuid.UUID `json:"id"`
-	DeclarantName         string    `json:"declarantName" validate:"required"`
-	PersonSubmittingName  string    `json:"personSubmittingName" validate:"required"`
-	PersonSubmittingTitle string    `json:"personSubmittingTitle" validate:"required"`
-	DateSubmitted         string    `json:"dateSubmitted" validate:"required"`
-}
-
 type DisclosureBodyAndPurposeResponse struct {
 	ID          uuid.UUID `json:"id"`
 	BodyID      uuid.UUID `json:"bodyID"`

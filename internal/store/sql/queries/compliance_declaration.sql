@@ -1,5 +1,5 @@
--- name: UpsertRegistrationDeclaration :one
-INSERT INTO registration_declaration (registration_id,
+-- name: UpsertComplianceDeclaration :one
+INSERT INTO compliance_declaration (compliance_id,
                                       declarant_name,
                                       person_submitting_name,
                                       person_submitting_title,
@@ -13,7 +13,7 @@ VALUES ($1,
         $5,
         now(),
         now())
-ON CONFLICT (registration_id) DO UPDATE
+ON CONFLICT (compliance_id) DO UPDATE
 SET declarant_name = $1,
     person_submitting_name=$2,
     person_submitting_title =$3,
@@ -22,10 +22,10 @@ SET declarant_name = $1,
 RETURNING *;
 
 
--- name: FindRegistrationDeclarationByTrackingNumber :one
+-- name: FindComplianceDeclarationByTrackingNumber :one
 SELECT
-    rd.*
-FROM registration_declaration rd
-         JOIN registrations r ON rd.registration_id = r.id
+    cd.*
+FROM compliance_declaration cd
+         JOIN complaince r ON cd.compliance_id = r.id
          JOIN applications a ON r.application_id = a.id
 WHERE a.tracking_number = $1;

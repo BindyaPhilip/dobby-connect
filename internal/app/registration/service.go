@@ -56,8 +56,7 @@ type RegistrationServiceImpl interface {
 	GetLatestQueryResponse(ctx context.Context, request httpRequests.PagedRequest) (QueryResponse, pkgError.Error)
 	GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	GetForm3(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
-	SaveDeclaration(ctx context.Context, req DeclarationRequest) (string, pkgError.Error)
-	GetDeclaration(ctx context.Context, request httpRequests.PagedRequest) (DeclarationResponse, pkgError.Error)
+
 	QueryApplication(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error)
 }
 
@@ -552,28 +551,6 @@ func (s service) GetUserRegistrations(ctx context.Context, request httpRequests.
 	return pagination, nil
 }
 
-func (s service) GetDeclaration(ctx context.Context, request httpRequests.PagedRequest) (DeclarationResponse, pkgError.Error) {
-	trackingNumber := request.TrackingNumber
-	if trackingNumber == "" {
-		return DeclarationResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
-	}
-
-	declarant, err := s.db.FindRegistrationDeclarationByTrackingNumber(ctx, trackingNumber)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return DeclarationResponse{}, pkgError.ValidationError[any](errors.New("Individual details not submitted for this tracking number!"), trackingNumber)
-		}
-		return DeclarationResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
-	}
-
-	return DeclarationResponse{
-		ID:                    declarant.ID,
-		DeclarantName:         declarant.DeclarantName,
-		PersonSubmittingName:  declarant.PersonSubmittingName,
-		PersonSubmittingTitle: declarant.PersonSubmittingTitle,
-		DateSubmitted:         declarant.DateSubmitted.Format(time.DateOnly),
-	}, nil
-}
 func (s service) GetRegistrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 
 	pagination := httpRequests.Pagination{}
@@ -857,24 +834,6 @@ func (s service) validateDataOption(ctx context.Context, categories SingleDataCa
 	}
 
 	return item, nil
-}
-
-func (s service) SaveDeclaration(ctx context.Context, request DeclarationRequest) (string, pkgError.Error) {
-	reg, err := s.canUpdate(ctx, request.TrackingNumber)
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
-	_, err = s.db.UpsertRegistrationDeclaration(ctx, db.UpsertRegistrationDeclarationParams{
-		RegistrationID:        reg.ID,
-		DeclarantName:         request.DeclarantName,
-		PersonSubmittingName:  request.PersonSubmittingName,
-		PersonSubmittingTitle: request.PersonSubmittingTitle,
-		DateSubmitted:         utils.StringToTime(request.DateSubmitted),
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-	return request.TrackingNumber, nil
 }
 
 func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureTransferRequest) (string, pkgError.Error) {

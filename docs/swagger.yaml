@@ -117,11 +117,13 @@ definitions:
     type: object
   internal_app_compliance.ApproveComplianceRequest:
     properties:
+      comment:
+        type: string
       recommendations:
         items:
           $ref: '#/definitions/internal_app_compliance.Recommendation'
         type: array
-      trackingNumber:
+      taskId:
         type: string
     type: object
   internal_app_compliance.AttachmentRequest:
@@ -618,12 +620,12 @@ definitions:
     type: object
   internal_app_compliance.QueryComplianceRequest:
     properties:
-      applicationId:
-        type: string
       comment:
         type: string
       data:
         $ref: '#/definitions/internal_app_compliance.QueryData'
+      taskId:
+        type: string
     type: object
   internal_app_compliance.QueryData:
     properties:
@@ -1068,7 +1070,7 @@ definitions:
     type: object
   internal_app_registration.ApproveApplicationRequest:
     properties:
-      description:
+      comment:
         type: string
       taskId:
         type: string

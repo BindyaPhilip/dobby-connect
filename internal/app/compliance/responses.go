@@ -154,3 +154,11 @@ type ComplianceResponse struct {
 	CreatedAt      string    `json:"createdAt"`
 	UpdatedAt      string    `json:"updatedAt"`
 }
+
+type DeclarationResponse struct {
+	ID                    uuid.UUID `json:"id"`
+	DeclarantName         string    `json:"declarantName"`
+	PersonSubmittingName  string    `json:"personSubmittingName"`
+	PersonSubmittingTitle string    `json:"personSubmittingTitle"`
+	DateSubmitted         string    `json:"dateSubmitted"`
+}
