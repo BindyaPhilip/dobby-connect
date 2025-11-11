@@ -14,9 +14,6 @@ create table breach_types
     updated_at  timestamp default now()             not null
 );
 
-alter table breach_types
-    owner to postgres;
-
 create index idx_breach_types_status
     on breach_types (status);
 
