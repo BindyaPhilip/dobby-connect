@@ -1759,10 +1759,9 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
 			}
-			fmt.Println("Get license by application")
+
 			last, err := qtx.GetLastLicenseByRegistryID(ctx, registryID)
-			fmt.Println(last)
-			fmt.Println(err)
+
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
 			}
@@ -1816,7 +1815,6 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
-		fmt.Println("NOW SIGNING DOCUMENT")
 
 		newFileName := fmt.Sprintf("signed_%s", fileName)
 		fileName, err = s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
@@ -1841,7 +1839,6 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
-		fmt.Println("Sending message")
 
 		err = s.notificationClient.Send(ctx, external.NotificationPayload{
 			Template: external.TemplateLicenseApproved,

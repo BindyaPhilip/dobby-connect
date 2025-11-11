@@ -211,7 +211,8 @@ type Recommendation struct {
 }
 
 type ApproveComplianceRequest struct {
-	TrackingNumber  string           `json:"trackingNumber"`
+	TaskID          string           `json:"taskId"`
+	Comment         string           `json:"comment"`
 	Recommendations []Recommendation `json:"recommendations"`
 }
 
