@@ -178,12 +178,12 @@ const listApplicationStatusByTrackingNumber = `-- name: ListApplicationStatusByT
 SELECT aps.id, aps.application_id, aps.status, aps.user_id, aps.type, aps.description, aps.created_at, aps.data, aps.level
 FROM application_statuses aps
 JOIN applications a on a.id =aps.application_id
-WHERE a.tracking_number = $1::text
-ORDER BY aps.created_at DESC
+WHERE a.tracking_number = $1
+ORDER BY aps.created_at
 `
 
-func (q *Queries) ListApplicationStatusByTrackingNumber(ctx context.Context, dollar_1 string) ([]ApplicationStatus, error) {
-	rows, err := q.db.Query(ctx, listApplicationStatusByTrackingNumber, dollar_1)
+func (q *Queries) ListApplicationStatusByTrackingNumber(ctx context.Context, trackingNumber string) ([]ApplicationStatus, error) {
+	rows, err := q.db.Query(ctx, listApplicationStatusByTrackingNumber, trackingNumber)
 	if err != nil {
 		return nil, err
 	}

@@ -18,8 +18,8 @@ ORDER BY created_at DESC;
 SELECT aps.*
 FROM application_statuses aps
 JOIN applications a on a.id =aps.application_id
-WHERE a.tracking_number = $1::text
-ORDER BY aps.created_at DESC;
+WHERE a.tracking_number = $1
+ORDER BY aps.created_at;
 
 
 -- name: GetLastEntryByApplicationId :one
