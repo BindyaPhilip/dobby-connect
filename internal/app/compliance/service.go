@@ -1830,7 +1830,7 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 		Status: utils.ApplicationStatusSubmitted,
 	})
 	if err != nil {
-		return "", nil
+		return "", pkgError.SQLError[any](err, request)
 	}
 	batchResults := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
 		{ApplicationID: complaince.ApplicationId, UserType: "TECHNICAL", ApprovalLevel: 1},
