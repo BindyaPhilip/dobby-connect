@@ -344,17 +344,24 @@ func (s service) createApplication(ctx context.Context, appType, prefix string) 
 		return db.Application{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
 
-	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
-		Prefix: prefix,
-		Type:   appType,
-		Status: utils.ApplicationStatusDraft,
+	app, err := s.db.GetApplicationByUserIdStatusAndType(ctx, db.GetApplicationByUserIdStatusAndTypeParams{
 		UserID: utils.NullUUID(user.ID()),
+		Status: utils.ApplicationStatusDraft,
+		Type:   appType,
 	})
-
 	if err != nil {
-		return db.Application{}, pkgError.SQLError[any](err, nil)
+		if errors.Is(err, pgx.ErrNoRows) {
+			app, err = s.db.CreateApplication(ctx, db.CreateApplicationParams{
+				Prefix: prefix,
+				Type:   appType,
+				Status: utils.ApplicationStatusDraft,
+				UserID: utils.NullUUID(user.ID()),
+			})
+			if err != nil {
+				return db.Application{}, pkgError.SQLError[any](err, nil)
+			}
+		}
 	}
-
 	return app, nil
 }
 

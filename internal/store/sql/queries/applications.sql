@@ -7,13 +7,7 @@ RETURNING
     *;
 
 -- name: GetApplicationByUserIdStatusAndType :one
-SELECT id,
-       tracking_number,
-       type,
-       status,
-       user_id,
-       created_at,
-       updated_at
+SELECT *
 FROM applications
 WHERE user_id = $1 AND status = $2 AND type = $3;
 
