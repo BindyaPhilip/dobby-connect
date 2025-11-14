@@ -1035,6 +1035,8 @@ type Registration struct {
 	ApplicationID      uuid.UUID        `json:"applicationId"`
 	Type               RegistrationType `json:"type"`
 	Category           pgtype.JSONB     `json:"category"`
+	DataSources        pgtype.JSONB     `json:"dataSources"`
+	OtherDescription   sql.NullString   `json:"otherDescription"`
 }
 
 type RegistrationBodiesAndPurposeOfDisclosure struct {

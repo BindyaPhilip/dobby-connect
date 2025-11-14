@@ -66,6 +66,12 @@ RETURNING
     nature_of_business_id,
     updated_at;
 
+-- name: UpdateRegistrationDataSources :exec
+UPDATE registrations
+SET data_sources     = $2,
+    other_description=$3
+WHERE id = $1;
+
 -- name: ListRegistrations :many
 SELECT r.id         AS id,
        a.id         AS application_id,
@@ -166,36 +172,38 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp);
 
 -- name: GetRegistrationByTrackingNumber :one
-SELECT r.id         AS id,
-       a.id         AS application_id,
+SELECT r.id           AS id,
+       a.id           AS application_id,
        CASE
            WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
            WHEN r.type = 'ENTITY' THEN e.organisation_name
-           END      AS name,
+           END        AS name,
        CASE
            WHEN r.type = 'INDIVIDUAL' THEN i.id_number
            WHEN r.type = 'ENTITY' THEN e.registration_number
-           END      AS registration_number,
+           END        AS registration_number,
        r.email,
        r.type,
        r.phone,
+       r.data_sources,
+       r.other_description,
        r.classification_id,
        cl.description as classification,
        r.primary_regulator_id,
-       rg.name as primary_regulator_name,
+       rg.name        as primary_regulator_name,
        r.is_banking,
        r.village_id,
-       au.name as village,
+       au.name        as village,
        r.street_address,
        r.category,
        r.nature_of_business_id,
-       nob.name as nature_of_business,
-       r.updated_at AS business_updated_at,
+       nob.name       as nature_of_business,
+       r.updated_at   AS business_updated_at,
        a.tracking_number,
-       a.type       AS application_type,
-       a.status     AS application_status,
-       a.created_at AS application_created_at,
-       a.updated_at AS application_updated_at
+       a.type         AS application_type,
+       a.status       AS application_status,
+       a.created_at   AS application_created_at,
+       a.updated_at   AS application_updated_at
 FROM registrations r
          JOIN applications a ON a.id = r.application_id
          JOIN regulators rg ON rg.id = r.primary_regulator_id

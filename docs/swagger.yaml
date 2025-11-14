@@ -495,11 +495,6 @@ definitions:
     - key
     - trackingNumber
     type: object
-  internal_app_complaints.CreateComplaintAttachmentResponse:
-    properties:
-      trackingNumber:
-        type: string
-    type: object
   internal_app_complaints.CreateComplaintRequest:
     properties:
       PreviousCommunicationModel:
@@ -525,11 +520,6 @@ definitions:
       trackingNumber:
         type: string
     type: object
-  internal_app_complaints.CreateComplaintResponse:
-    properties:
-      trackingNumber:
-        type: string
-    type: object
   internal_app_complaints.CreatePersonMakingComplaintRequest:
     properties:
       ageBracket:
@@ -551,11 +541,6 @@ definitions:
       trackingNumber:
         type: string
       villageId:
-        type: string
-    type: object
-  internal_app_complaints.CreatePersonMakingComplaintResponse:
-    properties:
-      trackingNumber:
         type: string
     type: object
   internal_app_complaints.GetComplaintAttachmentsResponse:
@@ -1693,10 +1678,18 @@ definitions:
         items:
           $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest'
         type: array
+      dataSources:
+        items:
+          type: string
+        type: array
+      otherDescription:
+        type: string
       trackingNumber:
         type: string
     required:
     - dataCategories
+    - dataSources
+    - otherDescription
     - trackingNumber
     type: object
   internal_app_registration.DataCategoryResponse:
@@ -1705,6 +1698,12 @@ definitions:
         items:
           $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse'
         type: array
+      dataSources:
+        items:
+          type: string
+        type: array
+      otherDescription:
+        type: string
       trackingNumber:
         type: string
     required:
@@ -2924,7 +2923,7 @@ paths:
         "200":
           description: Returns application tracking number
           schema:
-            $ref: '#/definitions/internal_app_complaints.CreateComplaintResponse'
+            type: string
         "400":
           description: Invalid request (validation error)
           schema:
@@ -3002,7 +3001,7 @@ paths:
         "200":
           description: Attachment created
           schema:
-            $ref: '#/definitions/internal_app_complaints.CreateComplaintAttachmentResponse'
+            type: string
         "400":
           description: Bad Request - validation error
           schema:
@@ -3135,7 +3134,7 @@ paths:
         "200":
           description: Returns the tracking number of the complaint
           schema:
-            $ref: '#/definitions/internal_app_complaints.CreatePersonMakingComplaintResponse'
+            type: string
         "400":
           description: Bad Request - Validation error
           schema:

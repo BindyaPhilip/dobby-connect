@@ -62,8 +62,10 @@ type DpoDetailsRequest struct {
 }
 
 type DataCategoryRequest struct {
-	TrackingNumber string                            `json:"trackingNumber" validate:"required"`
-	DataCategories []utils.SingleDataCategoryRequest `json:"dataCategories" validate:"required"`
+	TrackingNumber   string                            `json:"trackingNumber" validate:"required"`
+	DataSources      []string                          `json:"dataSources" validate:"required"`
+	OtherDescription string                            `json:"otherDescription" validate:"required"`
+	DataCategories   []utils.SingleDataCategoryRequest `json:"dataCategories" validate:"required"`
 }
 
 type DataCollectionPurposeRequest struct {

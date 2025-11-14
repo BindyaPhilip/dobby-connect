@@ -231,7 +231,7 @@ func (s service) SaveChildrenDataCollection(ctx context.Context, request DataCat
 }
 
 func (s service) SaveDataCategories(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error) {
-	application, err := s.canUpdate(ctx, request.TrackingNumber)
+	reg, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -254,7 +254,20 @@ func (s service) SaveDataCategories(ctx context.Context, request DataCategoryReq
 
 	qtx := s.db.WithTx(tx)
 
-	err = qtx.DeleteRegistrationDataCollectionsByRegistrationID(ctx, application.ID)
+	dataSources, err := json.Marshal(request.DataSources)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	err = qtx.UpdateRegistrationDataSources(ctx, db.UpdateRegistrationDataSourcesParams{
+		ID:               reg.ID,
+		DataSources:      utils.ByteArrayToJsonB(dataSources),
+		OtherDescription: utils.StringToNullString(request.OtherDescription),
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	err = qtx.DeleteRegistrationDataCollectionsByRegistrationID(ctx, reg.ID)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -271,7 +284,7 @@ func (s service) SaveDataCategories(ctx context.Context, request DataCategoryReq
 		}
 
 		_, err = qtx.CreateRegistrationDataCollection(ctx, db.CreateRegistrationDataCollectionParams{
-			RegistrationID:   application.ID,
+			RegistrationID:   reg.ID,
 			DataCollectionID: dataCollection.ID,
 			Name:             dataCollection.Name,
 			Options:          utils.StringSliceToJsonB(item.Options),
@@ -1222,9 +1235,15 @@ func (s service) GetDataCategories(ctx context.Context, request httpRequests.Pag
 		})
 	}
 
+	dataSources, err := utils.JSONBToStringSlice(registration.DataSources)
+	if err != nil {
+		return DataCategoryResponse{}, nil
+	}
 	return DataCategoryResponse{
-		TrackingNumber: registration.TrackingNumber,
-		DataCategories: dataCategories,
+		DataSources:      dataSources,
+		OtherDescription: utils.SQLNullStringToString(registration.OtherDescription),
+		TrackingNumber:   registration.TrackingNumber,
+		DataCategories:   dataCategories,
 	}, nil
 }
 
