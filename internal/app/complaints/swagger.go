@@ -10,7 +10,7 @@ package complaints
 // @Failure		400		{object}	map[string]string		"Invalid request (validation error)"
 // @Failure		401		{object}	map[string]string		"Unauthorized"
 // @Failure		500		{object}	map[string]string		"Internal server error"
-// @Router			/complaints/create [post]
+// @Router			/complaints [post]
 func _() {}
 
 // @Summary		List Complaint Types
