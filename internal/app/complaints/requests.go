@@ -28,13 +28,13 @@ type CreatePersonMakingComplaintRequest struct {
 }
 
 type PersonalDataAffectedRequest struct {
-	TrackingNumber       string                      `json:"trackingNumber" validate:"required"`
-	PersonalDataAffected []SingleDataCategoryRequest `json:"dataCategories" validate:"required"`
+	TrackingNumber       string                      `json:"trackingNumber"`
+	PersonalDataAffected []SingleDataCategoryRequest `json:"dataCategories"`
 }
 
 type SingleDataCategoryRequest struct {
-	ItemId  string   `json:"itemId" validate:"required"`
-	Options []string `json:"options" validate:"required"`
+	ItemId  string   `json:"itemId"`
+	Options []string `json:"options"`
 }
 
 type CreateComplaintAttachmentRequest struct {
