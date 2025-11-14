@@ -11,7 +11,7 @@ package breach
 // @Failure		400		{object}	map[string]string		"Invalid request (validation error)"
 // @Failure		401		{object}	map[string]string		"Unauthorized"
 // @Failure		500		{object}	map[string]string		"Internal server error"
-// @Router			/breach/create [post]
+// @Router			/breaches [post]
 func _() {}
 
 // @Summary		Get Breach Notification by Tracking Number
@@ -41,7 +41,7 @@ func _() {}
 //	@Failure		401		{object}	map[string]string				"Unauthorized"
 //	@Failure		404		{object}	map[string]string				"Breach not found"
 //	@Failure		500		{object}	map[string]string				"Internal server error"
-//	@Router			/breach/details [post]
+//	@Router			/breaches/details [post]
 func _() {}
 
 // GetBreachDetailsAndSubjects godoc
@@ -57,7 +57,7 @@ func _() {}
 //	@Failure		401				{object}	map[string]string					"Unauthorized"
 //	@Failure		404				{object}	map[string]string					"Breach not found"
 //	@Failure		500				{object}	map[string]string					"Internal server error"
-//	@Router			/breach/details [get]
+//	@Router			/breaches/details [get]
 func _() {}
 
 // SaveContainmentAndRecovery godoc
@@ -73,7 +73,7 @@ func _() {}
 //	@Failure		401		{object}	map[string]string			"Unauthorized"
 //	@Failure		404		{object}	map[string]string			"Breach not found"
 //	@Failure		500		{object}	map[string]string			"Internal server error"
-//	@Router			/breach/recovery [post]
+//	@Router			/breaches/recovery [post]
 func _() {}
 
 // GetContainmentAndRecovery godoc
@@ -89,7 +89,7 @@ func _() {}
 //	@Failure		401				{object}	map[string]string			"Unauthorized"
 //	@Failure		404				{object}	map[string]string			"Record not found"
 //	@Failure		500				{object}	map[string]string			"Internal server error"
-//	@Router			/breach/recovery [get]
+//	@Router			/breaches/recovery [get]
 func _() {}
 
 // GetConsequenceScales godoc
@@ -103,7 +103,7 @@ func _() {}
 //	@Failure		400	{object}	map[string]string			"Validation error"
 //	@Failure		401	{object}	map[string]string			"Unauthorized"
 //	@Failure		500	{object}	map[string]string			"Internal server error"
-//	@Router			/breach/consequence-scales [get]
+//	@Router			/breaches/consequence-scales [get]
 func _() {}
 
 // SaveBreachConsequence godoc
@@ -119,7 +119,7 @@ func _() {}
 //	@Failure		401		{object}	map[string]string			"Unauthorized"
 //	@Failure		404		{object}	map[string]string			"Breach not found"
 //	@Failure		500		{object}	map[string]string			"Internal server error"
-//	@Router			/breach/consequences [post]
+//	@Router			/breaches/consequences [post]
 func _() {}
 
 // GetBreachConsequences godoc
@@ -135,7 +135,7 @@ func _() {}
 //	@Failure		401				{object}	map[string]string			"Unauthorized"
 //	@Failure		404				{object}	map[string]string			"Breach not found"
 //	@Failure		500				{object}	map[string]string			"Internal server error"
-//	@Router			/breach/consequences [get]
+//	@Router			/breaches/consequences [get]
 func _() {}
 
 // SaveBreachPotentialHarms godoc
@@ -151,7 +151,7 @@ func _() {}
 //	@Failure		401		{object}	map[string]string			"Unauthorized"
 //	@Failure		404		{object}	map[string]string			"Breach not found"
 //	@Failure		500		{object}	map[string]string			"Internal server error"
-//	@Router			/breach/harm [post]
+//	@Router			/breaches/harm [post]
 func _() {}
 
 // GetBreachPotentialHarms godoc
@@ -167,7 +167,7 @@ func _() {}
 //	@Failure		401				{object}	map[string]string			"Unauthorized"
 //	@Failure		404				{object}	map[string]string			"Breach not found"
 //	@Failure		500				{object}	map[string]string			"Internal server error"
-//	@Router			/breach/harm [get]
+//	@Router			/breaches/harm [get]
 func _() {}
 
 // CreateBreachAttachment godoc
@@ -183,7 +183,7 @@ func _() {}
 //	@Failure		401		{object}	map[string]string				"Unauthorized"
 //	@Failure		404		{object}	map[string]string				"Breach not found"
 //	@Failure		500		{object}	map[string]string				"Internal server error"
-//	@Router			/breach/attachments [post]
+//	@Router			/breaches/attachments [post]
 func _() {}
 
 // GetBreachAttachmentsByTrackingNumber godoc
@@ -199,5 +199,5 @@ func _() {}
 //	@Failure		401				{object}	map[string]string				"Unauthorized"
 //	@Failure		404				{object}	map[string]string				"Breach not found"
 //	@Failure		500				{object}	map[string]string				"Internal server error"
-//	@Router			/breach/attachments [get]
+//	@Router			/breaches/attachments [get]
 func _() {}

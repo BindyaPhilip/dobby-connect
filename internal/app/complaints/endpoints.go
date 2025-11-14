@@ -10,7 +10,7 @@ import (
 
 func InitializeRoutes(router *mux.Router, svc ComplaintsServiceImpl, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) http.Handler {
 	group := router.PathPrefix("/complaints").Subrouter()
-	_transport.Post(group, "/create", httpEncoders.EndpointHandler(svc.CreateComplaint))
+	_transport.Post(group, "", httpEncoders.EndpointHandler(svc.CreateComplaint))
 	_transport.GetWithQuery(group, "/types", httpEncoders.EndpointHandler(svc.ListComplaintTypes))
 	_transport.GetWithQuery(group, "/", httpEncoders.EndpointHandler(svc.GetComplaintByTrackingNumber))
 	_transport.Post(group, "/person", httpEncoders.EndpointHandler(svc.CreatePersonMakingComplaint))

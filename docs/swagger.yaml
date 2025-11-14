@@ -2323,7 +2323,49 @@ paths:
       summary: Get Breach Notification by Tracking Number
       tags:
       - Breaches
-  /breach/attachments:
+  /breaches:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Create a new breach notification. This will create a new application (or reuse one if tracking number is provided).
+        If a registry ID is provided, organization details are autofilled. Otherwise, organization details must be manually provided.
+      parameters:
+      - description: Breach notification request payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_breach.CreateBreachRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns application tracking number
+          schema:
+            $ref: '#/definitions/internal_app_breach.CreateBreachResponse'
+        "400":
+          description: Invalid request (validation error)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create a Breach Notification
+      tags:
+      - Breaches
+  /breaches/attachments:
     get:
       consumes:
       - application/json
@@ -2414,7 +2456,7 @@ paths:
       summary: Create or update a breach attachment
       tags:
       - Breaches
-  /breach/consequence-scales:
+  /breaches/consequence-scales:
     get:
       consumes:
       - application/json
@@ -2450,7 +2492,7 @@ paths:
       summary: Get Breach Consequence Scales
       tags:
       - Breaches
-  /breach/consequences:
+  /breaches/consequences:
     get:
       consumes:
       - application/json
@@ -2544,49 +2586,7 @@ paths:
       summary: Save Breach Consequence
       tags:
       - Breaches
-  /breach/create:
-    post:
-      consumes:
-      - application/json
-      description: |-
-        Create a new breach notification. This will create a new application (or reuse one if tracking number is provided).
-        If a registry ID is provided, organization details are autofilled. Otherwise, organization details must be manually provided.
-      parameters:
-      - description: Breach notification request payload
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_breach.CreateBreachRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns application tracking number
-          schema:
-            $ref: '#/definitions/internal_app_breach.CreateBreachResponse'
-        "400":
-          description: Invalid request (validation error)
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Create a Breach Notification
-      tags:
-      - Breaches
-  /breach/details:
+  /breaches/details:
     get:
       consumes:
       - application/json
@@ -2679,7 +2679,7 @@ paths:
       summary: Save Breach Details and Subjects
       tags:
       - Breaches
-  /breach/harm:
+  /breaches/harm:
     get:
       consumes:
       - application/json
@@ -2773,7 +2773,7 @@ paths:
       summary: Save Breach Potential Harms
       tags:
       - Breaches
-  /breach/recovery:
+  /breaches/recovery:
     get:
       consumes:
       - application/json
@@ -2906,6 +2906,46 @@ paths:
       summary: Get Complaint by Tracking Number
       tags:
       - Complaints
+    post:
+      consumes:
+      - application/json
+      description: Create a new complaint. This will create a draft application and
+        return the tracking number. Organization is optional.
+      parameters:
+      - description: Complaint request payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_complaints.CreateComplaintRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns application tracking number
+          schema:
+            $ref: '#/definitions/internal_app_complaints.CreateComplaintResponse'
+        "400":
+          description: Invalid request (validation error)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create a Complaint
+      tags:
+      - Complaints
   /complaints/attachments:
     get:
       consumes:
@@ -2982,47 +3022,6 @@ paths:
               type: string
             type: object
       summary: Add an attachment to a complaint
-      tags:
-      - Complaints
-  /complaints/create:
-    post:
-      consumes:
-      - application/json
-      description: Create a new complaint. This will create a draft application and
-        return the tracking number. Organization is optional.
-      parameters:
-      - description: Complaint request payload
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_complaints.CreateComplaintRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns application tracking number
-          schema:
-            $ref: '#/definitions/internal_app_complaints.CreateComplaintResponse'
-        "400":
-          description: Invalid request (validation error)
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Create a Complaint
       tags:
       - Complaints
   /complaints/list:

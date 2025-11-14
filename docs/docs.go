@@ -201,7 +201,68 @@ const docTemplate = `{
                 }
             }
         },
-        "/breach/attachments": {
+        "/breaches": {
+            "post": {
+                "description": "Create a new breach notification. This will create a new application (or reuse one if tracking number is provided).\nIf a registry ID is provided, organization details are autofilled. Otherwise, organization details must be manually provided.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "Create a Breach Notification",
+                "parameters": [
+                    {
+                        "description": "Breach notification request payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_breach.CreateBreachRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns application tracking number",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_breach.CreateBreachResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request (validation error)",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/breaches/attachments": {
             "get": {
                 "description": "Retrieves all attachments for a breach identified by tracking number.",
                 "consumes": [
@@ -337,7 +398,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/breach/consequence-scales": {
+        "/breaches/consequence-scales": {
             "get": {
                 "description": "Retrieves all predefined breach consequence scales (NEGLIGIBLE, LIMITED, SIGNIFICANT, MAXIMUM) with their descriptions.",
                 "consumes": [
@@ -390,7 +451,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/breach/consequences": {
+        "/breaches/consequences": {
             "get": {
                 "description": "Retrieves all recorded consequences for a breach by tracking number, including consequence type and scale details.",
                 "consumes": [
@@ -529,68 +590,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/breach/create": {
-            "post": {
-                "description": "Create a new breach notification. This will create a new application (or reuse one if tracking number is provided).\nIf a registry ID is provided, organization details are autofilled. Otherwise, organization details must be manually provided.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Breaches"
-                ],
-                "summary": "Create a Breach Notification",
-                "parameters": [
-                    {
-                        "description": "Breach notification request payload",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_breach.CreateBreachRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Returns application tracking number",
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_breach.CreateBreachResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request (validation error)",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/breach/details": {
+        "/breaches/details": {
             "get": {
                 "description": "Retrieve the breach details, data subjects, and personal data affected for a given tracking number.",
                 "consumes": [
@@ -726,7 +726,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/breach/harm": {
+        "/breaches/harm": {
             "get": {
                 "description": "Retrieves all potential harms selected for a breach by tracking number, including submitter info.",
                 "consumes": [
@@ -865,7 +865,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/breach/recovery": {
+        "/breaches/recovery": {
             "get": {
                 "description": "Retrieves the recorded containment and recovery measures for a given breach tracking number.",
                 "consumes": [
@@ -1059,6 +1059,65 @@ const docTemplate = `{
                         }
                     }
                 }
+            },
+            "post": {
+                "description": "Create a new complaint. This will create a draft application and return the tracking number. Organization is optional.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Complaints"
+                ],
+                "summary": "Create a Complaint",
+                "parameters": [
+                    {
+                        "description": "Complaint request payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_complaints.CreateComplaintRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns application tracking number",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_complaints.CreateComplaintResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request (validation error)",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
             }
         },
         "/complaints/attachments": {
@@ -1160,67 +1219,6 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Complaint not found",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/complaints/create": {
-            "post": {
-                "description": "Create a new complaint. This will create a draft application and return the tracking number. Organization is optional.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Complaints"
-                ],
-                "summary": "Create a Complaint",
-                "parameters": [
-                    {
-                        "description": "Complaint request payload",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_complaints.CreateComplaintRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Returns application tracking number",
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_complaints.CreateComplaintResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request (validation error)",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {

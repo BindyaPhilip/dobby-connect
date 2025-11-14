@@ -9,8 +9,8 @@ import (
 )
 
 func InitializeRoutes(router *mux.Router, svc BreachServiceImpl, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) http.Handler {
-	group := router.PathPrefix("/breach").Subrouter()
-	_transport.Post(group, "/create", httpEncoders.EndpointHandler(svc.CreateBreach))
+	group := router.PathPrefix("/breaches").Subrouter()
+	_transport.Post(group, "", httpEncoders.EndpointHandler(svc.CreateBreach))
 	_transport.Post(group, "/details", httpEncoders.EndpointHandler(svc.SaveBreachDetailsAndSubjects))
 	_transport.Post(group, "/recovery", httpEncoders.EndpointHandler(svc.SaveContainmentAndRecovery))
 	_transport.Post(group, "/consequences", httpEncoders.EndpointHandler(svc.SaveBreachConsequence))

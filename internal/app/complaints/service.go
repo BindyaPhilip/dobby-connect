@@ -208,8 +208,8 @@ func (s service) GetComplaintByTrackingNumber(ctx context.Context, trackingNumbe
 		PreviousContactLastName:    utils.SQLNullStringToString(complaint.PreviousContactLastName),
 		PreviousContactEmail:       utils.SQLNullStringToString(complaint.PreviousContactEmail),
 		PreviousContactPhone:       utils.SQLNullStringToString(complaint.PreviousContactPhone),
-		CreatedAt:                  complaint.CreatedAt.Format(time.RFC3339),
-		UpdatedAt:                  complaint.UpdatedAt.Format(time.RFC3339),
+		CreatedAt:                  complaint.CreatedAt.Format(time.DateTime),
+		UpdatedAt:                  complaint.UpdatedAt.Format(time.DateTime),
 	}, nil
 }
 
@@ -332,8 +332,8 @@ func (s service) GetPersonMakingComplaintByTrackingNumber(ctx context.Context, t
 		VillageID:      person.VillageID,
 		Street:         person.Street,
 		SubmissionType: person.SubmissionType,
-		CreatedAt:      person.CreatedAt.Format(time.RFC3339),
-		UpdatedAt:      person.UpdatedAt.Format(time.RFC3339),
+		CreatedAt:      person.CreatedAt.Format(time.DateTime),
+		UpdatedAt:      person.UpdatedAt.Format(time.DateTime),
 	}, nil
 }
 
@@ -522,8 +522,8 @@ func (s service) GetComplaintAttachmentsByTrackingNumber(ctx context.Context, tr
 			ID:        a.ID,
 			Key:       a.Key,
 			FileName:  a.FileName,
-			CreatedAt: a.CreatedAt.Format(time.RFC3339),
-			UpdatedAt: a.UpdatedAt.Format(time.RFC3339),
+			CreatedAt: a.CreatedAt.Format(time.DateTime),
+			UpdatedAt: a.UpdatedAt.Format(time.DateTime),
 		})
 	}
 
@@ -697,8 +697,8 @@ func (s service) ListComplaints(ctx context.Context, request httpRequests.PagedR
 			ApplicationStatus:    c.ApplicationStatus,
 			ComplaintTypeCode:    c.ComplaintTypeCode,
 			ComplaintTypeLabel:   c.ComplaintTypeLabel,
-			ComplaintCreatedAt:   c.ComplaintCreatedAt.Format(time.RFC3339),
-			ComplaintUpdatedAt:   c.ComplaintUpdatedAt.Format(time.RFC3339),
+			ComplaintCreatedAt:   c.ComplaintCreatedAt.Format(time.DateTime),
+			ComplaintUpdatedAt:   c.ComplaintUpdatedAt.Format(time.DateTime),
 			OrganizationName:     c.OrganizationName,
 			OrganizationEmail:    utils.SQLNullStringToString(c.OrganizationEmail),
 			PersonFirstName:      utils.SQLNullStringToString(c.FirstName),
