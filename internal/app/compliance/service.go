@@ -102,7 +102,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 			"Category":          cty.CategoryName,
 			"Type":              string(cty.CategoryType),
 			"Count":             strconv.FormatInt(cty.NumberOfAudits, 10),
-			"ImplementationPct": fmt.Sprintf("%s%", strconv.FormatInt(cty.ImplementationPercentage, 10)),
+			"ImplementationPct": fmt.Sprintf("%s%%", strconv.FormatInt(cty.ImplementationPercentage, 10)),
 		})
 	}
 
@@ -299,7 +299,6 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 	if err != nil {
 
 	}
-	fmt.Println(string(d))
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "ANNUAL_COMPLIANCE_REPORT", request.TrackingNumber, body)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
