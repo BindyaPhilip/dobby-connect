@@ -331,9 +331,9 @@ func (s service) SavePersonalDataAffected(ctx context.Context, req PersonalDataA
 	if req.TrackingNumber == "" {
 		return "", pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), req)
 	}
-	if len(req.PersonalDataAffected) == 0 {
-		return "", pkgError.ValidationError[any](fmt.Errorf("personalDataAffected is required"), req)
-	}
+	//	if len(req.PersonalDataAffected) == 0 {
+	//		return "", pkgError.ValidationError[any](fmt.Errorf("personalDataAffected is required"), req)
+	//	}
 
 	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, req.TrackingNumber)
 	if err != nil {
