@@ -299,7 +299,6 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 	if err != nil {
 
 	}
-	fmt.Println(string(d))
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "ANNUAL_COMPLIANCE_REPORT", request.TrackingNumber, body)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)

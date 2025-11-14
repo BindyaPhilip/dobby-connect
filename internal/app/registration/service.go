@@ -1778,6 +1778,22 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 					NewValue:  registration.Phone,
 				})
 			}
+			if dbRegistry.RegistrationNumber != registration.RegistrationNumber {
+				changesMade = append(changesMade, ChangeMade{
+					Section:   organizationSection,
+					FieldName: "registrationNumber",
+					OldValue:  dbRegistry.RegistrationNumber,
+					NewValue:  registration.RegistrationNumber,
+				})
+			}
+			if dbRegistry.PrimaryRegulatorID != registration.PrimaryRegulatorID {
+				changesMade = append(changesMade, ChangeMade{
+					Section:   organizationSection,
+					FieldName: "primaryRegulatorName",
+					OldValue:  dbRegistry.PrimaryRegulatorID,
+					NewValue:  registration.PrimaryRegulatorName,
+				})
+			}
 			if len(changesMade) > 0 {
 				savedChanges, err := json.Marshal(changesMade)
 				if err != nil {
@@ -2115,7 +2131,24 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 	for _, memb := range dpo.Memberships {
 		memberships = append(memberships, memb.Name)
 	}
+	classifications := make([]string, 0)
+	classificationId := registration.ClassificationID
+	for {
+		classification, err := s.db.GetClassificationById(ctx, classificationId)
+		if err != nil {
+			return "", nil
+		}
+		classifications = append(classifications, classification.Description)
+		if !classification.ParentID.Valid {
+			break
+		}
+		classificationId = classification.ParentID.UUID
+	}
 
+	dataSources, err := utils.JSONBToStringSlice(registration.DataSources)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
 	body := map[string]interface{}{
 		"Organization": map[string]interface{}{
 			"IsMobileMoneyAgent": registration.IsBanking,
@@ -2129,9 +2162,9 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 			"Phone":              registration.Phone,
 		},
 		"Business": map[string]interface{}{
-			"MainSector":             "Information and Communication",
-			"SubSector":              "Software Development",
-			"Activity":               "AI-powered data analytics for public sector",
+			"MainSector":             classifications[2],
+			"SubSector":              classifications[1],
+			"Activity":               classifications[0],
 			"CountryOfIncorporation": "Uganda",
 			"Nature":                 registration.NatureOfBusiness,
 			"PrimaryRegulator":       registration.PrimaryRegulatorName,
@@ -2166,6 +2199,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 			"Certifications":    strings.Join(certifications, " , "),
 			"Memberships":       strings.Join(memberships, " , "),
 		},
+		"DataSources":    dataSources,
 		"DataCollection": dataCategoryResponse,
 		"ChildrenData": map[string]interface{}{
 			"CollectsChildrenData": collectsChildrenData,
