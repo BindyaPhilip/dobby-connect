@@ -197,6 +197,8 @@ const (
 	ApplicationTypeRegistration string = "REGISTRATION"
 	ApplicationTypeRenewal      string = "RENEWAL"
 	ApplicationTypeComplaince   string = "COMPLIANCE"
+	ApplicationTypeComplaint    string = "COMPLAINT"
+	ApplicationTypeBreach       string = "BREACH"
 
 	DataCollectionScopePersonalData     string = "PERSONAL"
 	DataCollectionScopeChildren         string = "CHILDREN"
@@ -208,6 +210,17 @@ func TxOptions() pgx.TxOptions {
 		IsoLevel:   pgx.ReadCommitted,
 		AccessMode: pgx.ReadWrite,
 	}
+}
+
+type SingleDataCategoryRequest struct {
+	ItemId  string   `json:"itemId" validate:"required"`
+	Options []string `json:"options" validate:"required"`
+}
+
+type SingleDataCategoryResponse struct {
+	ItemId   uuid.UUID `json:"itemId"`
+	ItemName string    `json:"itemName"`
+	Options  []string  `json:"options" validate:"required"`
 }
 
 func ByteArrayToJsonB(ba []byte) pgtype.JSONB {

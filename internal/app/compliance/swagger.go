@@ -156,18 +156,18 @@ func _() {}
 // @Router			/compliance/audits [post]
 func _() {}
 
-// @Summary		Save Conclusion
+// @Summary		Save Declaration
 // @Description	Save or update compliance report conclusion
 // @Tags			Compliance
 // @Accept			json
 // @Produce		json
-// @Param			request	body		ComplainceConclusionRequest	true	"Conclusion data"
-// @Success		200		{object}	map[string]string			"Returns tracking number"
-// @Failure		400		{object}	map[string]string			"Invalid request or tracking number"
-// @Failure		401		{object}	map[string]string			"Unauthorized"
-// @Failure		403		{object}	map[string]string			"Cannot update in current status"
-// @Failure		500		{object}	map[string]string			"Internal server error"
-// @Router			/compliance/conclusion [post]
+// @Param			request	body		DeclarationRequest	true	"Conclusion data"
+// @Success		200		{object}	map[string]string	"Returns tracking number"
+// @Failure		400		{object}	map[string]string	"Invalid request or tracking number"
+// @Failure		401		{object}	map[string]string	"Unauthorized"
+// @Failure		403		{object}	map[string]string	"Cannot update in current status"
+// @Failure		500		{object}	map[string]string	"Internal server error"
+// @Router			/compliance/declaration [post]
 func _() {}
 
 // @Summary		Save Attachments
@@ -209,7 +209,7 @@ func _() {}
 // @Failure		401		{object}	map[string]string		"Unauthorized"
 // @Failure		403		{object}	map[string]string		"Forbidden"
 // @Failure		500		{object}	map[string]string		"Internal server error"
-// @Router			/compliance/query
+// @Router			/compliance/query [post]
 func _() {}
 
 // @Summary		Get Compliance Report
@@ -348,18 +348,18 @@ func _() {}
 func _() {}
 
 // @Summary		Get Conclusion
-// @Description	Get compliance conclusion by tracking number
+// @Description	Get compliance declaration by tracking number
 // @Tags			Compliance
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth
-// @Param			trackingNumber	query		string							true	"Tracking number"
-// @Success		200				{object}	ComplainceConclusionResponse	"Conclusion details"
-// @Failure		400				{object}	map[string]string				"Invalid tracking number"
-// @Failure		401				{object}	map[string]string				"Unauthorized"
-// @Failure		404				{object}	map[string]string				"Conclusion not found"
-// @Failure		500				{object}	map[string]string				"Internal server error"
-// @Router			/compliance/conclusion [get]
+// @Param			trackingNumber	query		string				true	"Tracking number"
+// @Success		200				{object}	DeclarationResponse	"Declaration details"
+// @Failure		400				{object}	map[string]string	"Invalid tracking number"
+// @Failure		401				{object}	map[string]string	"Unauthorized"
+// @Failure		404				{object}	map[string]string	"Conclusion not found"
+// @Failure		500				{object}	map[string]string	"Internal server error"
+// @Router			/compliance/declaration [get]
 func _() {}
 
 // @Summary		Get Attachments

@@ -125,6 +125,1590 @@
                 }
             }
         },
+        "/breach": {
+            "get": {
+                "description": "Retrieve a breach notification record using its tracking number. Returns registry or organization details along with notifier personal info. The village is returned as villageId only.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "Get Breach Notification by Tracking Number",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Application tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns breach notification details including registry/organization and notifier info",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_breach.GetBreachResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request (validation error)",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Breach not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/breach/attachments": {
+            "get": {
+                "description": "Retrieves all attachments for a breach identified by tracking number.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "Get breach attachments",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Breach tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns a list of breach attachments",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_breach.GetBreachAttachmentsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Breach not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Creates a new attachment for a breach identified by tracking number, or updates the file if the key already exists.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "Create or update a breach attachment",
+                "parameters": [
+                    {
+                        "description": "Attachment data including tracking number, key, and file name",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_breach.CreateBreachAttachmentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns the tracking number of the breach",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_breach.CreateBreachAttachmentResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Breach not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/breach/consequence-scales": {
+            "get": {
+                "description": "Retrieves all predefined breach consequence scales (NEGLIGIBLE, LIMITED, SIGNIFICANT, MAXIMUM) with their descriptions.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "Get Breach Consequence Scales",
+                "responses": {
+                    "200": {
+                        "description": "Returns a list of breach consequence scales",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/internal_app_breach.ConsequenceScaleResponse"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/breach/consequences": {
+            "get": {
+                "description": "Retrieves all recorded consequences for a breach by tracking number, including consequence type and scale details.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "Get Breach Consequences",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Breach tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns a list of breach consequences of type and scale details",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/internal_app_breach.BreachConsequenceResponse"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Breach not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Saves a consequence for a breach identified by tracking number. Requires consequence type and scale.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "Save Breach Consequence",
+                "parameters": [
+                    {
+                        "description": "Breach consequence payload",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_breach.BreachConsequenceRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns the breach tracking number",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Breach not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/breach/create": {
+            "post": {
+                "description": "Create a new breach notification. This will create a new application (or reuse one if tracking number is provided).\nIf a registry ID is provided, organization details are autofilled. Otherwise, organization details must be manually provided.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "Create a Breach Notification",
+                "parameters": [
+                    {
+                        "description": "Breach notification request payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_breach.CreateBreachRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns application tracking number",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_breach.CreateBreachResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request (validation error)",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/breach/details": {
+            "get": {
+                "description": "Retrieve the breach details, data subjects, and personal data affected for a given tracking number.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "Get Breach Details and Subjects",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Application tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns breach details including data subjects and personal data affected",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_breach.GetBreachDetailsAndSubjectsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Breach not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Saves the breach details, data subjects, and personal data affected for a given tracking number.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "Save Breach Details and Subjects",
+                "parameters": [
+                    {
+                        "description": "Breach details and subjects payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_breach.BreachDetailsAndSubjectsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns tracking number of saved breach",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Breach not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/breach/harm": {
+            "get": {
+                "description": "Retrieves all potential harms selected for a breach by tracking number, including submitter info.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "Get Breach Potential Harms",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Breach tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns a list of potential harms with submitter info",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/internal_app_breach.BreachPotentialHarmResponse"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Breach not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Saves selected potential harms for a breach, along with the submitter's first and last name.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "Save Breach Potential Harms",
+                "parameters": [
+                    {
+                        "description": "Selected harms and submitter info",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_breach.BreachPotentialHarmsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns the breach tracking number",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Breach not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/breach/recovery": {
+            "get": {
+                "description": "Retrieves the recorded containment and recovery measures for a given breach tracking number.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "Get Containment and Recovery Details",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Breach tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns containment and recovery information for the given tracking number",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_breach.ContainmentRecoveryResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Record not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Records or updates the measures taken before, during, and after a breach to contain and recover data.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "Save Containment and Recovery Information",
+                "parameters": [
+                    {
+                        "description": "Containment and Recovery request payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_breach.ContainmentRecoveryRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns the tracking number of the saved breach record",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Breach not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/complaints": {
+            "get": {
+                "description": "Retrieve full complaint details using a tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Complaints"
+                ],
+                "summary": "Get Complaint by Tracking Number",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking Number of the complaint",
+                        "name": "trackingNumber",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Complaint details",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_complaints.GetComplaintResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request - Invalid tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Complaint not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/complaints/attachments": {
+            "get": {
+                "description": "Retrieve all attachments for a complaint using the tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Complaints"
+                ],
+                "summary": "Get Complaint Attachments",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking Number of the complaint",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_complaints.GetComplaintAttachmentsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request - Invalid tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Complaint not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Adds a file attachment to a complaint using its tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Complaints"
+                ],
+                "summary": "Add an attachment to a complaint",
+                "parameters": [
+                    {
+                        "description": "Attachment request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_complaints.CreateComplaintAttachmentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Attachment created",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_complaints.CreateComplaintAttachmentResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request - validation error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Complaint not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/complaints/create": {
+            "post": {
+                "description": "Create a new complaint. This will create a draft application and return the tracking number. Organization is optional.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Complaints"
+                ],
+                "summary": "Create a Complaint",
+                "parameters": [
+                    {
+                        "description": "Complaint request payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_complaints.CreateComplaintRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns application tracking number",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_complaints.CreateComplaintResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request (validation error)",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/complaints/list": {
+            "get": {
+                "description": "Retrieve a paginated list of complaints with optional filters such as tracking number, complaint name, application status, and organization name.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Complaints"
+                ],
+                "summary": "List Complaints",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Page size, default 10",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number, starting from 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by exact tracking number",
+                        "name": "trackingNumber",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by first or last name of person making complaint",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by application status",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by organization name",
+                        "name": "type",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated list of complaints",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_complaints.ListComplaintsPagination"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/complaints/person": {
+            "get": {
+                "description": "Retrieve the person making the complaint associated with a complaint tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Complaints"
+                ],
+                "summary": "Get Person Making Complaint by Tracking Number",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking Number of the complaint",
+                        "name": "trackingNumber",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Person making complaint details",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_complaints.GetPersonMakingComplaintResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request - Invalid tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found - Complaint or person making complaint not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Add a person making a complaint using a complaint's tracking number. All fields are required.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Complaints"
+                ],
+                "summary": "Create Person Making Complaint",
+                "parameters": [
+                    {
+                        "description": "Person Making Complaint payload",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_complaints.CreatePersonMakingComplaintRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns the tracking number of the complaint",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_complaints.CreatePersonMakingComplaintResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request - Validation error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Complaint not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/complaints/personal-data-affected": {
+            "get": {
+                "description": "Retrieve all personal data categories affected in a complaint by its tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Complaints"
+                ],
+                "summary": "Get Personal Data Affected by Tracking Number",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking Number of the complaint",
+                        "name": "trackingNumber",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Personal data affected details",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_complaints.GetPersonalDataAffectedResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request - Invalid tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found - Complaint or personal data affected not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Save personal data affected for a complaint identified by tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Complaints"
+                ],
+                "summary": "Save Personal Data Affected",
+                "parameters": [
+                    {
+                        "description": "Personal data affected request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_complaints.PersonalDataAffectedRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tracking number of the complaint",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request - validation error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Complaint not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/complaints/preview-letter": {
+            "get": {
+                "description": "Generate a complaint letter PDF for a given tracking number.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Complaints"
+                ],
+                "summary": "Generate Complaint Letter",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking Number of the complaint",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns the generated complaint letter file name",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request - Invalid tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Complaint or person making the complaint not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/complaints/submit": {
+            "post": {
+                "description": "Update the status of an application to \"submitted\" given its tracking number.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Complaints"
+                ],
+                "summary": "Submit Application",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking Number of the application",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns the updated application tracking number and status",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_complaints.UpdateApplicationStatusResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request - Invalid tracking number or application not associated with a complaint",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Application not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/complaints/types": {
+            "get": {
+                "description": "Retrieve all seeded complaint types",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Complaints"
+                ],
+                "summary": "List Complaint Types",
+                "responses": {
+                    "200": {
+                        "description": "List of complaint types",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/internal_app_complaints.ComplaintTypeResponse"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/compliance": {
             "get": {
                 "security": [
@@ -198,7 +1782,7 @@
                 }
             }
         },
-        "/compliance/approve-compliance": {
+        "/compliance/approve": {
             "post": {
                 "description": "Legal approval for compliance report",
                 "consumes": [
@@ -211,152 +1795,6 @@
                     "Compliance"
                 ],
                 "summary": "Approve Compliance (Legal)",
-                "parameters": [
-                    {
-                        "description": "Approval data",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.ApproveComplianceRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Returns success message",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/compliance/approve-director": {
-            "post": {
-                "description": "Director approval for compliance report",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Compliance"
-                ],
-                "summary": "Approve Compliance (Director)",
-                "parameters": [
-                    {
-                        "description": "Approval data",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.ApproveComplianceRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Returns success message",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/compliance/approve-technical": {
-            "post": {
-                "description": "Technical approval for compliance report",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Compliance"
-                ],
-                "summary": "Approve Compliance (Technical)",
                 "parameters": [
                     {
                         "description": "Approval data",
@@ -993,14 +2431,14 @@
                 }
             }
         },
-        "/compliance/conclusion": {
+        "/compliance/declaration": {
             "get": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Get compliance conclusion by tracking number",
+                "description": "Get compliance declaration by tracking number",
                 "consumes": [
                     "application/json"
                 ],
@@ -1022,9 +2460,9 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Conclusion details",
+                        "description": "Declaration details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.ComplainceConclusionResponse"
+                            "$ref": "#/definitions/internal_app_compliance.DeclarationResponse"
                         }
                     },
                     "400": {
@@ -1076,7 +2514,7 @@
                 "tags": [
                     "Compliance"
                 ],
-                "summary": "Save Conclusion",
+                "summary": "Save Declaration",
                 "parameters": [
                     {
                         "description": "Conclusion data",
@@ -1084,7 +2522,7 @@
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.ComplainceConclusionRequest"
+                            "$ref": "#/definitions/internal_app_compliance.DeclarationRequest"
                         }
                     }
                 ],
@@ -1857,9 +3295,9 @@
                 }
             }
         },
-        "/compliance/query-compliance": {
+        "/compliance/query": {
             "post": {
-                "description": "Legal query for compliance report",
+                "description": "query for compliance report",
                 "consumes": [
                     "application/json"
                 ],
@@ -1869,153 +3307,7 @@
                 "tags": [
                     "Compliance"
                 ],
-                "summary": "Query Compliance (Legal)",
-                "parameters": [
-                    {
-                        "description": "Query data",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.QueryComplianceRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Returns success message",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/compliance/query-director": {
-            "post": {
-                "description": "Director query for compliance report",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Compliance"
-                ],
-                "summary": "Query Compliance (Director)",
-                "parameters": [
-                    {
-                        "description": "Query data",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.QueryComplianceRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Returns success message",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/compliance/query-technical": {
-            "post": {
-                "description": "Technical query for compliance report",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Compliance"
-                ],
-                "summary": "Query Compliance (Technical)",
+                "summary": "Query Compliance",
                 "parameters": [
                     {
                         "description": "Query data",
@@ -5180,146 +6472,6 @@
                 }
             }
         },
-        "/registration/declaration": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Get registration declaration by tracking number",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Registration"
-                ],
-                "summary": "Get Registration declaration",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Tracking number",
-                        "name": "trackingNumber",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Declaration",
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_registration.DeclarationResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid tracking number",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "Data disclosure not found",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            },
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Save or update declaration details",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Registration"
-                ],
-                "summary": "Save Declaration Details",
-                "parameters": [
-                    {
-                        "description": "Declaration Data",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_registration.DeclarationRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Returns tracking number",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/registration/details": {
             "get": {
                 "security": [
@@ -6541,6 +7693,44 @@
                 "RegistrationTypeINDIVIDUAL"
             ]
         },
+        "github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest": {
+            "type": "object",
+            "required": [
+                "itemId",
+                "options"
+            ],
+            "properties": {
+                "itemId": {
+                    "type": "string"
+                },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse": {
+            "type": "object",
+            "required": [
+                "options"
+            ],
+            "properties": {
+                "itemId": {
+                    "type": "string"
+                },
+                "itemName": {
+                    "type": "string"
+                },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "internal_app_accounts.AccountRequest": {
             "type": "object",
             "properties": {
@@ -6607,6 +7797,825 @@
                     "type": "string"
                 },
                 "userId": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.BreachAttachmentResponse": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "fileName": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.BreachConsequenceRequest": {
+            "type": "object",
+            "properties": {
+                "consequenceTypeId": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "scaleId": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.BreachConsequenceResponse": {
+            "type": "object",
+            "properties": {
+                "breachId": {
+                    "type": "string"
+                },
+                "consequenceTypeDescription": {
+                    "type": "string"
+                },
+                "consequenceTypeId": {
+                    "type": "string"
+                },
+                "consequenceTypeName": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "scaleDescription": {
+                    "type": "string"
+                },
+                "scaleId": {
+                    "type": "string"
+                },
+                "scaleName": {
+                    "type": "string"
+                },
+                "scaleValue": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.BreachDetailsAndSubjectsRequest": {
+            "type": "object",
+            "properties": {
+                "affectedDataSubjects": {
+                    "type": "string"
+                },
+                "awarenessDetails": {
+                    "type": "string"
+                },
+                "awarenessMethod": {
+                    "type": "string"
+                },
+                "breachDate": {
+                    "type": "string"
+                },
+                "complaintDetails": {
+                    "type": "string"
+                },
+                "dataSubjects": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_breach.SingleDataCategoryRequest"
+                    }
+                },
+                "details": {
+                    "type": "string"
+                },
+                "individualsAware": {
+                    "type": "boolean"
+                },
+                "individualsComplained": {
+                    "type": "boolean"
+                },
+                "likelyCauses": {
+                    "type": "string"
+                },
+                "personalDataAffected": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_breach.SingleDataCategoryRequest"
+                    }
+                },
+                "reportedToAuthorities": {
+                    "type": "boolean"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.BreachPotentialHarmResponse": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "harmDescription": {
+                    "type": "string"
+                },
+                "harmId": {
+                    "type": "string"
+                },
+                "harmName": {
+                    "type": "string"
+                },
+                "submittedBy": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.BreachPotentialHarmsRequest": {
+            "type": "object",
+            "properties": {
+                "firstName": {
+                    "type": "string"
+                },
+                "harmIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "lastName": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.ConsequenceScaleResponse": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.ContainmentRecoveryRequest": {
+            "type": "object",
+            "properties": {
+                "dataRecovered": {
+                    "type": "boolean"
+                },
+                "dataRecoveryDetails": {
+                    "type": "string"
+                },
+                "measuresBeforeBreach": {
+                    "type": "string"
+                },
+                "minimizedEffectDetails": {
+                    "type": "string"
+                },
+                "minimizedEffectTaken": {
+                    "type": "boolean"
+                },
+                "preventiveMeasures": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_breach.PreventiveMeasure"
+                    }
+                },
+                "remedialActions": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.ContainmentRecoveryResponse": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "dataRecovered": {
+                    "type": "boolean"
+                },
+                "dataRecoveryDetails": {
+                    "type": "string"
+                },
+                "measuresBeforeBreach": {
+                    "type": "string"
+                },
+                "minimizedEffectDetails": {
+                    "type": "string"
+                },
+                "minimizedEffectTaken": {
+                    "type": "boolean"
+                },
+                "preventiveMeasures": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_breach.PreventiveMeasure"
+                    }
+                },
+                "remedialActions": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.CreateBreachAttachmentRequest": {
+            "type": "object",
+            "properties": {
+                "fileName": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.CreateBreachAttachmentResponse": {
+            "type": "object",
+            "properties": {
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.CreateBreachRequest": {
+            "type": "object",
+            "properties": {
+                "emailAddress": {
+                    "type": "string"
+                },
+                "firstName": {
+                    "type": "string"
+                },
+                "lastName": {
+                    "type": "string"
+                },
+                "organizationAddress": {
+                    "type": "string"
+                },
+                "organizationEmail": {
+                    "type": "string"
+                },
+                "organizationName": {
+                    "type": "string"
+                },
+                "organizationPhone": {
+                    "type": "string"
+                },
+                "phoneNumber": {
+                    "type": "string"
+                },
+                "registryId": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                },
+                "villageId": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.CreateBreachResponse": {
+            "type": "object",
+            "properties": {
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.GetBreachAttachmentsResponse": {
+            "type": "object",
+            "properties": {
+                "attachments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_breach.BreachAttachmentResponse"
+                    }
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.GetBreachDetailsAndSubjectsResponse": {
+            "type": "object",
+            "properties": {
+                "affectedDataSubjects": {
+                    "type": "string"
+                },
+                "awarenessDetails": {
+                    "type": "string"
+                },
+                "awarenessMethod": {
+                    "type": "string"
+                },
+                "breachDate": {
+                    "type": "string"
+                },
+                "complaintDetails": {
+                    "type": "string"
+                },
+                "dataSubjects": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse"
+                    }
+                },
+                "details": {
+                    "type": "string"
+                },
+                "individualsAware": {
+                    "type": "boolean"
+                },
+                "individualsComplained": {
+                    "type": "boolean"
+                },
+                "likelyCauses": {
+                    "type": "string"
+                },
+                "personalDataAffected": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse"
+                    }
+                },
+                "reportedToAuthorities": {
+                    "type": "boolean"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.GetBreachResponse": {
+            "type": "object",
+            "properties": {
+                "applicationId": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "emailAddress": {
+                    "type": "string"
+                },
+                "firstName": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lastName": {
+                    "type": "string"
+                },
+                "organizationAddress": {
+                    "type": "string"
+                },
+                "organizationEmail": {
+                    "type": "string"
+                },
+                "organizationName": {
+                    "type": "string"
+                },
+                "organizationPhone": {
+                    "type": "string"
+                },
+                "phoneNumber": {
+                    "type": "string"
+                },
+                "registryAddress": {
+                    "type": "string"
+                },
+                "registryEmail": {
+                    "type": "string"
+                },
+                "registryId": {
+                    "type": "string"
+                },
+                "registryName": {
+                    "type": "string"
+                },
+                "registryPhone": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                },
+                "villageId": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.PreventiveMeasure": {
+            "type": "object",
+            "required": [
+                "description",
+                "implementationDate"
+            ],
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "implementationDate": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.SingleDataCategoryRequest": {
+            "type": "object",
+            "required": [
+                "itemId",
+                "options"
+            ],
+            "properties": {
+                "itemId": {
+                    "type": "string"
+                },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "internal_app_complaints.ComplaintAttachmentResponse": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "fileName": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.ComplaintTypeResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "editable": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.CreateComplaintAttachmentRequest": {
+            "type": "object",
+            "required": [
+                "fileName",
+                "key",
+                "trackingNumber"
+            ],
+            "properties": {
+                "fileName": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.CreateComplaintAttachmentResponse": {
+            "type": "object",
+            "properties": {
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.CreateComplaintRequest": {
+            "type": "object",
+            "properties": {
+                "PreviousCommunicationModel": {
+                    "type": "string"
+                },
+                "PreviousContactEmail": {
+                    "type": "string"
+                },
+                "PreviousContactLastName": {
+                    "type": "string"
+                },
+                "PreviousTrackingNumber": {
+                    "type": "string"
+                },
+                "complainedBefore": {
+                    "type": "boolean"
+                },
+                "complaintTypeId": {
+                    "type": "string"
+                },
+                "isCustomer": {
+                    "type": "boolean"
+                },
+                "organizationId": {
+                    "type": "string"
+                },
+                "previousContactFirstName": {
+                    "type": "string"
+                },
+                "previousContactPhone": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.CreateComplaintResponse": {
+            "type": "object",
+            "properties": {
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.CreatePersonMakingComplaintRequest": {
+            "type": "object",
+            "properties": {
+                "ageBracket": {
+                    "type": "string"
+                },
+                "emailAddress": {
+                    "type": "string"
+                },
+                "firstName": {
+                    "type": "string"
+                },
+                "gender": {
+                    "type": "string"
+                },
+                "lastName": {
+                    "type": "string"
+                },
+                "phoneNumber": {
+                    "type": "string"
+                },
+                "street": {
+                    "type": "string"
+                },
+                "submissionType": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                },
+                "villageId": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.CreatePersonMakingComplaintResponse": {
+            "type": "object",
+            "properties": {
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.GetComplaintAttachmentsResponse": {
+            "type": "object",
+            "properties": {
+                "attachments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_complaints.ComplaintAttachmentResponse"
+                    }
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.GetComplaintResponse": {
+            "type": "object",
+            "properties": {
+                "complainedBefore": {
+                    "type": "boolean"
+                },
+                "complaintTypeId": {
+                    "type": "string"
+                },
+                "complaintTypeName": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "isCustomer": {
+                    "type": "boolean"
+                },
+                "organizationAddress": {
+                    "type": "string"
+                },
+                "organizationEmail": {
+                    "type": "string"
+                },
+                "organizationId": {
+                    "type": "string"
+                },
+                "organizationName": {
+                    "type": "string"
+                },
+                "organizationPhone": {
+                    "type": "string"
+                },
+                "previousCommunicationModel": {
+                    "type": "string"
+                },
+                "previousContactEmail": {
+                    "type": "string"
+                },
+                "previousContactFirstName": {
+                    "type": "string"
+                },
+                "previousContactLastName": {
+                    "type": "string"
+                },
+                "previousContactPhone": {
+                    "type": "string"
+                },
+                "previousTrackingNumber": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.GetPersonMakingComplaintResponse": {
+            "type": "object",
+            "properties": {
+                "ageBracket": {
+                    "type": "string"
+                },
+                "complaintId": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "emailAddress": {
+                    "type": "string"
+                },
+                "firstName": {
+                    "type": "string"
+                },
+                "gender": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lastName": {
+                    "type": "string"
+                },
+                "phoneNumber": {
+                    "type": "string"
+                },
+                "street": {
+                    "type": "string"
+                },
+                "submissionType": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                },
+                "villageId": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.GetPersonalDataAffectedResponse": {
+            "type": "object",
+            "properties": {
+                "dataCategories": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse"
+                    }
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.ListComplaintsPagination": {
+            "type": "object",
+            "properties": {
+                "limit": {
+                    "type": "integer"
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "rows": {},
+                "totalPages": {
+                    "type": "integer"
+                },
+                "totalRows": {
+                    "type": "integer"
+                }
+            }
+        },
+        "internal_app_complaints.PersonalDataAffectedRequest": {
+            "type": "object",
+            "required": [
+                "dataCategories",
+                "trackingNumber"
+            ],
+            "properties": {
+                "dataCategories": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest"
+                    }
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.UpdateApplicationStatusResponse": {
+            "type": "object",
+            "properties": {
+                "status": {
+                    "type": "string"
+                },
+                "trackingNumber": {
                     "type": "string"
                 }
             }
@@ -6722,9 +8731,6 @@
         },
         "internal_app_compliance.ComplainceAttachmentsRequest": {
             "type": "object",
-            "required": [
-                "attachments"
-            ],
             "properties": {
                 "attachments": {
                     "type": "array",
@@ -6748,25 +8754,6 @@
                     "items": {
                         "$ref": "#/definitions/internal_app_compliance.AttachmentResponse"
                     }
-                }
-            }
-        },
-        "internal_app_compliance.ComplainceConclusionRequest": {
-            "type": "object",
-            "properties": {
-                "conclusionText": {
-                    "type": "string"
-                },
-                "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_compliance.ComplainceConclusionResponse": {
-            "type": "object",
-            "properties": {
-                "conclusionText": {
-                    "type": "string"
                 }
             }
         },
@@ -7059,9 +9046,6 @@
         },
         "internal_app_compliance.ComplaintDetailRequest": {
             "type": "object",
-            "required": [
-                "natureOfComplaint"
-            ],
             "properties": {
                 "natureOfComplaint": {
                     "type": "string"
@@ -7311,6 +9295,52 @@
                     "type": "string"
                 },
                 "keyFindingsRecommendations": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_compliance.DeclarationRequest": {
+            "type": "object",
+            "properties": {
+                "conclusionText": {
+                    "type": "string"
+                },
+                "dateSubmitted": {
+                    "type": "string"
+                },
+                "declarantName": {
+                    "type": "string"
+                },
+                "personSubmittingName": {
+                    "type": "string"
+                },
+                "personSubmittingTitle": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_compliance.DeclarationResponse": {
+            "type": "object",
+            "properties": {
+                "conclusionText": {
+                    "type": "string"
+                },
+                "dateSubmitted": {
+                    "type": "string"
+                },
+                "declarantName": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "personSubmittingName": {
+                    "type": "string"
+                },
+                "personSubmittingTitle": {
                     "type": "string"
                 }
             }
@@ -8141,7 +10171,7 @@
                 "dataCategories": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_registration.SingleDataCategoryRequest"
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest"
                     }
                 },
                 "trackingNumber": {
@@ -8159,7 +10189,7 @@
                 "dataCategories": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_registration.SingleDataCategoryResponse"
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse"
                     }
                 },
                 "trackingNumber": {
@@ -8273,58 +10303,6 @@
                 },
                 "transferDataOutside": {
                     "type": "boolean"
-                }
-            }
-        },
-        "internal_app_registration.DeclarationRequest": {
-            "type": "object",
-            "required": [
-                "dateSubmitted",
-                "declarantName",
-                "personSubmittingName",
-                "personSubmittingTitle"
-            ],
-            "properties": {
-                "dateSubmitted": {
-                    "type": "string"
-                },
-                "declarantName": {
-                    "type": "string"
-                },
-                "personSubmittingName": {
-                    "type": "string"
-                },
-                "personSubmittingTitle": {
-                    "type": "string"
-                },
-                "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_registration.DeclarationResponse": {
-            "type": "object",
-            "required": [
-                "dateSubmitted",
-                "declarantName",
-                "personSubmittingName",
-                "personSubmittingTitle"
-            ],
-            "properties": {
-                "dateSubmitted": {
-                    "type": "string"
-                },
-                "declarantName": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "personSubmittingName": {
-                    "type": "string"
-                },
-                "personSubmittingTitle": {
-                    "type": "string"
                 }
             }
         },
@@ -8860,7 +10838,7 @@
                 "securityMeasures": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_registration.SingleDataCategoryRequest"
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest"
                     }
                 },
                 "trackingNumber": {
@@ -8874,49 +10852,11 @@
                 "securityMeasures": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_registration.SingleDataCategoryResponse"
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse"
                     }
                 },
                 "trackingNumber": {
                     "type": "string"
-                }
-            }
-        },
-        "internal_app_registration.SingleDataCategoryRequest": {
-            "type": "object",
-            "required": [
-                "itemId",
-                "options"
-            ],
-            "properties": {
-                "itemId": {
-                    "type": "string"
-                },
-                "options": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                }
-            }
-        },
-        "internal_app_registration.SingleDataCategoryResponse": {
-            "type": "object",
-            "required": [
-                "options"
-            ],
-            "properties": {
-                "itemId": {
-                    "type": "string"
-                },
-                "itemName": {
-                    "type": "string"
-                },
-                "options": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
                 }
             }
         },

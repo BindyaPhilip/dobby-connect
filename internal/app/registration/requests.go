@@ -2,6 +2,8 @@ package registration
 
 import (
 	"fmt"
+
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 )
 
 type EntityRegistrationRequest struct {
@@ -60,14 +62,10 @@ type DpoDetailsRequest struct {
 }
 
 type DataCategoryRequest struct {
-	TrackingNumber string                      `json:"trackingNumber" validate:"required"`
-	DataCategories []SingleDataCategoryRequest `json:"dataCategories" validate:"required"`
+	TrackingNumber string                            `json:"trackingNumber" validate:"required"`
+	DataCategories []utils.SingleDataCategoryRequest `json:"dataCategories" validate:"required"`
 }
 
-type SingleDataCategoryRequest struct {
-	ItemId  string   `json:"itemId" validate:"required"`
-	Options []string `json:"options" validate:"required"`
-}
 type DataCollectionPurposeRequest struct {
 	TrackingNumber         string  `json:"trackingNumber" validate:"required"`
 	Purpose                string  `json:"purpose" validate:"required"`
@@ -78,8 +76,8 @@ type DataCollectionPurposeRequest struct {
 }
 
 type SecurityMeasuresRequest struct {
-	TrackingNumber   string                      `json:"trackingNumber" validate:"required"`
-	SecurityMeasures []SingleDataCategoryRequest `json:"securityMeasures" validate:"required"`
+	TrackingNumber   string                            `json:"trackingNumber" validate:"required"`
+	SecurityMeasures []utils.SingleDataCategoryRequest `json:"securityMeasures" validate:"required"`
 }
 
 type DisclosureBodyAndPurposeRequest struct {

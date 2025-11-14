@@ -4,9 +4,10 @@ import (
 	"context"
 	sqlx "database/sql"
 	"fmt"
-	"github.com/jackc/pgtype"
 	"log"
 	"time"
+
+	"github.com/jackc/pgtype"
 
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/external"

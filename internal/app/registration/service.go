@@ -824,7 +824,7 @@ func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetRe
 	return registration, nil
 }
 
-func (s service) validateDataOption(ctx context.Context, categories SingleDataCategoryRequest) (db.DataCollection, error) {
+func (s service) validateDataOption(ctx context.Context, categories utils.SingleDataCategoryRequest) (db.DataCollection, error) {
 	item, err := s.db.GetDataCollectionByID(ctx, utils.StringToUUID(categories.ItemId))
 	if err != nil {
 
@@ -1209,15 +1209,15 @@ func (s service) GetDataCategories(ctx context.Context, request httpRequests.Pag
 		return DataCategoryResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	dataCategories := make([]SingleDataCategoryResponse, 0)
+	dataCategories := make([]utils.SingleDataCategoryResponse, 0)
 	for _, category := range dbDataCategories {
 		options, err := utils.JSONBToStringSlice(category.Options)
 		if err != nil {
 			return DataCategoryResponse{}, pkgError.SQLError[any](errors.New("Error parsing data category options"), request)
 		}
 
-		dataCategories = append(dataCategories, SingleDataCategoryResponse{
-			ItemId:   category.DataCollectionID.String(),
+		dataCategories = append(dataCategories, utils.SingleDataCategoryResponse{
+			ItemId:   category.DataCollectionID,
 			ItemName: category.Name,
 			Options:  options,
 		})
@@ -1243,15 +1243,15 @@ func (s service) GetChildrenData(ctx context.Context, request httpRequests.Paged
 		return DataCategoryResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	childrenData := make([]SingleDataCategoryResponse, 0)
+	childrenData := make([]utils.SingleDataCategoryResponse, 0)
 	for _, childData := range dbChildrenData {
 		options, err := utils.JSONBToStringSlice(childData.Options)
 		if err != nil {
 			return DataCategoryResponse{}, pkgError.SQLError[any](errors.New("Error parsing children data options"), request)
 		}
 
-		childrenData = append(childrenData, SingleDataCategoryResponse{
-			ItemId:   childData.DataCollectionID.String(),
+		childrenData = append(childrenData, utils.SingleDataCategoryResponse{
+			ItemId:   childData.DataCollectionID,
 			ItemName: childData.Name,
 			Options:  options,
 		})
@@ -1357,7 +1357,7 @@ func (s service) GetSecurityMeasures(ctx context.Context, request httpRequests.P
 		return SecurityMeasuresResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	securityMeasures := make([]SingleDataCategoryResponse, 0)
+	securityMeasures := make([]utils.SingleDataCategoryResponse, 0)
 	for _, measure := range dbSecurityMeasures {
 		options, err := utils.JSONBToStringSlice(measure.Options)
 		if err != nil {
@@ -1366,8 +1366,8 @@ func (s service) GetSecurityMeasures(ctx context.Context, request httpRequests.P
 		if err != nil {
 			continue // Skip if we can't determine the scope
 		}
-		securityMeasures = append(securityMeasures, SingleDataCategoryResponse{
-			ItemId:   measure.DataCollectionID.String(),
+		securityMeasures = append(securityMeasures, utils.SingleDataCategoryResponse{
+			ItemId:   measure.DataCollectionID,
 			ItemName: measure.Name,
 			Options:  options,
 		})

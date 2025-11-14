@@ -1,0 +1,319 @@
+-- name: UpsertBreach :one
+INSERT INTO breaches (
+    application_id,
+    registry_id,
+    first_name,
+    last_name,
+    email_address,
+    phone_number,
+    organization_name,
+    organization_email,
+    organization_address,
+    organization_phone,
+    village_id,
+    created_at,
+    updated_at
+)
+VALUES (
+           $1, $2, $3, $4, $5, $6,
+           $7, $8, $9, $10, $11,
+           now(), now()
+       )
+    ON CONFLICT (application_id)
+DO UPDATE SET
+    registry_id = EXCLUDED.registry_id,
+           first_name = EXCLUDED.first_name,
+           last_name = EXCLUDED.last_name,
+           email_address = EXCLUDED.email_address,
+           phone_number = EXCLUDED.phone_number,
+           organization_name = EXCLUDED.organization_name,
+           organization_email = EXCLUDED.organization_email,
+           organization_address = EXCLUDED.organization_address,
+           organization_phone = EXCLUDED.organization_phone,
+           village_id = EXCLUDED.village_id,
+           updated_at = now()
+           RETURNING
+           id,
+           application_id,
+           registry_id,
+           first_name,
+           last_name,
+           email_address,
+           phone_number,
+           organization_name,
+           organization_email,
+           organization_address,
+           organization_phone,
+           village_id,
+           created_at,
+           updated_at;
+
+
+-- name: GetBreachByTrackingNumber :one
+SELECT
+    b.id,
+    a.tracking_number,
+    b.application_id,
+    b.registry_id,
+    r.name AS registry_name,
+    r.email AS registry_email,
+    r.street_address AS registry_address,
+    r.phone AS registry_phone,
+    b.first_name,
+    b.last_name,
+    b.email_address,
+    b.phone_number,
+    b.organization_name,
+    b.organization_email,
+    b.organization_address,
+    b.organization_phone,
+    b.village_id,
+    b.created_at,
+    b.updated_at
+FROM breaches b
+         JOIN applications a ON b.application_id = a.id
+         LEFT JOIN registry r ON b.registry_id = r.id
+WHERE a.tracking_number = $1;
+
+
+-- name: UpsertBreachDetails :exec
+INSERT INTO breach_details (
+    breach_id,
+    breach_date,
+    details,
+    likely_causes,
+    affected_data_subjects_count,
+    individuals_aware,
+    awareness_method,
+    awareness_details,
+    individuals_complained,
+    complaint_details,
+    reported_to_authorities,
+    created_at,
+    updated_at
+) VALUES (
+             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now(), now()
+         )
+    ON CONFLICT (breach_id)
+DO UPDATE SET
+    breach_date = EXCLUDED.breach_date,
+           details = EXCLUDED.details,
+           likely_causes = EXCLUDED.likely_causes,
+           affected_data_subjects_count = EXCLUDED.affected_data_subjects_count,
+           individuals_aware = EXCLUDED.individuals_aware,
+           awareness_method = EXCLUDED.awareness_method,
+           awareness_details = EXCLUDED.awareness_details,
+           individuals_complained = EXCLUDED.individuals_complained,
+           complaint_details = EXCLUDED.complaint_details,
+           reported_to_authorities = EXCLUDED.reported_to_authorities,
+           updated_at = now();
+
+
+-- name: DeleteBreachDataSubjectsByBreachID :exec
+DELETE FROM breach_data_subjects
+WHERE breach_id = $1;
+
+-- name: DeleteBreachDataCollectionsByBreachID :exec
+DELETE FROM breach_data_collections
+WHERE breach_id = $1;
+
+
+-- name: CreateBreachDataSubject :exec
+INSERT INTO breach_data_subjects (
+    breach_id,
+    data_collection_id,
+    name,
+    options,
+    created_at,
+    updated_at
+) VALUES ($1, $2, $3, $4, now(), now());
+
+
+-- name: CreateBreachDataCollection :exec
+INSERT INTO breach_data_collections (
+    breach_id,
+    data_collection_id,
+    name,
+    options,
+    created_at,
+    updated_at
+) VALUES ($1, $2, $3, $4, now(), now());
+
+
+-- name: GetBreachDataSubjectsByBreachID :many
+SELECT
+    id,
+    breach_id,
+    data_collection_id,
+    name,
+    options,
+    created_at,
+    updated_at
+FROM breach_data_subjects
+WHERE breach_id = $1
+ORDER BY created_at ASC;
+
+-- name: GetBreachDataCollectionsByBreachID :many
+SELECT
+    id,
+    breach_id,
+    data_collection_id,
+    name,
+    options,
+    created_at,
+    updated_at
+FROM breach_data_collections
+WHERE breach_id = $1
+ORDER BY created_at ASC;
+
+-- name: GetBreachDetailsForTrackingNumber :one
+SELECT
+    id,
+    breach_id,
+    breach_date,
+    details,
+    likely_causes,
+    affected_data_subjects_count,
+    individuals_aware,
+    awareness_method,
+    awareness_details,
+    individuals_complained,
+    complaint_details,
+    reported_to_authorities,
+    created_at,
+    updated_at
+FROM breach_details
+WHERE breach_id = $1;
+
+-- name: UpsertContainmentRecovery :exec
+INSERT INTO containment_recovery (
+    breach_id,
+    measures_before_breach,
+    preventive_measures,
+    remedial_actions,
+    minimized_effect_taken,
+    minimized_effect_details,
+    data_recovered,
+    data_recovery_details,
+    created_at,
+    updated_at
+) VALUES (
+             $1, $2, $3, $4, $5, $6, $7, $8, now(), now()
+         )
+    ON CONFLICT (breach_id) DO UPDATE
+                                   SET
+                                       measures_before_breach   = EXCLUDED.measures_before_breach,
+                                   preventive_measures      = EXCLUDED.preventive_measures,
+                                   remedial_actions         = EXCLUDED.remedial_actions,
+                                   minimized_effect_taken   = EXCLUDED.minimized_effect_taken,
+                                   minimized_effect_details = EXCLUDED.minimized_effect_details,
+                                   data_recovered           = EXCLUDED.data_recovered,
+                                   data_recovery_details    = EXCLUDED.data_recovery_details,
+                                   updated_at               = now();
+
+
+-- name: GetContainmentRecoveryByBreachID :one
+SELECT
+    id,
+    breach_id,
+    measures_before_breach,
+    preventive_measures,
+    remedial_actions,
+    minimized_effect_taken,
+    minimized_effect_details,
+    data_recovered,
+    data_recovery_details,
+    created_at,
+    updated_at
+FROM containment_recovery
+WHERE breach_id = $1;
+
+-- name: GetConsequenceScales :many
+SELECT
+    id,
+    value,
+    name,
+    description,
+    created_at
+FROM breach_consequence_scales
+ORDER BY value ASC;
+
+
+-- name: UpsertBreachConsequence :one
+INSERT INTO breach_consequences (breach_id, consequence_type_id, scale_id, notes)
+VALUES ($1, $2, $3, $4)
+    ON CONFLICT (breach_id, consequence_type_id)
+DO UPDATE SET
+    scale_id = EXCLUDED.scale_id,
+           notes = EXCLUDED.notes,
+           updated_at = now()
+           RETURNING id;
+
+-- name: GetBreachConsequencesWithDetailsByBreachID :many
+SELECT
+    bc.id,
+    bc.breach_id,
+    bc.consequence_type_id,
+    ctype.name AS consequence_type_name,
+    ctype.description AS consequence_type_description,
+    bc.scale_id,
+    cscale.value AS scale_value,
+    cscale.name AS scale_name,
+    cscale.description AS scale_description,
+    bc.notes,
+    bc.created_at,
+    bc.updated_at
+FROM breach_consequences bc
+         JOIN breach_consequence_types ctype ON bc.consequence_type_id = ctype.id
+         JOIN breach_consequence_scales cscale ON bc.scale_id = cscale.id
+WHERE bc.breach_id = $1
+ORDER BY bc.created_at ASC;
+
+-- name: UpsertBreachPotentialHarm :exec
+INSERT INTO breach_potential_harms (breach_id, harm_id, submitted_by_first_name, submitted_by_last_name, created_at)
+VALUES ($1, $2, $3, $4, now())
+    ON CONFLICT (breach_id, harm_id) DO UPDATE
+                                            SET submitted_by_first_name = EXCLUDED.submitted_by_first_name,
+                                            submitted_by_last_name  = EXCLUDED.submitted_by_last_name,
+                                            created_at              = now();
+
+-- name: GetBreachPotentialHarmsWithDetailsByBreachID :many
+SELECT
+    bph.harm_id,
+    ph.name AS harm_name,
+    ph.description AS harm_description,
+    bph.submitted_by_first_name,
+    bph.submitted_by_last_name,
+    bph.created_at
+FROM breach_potential_harms bph
+         JOIN potential_harms ph ON ph.id = bph.harm_id
+WHERE bph.breach_id = $1
+ORDER BY bph.created_at ASC;
+
+
+-- name: UpsertBreachAttachment :exec
+INSERT INTO breach_attachments (breach_id, key, file_name)
+VALUES ($1, $2, $3)
+    ON CONFLICT (breach_id, key) DO UPDATE
+                                        SET file_name = EXCLUDED.file_name,
+                                        updated_at = NOW();
+
+-- name: GetBreachAttachmentsByBreachID :many
+SELECT id,
+       breach_id,
+    key,
+    file_name,
+    created_at,
+    updated_at
+FROM breach_attachments
+WHERE breach_id = $1
+ORDER BY created_at ASC;
+
+
+
+
+
+
+
+
+

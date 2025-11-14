@@ -7,6 +7,8 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/external"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/accounts"
 	applicationqueue "github.com/govnet-pdpo/pdpo-core-api/internal/app/application_queue"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/breach"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/complaints"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/compliance"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/configurations"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/information_centers"
@@ -33,6 +35,8 @@ type Handler struct {
 	AccountService           accounts.AccountServiceImpl
 	TrackingService          tracking.TrackingServiceImpl
 	ApplicationQueueService  applicationqueue.ApplicationQueueServiceImpl
+	ComplaintService         complaints.ComplaintsServiceImpl
+	BreachService            breach.BreachServiceImpl
 
 	// another service
 }
@@ -53,6 +57,8 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		AccountService:           accounts.NewAccountServiceImpl(db, config),
 		TrackingService:          tracking.NewTrackingServiceImpl(db, config, logger),
 		ApplicationQueueService:  applicationqueue.NewApplicationQueueServiceServiceImpl(db, config),
+		ComplaintService:         complaints.NewComplaintsServiceImpl(db, config, docfy, notify),
+		BreachService:            breach.NewBreachServiceImpl(db, config, docfy, notify),
 	}
 
 	handler._initRoutines(db, logger, config)
@@ -72,6 +78,8 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	accounts.InitializeRoutes(router, h.AccountService, _transport, authorize)
 	tracking.InitializeRoutes(router, h.TrackingService, _transport, authorize)
 	applicationqueue.InitializeRoutes(router, h.ApplicationQueueService, _transport, authorize)
+	complaints.InitializeRoutes(router, h.ComplaintService, _transport, authorize)
+	breach.InitializeRoutes(router, h.BreachService, _transport, authorize)
 }
 
 func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config) {

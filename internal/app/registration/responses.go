@@ -2,6 +2,7 @@ package registration
 
 import (
 	"github.com/google/uuid"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 )
 
 type ApiResponse struct {
@@ -50,8 +51,8 @@ type PersonBodyPurposeResponse struct {
 }
 
 type SecurityMeasuresResponse struct {
-	TrackingNumber   string                       `json:"trackingNumber"`
-	SecurityMeasures []SingleDataCategoryResponse `json:"securityMeasures"`
+	TrackingNumber   string                             `json:"trackingNumber"`
+	SecurityMeasures []utils.SingleDataCategoryResponse `json:"securityMeasures"`
 }
 
 type IdName struct {
@@ -93,14 +94,8 @@ type IndividualRegistrationResponse struct {
 }
 
 type DataCategoryResponse struct {
-	TrackingNumber string                       `json:"trackingNumber" validate:"required"`
-	DataCategories []SingleDataCategoryResponse `json:"dataCategories" validate:"required"`
-}
-
-type SingleDataCategoryResponse struct {
-	ItemId   string   `json:"itemId"`
-	ItemName string   `json:"itemName"`
-	Options  []string `json:"options" validate:"required"`
+	TrackingNumber string                             `json:"trackingNumber" validate:"required"`
+	DataCategories []utils.SingleDataCategoryResponse `json:"dataCategories" validate:"required"`
 }
 
 type AttachmentResponse struct {
