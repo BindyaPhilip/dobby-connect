@@ -98,3 +98,8 @@ WHERE user_id = $1;
 SELECT *
 FROM registry
 WHERE id = $1;
+
+-- name: GetRegistryByRegistrationNumber :one
+SELECT *
+FROM registry
+WHERE registration_number = $1;

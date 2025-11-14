@@ -451,6 +451,112 @@ type ApplicationsTrackingMetum struct {
 	LastResetMonth string `json:"lastResetMonth"`
 }
 
+type Breach struct {
+	ID                  uuid.UUID      `json:"id"`
+	ApplicationID       uuid.UUID      `json:"applicationId"`
+	RegistryID          uuid.NullUUID  `json:"registryId"`
+	FirstName           sql.NullString `json:"firstName"`
+	LastName            sql.NullString `json:"lastName"`
+	EmailAddress        string         `json:"emailAddress"`
+	PhoneNumber         sql.NullString `json:"phoneNumber"`
+	OrganizationName    sql.NullString `json:"organizationName"`
+	OrganizationEmail   sql.NullString `json:"organizationEmail"`
+	OrganizationAddress sql.NullString `json:"organizationAddress"`
+	OrganizationPhone   sql.NullString `json:"organizationPhone"`
+	VillageID           uuid.UUID      `json:"villageId"`
+	CreatedAt           time.Time      `json:"createdAt"`
+	UpdatedAt           time.Time      `json:"updatedAt"`
+}
+
+type BreachAttachment struct {
+	ID        uuid.UUID `json:"id"`
+	BreachID  uuid.UUID `json:"breachId"`
+	Key       string    `json:"key"`
+	FileName  string    `json:"fileName"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type BreachConsequence struct {
+	ID                uuid.UUID      `json:"id"`
+	BreachID          uuid.UUID      `json:"breachId"`
+	ConsequenceTypeID uuid.UUID      `json:"consequenceTypeId"`
+	ScaleID           uuid.UUID      `json:"scaleId"`
+	Notes             sql.NullString `json:"notes"`
+	CreatedAt         time.Time      `json:"createdAt"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
+}
+
+type BreachConsequenceScale struct {
+	ID          uuid.UUID `json:"id"`
+	Value       int32     `json:"value"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	CreatedAt   time.Time `json:"createdAt"`
+}
+
+type BreachConsequenceType struct {
+	ID          uuid.UUID      `json:"id"`
+	Name        string         `json:"name"`
+	Description sql.NullString `json:"description"`
+	CreatedAt   time.Time      `json:"createdAt"`
+}
+
+type BreachDataCollection struct {
+	ID               uuid.UUID    `json:"id"`
+	BreachID         uuid.UUID    `json:"breachId"`
+	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
+	Name             string       `json:"name"`
+	Options          pgtype.JSONB `json:"options"`
+	CreatedAt        time.Time    `json:"createdAt"`
+	UpdatedAt        time.Time    `json:"updatedAt"`
+}
+
+type BreachDataSubject struct {
+	ID               uuid.UUID    `json:"id"`
+	BreachID         uuid.UUID    `json:"breachId"`
+	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
+	Name             string       `json:"name"`
+	Options          pgtype.JSONB `json:"options"`
+	CreatedAt        time.Time    `json:"createdAt"`
+	UpdatedAt        time.Time    `json:"updatedAt"`
+}
+
+type BreachDetail struct {
+	ID                        uuid.UUID      `json:"id"`
+	BreachID                  uuid.UUID      `json:"breachId"`
+	BreachDate                time.Time      `json:"breachDate"`
+	Details                   string         `json:"details"`
+	LikelyCauses              sql.NullString `json:"likelyCauses"`
+	AffectedDataSubjectsCount int32          `json:"affectedDataSubjectsCount"`
+	IndividualsAware          bool           `json:"individualsAware"`
+	AwarenessMethod           sql.NullString `json:"awarenessMethod"`
+	AwarenessDetails          sql.NullString `json:"awarenessDetails"`
+	IndividualsComplained     bool           `json:"individualsComplained"`
+	ComplaintDetails          sql.NullString `json:"complaintDetails"`
+	ReportedToAuthorities     bool           `json:"reportedToAuthorities"`
+	CreatedAt                 time.Time      `json:"createdAt"`
+	UpdatedAt                 time.Time      `json:"updatedAt"`
+}
+
+type BreachPotentialHarm struct {
+	ID                   uuid.UUID `json:"id"`
+	BreachID             uuid.UUID `json:"breachId"`
+	HarmID               uuid.UUID `json:"harmId"`
+	CreatedAt            time.Time `json:"createdAt"`
+	SubmittedByFirstName string    `json:"submittedByFirstName"`
+	SubmittedByLastName  string    `json:"submittedByLastName"`
+}
+
+type ChangesMade struct {
+	ID            uuid.UUID    `json:"id"`
+	RegistryID    uuid.UUID    `json:"registryId"`
+	ApplicationID uuid.UUID    `json:"applicationId"`
+	Changes       pgtype.JSONB `json:"changes"`
+	CreatedAt     time.Time    `json:"createdAt"`
+	UpdatedAt     time.Time    `json:"updatedAt"`
+}
+
 type Classification struct {
 	ID          uuid.UUID      `json:"id"`
 	Description string         `json:"description"`
@@ -592,6 +698,81 @@ type ComplainceTrainingAwareness struct {
 	ComplainceID             uuid.UUID `json:"complainceId"`
 	PrivacyDayReport         string    `json:"privacyDayReport"`
 	PrivacyDayReportFilename string    `json:"privacyDayReportFilename"`
+}
+
+type Complaint struct {
+	ID                         uuid.UUID      `json:"id"`
+	ApplicationID              uuid.UUID      `json:"applicationId"`
+	ComplaintTypeID            uuid.UUID      `json:"complaintTypeId"`
+	OrganizationID             uuid.NullUUID  `json:"organizationId"`
+	OrganizationName           string         `json:"organizationName"`
+	OrganizationEmail          sql.NullString `json:"organizationEmail"`
+	OrganizationAddress        sql.NullString `json:"organizationAddress"`
+	OrganizationPhone          sql.NullString `json:"organizationPhone"`
+	IsCustomer                 bool           `json:"isCustomer"`
+	ComplainedBefore           bool           `json:"complainedBefore"`
+	CreatedAt                  time.Time      `json:"createdAt"`
+	UpdatedAt                  time.Time      `json:"updatedAt"`
+	PreviousTrackingNumber     sql.NullString `json:"previousTrackingNumber"`
+	PreviousCommunicationModel sql.NullString `json:"previousCommunicationModel"`
+	PreviousContactFirstName   sql.NullString `json:"previousContactFirstName"`
+	PreviousContactLastName    sql.NullString `json:"previousContactLastName"`
+	PreviousContactEmail       sql.NullString `json:"previousContactEmail"`
+	PreviousContactPhone       sql.NullString `json:"previousContactPhone"`
+	FileName                   sql.NullString `json:"fileName"`
+}
+
+type ComplaintDataCollection struct {
+	ID               uuid.UUID    `json:"id"`
+	ComplaintID      uuid.UUID    `json:"complaintId"`
+	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
+	Name             string       `json:"name"`
+	Options          pgtype.JSONB `json:"options"`
+	CreatedAt        time.Time    `json:"createdAt"`
+	UpdatedAt        time.Time    `json:"updatedAt"`
+}
+
+type ComplaintType struct {
+	ID         uuid.UUID `json:"id"`
+	Code       string    `json:"code"`
+	Label      string    `json:"label"`
+	IsEditable bool      `json:"isEditable"`
+	CreatedAt  time.Time `json:"createdAt"`
+	UpdatedAt  time.Time `json:"updatedAt"`
+}
+
+type ComplaintsAttachment struct {
+	ID          uuid.UUID `json:"id"`
+	ComplaintID uuid.UUID `json:"complaintId"`
+	Key         string    `json:"key"`
+	FileName    string    `json:"fileName"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+}
+
+type ComplianceDeclaration struct {
+	ID                    uuid.UUID    `json:"id"`
+	ComplianceID          uuid.UUID    `json:"complianceId"`
+	DeclarantName         string       `json:"declarantName"`
+	PersonSubmittingName  string       `json:"personSubmittingName"`
+	PersonSubmittingTitle string       `json:"personSubmittingTitle"`
+	DateSubmitted         time.Time    `json:"dateSubmitted"`
+	CreatedAt             sql.NullTime `json:"createdAt"`
+	UpdatedAt             sql.NullTime `json:"updatedAt"`
+}
+
+type ContainmentRecovery struct {
+	ID                     uuid.UUID      `json:"id"`
+	BreachID               uuid.UUID      `json:"breachId"`
+	MeasuresBeforeBreach   string         `json:"measuresBeforeBreach"`
+	PreventiveMeasures     pgtype.JSONB   `json:"preventiveMeasures"`
+	RemedialActions        string         `json:"remedialActions"`
+	MinimizedEffectTaken   bool           `json:"minimizedEffectTaken"`
+	MinimizedEffectDetails sql.NullString `json:"minimizedEffectDetails"`
+	DataRecovered          bool           `json:"dataRecovered"`
+	DataRecoveryDetails    sql.NullString `json:"dataRecoveryDetails"`
+	CreatedAt              time.Time      `json:"createdAt"`
+	UpdatedAt              time.Time      `json:"updatedAt"`
 }
 
 type DataCollection struct {
@@ -790,6 +971,29 @@ type PendingAction struct {
 	CreatedAt     time.Time `json:"createdAt"`
 }
 
+type PersonMakingComplaint struct {
+	ID             uuid.UUID `json:"id"`
+	ComplaintID    uuid.UUID `json:"complaintId"`
+	FirstName      string    `json:"firstName"`
+	LastName       string    `json:"lastName"`
+	EmailAddress   string    `json:"emailAddress"`
+	PhoneNumber    string    `json:"phoneNumber"`
+	AgeBracket     string    `json:"ageBracket"`
+	Gender         string    `json:"gender"`
+	VillageID      uuid.UUID `json:"villageId"`
+	Street         string    `json:"street"`
+	SubmissionType string    `json:"submissionType"`
+	CreatedAt      time.Time `json:"createdAt"`
+	UpdatedAt      time.Time `json:"updatedAt"`
+}
+
+type PotentialHarm struct {
+	ID          uuid.UUID      `json:"id"`
+	Name        string         `json:"name"`
+	Description sql.NullString `json:"description"`
+	CreatedAt   time.Time      `json:"createdAt"`
+}
+
 type ProfessionalCertification struct {
 	ID          uuid.UUID      `json:"id"`
 	Name        string         `json:"name"`
@@ -831,6 +1035,8 @@ type Registration struct {
 	ApplicationID      uuid.UUID        `json:"applicationId"`
 	Type               RegistrationType `json:"type"`
 	Category           pgtype.JSONB     `json:"category"`
+	DataSources        pgtype.JSONB     `json:"dataSources"`
+	OtherDescription   sql.NullString   `json:"otherDescription"`
 }
 
 type RegistrationBodiesAndPurposeOfDisclosure struct {
@@ -882,17 +1088,6 @@ type RegistrationDataCollectionPurpose struct {
 	RetentionPeriod        int64        `json:"retentionPeriod"`
 	CreatedAt              sql.NullTime `json:"createdAt"`
 	UpdatedAt              sql.NullTime `json:"updatedAt"`
-}
-
-type RegistrationDeclaration struct {
-	ID                    uuid.UUID    `json:"id"`
-	RegistrationID        uuid.UUID    `json:"registrationId"`
-	DeclarantName         string       `json:"declarantName"`
-	PersonSubmittingName  string       `json:"personSubmittingName"`
-	PersonSubmittingTitle string       `json:"personSubmittingTitle"`
-	DateSubmitted         time.Time    `json:"dateSubmitted"`
-	CreatedAt             sql.NullTime `json:"createdAt"`
-	UpdatedAt             sql.NullTime `json:"updatedAt"`
 }
 
 type RegistrationRenewal struct {

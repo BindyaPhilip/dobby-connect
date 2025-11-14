@@ -127,6 +127,56 @@ func (q *Queries) GetExpiringLicenses(ctx context.Context, arg GetExpiringLicens
 	return items, nil
 }
 
+const getLastLicenseByRegistryID = `-- name: GetLastLicenseByRegistryID :one
+SELECT r.name as name,
+       r.registration_number,
+       r.is_banking,
+       r.commencement_date as registration_date,
+       l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename, l.user_id
+FROM licenses l
+         JOIN registry r ON l.registry_id = r.id
+WHERE r.id = $1 ORDER BY l.created_at DESC LIMIT 1
+`
+
+type GetLastLicenseByRegistryIDRow struct {
+	Name               string         `json:"name"`
+	RegistrationNumber string         `json:"registrationNumber"`
+	IsBanking          bool           `json:"isBanking"`
+	RegistrationDate   time.Time      `json:"registrationDate"`
+	ID                 uuid.UUID      `json:"id"`
+	RegistryID         uuid.UUID      `json:"registryId"`
+	ApplicationID      uuid.UUID      `json:"applicationId"`
+	IssueDate          time.Time      `json:"issueDate"`
+	ExpiryDate         time.Time      `json:"expiryDate"`
+	CreatedAt          time.Time      `json:"createdAt"`
+	UpdatedAt          time.Time      `json:"updatedAt"`
+	LicenseNumber      sql.NullString `json:"licenseNumber"`
+	Filename           sql.NullString `json:"filename"`
+	UserID             uuid.NullUUID  `json:"userId"`
+}
+
+func (q *Queries) GetLastLicenseByRegistryID(ctx context.Context, id uuid.UUID) (GetLastLicenseByRegistryIDRow, error) {
+	row := q.db.QueryRow(ctx, getLastLicenseByRegistryID, id)
+	var i GetLastLicenseByRegistryIDRow
+	err := row.Scan(
+		&i.Name,
+		&i.RegistrationNumber,
+		&i.IsBanking,
+		&i.RegistrationDate,
+		&i.ID,
+		&i.RegistryID,
+		&i.ApplicationID,
+		&i.IssueDate,
+		&i.ExpiryDate,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.LicenseNumber,
+		&i.Filename,
+		&i.UserID,
+	)
+	return i, err
+}
+
 const getLastLicenseByUserID = `-- name: GetLastLicenseByUserID :one
 SELECT r.name as name,
        r.registration_number,
@@ -366,6 +416,7 @@ func (q *Queries) GetLicensesByRegistryID(ctx context.Context, registryID uuid.U
 const listLicense = `-- name: ListLicense :many
 SELECT
     r.name as name,
+    r.is_banking,
     r.registration_number,
     l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename, l.user_id
 FROM licenses l
@@ -407,6 +458,7 @@ type ListLicenseParams struct {
 
 type ListLicenseRow struct {
 	Name               string         `json:"name"`
+	IsBanking          bool           `json:"isBanking"`
 	RegistrationNumber string         `json:"registrationNumber"`
 	ID                 uuid.UUID      `json:"id"`
 	RegistryID         uuid.UUID      `json:"registryId"`
@@ -439,6 +491,7 @@ func (q *Queries) ListLicense(ctx context.Context, arg ListLicenseParams) ([]Lis
 		var i ListLicenseRow
 		if err := rows.Scan(
 			&i.Name,
+			&i.IsBanking,
 			&i.RegistrationNumber,
 			&i.ID,
 			&i.RegistryID,

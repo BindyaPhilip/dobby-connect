@@ -127,7 +127,7 @@ type ComplainceTrainingAwarenessRequest struct {
 }
 
 type ComplaintDetailRequest struct {
-	NatureOfComplaint string `json:"natureOfComplaint" validate:"required"`
+	NatureOfComplaint string `json:"natureOfComplaint"`
 	TotalComplaints   int64  `json:"totalComplaints"`
 	ResolvedCount     int64  `json:"resolvedCount"`
 	PendingCount      int64  `json:"pendingCount"`
@@ -141,11 +141,6 @@ type ComplianceComplaintRequest struct {
 	ComplaintDetails           []ComplaintDetailRequest `json:"complaintDetails"`
 }
 
-type ComplainceConclusionRequest struct {
-	TrackingNumber string `json:"trackingNumber"`
-	ConclusionText string `json:"conclusionText"`
-}
-
 type AttachmentRequest struct {
 	Key      string `json:"key"`
 	Section  string `json:"section"`
@@ -154,7 +149,7 @@ type AttachmentRequest struct {
 
 type ComplainceAttachmentsRequest struct {
 	TrackingNumber string              `json:"trackingNumber"`
-	Attachments    []AttachmentRequest `json:"attachments" validate:"required"`
+	Attachments    []AttachmentRequest `json:"attachments"`
 }
 
 type ComplianceBreachRequest struct {
@@ -211,7 +206,8 @@ type Recommendation struct {
 }
 
 type ApproveComplianceRequest struct {
-	TrackingNumber  string           `json:"trackingNumber"`
+	TaskID          string           `json:"taskId"`
+	Comment         string           `json:"comment"`
 	Recommendations []Recommendation `json:"recommendations"`
 }
 
@@ -227,6 +223,15 @@ type QueryComplianceRequest struct {
 	TaskId  string    `json:"taskId"`
 	Comment string    `json:"comment"`
 	Data    QueryData `json:"data"`
+}
+
+type DeclarationRequest struct {
+	TrackingNumber        string `json:"trackingNumber"`
+	DeclarantName         string `json:"declarantName"`
+	PersonSubmittingName  string `json:"personSubmittingName"`
+	PersonSubmittingTitle string `json:"personSubmittingTitle"`
+	DateSubmitted         string `json:"dateSubmitted"`
+	ConclusionText        string `json:"conclusionText"`
 }
 
 type SubmitComplianceRequest struct {

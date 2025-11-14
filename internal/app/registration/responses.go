@@ -2,6 +2,7 @@ package registration
 
 import (
 	"github.com/google/uuid"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 )
 
 type ApiResponse struct {
@@ -50,8 +51,19 @@ type PersonBodyPurposeResponse struct {
 }
 
 type SecurityMeasuresResponse struct {
-	TrackingNumber   string                       `json:"trackingNumber"`
-	SecurityMeasures []SingleDataCategoryResponse `json:"securityMeasures"`
+	TrackingNumber   string                             `json:"trackingNumber"`
+	SecurityMeasures []utils.SingleDataCategoryResponse `json:"securityMeasures"`
+}
+
+type ChangeMade struct {
+	Section   string      `json:"section"`
+	FieldName string      `json:"fieldName"`
+	OldValue  interface{} `json:"oldValue"`
+	NewValue  interface{} `json:"newValue"`
+}
+
+type ChangesMade struct {
+	Changes []ChangeMade `json:"changes"`
 }
 
 type IdName struct {
@@ -93,14 +105,10 @@ type IndividualRegistrationResponse struct {
 }
 
 type DataCategoryResponse struct {
-	TrackingNumber string                       `json:"trackingNumber" validate:"required"`
-	DataCategories []SingleDataCategoryResponse `json:"dataCategories" validate:"required"`
-}
-
-type SingleDataCategoryResponse struct {
-	ItemId   string   `json:"itemId"`
-	ItemName string   `json:"itemName"`
-	Options  []string `json:"options" validate:"required"`
+	TrackingNumber   string                             `json:"trackingNumber" validate:"required"`
+	DataSources      []string                           `json:"dataSources"`
+	OtherDescription string                             `json:"otherDescription"`
+	DataCategories   []utils.SingleDataCategoryResponse `json:"dataCategories" validate:"required"`
 }
 
 type AttachmentResponse struct {
@@ -112,14 +120,6 @@ type AttachmentResponse struct {
 type AttachmentUploadResponse struct {
 	TrackingNumber string               `json:"trackingNumber"`
 	Attachments    []AttachmentResponse `json:"attachments"`
-}
-
-type DeclarationResponse struct {
-	ID                    uuid.UUID `json:"id"`
-	DeclarantName         string    `json:"declarantName" validate:"required"`
-	PersonSubmittingName  string    `json:"personSubmittingName" validate:"required"`
-	PersonSubmittingTitle string    `json:"personSubmittingTitle" validate:"required"`
-	DateSubmitted         string    `json:"dateSubmitted" validate:"required"`
 }
 
 type DisclosureBodyAndPurposeResponse struct {

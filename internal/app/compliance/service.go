@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -36,8 +37,8 @@ type ComplainceServiceImpl interface {
 	SaveBreaches(ctx context.Context, request ComplianceBreachRequest) (string, pkgError.Error)
 	SaveImpactAssessment(ctx context.Context, request ComplianceImpactAssessmentRequest) (string, pkgError.Error)
 	SaveAudit(ctx context.Context, request ComplianceAuditRequest) (string, pkgError.Error)
-	SaveConclusion(ctx context.Context, request ComplainceConclusionRequest) (string, pkgError.Error)
 	SaveAttachments(ctx context.Context, request ComplainceAttachmentsRequest) (string, pkgError.Error)
+	SaveDeclaration(ctx context.Context, request DeclarationRequest) (string, pkgError.Error)
 	SubmitCompliance(ctx context.Context, request SubmitComplianceRequest) (string, pkgError.Error)
 
 	GetComplaince(ctx context.Context, request httpRequests.PagedRequest) (ComplianceResponse, pkgError.Error)
@@ -49,15 +50,15 @@ type ComplainceServiceImpl interface {
 	GetBreaches(ctx context.Context, request httpRequests.PagedRequest) (ComplianceBreachResponse, pkgError.Error)
 	GetImpactAssessment(ctx context.Context, request httpRequests.PagedRequest) (ComplianceImpactAssessmentResponse, pkgError.Error)
 	GetAudit(ctx context.Context, request httpRequests.PagedRequest) (ComplianceAuditResponse, pkgError.Error)
-	GetConclusion(ctx context.Context, request httpRequests.PagedRequest) (ComplainceConclusionResponse, pkgError.Error)
 	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (ComplainceAttachmentsResponse, pkgError.Error)
-
-	ApproveCompliance(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
+	GetDeclaration(ctx context.Context, request httpRequests.PagedRequest) (DeclarationResponse, pkgError.Error)
+	ApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error)
 	QueryCompliance(ctx context.Context, request QueryComplianceRequest) (string, pkgError.Error)
 
 	GetCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetRecommendations(ctx context.Context, request httpRequests.PagedRequest) ([]Recommendation, pkgError.Error)
 	GetUserCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 }
 
 func NewComplainceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplainceServiceImpl {
@@ -74,6 +75,236 @@ type service struct {
 	config             *config.Config
 	docfyService       external.DocfyService
 	notificationClient external.NotificationClient
+}
+
+func (s service) GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return "", pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+	}
+
+	compliance, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+		}
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	audit, err := s.GetAudit(ctx, request)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	auditDetails := make([]map[string]string, 0)
+	for _, cty := range audit.AuditDetails {
+		auditDetails = append(auditDetails, map[string]string{
+			"Category":          cty.CategoryName,
+			"Type":              string(cty.CategoryType),
+			"Count":             strconv.FormatInt(cty.NumberOfAudits, 10),
+			"ImplementationPct": fmt.Sprintf("%s%", strconv.FormatInt(cty.ImplementationPercentage, 10)),
+		})
+	}
+
+	breaches, err := s.GetBreaches(ctx, request)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	breachDetails := make([]map[string]string, 0)
+	for _, brc := range breaches.BreachDetails {
+		breachDetails = append(breachDetails, map[string]string{
+			"ResolvedCount": strconv.FormatInt(brc.ResolvedCount, 10),
+			"PendingCount":  strconv.FormatInt(brc.PendingCount, 10),
+			"Count":         strconv.FormatInt(brc.NumberOfBreaches, 10),
+			"Type":          string(brc.BreachType),
+			"Year":          strconv.FormatInt(brc.BreachYear, 10),
+		})
+	}
+
+	complaints, err := s.GetComplaints(ctx, request)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Could not find compliant"), request)
+	}
+
+	compliantDetails := make([]map[string]string, 0)
+	for _, cp := range complaints.ComplaintDetails {
+		compliantDetails = append(compliantDetails, map[string]string{
+			"Count":         strconv.FormatInt(cp.TotalComplaints, 10),
+			"PendingCount":  strconv.FormatInt(cp.PendingCount, 10),
+			"ResolvedCount": strconv.FormatInt(cp.ResolvedCount, 10),
+			"Nature":        cp.NatureOfComplaint,
+		})
+	}
+
+	impactAssessment, err := s.GetImpactAssessment(ctx, request)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Could not find impact assessment"), request)
+	}
+
+	assessmentDetails := make([]map[string]string, 0)
+	for _, ia := range impactAssessment.AssessmentDetails {
+		assessmentDetails = append(assessmentDetails, map[string]string{
+			"ConclusionDate": ia.AssessmentConclusionDate,
+			"DataActivity":   ia.DataActivity,
+		})
+	}
+
+	declaration, err := s.GetDeclaration(ctx, request)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("No declaration"), request)
+	}
+
+	policies, err := s.GetPolicies(ctx, request)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("No policies"), request)
+	}
+
+	policyDetails := make([]map[string]string, 0)
+	for _, pcy := range policies.Policies {
+		policyDetails = append(policyDetails, map[string]string{
+			"ReviewDate":         pcy.ReviewDate,
+			"PolicyTitle":        pcy.PolicyTitle,
+			"ApprovalDate":       pcy.ApprovalDate,
+			"TrainingsConducted": strconv.FormatInt(pcy.TrainingsConducted, 10),
+		})
+	}
+
+	leadership, err := s.GetLeadershipAndOversight(ctx, request)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("No leadership"), request)
+	}
+	teamMembers := make([]map[string]string, 0)
+	for _, tm := range leadership.TeamMembers {
+		teamMembers = append(teamMembers, map[string]string{
+			"Name":     tm.Name,
+			"Position": tm.Position,
+		})
+	}
+
+	awareness, err := s.GetTrainingAwareness(ctx, request)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("No training awareness"), request)
+	}
+
+	thirdParty := make([]map[string]string, 0)
+	for _, tpy := range awareness.ThirdPartyTrainingsConducted {
+		thirdParty = append(thirdParty, map[string]string{
+			"ThirdPartyName":    tpy.ThirdPartyName,
+			"TotalToTrain":      strconv.FormatInt(tpy.TotalToTrain, 10),
+			"CompletedTraining": strconv.FormatInt(tpy.CompletedTraining, 10),
+		})
+	}
+
+	staffTrainings := make([]map[string]string, 0)
+	for _, str := range awareness.StaffTrainingsConducted {
+		staffTrainings = append(staffTrainings, map[string]string{
+			"Department":             str.Department,
+			"TotalStaffToTrain":      strconv.FormatInt(str.TotalStaffToTrain, 10),
+			"StaffCompletedTraining": strconv.FormatInt(str.StaffCompletedTraining, 10),
+		})
+	}
+
+	dpoTrainings := make([]map[string]string, 0)
+	for _, dpo := range awareness.TrainingsAttended {
+		dpoTrainings = append(dpoTrainings, map[string]string{
+			"ConductedBy":   dpo.ConductedBy,
+			"TrainingDate":  dpo.TrainingDate,
+			"TrainingTitle": dpo.TrainingTitle,
+		})
+	}
+
+	registry, err := s.db.GetRegistryEntityById(ctx, compliance.RegistryID)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Registry for tracking number not found"), request)
+	}
+
+	categories, err := utils.JSONBToStringSlice(registry.Category)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, nil)
+	}
+
+	body := map[string]interface{}{
+		"Overview":    compliance.Overview,
+		"ReportYear":  compliance.ReportYear,
+		"ReportMonth": compliance.ReportMonth,
+		"Conclusion":  compliance.ConclusionText,
+		"Audits": map[string]interface{}{
+			"List":                auditDetails,
+			"ConductedAudits":     audit.ConductedAudits,
+			"ImplementedMeasures": audit.ImplementedMeasures,
+			"KeyFindingsSummary":  audit.KeyFindingsSummary,
+		},
+		"Breaches": map[string]interface{}{
+			"SufferedBreaches":              breaches.SufferedBreaches,
+			"List":                          breachDetails,
+			"PreventiveMeasuresImplemented": breaches.PreventiveMeasuresImplemented,
+			"FrequentCauseDescription":      breaches.FrequentCauseDescription,
+		},
+		"Complaints": map[string]interface{}{
+			"ReceivedCompliant":          complaints.ReceivedComplaints,
+			"List":                       compliantDetails,
+			"PreventiveMeasures":         complaints.PreventiveMeasures,
+			"CommonCompliantDescription": complaints.CommonComplaintDescription,
+		},
+
+		"Assessment": map[string]interface{}{
+			"List":                       assessmentDetails,
+			"ConductedAssessments":       impactAssessment.ConductedAssessments,
+			"ImplementedMeasures":        impactAssessment.ImplementedMeasures,
+			"KeyFindingsRecommendations": impactAssessment.KeyFindingsRecommendations,
+		},
+		"Declaration": map[string]string{
+			"DeclarantName":         declaration.DeclarantName,
+			"PersonSubmittingName":  declaration.PersonSubmittingName,
+			"PersonSubmittingTitle": declaration.PersonSubmittingTitle,
+			"DateSubmitted":         declaration.DateSubmitted,
+		},
+		"Leadership": map[string]interface{}{
+			"ReportingLine":                    leadership.ReportingLine,
+			"HasPerformanceAppraisal":          leadership.HasPerformanceAppraisal,
+			"HasSeniorManagementAccess":        leadership.HasSeniorManagementAccess,
+			"HasJobDescription":                leadership.HasJobDescription,
+			"AllocatedResources":               leadership.AllocatedResources,
+			"SeniorManagementMeetingFrequency": leadership.SeniorManagementMeetingFrequency,
+			"TeamMembers":                      teamMembers,
+		},
+		"Policies": map[string]interface{}{
+			"PoliciesAvailableToStaff":  policies.PoliciesAvailableToStaff,
+			"PolicyCommunicationMethod": policies.PolicyCommunicationMethod,
+			"List":                      policyDetails,
+		},
+		"Registration": map[string]interface{}{
+			"Changes": []string{
+				"The organisation has a new physical address located at Lugogo Bypass, Kampala Uganda.",
+				"The organisation’s nature of business was expanded to include cross-border data processing for remittance services.",
+			},
+			"HasChanges": true,
+			"RenewalStatus": map[string]interface{}{
+				"OrganizationName":   registry,
+				"Date":               registry.CreatedAt.Format(time.DateTime),
+				"RegistrationNumber": registry.PdpoRegistrationNumber,
+				"DateOfRenewal":      registry.CreatedAt.Format(time.DateTime),
+				"Categories":         categories,
+			},
+		},
+		"Awareness": map[string]interface{}{
+			"DPOTrainings":        dpoTrainings,
+			"PrivacyDayReport":    awareness.PrivacyDayReport,
+			"StaffTrainings":      staffTrainings,
+			"ThirdPartyTrainings": thirdParty,
+		},
+	}
+	d, err := json.Marshal(body)
+	if err != nil {
+
+	}
+	fmt.Println(string(d))
+	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "ANNUAL_COMPLIANCE_REPORT", request.TrackingNumber, body)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	return fileName, nil
 }
 
 func (s service) canUpdate(ctx context.Context, trackingNumber string) (ComplianceResponse, error) {
@@ -113,17 +344,24 @@ func (s service) createApplication(ctx context.Context, appType, prefix string) 
 		return db.Application{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
 
-	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
-		Prefix: prefix,
-		Type:   appType,
-		Status: utils.ApplicationStatusDraft,
+	app, err := s.db.GetApplicationByUserIdStatusAndType(ctx, db.GetApplicationByUserIdStatusAndTypeParams{
 		UserID: utils.NullUUID(user.ID()),
+		Status: utils.ApplicationStatusDraft,
+		Type:   appType,
 	})
-
 	if err != nil {
-		return db.Application{}, pkgError.SQLError[any](err, nil)
+		if errors.Is(err, pgx.ErrNoRows) {
+			app, err = s.db.CreateApplication(ctx, db.CreateApplicationParams{
+				Prefix: prefix,
+				Type:   appType,
+				Status: utils.ApplicationStatusDraft,
+				UserID: utils.NullUUID(user.ID()),
+			})
+			if err != nil {
+				return db.Application{}, pkgError.SQLError[any](err, nil)
+			}
+		}
 	}
-
 	return app, nil
 }
 
@@ -742,7 +980,7 @@ func (s service) SaveAudit(ctx context.Context, request ComplianceAuditRequest) 
 	return request.TrackingNumber, nil
 }
 
-func (s service) SaveConclusion(ctx context.Context, request ComplainceConclusionRequest) (string, pkgError.Error) {
+func (s service) SaveDeclaration(ctx context.Context, request DeclarationRequest) (string, pkgError.Error) {
 	complaince, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
@@ -752,9 +990,22 @@ func (s service) SaveConclusion(ctx context.Context, request ComplainceConclusio
 		ID:             complaince.ID,
 		ConclusionText: utils.StringToNullString(request.ConclusionText),
 	})
+
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
+	_, err = s.db.UpsertComplianceDeclaration(ctx, db.UpsertComplianceDeclarationParams{
+		ComplianceID:          complaince.ID,
+		DeclarantName:         request.DeclarantName,
+		PersonSubmittingTitle: request.PersonSubmittingTitle,
+		PersonSubmittingName:  request.PersonSubmittingName,
+		DateSubmitted:         utils.StringToTime(request.DateSubmitted),
+	})
+
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
 	return request.TrackingNumber, nil
 }
 
@@ -1168,21 +1419,28 @@ func (s service) GetAudit(ctx context.Context, request httpRequests.PagedRequest
 	}, nil
 }
 
-func (s service) GetConclusion(ctx context.Context, request httpRequests.PagedRequest) (ComplainceConclusionResponse, pkgError.Error) {
+func (s service) GetDeclaration(ctx context.Context, request httpRequests.PagedRequest) (DeclarationResponse, pkgError.Error) {
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
-		return ComplainceConclusionResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+		return DeclarationResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
 	complaince, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return ComplainceConclusionResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+			return DeclarationResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
 		}
-		return ComplainceConclusionResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return DeclarationResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	return ComplainceConclusionResponse{
-		ConclusionText: complaince.ConclusionText.String,
+
+	declaration, err := s.db.FindComplianceDeclarationByComplianceID(ctx, complaince.ID)
+	return DeclarationResponse{
+		ID:                    declaration.ID,
+		DeclarantName:         declaration.DeclarantName,
+		PersonSubmittingName:  declaration.PersonSubmittingName,
+		PersonSubmittingTitle: declaration.PersonSubmittingTitle,
+		DateSubmitted:         declaration.DateSubmitted.Format(time.DateTime),
+		ConclusionText:        complaince.ConclusionText.String,
 	}, nil
 }
 
@@ -1518,160 +1776,265 @@ func (s service) QueryCompliance(ctx context.Context, request QueryComplianceReq
 	return app.TrackingNumber, nil
 }
 
-func (s service) ApproveCompliance(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
+func (s service) ApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		return "", pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
+		return "", pkgError.InternalError[any](fmt.Errorf("user not autenticated"), nil)
 	}
-	signature, err := s.db.FindActiveSignaturesByUserId(ctx, user.ID())
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](fmt.Errorf("No signature configured for you! "), nil)
-		}
-
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil)
-	}
-
-	// Get registration first and check for errors
-	compliance, err := s.db.GetComplainceByTrackingNumber(ctx, request.TrackingNumber)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[any](errors.New("application not found"), request.TrackingNumber)
-		}
-		return "", pkgError.SQLError[any](err, request)
-	}
-
-	// Validate application status
-	if compliance.ApplicationStatus != utils.ApplicationStatusAwaitingDirectorReview {
-		return "", pkgError.ValidationError[any](errors.New("application status must be awaiting director review"), compliance.ApplicationStatus)
-	}
-
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("unable to start transaction"), request)
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
 	}
 
-	// Use a named return variable for proper error handling in defer
-	var resultErr pkgError.Error
+	// Use a named return value for proper rollback handling
 	defer func() {
-		if r := recover(); r != nil {
+		if p := recover(); p != nil {
 			_ = tx.Rollback(ctx)
-			fmt.Printf("Recovered from panic in ApproveCompliance: %v\n", r)
-			resultErr = pkgError.InternalError[any](fmt.Errorf("panic occurred: %v", r), nil)
-		} else if resultErr != nil {
-			fmt.Printf("Rolling back transaction due to error: %v\n", resultErr)
+			panic(p) // re-throw panic after rollback
+		} else if err != nil {
 			_ = tx.Rollback(ctx)
 		}
 	}()
 
+	qtx := s.db.WithTx(tx)
+
+	task, err := qtx.FindApplicationTaskQueueByID(ctx, utils.StringToUUID(request.TaskID))
+	if err != nil {
+
+		return "", pkgError.SQLError[any](errors.New("Find application task queue by id"), request)
+	}
+	if task.ToUserID.UUID != user.ID() {
+		return "", pkgError.ValidationError[any](fmt.Errorf("task task does not belong to user"), nil)
+	}
+
+	exists, err := qtx.ExistsApplicationTaskQueueByTaskID(ctx, db.ExistsApplicationTaskQueueByTaskIDParams{
+		ID:     task.ID,
+		Status: db.ApplicationTaskQueueStatusAPPROVED,
+	})
+
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	if exists {
+		return "", pkgError.ValidationError[any](fmt.Errorf("task already approved"), request)
+	}
+	app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
+	if err != nil {
+
+		return "", pkgError.SQLError[any](err, request)
+	}
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     app.ID,
+		Status: utils.ApplicationStatusUnderReview,
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to update application status to under review"), request)
+	}
+	err = qtx.UpdateTaskAndRelease(ctx, db.UpdateTaskAndReleaseParams{
+		ID:     task.ID,
+		Status: db.ApplicationTaskQueueStatusAPPROVED,
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("Failed to update tasks to Approved"), request)
+	}
 	var data pgtype.JSONB
 	err = data.Set(nil)
 	if err != nil {
-		resultErr = pkgError.ValidationError[any](err, request)
-		return "", resultErr
+		return "", pkgError.ValidationError[any](err, request)
 	}
-	statuses, err := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
-		ApplicationID: compliance.ApplicationID,
-		Status:        utils.ApplicationStatusApproved,
-	})
-	if err != nil {
-		resultErr = pkgError.SQLError[any](err, request)
-		return "", resultErr
-	}
-	if len(statuses) < 1 {
-		resultErr = pkgError.SQLError[any](errors.New("No statuses"), request)
-		return "", resultErr
-	}
-
-	qtx := s.db.WithTx(tx)
-
-	// Create director task
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-		ApplicationID: compliance.ApplicationID,
-		Type:          "DIRECTOR",
-		Data:          data,
+		ApplicationID: app.ID,
 		Status:        utils.ApplicationStatusApproved,
-		UserID:        user.ID(),
+		Type:          string(task.Type),
+		Data:          data,
+		UserID:        task.ToUserID.UUID,
+		Description:   utils.StringToNullString(request.Comment),
 	})
 	if err != nil {
-		resultErr = pkgError.SQLError[any](err, request)
-		return "", resultErr
+		return "", pkgError.SQLError[any](fmt.Errorf("Unable to update task status "), request)
 	}
 
-	recommendations := make([]Recommendation, 0)
-	for _, status := range statuses {
-		// Skip if data is nil or empty
-		if status.Data.Bytes == nil || len(status.Data.Bytes) == 0 {
-			continue
+	if task.Type != db.ApplicationTaskQueueTypeDIRECTOR {
+		if task.ApprovalLevel == 1 {
+			_, err := qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
+				ApplicationID: task.ApplicationID,
+				ApprovalLevel: task.ApprovalLevel + 1,
+				UserType:      string(task.Type),
+			})
+			if err != nil {
+				return "", pkgError.SQLError[any](fmt.Errorf("failed to create director pending action"), request)
+			}
+		}
+		// Check if we need to create director pending action
+		hasTasks, err := qtx.ExistsUnApprovedTasksForApplication(ctx, app.ID)
+		if err != nil {
+			return "", pkgError.SQLError[any](fmt.Errorf("failed to check director tasks: %w", err), request)
 		}
 
-		var recommendation []Recommendation
-		if err := json.Unmarshal(status.Data.Bytes, &recommendation); err != nil {
+		hasPendingActions, err := qtx.ExistsPendingActionsForApplication(ctx, app.ID)
+		if err != nil {
+			return "", pkgError.SQLError[any](fmt.Errorf("failed to check director pending actions: %w", err), request)
+		}
+
+		// Only create director pending action if no existing tasks or pending actions
+		if !hasTasks && !hasPendingActions {
+			_, err := qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
+				ApplicationID: app.ID,
+				ApprovalLevel: 1,
+				UserType:      string(db.ApplicationTaskQueueTypeDIRECTOR),
+			})
+			if err != nil {
+				return "", pkgError.SQLError[any](fmt.Errorf("failed to create director task %w", err), request)
+			}
+		}
+
+	} else {
+		signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return "", pkgError.ValidationError[any](fmt.Errorf("No signature configured for you! "), nil)
+			}
+
+			return "", pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil)
+		}
+
+		// Get registration first and check for errors
+		compliance, err := s.db.GetComplainceByTrackingNumber(ctx, app.TrackingNumber)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return "", pkgError.ValidationError[any](errors.New("application not found"), app.TrackingNumber)
+			}
+			return "", pkgError.SQLError[any](err, request)
+		}
+
+		tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New("unable to start transaction"), request)
+		}
+
+		// Use a named return variable for proper error handling in defer
+		var resultErr pkgError.Error
+		defer func() {
+			if r := recover(); r != nil {
+				_ = tx.Rollback(ctx)
+				fmt.Printf("Recovered from panic in ApproveCompliance: %v\n", r)
+				resultErr = pkgError.InternalError[any](fmt.Errorf("panic occurred: %v", r), nil)
+			} else if resultErr != nil {
+				fmt.Printf("Rolling back transaction due to error: %v\n", resultErr)
+				_ = tx.Rollback(ctx)
+			}
+		}()
+
+		var data pgtype.JSONB
+		err = data.Set(nil)
+		if err != nil {
+			resultErr = pkgError.ValidationError[any](err, request)
+			return "", resultErr
+		}
+		statuses, err := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
+			ApplicationID: compliance.ApplicationID,
+			Status:        utils.ApplicationStatusApproved,
+		})
+		if err != nil {
 			resultErr = pkgError.SQLError[any](err, request)
 			return "", resultErr
 		}
-		recommendations = append(recommendations, recommendation...)
-	}
-	sort.SliceStable(recommendations, func(i, j int) bool {
-		return recommendations[i].Position < recommendations[j].Position
-	})
+		if len(statuses) < 1 {
+			resultErr = pkgError.SQLError[any](errors.New("No statuses"), request)
+			return "", resultErr
+		}
 
-	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "COMPLIANCE_REPORT", request.TrackingNumber, map[string]interface{}{
-		"Cover": map[string]interface{}{
-			"Address":     compliance.StreetAddress,
-			"CompanyName": compliance.Name,
-			"Date":        compliance.ApplicationCreatedAt.Format(time.DateOnly),
-			"Ref":         compliance.PdpoRegistrationNumber,
-		},
-		"FinancialYear":      compliance.ReportYear,
-		"OrganizationName":   compliance.Name,
-		"Sections":           recommendations,
-		"SignatoryName":      user.FirstName,
-		"SignatorySignature": fmt.Sprintf("%s/storage/preview?fileName=%s", s.config.App.Docfy.BaseUrl, signature.FileName),
-	})
-	if err != nil {
-		resultErr = pkgError.ValidationError[any](err, request)
-		return "", resultErr
-	}
+		qtx := s.db.WithTx(tx)
 
-	_, err = qtx.UpdateComplianceFileName(ctx, db.UpdateComplianceFileNameParams{
-		ID:       compliance.ID,
-		Filename: utils.StringToNullString(fileName),
-	})
-	if err != nil {
-		resultErr = pkgError.SQLError[any](err, request)
-		return "", resultErr
-	}
-	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     compliance.ApplicationID,
-		Status: utils.ApplicationStatusApproved,
-	})
-	if err != nil {
-		resultErr = pkgError.SQLError[any](errors.New("unable to update application status"), request)
-		return "", resultErr
-	}
-	if err := tx.Commit(ctx); err != nil {
-		resultErr = pkgError.SQLError[any](fmt.Errorf("unable to commit transaction: %w", err), request)
-		return "", resultErr
-	}
+		// Create director task
+		_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+			ApplicationID: compliance.ApplicationID,
+			Type:          "DIRECTOR",
+			Data:          data,
+			Status:        utils.ApplicationStatusApproved,
+			UserID:        user.ID(),
+		})
+		if err != nil {
+			resultErr = pkgError.SQLError[any](err, request)
+			return "", resultErr
+		}
 
-	err = s.notificationClient.Send(ctx, external.NotificationPayload{
-		Template: external.TemplateComplianceApproved,
-		Recipients: []external.Recipient{{
-			Name:  compliance.Name,
-			Email: compliance.Email,
-			Phone: formatUgandanNumber(compliance.Phone),
-		}},
-		Data: map[string]any{
-			"name": compliance.Name,
-		},
-		Attachments: []string{fmt.Sprintf("govnet-labs-nitau-pdpo/%s", fileName)},
-	})
-	if err != nil {
-		resultErr = pkgError.SQLError[any](err, request)
-		return "", resultErr
+		recommendations := make([]Recommendation, 0)
+		for _, status := range statuses {
+			// Skip if data is nil or empty
+			if status.Data.Bytes == nil || len(status.Data.Bytes) == 0 {
+				continue
+			}
+
+			var recommendation []Recommendation
+			if err := json.Unmarshal(status.Data.Bytes, &recommendation); err != nil {
+				resultErr = pkgError.SQLError[any](err, request)
+				return "", resultErr
+			}
+			recommendations = append(recommendations, recommendation...)
+		}
+		sort.SliceStable(recommendations, func(i, j int) bool {
+			return recommendations[i].Position < recommendations[j].Position
+		})
+
+		fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "COMPLIANCE_REPORT", app.TrackingNumber, map[string]interface{}{
+			"Cover": map[string]interface{}{
+				"Address":     compliance.StreetAddress,
+				"CompanyName": compliance.Name,
+				"Date":        compliance.ApplicationCreatedAt.Format(time.DateOnly),
+				"Ref":         compliance.PdpoRegistrationNumber,
+			},
+			"FinancialYear":      compliance.ReportYear,
+			"OrganizationName":   compliance.Name,
+			"Sections":           recommendations,
+			"SignatoryName":      user.FirstName,
+			"SignatorySignature": fmt.Sprintf("%s/storage/preview?fileName=%s", s.config.App.Docfy.BaseUrl, signature.FileName),
+		})
+		if err != nil {
+			resultErr = pkgError.ValidationError[any](err, request)
+			return "", resultErr
+		}
+
+		_, err = qtx.UpdateComplianceFileName(ctx, db.UpdateComplianceFileNameParams{
+			ID:       compliance.ID,
+			Filename: utils.StringToNullString(fileName),
+		})
+		if err != nil {
+			resultErr = pkgError.SQLError[any](err, request)
+			return "", resultErr
+		}
+		_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+			ID:     compliance.ApplicationID,
+			Status: utils.ApplicationStatusApproved,
+		})
+		if err != nil {
+			resultErr = pkgError.SQLError[any](errors.New("unable to update application status"), request)
+			return "", resultErr
+		}
+		if err := tx.Commit(ctx); err != nil {
+			resultErr = pkgError.SQLError[any](fmt.Errorf("unable to commit transaction: %w", err), request)
+			return "", resultErr
+		}
+
+		err = s.notificationClient.Send(ctx, external.NotificationPayload{
+			Template: external.TemplateComplianceApproved,
+			Recipients: []external.Recipient{{
+				Name:  compliance.Name,
+				Email: compliance.Email,
+				Phone: formatUgandanNumber(compliance.Phone),
+			}},
+			Data: map[string]any{
+				"name": compliance.Name,
+			},
+			Attachments: []string{fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, fileName)},
+		})
+		if err != nil {
+			resultErr = pkgError.SQLError[any](err, request)
+			return "", resultErr
+		}
+
 	}
-	return request.TrackingNumber, nil
+	return app.TrackingNumber, nil
 }
 
 func (s service) GetQueryResponse(ctx context.Context, request httpRequests.PagedRequest) ([]QueryResponse, pkgError.Error) {
@@ -1830,7 +2193,7 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 		Status: utils.ApplicationStatusSubmitted,
 	})
 	if err != nil {
-		return "", nil
+		return "", pkgError.SQLError[any](err, request)
 	}
 	batchResults := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
 		{ApplicationID: complaince.ApplicationId, UserType: "TECHNICAL", ApprovalLevel: 1},

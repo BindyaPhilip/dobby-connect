@@ -7,7 +7,6 @@ package db
 
 import (
 	"context"
-	"time"
 
 	"github.com/google/uuid"
 )
@@ -15,7 +14,8 @@ import (
 const createApplication = `-- name: CreateApplication :one
 INSERT INTO applications (tracking_number,
                           type,
-                          status,user_id)
+                          status,
+                          user_id)
 VALUES (generate_tracking_number($1), $2, $3, $4)
 RETURNING
     id, tracking_number, type, status, created_at, updated_at, user_id
@@ -91,13 +91,7 @@ func (q *Queries) GetApplicationByTrackingNumber(ctx context.Context, trackingNu
 }
 
 const getApplicationByUserIdStatusAndType = `-- name: GetApplicationByUserIdStatusAndType :one
-SELECT id,
-       tracking_number,
-       type,
-       status,
-       user_id,
-       created_at,
-       updated_at
+SELECT id, tracking_number, type, status, created_at, updated_at, user_id
 FROM applications
 WHERE user_id = $1 AND status = $2 AND type = $3
 `
@@ -108,27 +102,17 @@ type GetApplicationByUserIdStatusAndTypeParams struct {
 	Type   string        `json:"type"`
 }
 
-type GetApplicationByUserIdStatusAndTypeRow struct {
-	ID             uuid.UUID     `json:"id"`
-	TrackingNumber string        `json:"trackingNumber"`
-	Type           string        `json:"type"`
-	Status         string        `json:"status"`
-	UserID         uuid.NullUUID `json:"userId"`
-	CreatedAt      time.Time     `json:"createdAt"`
-	UpdatedAt      time.Time     `json:"updatedAt"`
-}
-
-func (q *Queries) GetApplicationByUserIdStatusAndType(ctx context.Context, arg GetApplicationByUserIdStatusAndTypeParams) (GetApplicationByUserIdStatusAndTypeRow, error) {
+func (q *Queries) GetApplicationByUserIdStatusAndType(ctx context.Context, arg GetApplicationByUserIdStatusAndTypeParams) (Application, error) {
 	row := q.db.QueryRow(ctx, getApplicationByUserIdStatusAndType, arg.UserID, arg.Status, arg.Type)
-	var i GetApplicationByUserIdStatusAndTypeRow
+	var i Application
 	err := row.Scan(
 		&i.ID,
 		&i.TrackingNumber,
 		&i.Type,
 		&i.Status,
-		&i.UserID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UserID,
 	)
 	return i, err
 }

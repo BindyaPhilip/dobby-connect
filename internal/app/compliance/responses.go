@@ -69,10 +69,6 @@ type ComplianceComplaintResponse struct {
 	ComplaintDetails           []ComplaintDetailResponse `json:"complaintDetails"`
 }
 
-type ComplainceConclusionResponse struct {
-	ConclusionText string `json:"conclusionText"`
-}
-
 type AttachmentResponse struct {
 	Key      string `json:"key"`
 	Section  string `json:"section"`
@@ -153,4 +149,13 @@ type ComplianceResponse struct {
 	Phone          string    `json:"phone"`
 	CreatedAt      string    `json:"createdAt"`
 	UpdatedAt      string    `json:"updatedAt"`
+}
+
+type DeclarationResponse struct {
+	ID                    uuid.UUID `json:"id"`
+	DeclarantName         string    `json:"declarantName"`
+	PersonSubmittingName  string    `json:"personSubmittingName"`
+	PersonSubmittingTitle string    `json:"personSubmittingTitle"`
+	DateSubmitted         string    `json:"dateSubmitted"`
+	ConclusionText        string    `json:"conclusionText"`
 }

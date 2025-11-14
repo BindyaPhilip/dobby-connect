@@ -26,6 +26,17 @@ WHERE registry_id = $1
   AND CURRENT_DATE BETWEEN issue_date AND expiry_date
 LIMIT 1;
 
+-- name: GetLastLicenseByRegistryID :one
+SELECT r.name as name,
+       r.registration_number,
+       r.is_banking,
+       r.commencement_date as registration_date,
+       l.*
+FROM licenses l
+         JOIN registry r ON l.registry_id = r.id
+WHERE r.id = $1 ORDER BY l.created_at DESC LIMIT 1;
+
+
 -- name: GetLastLicenseByUserID :one
 SELECT r.name as name,
        r.registration_number,
@@ -86,6 +97,7 @@ ORDER BY expiry_date ASC;
 -- name: ListLicense :many
 SELECT
     r.name as name,
+    r.is_banking,
     r.registration_number,
     l.*
 FROM licenses l

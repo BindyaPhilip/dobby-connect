@@ -98,6 +98,40 @@ func (q *Queries) GetLastEntryByApplicationId(ctx context.Context, applicationID
 	return i, err
 }
 
+const listApplicationStatusApplicationId = `-- name: ListApplicationStatusApplicationId :many
+SELECT id, application_id, status, user_id, type, description, created_at, data, level FROM application_statuses aps WHERE aps.application_id = $1::uuid ORDER BY aps.created_at DESC
+`
+
+func (q *Queries) ListApplicationStatusApplicationId(ctx context.Context, dollar_1 uuid.UUID) ([]ApplicationStatus, error) {
+	rows, err := q.db.Query(ctx, listApplicationStatusApplicationId, dollar_1)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ApplicationStatus
+	for rows.Next() {
+		var i ApplicationStatus
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.Status,
+			&i.UserID,
+			&i.Type,
+			&i.Description,
+			&i.CreatedAt,
+			&i.Data,
+			&i.Level,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listApplicationStatusByIDAndStatus = `-- name: ListApplicationStatusByIDAndStatus :many
 SELECT id, application_id, status, user_id, type, description, created_at, data, level
 FROM application_statuses
@@ -144,12 +178,12 @@ const listApplicationStatusByTrackingNumber = `-- name: ListApplicationStatusByT
 SELECT aps.id, aps.application_id, aps.status, aps.user_id, aps.type, aps.description, aps.created_at, aps.data, aps.level
 FROM application_statuses aps
 JOIN applications a on a.id =aps.application_id
-WHERE a.tracking_number = $1::text
-ORDER BY aps.created_at DESC
+WHERE a.tracking_number = $1
+ORDER BY aps.created_at
 `
 
-func (q *Queries) ListApplicationStatusByTrackingNumber(ctx context.Context, dollar_1 string) ([]ApplicationStatus, error) {
-	rows, err := q.db.Query(ctx, listApplicationStatusByTrackingNumber, dollar_1)
+func (q *Queries) ListApplicationStatusByTrackingNumber(ctx context.Context, trackingNumber string) ([]ApplicationStatus, error) {
+	rows, err := q.db.Query(ctx, listApplicationStatusByTrackingNumber, trackingNumber)
 	if err != nil {
 		return nil, err
 	}

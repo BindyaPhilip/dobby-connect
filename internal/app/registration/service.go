@@ -56,8 +56,6 @@ type RegistrationServiceImpl interface {
 	GetLatestQueryResponse(ctx context.Context, request httpRequests.PagedRequest) (QueryResponse, pkgError.Error)
 	GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	GetForm3(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
-	SaveDeclaration(ctx context.Context, req DeclarationRequest) (string, pkgError.Error)
-	GetDeclaration(ctx context.Context, request httpRequests.PagedRequest) (DeclarationResponse, pkgError.Error)
 	QueryApplication(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error)
 }
 
@@ -233,7 +231,7 @@ func (s service) SaveChildrenDataCollection(ctx context.Context, request DataCat
 }
 
 func (s service) SaveDataCategories(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error) {
-	application, err := s.canUpdate(ctx, request.TrackingNumber)
+	reg, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -256,7 +254,20 @@ func (s service) SaveDataCategories(ctx context.Context, request DataCategoryReq
 
 	qtx := s.db.WithTx(tx)
 
-	err = qtx.DeleteRegistrationDataCollectionsByRegistrationID(ctx, application.ID)
+	dataSources, err := json.Marshal(request.DataSources)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	err = qtx.UpdateRegistrationDataSources(ctx, db.UpdateRegistrationDataSourcesParams{
+		ID:               reg.ID,
+		DataSources:      utils.ByteArrayToJsonB(dataSources),
+		OtherDescription: utils.StringToNullString(request.OtherDescription),
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	err = qtx.DeleteRegistrationDataCollectionsByRegistrationID(ctx, reg.ID)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -273,7 +284,7 @@ func (s service) SaveDataCategories(ctx context.Context, request DataCategoryReq
 		}
 
 		_, err = qtx.CreateRegistrationDataCollection(ctx, db.CreateRegistrationDataCollectionParams{
-			RegistrationID:   application.ID,
+			RegistrationID:   reg.ID,
 			DataCollectionID: dataCollection.ID,
 			Name:             dataCollection.Name,
 			Options:          utils.StringSliceToJsonB(item.Options),
@@ -552,28 +563,6 @@ func (s service) GetUserRegistrations(ctx context.Context, request httpRequests.
 	return pagination, nil
 }
 
-func (s service) GetDeclaration(ctx context.Context, request httpRequests.PagedRequest) (DeclarationResponse, pkgError.Error) {
-	trackingNumber := request.TrackingNumber
-	if trackingNumber == "" {
-		return DeclarationResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
-	}
-
-	declarant, err := s.db.FindRegistrationDeclarationByTrackingNumber(ctx, trackingNumber)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return DeclarationResponse{}, pkgError.ValidationError[any](errors.New("Individual details not submitted for this tracking number!"), trackingNumber)
-		}
-		return DeclarationResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
-	}
-
-	return DeclarationResponse{
-		ID:                    declarant.ID,
-		DeclarantName:         declarant.DeclarantName,
-		PersonSubmittingName:  declarant.PersonSubmittingName,
-		PersonSubmittingTitle: declarant.PersonSubmittingTitle,
-		DateSubmitted:         declarant.DateSubmitted.Format(time.DateOnly),
-	}, nil
-}
 func (s service) GetRegistrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 
 	pagination := httpRequests.Pagination{}
@@ -754,17 +743,24 @@ func (s service) createApplication(ctx context.Context, appType, prefix string) 
 		return db.Application{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
 
-	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
-		Prefix: prefix,
-		Type:   appType,
-		Status: utils.ApplicationStatusDraft,
+	app, err := s.db.GetApplicationByUserIdStatusAndType(ctx, db.GetApplicationByUserIdStatusAndTypeParams{
 		UserID: utils.NullUUID(user.ID()),
+		Status: utils.ApplicationStatusDraft,
+		Type:   appType,
 	})
-
 	if err != nil {
-		return db.Application{}, pkgError.SQLError[any](err, nil)
+		if errors.Is(err, pgx.ErrNoRows) {
+			app, err = s.db.CreateApplication(ctx, db.CreateApplicationParams{
+				Prefix: prefix,
+				Type:   appType,
+				Status: utils.ApplicationStatusDraft,
+				UserID: utils.NullUUID(user.ID()),
+			})
+			if err != nil {
+				return db.Application{}, pkgError.SQLError[any](err, nil)
+			}
+		}
 	}
-
 	return app, nil
 }
 
@@ -840,7 +836,7 @@ func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetRe
 	return registration, nil
 }
 
-func (s service) validateDataOption(ctx context.Context, categories SingleDataCategoryRequest) (db.DataCollection, error) {
+func (s service) validateDataOption(ctx context.Context, categories utils.SingleDataCategoryRequest) (db.DataCollection, error) {
 	item, err := s.db.GetDataCollectionByID(ctx, utils.StringToUUID(categories.ItemId))
 	if err != nil {
 
@@ -857,24 +853,6 @@ func (s service) validateDataOption(ctx context.Context, categories SingleDataCa
 	}
 
 	return item, nil
-}
-
-func (s service) SaveDeclaration(ctx context.Context, request DeclarationRequest) (string, pkgError.Error) {
-	reg, err := s.canUpdate(ctx, request.TrackingNumber)
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
-	_, err = s.db.UpsertRegistrationDeclaration(ctx, db.UpsertRegistrationDeclarationParams{
-		RegistrationID:        reg.ID,
-		DeclarantName:         request.DeclarantName,
-		PersonSubmittingName:  request.PersonSubmittingName,
-		PersonSubmittingTitle: request.PersonSubmittingTitle,
-		DateSubmitted:         utils.StringToTime(request.DateSubmitted),
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-	return request.TrackingNumber, nil
 }
 
 func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureTransferRequest) (string, pkgError.Error) {
@@ -1243,23 +1221,29 @@ func (s service) GetDataCategories(ctx context.Context, request httpRequests.Pag
 		return DataCategoryResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	dataCategories := make([]SingleDataCategoryResponse, 0)
+	dataCategories := make([]utils.SingleDataCategoryResponse, 0)
 	for _, category := range dbDataCategories {
 		options, err := utils.JSONBToStringSlice(category.Options)
 		if err != nil {
 			return DataCategoryResponse{}, pkgError.SQLError[any](errors.New("Error parsing data category options"), request)
 		}
 
-		dataCategories = append(dataCategories, SingleDataCategoryResponse{
-			ItemId:   category.DataCollectionID.String(),
+		dataCategories = append(dataCategories, utils.SingleDataCategoryResponse{
+			ItemId:   category.DataCollectionID,
 			ItemName: category.Name,
 			Options:  options,
 		})
 	}
 
+	dataSources, err := utils.JSONBToStringSlice(registration.DataSources)
+	if err != nil {
+		return DataCategoryResponse{}, nil
+	}
 	return DataCategoryResponse{
-		TrackingNumber: registration.TrackingNumber,
-		DataCategories: dataCategories,
+		DataSources:      dataSources,
+		OtherDescription: utils.SQLNullStringToString(registration.OtherDescription),
+		TrackingNumber:   registration.TrackingNumber,
+		DataCategories:   dataCategories,
 	}, nil
 }
 
@@ -1277,15 +1261,15 @@ func (s service) GetChildrenData(ctx context.Context, request httpRequests.Paged
 		return DataCategoryResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	childrenData := make([]SingleDataCategoryResponse, 0)
+	childrenData := make([]utils.SingleDataCategoryResponse, 0)
 	for _, childData := range dbChildrenData {
 		options, err := utils.JSONBToStringSlice(childData.Options)
 		if err != nil {
 			return DataCategoryResponse{}, pkgError.SQLError[any](errors.New("Error parsing children data options"), request)
 		}
 
-		childrenData = append(childrenData, SingleDataCategoryResponse{
-			ItemId:   childData.DataCollectionID.String(),
+		childrenData = append(childrenData, utils.SingleDataCategoryResponse{
+			ItemId:   childData.DataCollectionID,
 			ItemName: childData.Name,
 			Options:  options,
 		})
@@ -1391,7 +1375,7 @@ func (s service) GetSecurityMeasures(ctx context.Context, request httpRequests.P
 		return SecurityMeasuresResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	securityMeasures := make([]SingleDataCategoryResponse, 0)
+	securityMeasures := make([]utils.SingleDataCategoryResponse, 0)
 	for _, measure := range dbSecurityMeasures {
 		options, err := utils.JSONBToStringSlice(measure.Options)
 		if err != nil {
@@ -1400,8 +1384,8 @@ func (s service) GetSecurityMeasures(ctx context.Context, request httpRequests.P
 		if err != nil {
 			continue // Skip if we can't determine the scope
 		}
-		securityMeasures = append(securityMeasures, SingleDataCategoryResponse{
-			ItemId:   measure.DataCollectionID.String(),
+		securityMeasures = append(securityMeasures, utils.SingleDataCategoryResponse{
+			ItemId:   measure.DataCollectionID,
 			ItemName: measure.Name,
 			Options:  options,
 		})
@@ -1737,6 +1721,10 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			}
 
 		} else {
+			dbRegistry, err := qtx.GetRegistryByRegistrationNumber(ctx, regNo)
+			if err != nil {
+				return "", pkgError.SQLError[any](err, request)
+			}
 			registry, err := qtx.UpdateRegistryByRegistrationNumber(ctx, db.UpdateRegistryByRegistrationNumberParams{
 				ApplicationID:      app.ID,
 				RegistrationNumber: regNo,
@@ -1756,17 +1744,72 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			userID = registry.UserID
 			LicenseNumber = registry.PdpoRegistrationNumber
 
+			changesMade := make([]ChangeMade, 0)
+			organizationSection := "Organization Details"
+			if dbRegistry.Name != registration.Name {
+				changesMade = append(changesMade, ChangeMade{
+					Section:   organizationSection,
+					FieldName: "name",
+					OldValue:  dbRegistry.Name,
+					NewValue:  registration.Name.(string),
+				})
+			}
+			if dbRegistry.Email != registration.Email {
+				changesMade = append(changesMade, ChangeMade{
+					Section:   organizationSection,
+					FieldName: "email",
+					OldValue:  dbRegistry.Email,
+					NewValue:  registration.Email,
+				})
+			}
+			if dbRegistry.StreetAddress != registration.StreetAddress {
+				changesMade = append(changesMade, ChangeMade{
+					Section:   organizationSection,
+					FieldName: "streetAddress",
+					OldValue:  dbRegistry.StreetAddress,
+					NewValue:  registration.StreetAddress,
+				})
+			}
+			if dbRegistry.Phone != registration.Phone {
+				changesMade = append(changesMade, ChangeMade{
+					Section:   organizationSection,
+					FieldName: "phone",
+					OldValue:  dbRegistry.Phone,
+					NewValue:  registration.Phone,
+				})
+			}
+			if len(changesMade) > 0 {
+				savedChanges, err := json.Marshal(changesMade)
+				if err != nil {
+					return "", pkgError.SQLError[any](err, request)
+				}
+				_, err = qtx.CreateChangeMade(ctx, db.CreateChangeMadeParams{
+					RegistryID:    dbRegistry.ID,
+					ApplicationID: registration.ApplicationID,
+					Changes:       utils.ByteArrayToJsonB(savedChanges),
+				})
+				if err != nil {
+					return "", pkgError.SQLError[any](err, request)
+				}
+			}
+
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
 			}
-			fmt.Println("Get license by application")
-			last, err := qtx.GetLicenseByApplicationID(ctx, app.ID)
-			fmt.Println(last)
-			fmt.Println(err)
+
+			last, err := qtx.GetLastLicenseByRegistryID(ctx, registryID)
+
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
 			}
 			startDate = last.ExpiryDate
+		}
+		_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+			ID:     app.ID,
+			Status: utils.ApplicationStatusApproved,
+		})
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
 		}
 		// Create license record
 		license, err := qtx.CreateLicense(ctx, db.CreateLicenseParams{
@@ -1816,7 +1859,6 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
-		fmt.Println("NOW SIGNING DOCUMENT")
 
 		newFileName := fmt.Sprintf("signed_%s", fileName)
 		fileName, err = s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
@@ -1841,7 +1883,6 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
-		fmt.Println("Sending message")
 
 		err = s.notificationClient.Send(ctx, external.NotificationPayload{
 			Template: external.TemplateLicenseApproved,
@@ -1897,11 +1938,11 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		return "", pkgError.ValidationError[any](fmt.Errorf("task task does not belong to user"), nil)
 	}
 	if task.Status != db.ApplicationTaskQueueStatusASSIGNED {
-		return "", pkgError.ValidationError[any](fmt.Errorf("task task is not ASSIGNED"), nil)
+		return "", pkgError.ValidationError[any](fmt.Errorf("task is not ASSIGNED"), nil)
 	}
-	exists, err := qtx.ExistsApplicationStatusByTaskID(ctx, db.ExistsApplicationStatusByTaskIDParams{
-		TaskID: task.ID,
-		Status: utils.ApplicationStatusApproved,
+	exists, err := qtx.ExistsApplicationTaskQueueByTaskID(ctx, db.ExistsApplicationTaskQueueByTaskIDParams{
+		ID:     task.ID,
+		Status: db.ApplicationTaskQueueStatusAPPROVED,
 	})
 
 	if err != nil {

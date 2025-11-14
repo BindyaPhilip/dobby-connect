@@ -68,6 +68,13 @@ type LawsForDataCollectionResponse struct {
 	Status      string    `json:"status"`
 }
 
+type BreachTypeResponse struct {
+	Id          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	Status      string    `json:"status"`
+}
+
 type DataDisclosurePersonBodyResponse struct {
 	Id     uuid.UUID `json:"id"`
 	Name   string    `json:"name"`

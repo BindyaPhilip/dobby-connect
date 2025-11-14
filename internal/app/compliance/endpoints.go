@@ -19,12 +19,13 @@ func InitializeRoutes(router *mux.Router, svc ComplainceServiceImpl, _transport 
 	_transport.Post(group, "/breaches", authorize(httpEncoders.EndpointHandler(svc.SaveBreaches)))
 	_transport.Post(group, "/impact-assessment", authorize(httpEncoders.EndpointHandler(svc.SaveImpactAssessment)))
 	_transport.Post(group, "/audits", authorize(httpEncoders.EndpointHandler(svc.SaveAudit)))
-	_transport.Post(group, "/conclusion", authorize(httpEncoders.EndpointHandler(svc.SaveConclusion)))
+	_transport.Post(group, "/declaration", authorize(httpEncoders.EndpointHandler[DeclarationRequest, string](svc.SaveDeclaration)))
 	_transport.Post(group, "/attachments", authorize(httpEncoders.EndpointHandler(svc.SaveAttachments)))
 	_transport.Post(group, "/submit", authorize(httpEncoders.EndpointHandler(svc.SubmitCompliance)))
 	_transport.Post(group, "/approve", authorize(httpEncoders.EndpointHandler(svc.ApproveCompliance)))
 	_transport.Post(group, "/query", authorize(httpEncoders.EndpointHandler(svc.QueryCompliance)))
 
+	_transport.GetWithQuery(group, "/preview", httpEncoders.EndpointHandler(svc.GetPreview))
 	_transport.GetWithQuery(group, "/list", authorize(httpEncoders.EndpointHandler(svc.GetCompliances)))
 	_transport.GetWithQuery(group, "/user/list", authorize(httpEncoders.EndpointHandler(svc.GetUserCompliances)))
 	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetComplaince)))
@@ -36,8 +37,8 @@ func InitializeRoutes(router *mux.Router, svc ComplainceServiceImpl, _transport 
 	_transport.GetWithQuery(group, "/breaches", authorize(httpEncoders.EndpointHandler(svc.GetBreaches)))
 	_transport.GetWithQuery(group, "/impact-assessment", authorize(httpEncoders.EndpointHandler(svc.GetImpactAssessment)))
 	_transport.GetWithQuery(group, "/audits", authorize(httpEncoders.EndpointHandler(svc.GetAudit)))
-	_transport.GetWithQuery(group, "/conclusion", authorize(httpEncoders.EndpointHandler(svc.GetConclusion)))
 	_transport.GetWithQuery(group, "/attachments", authorize(httpEncoders.EndpointHandler(svc.GetAttachments)))
 	_transport.GetWithQuery(group, "/recommendations", authorize(httpEncoders.EndpointHandler(svc.GetRecommendations)))
+	_transport.GetWithQuery(group, "/declaration", authorize(httpEncoders.EndpointHandler(svc.GetDeclaration)))
 	return group
 }

@@ -69,6 +69,31 @@ definitions:
     x-enum-varnames:
     - RegistrationTypeENTITY
     - RegistrationTypeINDIVIDUAL
+  github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest:
+    properties:
+      itemId:
+        type: string
+      options:
+        items:
+          type: string
+        type: array
+    required:
+    - itemId
+    - options
+    type: object
+  github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse:
+    properties:
+      itemId:
+        type: string
+      itemName:
+        type: string
+      options:
+        items:
+          type: string
+        type: array
+    required:
+    - options
+    type: object
   internal_app_accounts.AccountRequest:
     properties:
       email:
@@ -115,13 +140,537 @@ definitions:
       userId:
         type: string
     type: object
+  internal_app_breach.BreachAttachmentResponse:
+    properties:
+      createdAt:
+        type: string
+      fileName:
+        type: string
+      id:
+        type: string
+      key:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  internal_app_breach.BreachConsequenceRequest:
+    properties:
+      consequenceTypeId:
+        type: string
+      notes:
+        type: string
+      scaleId:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_breach.BreachConsequenceResponse:
+    properties:
+      breachId:
+        type: string
+      consequenceTypeDescription:
+        type: string
+      consequenceTypeId:
+        type: string
+      consequenceTypeName:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      notes:
+        type: string
+      scaleDescription:
+        type: string
+      scaleId:
+        type: string
+      scaleName:
+        type: string
+      scaleValue:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  internal_app_breach.BreachDetailsAndSubjectsRequest:
+    properties:
+      affectedDataSubjects:
+        type: string
+      awarenessDetails:
+        type: string
+      awarenessMethod:
+        type: string
+      breachDate:
+        type: string
+      complaintDetails:
+        type: string
+      dataSubjects:
+        items:
+          $ref: '#/definitions/internal_app_breach.SingleDataCategoryRequest'
+        type: array
+      details:
+        type: string
+      individualsAware:
+        type: boolean
+      individualsComplained:
+        type: boolean
+      likelyCauses:
+        type: string
+      personalDataAffected:
+        items:
+          $ref: '#/definitions/internal_app_breach.SingleDataCategoryRequest'
+        type: array
+      reportedToAuthorities:
+        type: boolean
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_breach.BreachPotentialHarmResponse:
+    properties:
+      createdAt:
+        type: string
+      harmDescription:
+        type: string
+      harmId:
+        type: string
+      harmName:
+        type: string
+      submittedBy:
+        type: string
+    type: object
+  internal_app_breach.BreachPotentialHarmsRequest:
+    properties:
+      firstName:
+        type: string
+      harmIds:
+        items:
+          type: string
+        type: array
+      lastName:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_breach.ConsequenceScaleResponse:
+    properties:
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      value:
+        type: string
+    type: object
+  internal_app_breach.ContainmentRecoveryRequest:
+    properties:
+      dataRecovered:
+        type: boolean
+      dataRecoveryDetails:
+        type: string
+      measuresBeforeBreach:
+        type: string
+      minimizedEffectDetails:
+        type: string
+      minimizedEffectTaken:
+        type: boolean
+      preventiveMeasures:
+        items:
+          $ref: '#/definitions/internal_app_breach.PreventiveMeasure'
+        type: array
+      remedialActions:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_breach.ContainmentRecoveryResponse:
+    properties:
+      createdAt:
+        type: string
+      dataRecovered:
+        type: boolean
+      dataRecoveryDetails:
+        type: string
+      measuresBeforeBreach:
+        type: string
+      minimizedEffectDetails:
+        type: string
+      minimizedEffectTaken:
+        type: boolean
+      preventiveMeasures:
+        items:
+          $ref: '#/definitions/internal_app_breach.PreventiveMeasure'
+        type: array
+      remedialActions:
+        type: string
+      trackingNumber:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  internal_app_breach.CreateBreachAttachmentRequest:
+    properties:
+      fileName:
+        type: string
+      key:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_breach.CreateBreachAttachmentResponse:
+    properties:
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_breach.CreateBreachRequest:
+    properties:
+      emailAddress:
+        type: string
+      firstName:
+        type: string
+      lastName:
+        type: string
+      organizationAddress:
+        type: string
+      organizationEmail:
+        type: string
+      organizationName:
+        type: string
+      organizationPhone:
+        type: string
+      phoneNumber:
+        type: string
+      registryId:
+        type: string
+      trackingNumber:
+        type: string
+      villageId:
+        type: string
+    type: object
+  internal_app_breach.CreateBreachResponse:
+    properties:
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_breach.GetBreachAttachmentsResponse:
+    properties:
+      attachments:
+        items:
+          $ref: '#/definitions/internal_app_breach.BreachAttachmentResponse'
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_breach.GetBreachDetailsAndSubjectsResponse:
+    properties:
+      affectedDataSubjects:
+        type: string
+      awarenessDetails:
+        type: string
+      awarenessMethod:
+        type: string
+      breachDate:
+        type: string
+      complaintDetails:
+        type: string
+      dataSubjects:
+        items:
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse'
+        type: array
+      details:
+        type: string
+      individualsAware:
+        type: boolean
+      individualsComplained:
+        type: boolean
+      likelyCauses:
+        type: string
+      personalDataAffected:
+        items:
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse'
+        type: array
+      reportedToAuthorities:
+        type: boolean
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_breach.GetBreachResponse:
+    properties:
+      applicationId:
+        type: string
+      createdAt:
+        type: string
+      emailAddress:
+        type: string
+      firstName:
+        type: string
+      id:
+        type: string
+      lastName:
+        type: string
+      organizationAddress:
+        type: string
+      organizationEmail:
+        type: string
+      organizationName:
+        type: string
+      organizationPhone:
+        type: string
+      phoneNumber:
+        type: string
+      registryAddress:
+        type: string
+      registryEmail:
+        type: string
+      registryId:
+        type: string
+      registryName:
+        type: string
+      registryPhone:
+        type: string
+      trackingNumber:
+        type: string
+      updatedAt:
+        type: string
+      villageId:
+        type: string
+    type: object
+  internal_app_breach.PreventiveMeasure:
+    properties:
+      description:
+        type: string
+      implementationDate:
+        type: string
+    required:
+    - description
+    - implementationDate
+    type: object
+  internal_app_breach.SingleDataCategoryRequest:
+    properties:
+      itemId:
+        type: string
+      options:
+        items:
+          type: string
+        type: array
+    required:
+    - itemId
+    - options
+    type: object
+  internal_app_complaints.ComplaintAttachmentResponse:
+    properties:
+      createdAt:
+        type: string
+      fileName:
+        type: string
+      id:
+        type: string
+      key:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  internal_app_complaints.ComplaintTypeResponse:
+    properties:
+      code:
+        type: string
+      editable:
+        type: boolean
+      id:
+        type: string
+      label:
+        type: string
+    type: object
+  internal_app_complaints.CreateComplaintAttachmentRequest:
+    properties:
+      fileName:
+        type: string
+      key:
+        type: string
+      trackingNumber:
+        type: string
+    required:
+    - fileName
+    - key
+    - trackingNumber
+    type: object
+  internal_app_complaints.CreateComplaintRequest:
+    properties:
+      PreviousCommunicationModel:
+        type: string
+      PreviousContactEmail:
+        type: string
+      PreviousContactLastName:
+        type: string
+      PreviousTrackingNumber:
+        type: string
+      complainedBefore:
+        type: boolean
+      complaintTypeId:
+        type: string
+      isCustomer:
+        type: boolean
+      organizationId:
+        type: string
+      previousContactFirstName:
+        type: string
+      previousContactPhone:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_complaints.CreatePersonMakingComplaintRequest:
+    properties:
+      ageBracket:
+        type: string
+      emailAddress:
+        type: string
+      firstName:
+        type: string
+      gender:
+        type: string
+      lastName:
+        type: string
+      phoneNumber:
+        type: string
+      street:
+        type: string
+      submissionType:
+        type: string
+      trackingNumber:
+        type: string
+      villageId:
+        type: string
+    type: object
+  internal_app_complaints.GetComplaintAttachmentsResponse:
+    properties:
+      attachments:
+        items:
+          $ref: '#/definitions/internal_app_complaints.ComplaintAttachmentResponse'
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_complaints.GetComplaintResponse:
+    properties:
+      complainedBefore:
+        type: boolean
+      complaintTypeId:
+        type: string
+      complaintTypeName:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      isCustomer:
+        type: boolean
+      organizationAddress:
+        type: string
+      organizationEmail:
+        type: string
+      organizationId:
+        type: string
+      organizationName:
+        type: string
+      organizationPhone:
+        type: string
+      previousCommunicationModel:
+        type: string
+      previousContactEmail:
+        type: string
+      previousContactFirstName:
+        type: string
+      previousContactLastName:
+        type: string
+      previousContactPhone:
+        type: string
+      previousTrackingNumber:
+        type: string
+      trackingNumber:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  internal_app_complaints.GetPersonMakingComplaintResponse:
+    properties:
+      ageBracket:
+        type: string
+      complaintId:
+        type: string
+      createdAt:
+        type: string
+      emailAddress:
+        type: string
+      firstName:
+        type: string
+      gender:
+        type: string
+      id:
+        type: string
+      lastName:
+        type: string
+      phoneNumber:
+        type: string
+      street:
+        type: string
+      submissionType:
+        type: string
+      updatedAt:
+        type: string
+      villageId:
+        type: string
+    type: object
+  internal_app_complaints.GetPersonalDataAffectedResponse:
+    properties:
+      dataCategories:
+        items:
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse'
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_complaints.ListComplaintsPagination:
+    properties:
+      limit:
+        type: integer
+      page:
+        type: integer
+      rows: {}
+      totalPages:
+        type: integer
+      totalRows:
+        type: integer
+    type: object
+  internal_app_complaints.PersonalDataAffectedRequest:
+    properties:
+      dataCategories:
+        items:
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest'
+        type: array
+      trackingNumber:
+        type: string
+    required:
+    - dataCategories
+    - trackingNumber
+    type: object
+  internal_app_complaints.UpdateApplicationStatusResponse:
+    properties:
+      status:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
   internal_app_compliance.ApproveComplianceRequest:
     properties:
+      comment:
+        type: string
       recommendations:
         items:
           $ref: '#/definitions/internal_app_compliance.Recommendation'
         type: array
-      trackingNumber:
+      taskId:
         type: string
     type: object
   internal_app_compliance.AttachmentRequest:
@@ -196,8 +745,6 @@ definitions:
         type: array
       trackingNumber:
         type: string
-    required:
-    - attachments
     type: object
   internal_app_compliance.ComplainceAttachmentsResponse:
     properties:
@@ -207,18 +754,6 @@ definitions:
         type: array
     required:
     - attachments
-    type: object
-  internal_app_compliance.ComplainceConclusionRequest:
-    properties:
-      conclusionText:
-        type: string
-      trackingNumber:
-        type: string
-    type: object
-  internal_app_compliance.ComplainceConclusionResponse:
-    properties:
-      conclusionText:
-        type: string
     type: object
   internal_app_compliance.ComplainceDpoTeamMemberRequest:
     properties:
@@ -418,8 +953,6 @@ definitions:
         type: integer
       totalComplaints:
         type: integer
-    required:
-    - natureOfComplaint
     type: object
   internal_app_compliance.ComplaintDetailResponse:
     properties:
@@ -576,6 +1109,36 @@ definitions:
       keyFindingsRecommendations:
         type: string
     type: object
+  internal_app_compliance.DeclarationRequest:
+    properties:
+      conclusionText:
+        type: string
+      dateSubmitted:
+        type: string
+      declarantName:
+        type: string
+      personSubmittingName:
+        type: string
+      personSubmittingTitle:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_compliance.DeclarationResponse:
+    properties:
+      conclusionText:
+        type: string
+      dateSubmitted:
+        type: string
+      declarantName:
+        type: string
+      id:
+        type: string
+      personSubmittingName:
+        type: string
+      personSubmittingTitle:
+        type: string
+    type: object
   internal_app_compliance.DpoStaffTrainingConducted:
     properties:
       department:
@@ -618,12 +1181,12 @@ definitions:
     type: object
   internal_app_compliance.QueryComplianceRequest:
     properties:
-      applicationId:
-        type: string
       comment:
         type: string
       data:
         $ref: '#/definitions/internal_app_compliance.QueryData'
+      taskId:
+        type: string
     type: object
   internal_app_compliance.QueryData:
     properties:
@@ -1068,7 +1631,7 @@ definitions:
     type: object
   internal_app_registration.ApproveApplicationRequest:
     properties:
-      description:
+      comment:
         type: string
       taskId:
         type: string
@@ -1113,20 +1676,34 @@ definitions:
     properties:
       dataCategories:
         items:
-          $ref: '#/definitions/internal_app_registration.SingleDataCategoryRequest'
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest'
         type: array
+      dataSources:
+        items:
+          type: string
+        type: array
+      otherDescription:
+        type: string
       trackingNumber:
         type: string
     required:
     - dataCategories
+    - dataSources
+    - otherDescription
     - trackingNumber
     type: object
   internal_app_registration.DataCategoryResponse:
     properties:
       dataCategories:
         items:
-          $ref: '#/definitions/internal_app_registration.SingleDataCategoryResponse'
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse'
         type: array
+      dataSources:
+        items:
+          type: string
+        type: array
+      otherDescription:
+        type: string
       trackingNumber:
         type: string
     required:
@@ -1205,42 +1782,6 @@ definitions:
         type: boolean
     required:
     - trackingNumber
-    type: object
-  internal_app_registration.DeclarationRequest:
-    properties:
-      dateSubmitted:
-        type: string
-      declarantName:
-        type: string
-      personSubmittingName:
-        type: string
-      personSubmittingTitle:
-        type: string
-      trackingNumber:
-        type: string
-    required:
-    - dateSubmitted
-    - declarantName
-    - personSubmittingName
-    - personSubmittingTitle
-    type: object
-  internal_app_registration.DeclarationResponse:
-    properties:
-      dateSubmitted:
-        type: string
-      declarantName:
-        type: string
-      id:
-        type: string
-      personSubmittingName:
-        type: string
-      personSubmittingTitle:
-        type: string
-    required:
-    - dateSubmitted
-    - declarantName
-    - personSubmittingName
-    - personSubmittingTitle
     type: object
   internal_app_registration.DisclosureBodyAndPurposeRequest:
     properties:
@@ -1601,7 +2142,7 @@ definitions:
     properties:
       securityMeasures:
         items:
-          $ref: '#/definitions/internal_app_registration.SingleDataCategoryRequest'
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest'
         type: array
       trackingNumber:
         type: string
@@ -1613,35 +2154,10 @@ definitions:
     properties:
       securityMeasures:
         items:
-          $ref: '#/definitions/internal_app_registration.SingleDataCategoryResponse'
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse'
         type: array
       trackingNumber:
         type: string
-    type: object
-  internal_app_registration.SingleDataCategoryRequest:
-    properties:
-      itemId:
-        type: string
-      options:
-        items:
-          type: string
-        type: array
-    required:
-    - itemId
-    - options
-    type: object
-  internal_app_registration.SingleDataCategoryResponse:
-    properties:
-      itemId:
-        type: string
-      itemName:
-        type: string
-      options:
-        items:
-          type: string
-        type: array
-    required:
-    - options
     type: object
   internal_app_registration.SubmitApplicationRequest:
     properties:
@@ -1758,6 +2274,1077 @@ paths:
       summary: Save Account
       tags:
       - Accounts
+  /breach:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a breach notification record using its tracking number.
+        Returns registry or organization details along with notifier personal info.
+        The village is returned as villageId only.
+      parameters:
+      - description: Application tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns breach notification details including registry/organization
+            and notifier info
+          schema:
+            $ref: '#/definitions/internal_app_breach.GetBreachResponse'
+        "400":
+          description: Invalid request (validation error)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Breach not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Breach Notification by Tracking Number
+      tags:
+      - Breaches
+  /breaches:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Create a new breach notification. This will create a new application (or reuse one if tracking number is provided).
+        If a registry ID is provided, organization details are autofilled. Otherwise, organization details must be manually provided.
+      parameters:
+      - description: Breach notification request payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_breach.CreateBreachRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns application tracking number
+          schema:
+            $ref: '#/definitions/internal_app_breach.CreateBreachResponse'
+        "400":
+          description: Invalid request (validation error)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create a Breach Notification
+      tags:
+      - Breaches
+  /breaches/attachments:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves all attachments for a breach identified by tracking number.
+      parameters:
+      - description: Breach tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns a list of breach attachments
+          schema:
+            $ref: '#/definitions/internal_app_breach.GetBreachAttachmentsResponse'
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Breach not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get breach attachments
+      tags:
+      - Breaches
+    post:
+      consumes:
+      - application/json
+      description: Creates a new attachment for a breach identified by tracking number,
+        or updates the file if the key already exists.
+      parameters:
+      - description: Attachment data including tracking number, key, and file name
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_breach.CreateBreachAttachmentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns the tracking number of the breach
+          schema:
+            $ref: '#/definitions/internal_app_breach.CreateBreachAttachmentResponse'
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Breach not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or update a breach attachment
+      tags:
+      - Breaches
+  /breaches/consequence-scales:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves all predefined breach consequence scales (NEGLIGIBLE,
+        LIMITED, SIGNIFICANT, MAXIMUM) with their descriptions.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns a list of breach consequence scales
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_breach.ConsequenceScaleResponse'
+            type: array
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Breach Consequence Scales
+      tags:
+      - Breaches
+  /breaches/consequences:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves all recorded consequences for a breach by tracking number,
+        including consequence type and scale details.
+      parameters:
+      - description: Breach tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns a list of breach consequences of type and scale details
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_breach.BreachConsequenceResponse'
+            type: array
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Breach not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Breach Consequences
+      tags:
+      - Breaches
+    post:
+      consumes:
+      - application/json
+      description: Saves a consequence for a breach identified by tracking number.
+        Requires consequence type and scale.
+      parameters:
+      - description: Breach consequence payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_breach.BreachConsequenceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns the breach tracking number
+          schema:
+            type: string
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Breach not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Breach Consequence
+      tags:
+      - Breaches
+  /breaches/details:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve the breach details, data subjects, and personal data affected
+        for a given tracking number.
+      parameters:
+      - description: Application tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns breach details including data subjects and personal
+            data affected
+          schema:
+            $ref: '#/definitions/internal_app_breach.GetBreachDetailsAndSubjectsResponse'
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Breach not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Breach Details and Subjects
+      tags:
+      - Breaches
+    post:
+      consumes:
+      - application/json
+      description: Saves the breach details, data subjects, and personal data affected
+        for a given tracking number.
+      parameters:
+      - description: Breach details and subjects payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_breach.BreachDetailsAndSubjectsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number of saved breach
+          schema:
+            type: string
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Breach not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Breach Details and Subjects
+      tags:
+      - Breaches
+  /breaches/harm:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves all potential harms selected for a breach by tracking
+        number, including submitter info.
+      parameters:
+      - description: Breach tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns a list of potential harms with submitter info
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_breach.BreachPotentialHarmResponse'
+            type: array
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Breach not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Breach Potential Harms
+      tags:
+      - Breaches
+    post:
+      consumes:
+      - application/json
+      description: Saves selected potential harms for a breach, along with the submitter's
+        first and last name.
+      parameters:
+      - description: Selected harms and submitter info
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_breach.BreachPotentialHarmsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns the breach tracking number
+          schema:
+            type: string
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Breach not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Breach Potential Harms
+      tags:
+      - Breaches
+  /breaches/recovery:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves the recorded containment and recovery measures for a
+        given breach tracking number.
+      parameters:
+      - description: Breach tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns containment and recovery information for the given
+            tracking number
+          schema:
+            $ref: '#/definitions/internal_app_breach.ContainmentRecoveryResponse'
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Record not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Containment and Recovery Details
+      tags:
+      - Breaches
+    post:
+      consumes:
+      - application/json
+      description: Records or updates the measures taken before, during, and after
+        a breach to contain and recover data.
+      parameters:
+      - description: Containment and Recovery request payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_breach.ContainmentRecoveryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns the tracking number of the saved breach record
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Breach not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Containment and Recovery Information
+      tags:
+      - Breaches
+  /complaints:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve full complaint details using a tracking number
+      parameters:
+      - description: Tracking Number of the complaint
+        in: path
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Complaint details
+          schema:
+            $ref: '#/definitions/internal_app_complaints.GetComplaintResponse'
+        "400":
+          description: Bad Request - Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Complaint not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Complaint by Tracking Number
+      tags:
+      - Complaints
+    post:
+      consumes:
+      - application/json
+      description: Create a new complaint. This will create a draft application and
+        return the tracking number. Organization is optional.
+      parameters:
+      - description: Complaint request payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_complaints.CreateComplaintRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns application tracking number
+          schema:
+            type: string
+        "400":
+          description: Invalid request (validation error)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create a Complaint
+      tags:
+      - Complaints
+  /complaints/attachments:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve all attachments for a complaint using the tracking number
+      parameters:
+      - description: Tracking Number of the complaint
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_app_complaints.GetComplaintAttachmentsResponse'
+        "400":
+          description: Bad Request - Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Complaint not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Complaint Attachments
+      tags:
+      - Complaints
+    post:
+      consumes:
+      - application/json
+      description: Adds a file attachment to a complaint using its tracking number
+      parameters:
+      - description: Attachment request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_complaints.CreateComplaintAttachmentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Attachment created
+          schema:
+            type: string
+        "400":
+          description: Bad Request - validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Complaint not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Add an attachment to a complaint
+      tags:
+      - Complaints
+  /complaints/list:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a paginated list of complaints with optional filters such
+        as tracking number, complaint name, application status, and organization name.
+      parameters:
+      - description: Page size, default 10
+        in: query
+        name: limit
+        type: integer
+      - description: Page number, starting from 1
+        in: query
+        name: page
+        type: integer
+      - description: Filter by exact tracking number
+        in: query
+        name: trackingNumber
+        type: string
+      - description: Filter by first or last name of person making complaint
+        in: query
+        name: search
+        type: string
+      - description: Filter by application status
+        in: query
+        name: status
+        type: string
+      - description: Filter by organization name
+        in: query
+        name: type
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Paginated list of complaints
+          schema:
+            $ref: '#/definitions/internal_app_complaints.ListComplaintsPagination'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: List Complaints
+      tags:
+      - Complaints
+  /complaints/person:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve the person making the complaint associated with a complaint
+        tracking number
+      parameters:
+      - description: Tracking Number of the complaint
+        in: path
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Person making complaint details
+          schema:
+            $ref: '#/definitions/internal_app_complaints.GetPersonMakingComplaintResponse'
+        "400":
+          description: Bad Request - Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found - Complaint or person making complaint not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Person Making Complaint by Tracking Number
+      tags:
+      - Complaints
+    post:
+      consumes:
+      - application/json
+      description: Add a person making a complaint using a complaint's tracking number.
+        All fields are required.
+      parameters:
+      - description: Person Making Complaint payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_complaints.CreatePersonMakingComplaintRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns the tracking number of the complaint
+          schema:
+            type: string
+        "400":
+          description: Bad Request - Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Complaint not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create Person Making Complaint
+      tags:
+      - Complaints
+  /complaints/personal-data-affected:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve all personal data categories affected in a complaint by
+        its tracking number
+      parameters:
+      - description: Tracking Number of the complaint
+        in: path
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Personal data affected details
+          schema:
+            $ref: '#/definitions/internal_app_complaints.GetPersonalDataAffectedResponse'
+        "400":
+          description: Bad Request - Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found - Complaint or personal data affected not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Personal Data Affected by Tracking Number
+      tags:
+      - Complaints
+    post:
+      consumes:
+      - application/json
+      description: Save personal data affected for a complaint identified by tracking
+        number
+      parameters:
+      - description: Personal data affected request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_complaints.PersonalDataAffectedRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Tracking number of the complaint
+          schema:
+            type: string
+        "400":
+          description: Bad Request - validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Complaint not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Personal Data Affected
+      tags:
+      - Complaints
+  /complaints/preview-letter:
+    get:
+      consumes:
+      - application/json
+      description: Generate a complaint letter PDF for a given tracking number.
+      parameters:
+      - description: Tracking Number of the complaint
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns the generated complaint letter file name
+          schema:
+            type: string
+        "400":
+          description: Bad Request - Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Complaint or person making the complaint not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Generate Complaint Letter
+      tags:
+      - Complaints
+  /complaints/submit:
+    post:
+      consumes:
+      - application/json
+      description: Update the status of an application to "submitted" given its tracking
+        number.
+      parameters:
+      - description: Tracking Number of the application
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns the updated application tracking number and status
+          schema:
+            $ref: '#/definitions/internal_app_complaints.UpdateApplicationStatusResponse'
+        "400":
+          description: Bad Request - Invalid tracking number or application not associated
+            with a complaint
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Application not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Submit Application
+      tags:
+      - Complaints
+  /complaints/types:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve all seeded complaint types
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of complaint types
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_complaints.ComplaintTypeResponse'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: List Complaint Types
+      tags:
+      - Complaints
   /compliance:
     get:
       consumes:
@@ -1805,7 +3392,7 @@ paths:
       summary: Get Compliance Report
       tags:
       - Compliance
-  /compliance/approve-compliance:
+  /compliance/approve:
     post:
       consumes:
       - application/json
@@ -1851,102 +3438,6 @@ paths:
               type: string
             type: object
       summary: Approve Compliance (Legal)
-      tags:
-      - Compliance
-  /compliance/approve-director:
-    post:
-      consumes:
-      - application/json
-      description: Director approval for compliance report
-      parameters:
-      - description: Approval data
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_compliance.ApproveComplianceRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns success message
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "403":
-          description: Forbidden
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Approve Compliance (Director)
-      tags:
-      - Compliance
-  /compliance/approve-technical:
-    post:
-      consumes:
-      - application/json
-      description: Technical approval for compliance report
-      parameters:
-      - description: Approval data
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_compliance.ApproveComplianceRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns success message
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "403":
-          description: Forbidden
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Approve Compliance (Technical)
       tags:
       - Compliance
   /compliance/attachments:
@@ -2325,11 +3816,11 @@ paths:
       summary: Save Complaints Information
       tags:
       - Compliance
-  /compliance/conclusion:
+  /compliance/declaration:
     get:
       consumes:
       - application/json
-      description: Get compliance conclusion by tracking number
+      description: Get compliance declaration by tracking number
       parameters:
       - description: Tracking number
         in: query
@@ -2340,9 +3831,9 @@ paths:
       - application/json
       responses:
         "200":
-          description: Conclusion details
+          description: Declaration details
           schema:
-            $ref: '#/definitions/internal_app_compliance.ComplainceConclusionResponse'
+            $ref: '#/definitions/internal_app_compliance.DeclarationResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -2382,7 +3873,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_compliance.ComplainceConclusionRequest'
+          $ref: '#/definitions/internal_app_compliance.DeclarationRequest'
       produces:
       - application/json
       responses:
@@ -2416,7 +3907,7 @@ paths:
             additionalProperties:
               type: string
             type: object
-      summary: Save Conclusion
+      summary: Save Declaration
       tags:
       - Compliance
   /compliance/impact-assessment:
@@ -2889,11 +4380,11 @@ paths:
       summary: Save Policies and Procedures
       tags:
       - Compliance
-  /compliance/query-compliance:
+  /compliance/query:
     post:
       consumes:
       - application/json
-      description: Legal query for compliance report
+      description: query for compliance report
       parameters:
       - description: Query data
         in: body
@@ -2934,103 +4425,7 @@ paths:
             additionalProperties:
               type: string
             type: object
-      summary: Query Compliance (Legal)
-      tags:
-      - Compliance
-  /compliance/query-director:
-    post:
-      consumes:
-      - application/json
-      description: Director query for compliance report
-      parameters:
-      - description: Query data
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_compliance.QueryComplianceRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns success message
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "403":
-          description: Forbidden
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Query Compliance (Director)
-      tags:
-      - Compliance
-  /compliance/query-technical:
-    post:
-      consumes:
-      - application/json
-      description: Technical query for compliance report
-      parameters:
-      - description: Query data
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_compliance.QueryComplianceRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns success message
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "403":
-          description: Forbidden
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Query Compliance (Technical)
+      summary: Query Compliance
       tags:
       - Compliance
   /compliance/training-awareness:
@@ -5063,96 +6458,6 @@ paths:
       security:
       - BearerAuth: []
       summary: Save Data Disclosure
-      tags:
-      - Registration
-  /registration/declaration:
-    get:
-      consumes:
-      - application/json
-      description: Get registration declaration by tracking number
-      parameters:
-      - description: Tracking number
-        in: query
-        name: trackingNumber
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Declaration
-          schema:
-            $ref: '#/definitions/internal_app_registration.DeclarationResponse'
-        "400":
-          description: Invalid tracking number
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "404":
-          description: Data disclosure not found
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - BearerAuth: []
-      summary: Get Registration declaration
-      tags:
-      - Registration
-    post:
-      consumes:
-      - application/json
-      description: Save or update declaration details
-      parameters:
-      - description: Declaration Data
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_registration.DeclarationRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns tracking number
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - BearerAuth: []
-      summary: Save Declaration Details
       tags:
       - Registration
   /registration/details:

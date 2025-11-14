@@ -7,6 +7,8 @@ import (
 	"log"
 	"time"
 
+	"github.com/jackc/pgtype"
+
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/external"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
@@ -173,6 +175,25 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 			ID:     payment.ApplicationID,
 		}); err != nil {
 			return fmt.Errorf("failed updating app status: %w", err)
+		}
+
+		app, err := qtx.FindApplicationByID(ctx, payment.ApplicationID)
+		if err != nil {
+			return fmt.Errorf("failed updating app status: %w", err)
+		}
+
+		var data pgtype.JSONB
+		data.Set(nil)
+
+		_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+			ApplicationID: payment.ApplicationID,
+			Status:        "SUBMITTED",
+			Type:          "USER",
+			UserID:        app.UserID.UUID,
+			Data:          data,
+		})
+		if err != nil {
+			return fmt.Errorf("creating application status error: %w", err)
 		}
 
 		batchResults := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
