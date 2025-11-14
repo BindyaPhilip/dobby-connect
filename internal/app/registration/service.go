@@ -56,7 +56,6 @@ type RegistrationServiceImpl interface {
 	GetLatestQueryResponse(ctx context.Context, request httpRequests.PagedRequest) (QueryResponse, pkgError.Error)
 	GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	GetForm3(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
-
 	QueryApplication(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error)
 }
 
@@ -1703,6 +1702,10 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			}
 
 		} else {
+			dbRegistry, err := qtx.GetRegistryByRegistrationNumber(ctx, regNo)
+			if err != nil {
+				return "", pkgError.SQLError[any](err, request)
+			}
 			registry, err := qtx.UpdateRegistryByRegistrationNumber(ctx, db.UpdateRegistryByRegistrationNumberParams{
 				ApplicationID:      app.ID,
 				RegistrationNumber: regNo,
@@ -1721,6 +1724,55 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			registryID = registry.ID
 			userID = registry.UserID
 			LicenseNumber = registry.PdpoRegistrationNumber
+
+			changesMade := make([]ChangeMade, 0)
+			organizationSection := "Organization Details"
+			if dbRegistry.Name != registration.Name {
+				changesMade = append(changesMade, ChangeMade{
+					Section:   organizationSection,
+					FieldName: "name",
+					OldValue:  dbRegistry.Name,
+					NewValue:  registration.Name.(string),
+				})
+			}
+			if dbRegistry.Email != registration.Email {
+				changesMade = append(changesMade, ChangeMade{
+					Section:   organizationSection,
+					FieldName: "email",
+					OldValue:  dbRegistry.Email,
+					NewValue:  registration.Email,
+				})
+			}
+			if dbRegistry.StreetAddress != registration.StreetAddress {
+				changesMade = append(changesMade, ChangeMade{
+					Section:   organizationSection,
+					FieldName: "streetAddress",
+					OldValue:  dbRegistry.StreetAddress,
+					NewValue:  registration.StreetAddress,
+				})
+			}
+			if dbRegistry.Phone != registration.Phone {
+				changesMade = append(changesMade, ChangeMade{
+					Section:   organizationSection,
+					FieldName: "phone",
+					OldValue:  dbRegistry.Phone,
+					NewValue:  registration.Phone,
+				})
+			}
+			if len(changesMade) > 0 {
+				savedChanges, err := json.Marshal(changesMade)
+				if err != nil {
+					return "", pkgError.SQLError[any](err, request)
+				}
+				_, err = qtx.CreateChangeMade(ctx, db.CreateChangeMadeParams{
+					RegistryID:    dbRegistry.ID,
+					ApplicationID: registration.ApplicationID,
+					Changes:       utils.ByteArrayToJsonB(savedChanges),
+				})
+				if err != nil {
+					return "", pkgError.SQLError[any](err, request)
+				}
+			}
 
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
