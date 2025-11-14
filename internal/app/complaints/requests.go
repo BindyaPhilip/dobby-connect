@@ -1,7 +1,5 @@
 package complaints
 
-import "github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
-
 type CreateComplaintRequest struct {
 	TrackingNumber             string `json:"trackingNumber"`
 	ComplaintTypeID            string `json:"complaintTypeId"`
@@ -30,8 +28,13 @@ type CreatePersonMakingComplaintRequest struct {
 }
 
 type PersonalDataAffectedRequest struct {
-	TrackingNumber       string                            `json:"trackingNumber" validate:"required"`
-	PersonalDataAffected []utils.SingleDataCategoryRequest `json:"dataCategories" validate:"required"`
+	TrackingNumber       string                      `json:"trackingNumber" validate:"required"`
+	PersonalDataAffected []SingleDataCategoryRequest `json:"dataCategories" validate:"required"`
+}
+
+type SingleDataCategoryRequest struct {
+	ItemId  string   `json:"itemId" validate:"required"`
+	Options []string `json:"options" validate:"required"`
 }
 
 type CreateComplaintAttachmentRequest struct {
