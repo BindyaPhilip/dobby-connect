@@ -105,8 +105,10 @@ type IndividualRegistrationResponse struct {
 }
 
 type DataCategoryResponse struct {
-	TrackingNumber string                             `json:"trackingNumber" validate:"required"`
-	DataCategories []utils.SingleDataCategoryResponse `json:"dataCategories" validate:"required"`
+	TrackingNumber   string                             `json:"trackingNumber" validate:"required"`
+	DataSources      []string                           `json:"dataSources"`
+	OtherDescription string                             `json:"otherDescription"`
+	DataCategories   []utils.SingleDataCategoryResponse `json:"dataCategories" validate:"required"`
 }
 
 type AttachmentResponse struct {

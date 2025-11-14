@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -177,36 +178,38 @@ func (q *Queries) GetRegistrationByApplicationID(ctx context.Context, dollar_1 u
 }
 
 const getRegistrationByTrackingNumber = `-- name: GetRegistrationByTrackingNumber :one
-SELECT r.id         AS id,
-       a.id         AS application_id,
+SELECT r.id           AS id,
+       a.id           AS application_id,
        CASE
            WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
            WHEN r.type = 'ENTITY' THEN e.organisation_name
-           END      AS name,
+           END        AS name,
        CASE
            WHEN r.type = 'INDIVIDUAL' THEN i.id_number
            WHEN r.type = 'ENTITY' THEN e.registration_number
-           END      AS registration_number,
+           END        AS registration_number,
        r.email,
        r.type,
        r.phone,
+       r.data_sources,
+       r.other_description,
        r.classification_id,
        cl.description as classification,
        r.primary_regulator_id,
-       rg.name as primary_regulator_name,
+       rg.name        as primary_regulator_name,
        r.is_banking,
        r.village_id,
-       au.name as village,
+       au.name        as village,
        r.street_address,
        r.category,
        r.nature_of_business_id,
-       nob.name as nature_of_business,
-       r.updated_at AS business_updated_at,
+       nob.name       as nature_of_business,
+       r.updated_at   AS business_updated_at,
        a.tracking_number,
-       a.type       AS application_type,
-       a.status     AS application_status,
-       a.created_at AS application_created_at,
-       a.updated_at AS application_updated_at
+       a.type         AS application_type,
+       a.status       AS application_status,
+       a.created_at   AS application_created_at,
+       a.updated_at   AS application_updated_at
 FROM registrations r
          JOIN applications a ON a.id = r.application_id
          JOIN regulators rg ON rg.id = r.primary_regulator_id
@@ -226,6 +229,8 @@ type GetRegistrationByTrackingNumberRow struct {
 	Email                string           `json:"email"`
 	Type                 RegistrationType `json:"type"`
 	Phone                string           `json:"phone"`
+	DataSources          pgtype.JSONB     `json:"dataSources"`
+	OtherDescription     sql.NullString   `json:"otherDescription"`
 	ClassificationID     uuid.UUID        `json:"classificationId"`
 	Classification       string           `json:"classification"`
 	PrimaryRegulatorID   uuid.NullUUID    `json:"primaryRegulatorId"`
@@ -256,6 +261,8 @@ func (q *Queries) GetRegistrationByTrackingNumber(ctx context.Context, dollar_1 
 		&i.Email,
 		&i.Type,
 		&i.Phone,
+		&i.DataSources,
+		&i.OtherDescription,
 		&i.ClassificationID,
 		&i.Classification,
 		&i.PrimaryRegulatorID,
@@ -497,6 +504,24 @@ func (q *Queries) ListRegistrationsCount(ctx context.Context, arg ListRegistrati
 	var total int64
 	err := row.Scan(&total)
 	return total, err
+}
+
+const updateRegistrationDataSources = `-- name: UpdateRegistrationDataSources :exec
+UPDATE registrations
+SET data_sources     = $2,
+    other_description=$3
+WHERE id = $1
+`
+
+type UpdateRegistrationDataSourcesParams struct {
+	ID               uuid.UUID      `json:"id"`
+	DataSources      pgtype.JSONB   `json:"dataSources"`
+	OtherDescription sql.NullString `json:"otherDescription"`
+}
+
+func (q *Queries) UpdateRegistrationDataSources(ctx context.Context, arg UpdateRegistrationDataSourcesParams) error {
+	_, err := q.db.Exec(ctx, updateRegistrationDataSources, arg.ID, arg.DataSources, arg.OtherDescription)
+	return err
 }
 
 const upsertRegistration = `-- name: UpsertRegistration :one

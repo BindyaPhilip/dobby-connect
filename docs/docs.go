@@ -1087,7 +1087,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Returns application tracking number",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaints.CreateComplaintResponse"
+                            "type": "string"
                         }
                     },
                     "400": {
@@ -1205,7 +1205,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Attachment created",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaints.CreateComplaintAttachmentResponse"
+                            "type": "string"
                         }
                     },
                     "400": {
@@ -1402,7 +1402,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Returns the tracking number of the complaint",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaints.CreatePersonMakingComplaintResponse"
+                            "type": "string"
                         }
                     },
                     "400": {
@@ -8348,14 +8348,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaints.CreateComplaintAttachmentResponse": {
-            "type": "object",
-            "properties": {
-                "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
         "internal_app_complaints.CreateComplaintRequest": {
             "type": "object",
             "properties": {
@@ -8394,14 +8386,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaints.CreateComplaintResponse": {
-            "type": "object",
-            "properties": {
-                "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
         "internal_app_complaints.CreatePersonMakingComplaintRequest": {
             "type": "object",
             "properties": {
@@ -8433,14 +8417,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "villageId": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_complaints.CreatePersonMakingComplaintResponse": {
-            "type": "object",
-            "properties": {
-                "trackingNumber": {
                     "type": "string"
                 }
             }
@@ -10171,6 +10147,8 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "dataCategories",
+                "dataSources",
+                "otherDescription",
                 "trackingNumber"
             ],
             "properties": {
@@ -10179,6 +10157,15 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest"
                     }
+                },
+                "dataSources": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "otherDescription": {
+                    "type": "string"
                 },
                 "trackingNumber": {
                     "type": "string"
@@ -10197,6 +10184,15 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse"
                     }
+                },
+                "dataSources": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "otherDescription": {
+                    "type": "string"
                 },
                 "trackingNumber": {
                     "type": "string"

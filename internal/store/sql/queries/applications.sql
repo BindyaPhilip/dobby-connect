@@ -1,7 +1,8 @@
 -- name: CreateApplication :one
 INSERT INTO applications (tracking_number,
                           type,
-                          status,user_id)
+                          status,
+                          user_id)
 VALUES (generate_tracking_number($1), $2, $3, $4)
 RETURNING
     *;
