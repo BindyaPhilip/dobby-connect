@@ -548,13 +548,13 @@ type BreachPotentialHarm struct {
 	SubmittedByLastName  string    `json:"submittedByLastName"`
 }
 
-type BreachType struct {
-	ID          uuid.UUID      `json:"id"`
-	Name        string         `json:"name"`
-	Description sql.NullString `json:"description"`
-	Status      string         `json:"status"`
-	CreatedAt   time.Time      `json:"createdAt"`
-	UpdatedAt   time.Time      `json:"updatedAt"`
+type ChangesMade struct {
+	ID            uuid.UUID    `json:"id"`
+	RegistryID    uuid.UUID    `json:"registryId"`
+	ApplicationID uuid.UUID    `json:"applicationId"`
+	Changes       pgtype.JSONB `json:"changes"`
+	CreatedAt     time.Time    `json:"createdAt"`
+	UpdatedAt     time.Time    `json:"updatedAt"`
 }
 
 type Classification struct {

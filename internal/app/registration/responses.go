@@ -55,6 +55,17 @@ type SecurityMeasuresResponse struct {
 	SecurityMeasures []utils.SingleDataCategoryResponse `json:"securityMeasures"`
 }
 
+type ChangeMade struct {
+	Section   string      `json:"section"`
+	FieldName string      `json:"fieldName"`
+	OldValue  interface{} `json:"oldValue"`
+	NewValue  interface{} `json:"newValue"`
+}
+
+type ChangesMade struct {
+	Changes []ChangeMade `json:"changes"`
+}
+
 type IdName struct {
 	ID   uuid.UUID `json:"id"`
 	Name string    `json:"name"`

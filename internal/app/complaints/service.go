@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/govnet-pdpo/pdpo-core-api/auth"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/external"
 	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
@@ -22,14 +21,14 @@ import (
 
 type ComplaintsServiceImpl interface {
 	createApplication(ctx context.Context, appType, prefix string) (db.Application, error)
-	CreateComplaint(ctx context.Context, request CreateComplaintRequest) (CreateComplaintResponse, pkgError.Error)
+	CreateComplaint(ctx context.Context, request CreateComplaintRequest) (string, pkgError.Error)
 	ListComplaintTypes(ctx context.Context, request httpRequests.PagedRequest) ([]ComplaintTypeResponse, pkgError.Error)
 	GetComplaintByTrackingNumber(ctx context.Context, trackingNumber string) (GetComplaintResponse, pkgError.Error)
-	CreatePersonMakingComplaint(ctx context.Context, req CreatePersonMakingComplaintRequest) (CreatePersonMakingComplaintResponse, pkgError.Error)
+	CreatePersonMakingComplaint(ctx context.Context, req CreatePersonMakingComplaintRequest) (string, pkgError.Error)
 	GetPersonMakingComplaintByTrackingNumber(ctx context.Context, trackingNumber string) (GetPersonMakingComplaintResponse, pkgError.Error)
 	SavePersonalDataAffected(ctx context.Context, req PersonalDataAffectedRequest) (string, pkgError.Error)
 	GetPersonalDataAffectedByTrackingNumber(ctx context.Context, trackingNumber string) (GetPersonalDataAffectedResponse, pkgError.Error)
-	CreateComplaintAttachment(ctx context.Context, req CreateComplaintAttachmentRequest) (CreateComplaintAttachmentResponse, pkgError.Error)
+	CreateComplaintAttachment(ctx context.Context, req CreateComplaintAttachmentRequest) (string, pkgError.Error)
 	GetComplaintAttachmentsByTrackingNumber(ctx context.Context, trackingNumber string) (GetComplaintAttachmentsResponse, pkgError.Error)
 	GenerateComplaintLetter(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	UpdateApplicationStatus(ctx context.Context, request UpdateApplicationStatusRequest) (UpdateApplicationStatusResponse, pkgError.Error)
@@ -54,16 +53,10 @@ type service struct {
 type ListComplaintsPagination httpRequests.Pagination
 
 func (s service) createApplication(ctx context.Context, appType, prefix string) (db.Application, error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil {
-		return db.Application{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
-	}
-
 	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
 		Prefix: prefix,
 		Type:   appType,
 		Status: utils.ApplicationStatusDraft,
-		UserID: utils.NullUUID(user.ID()),
 	})
 
 	if err != nil {
@@ -73,14 +66,14 @@ func (s service) createApplication(ctx context.Context, appType, prefix string) 
 	return app, nil
 }
 
-func (s service) CreateComplaint(ctx context.Context, request CreateComplaintRequest) (CreateComplaintResponse, pkgError.Error) {
+func (s service) CreateComplaint(ctx context.Context, request CreateComplaintRequest) (string, pkgError.Error) {
 	if request.ComplaintTypeID == "" {
-		return CreateComplaintResponse{}, pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("complaint_type_id is required"), request)
+		return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("complaint_type_id is required"), request)
 	}
 	complaintTypeID := utils.StringToUUID(request.ComplaintTypeID)
 
 	if _, err := s.db.GetComplaintTypeByID(ctx, complaintTypeID); err != nil {
-		return CreateComplaintResponse{}, pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("invalid complaint type"), request)
+		return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("invalid complaint type"), request)
 	}
 
 	var orgID uuid.NullUUID
@@ -89,7 +82,7 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 		parsedOrgID := utils.StringToUUID(request.OrganizationID)
 		reg, err := s.db.GetRegistryEntityById(ctx, parsedOrgID)
 		if err != nil {
-			return CreateComplaintResponse{}, pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("invalid organization"), request)
+			return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("invalid organization"), request)
 		}
 		orgID = uuid.NullUUID{UUID: reg.ID, Valid: true}
 		orgName = sql.NullString{String: reg.Name, Valid: reg.Name != ""}
@@ -102,13 +95,13 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 
 	if request.ComplainedBefore {
 		if request.PreviousTrackingNumber == "" {
-			return CreateComplaintResponse{}, pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("previous_tracking_number is required"), request)
+			return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("previous_tracking_number is required"), request)
 		}
 		if request.PreviousCommunicationModel == "" {
-			return CreateComplaintResponse{}, pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("previous_communication_model is required"), request)
+			return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("previous_communication_model is required"), request)
 		}
 		if request.PreviousContactFirstName == "" || request.PreviousContactLastName == "" {
-			return CreateComplaintResponse{}, pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("previous contact first and last name are required"), request)
+			return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("previous contact first and last name are required"), request)
 		}
 	}
 
@@ -118,14 +111,14 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 	if request.TrackingNumber != "" {
 		app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
 		if err != nil {
-			return CreateComplaintResponse{}, pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("invalid tracking number"), request)
+			return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("invalid tracking number"), request)
 		}
 		appID = app.ID
 		trackingNumber = app.TrackingNumber
 	} else {
 		app, err := s.createApplication(ctx, utils.ApplicationTypeComplaint, "CP")
 		if err != nil {
-			return CreateComplaintResponse{}, pkgError.SQLError[CreateComplaintRequest](err, request)
+			return "", pkgError.SQLError[CreateComplaintRequest](err, request)
 		}
 		appID = app.ID
 		trackingNumber = app.TrackingNumber
@@ -150,10 +143,10 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 		PreviousContactPhone:       sql.NullString{String: request.PreviousContactPhone, Valid: request.PreviousContactPhone != ""},
 	})
 	if err != nil {
-		return CreateComplaintResponse{}, pkgError.SQLError[CreateComplaintRequest](err, request)
+		return "", pkgError.SQLError[CreateComplaintRequest](err, request)
 	}
 
-	return CreateComplaintResponse{TrackingNumber: trackingNumber}, nil
+	return trackingNumber, nil
 }
 
 func (s service) ListComplaintTypes(ctx context.Context, request httpRequests.PagedRequest) ([]ComplaintTypeResponse, pkgError.Error) {
@@ -213,42 +206,41 @@ func (s service) GetComplaintByTrackingNumber(ctx context.Context, trackingNumbe
 	}, nil
 }
 
-func (s service) CreatePersonMakingComplaint(ctx context.Context, req CreatePersonMakingComplaintRequest) (CreatePersonMakingComplaintResponse, pkgError.Error) {
-
+func (s service) CreatePersonMakingComplaint(ctx context.Context, req CreatePersonMakingComplaintRequest) (string, pkgError.Error) {
 	if req.TrackingNumber == "" {
-		return CreatePersonMakingComplaintResponse{}, pkgError.ValidationError[string](
+		return "", pkgError.ValidationError[string](
 			fmt.Errorf("trackingNumber is required"), req.TrackingNumber)
 	}
 	if req.FirstName == "" {
-		return CreatePersonMakingComplaintResponse{}, pkgError.ValidationError[string](
+		return "", pkgError.ValidationError[string](
 			fmt.Errorf("firstName is required"), req.FirstName)
 	}
 	if req.LastName == "" {
-		return CreatePersonMakingComplaintResponse{}, pkgError.ValidationError[string](
+		return "", pkgError.ValidationError[string](
 			fmt.Errorf("lastName is required"), req.LastName)
 	}
 	if req.EmailAddress == "" {
-		return CreatePersonMakingComplaintResponse{}, pkgError.ValidationError[string](
+		return "", pkgError.ValidationError[string](
 			fmt.Errorf("emailAddress is required"), req.EmailAddress)
 	}
 	if req.PhoneNumber == "" {
-		return CreatePersonMakingComplaintResponse{}, pkgError.ValidationError[string](
+		return "", pkgError.ValidationError[string](
 			fmt.Errorf("phoneNumber is required"), req.PhoneNumber)
 	}
 	if req.AgeBracket == "" {
-		return CreatePersonMakingComplaintResponse{}, pkgError.ValidationError[string](
+		return "", pkgError.ValidationError[string](
 			fmt.Errorf("ageBracket is required"), req.AgeBracket)
 	}
 	if req.Gender == "" {
-		return CreatePersonMakingComplaintResponse{}, pkgError.ValidationError[string](
+		return "", pkgError.ValidationError[string](
 			fmt.Errorf("gender is required"), req.Gender)
 	}
 	if req.VillageID == "" {
-		return CreatePersonMakingComplaintResponse{}, pkgError.ValidationError[string](
+		return "", pkgError.ValidationError[string](
 			fmt.Errorf("villageId is required"), req.VillageID)
 	}
 	if req.Street == "" {
-		return CreatePersonMakingComplaintResponse{}, pkgError.ValidationError[string](
+		return "", pkgError.ValidationError[string](
 			fmt.Errorf("street is required"), req.Street)
 	}
 
@@ -259,7 +251,7 @@ func (s service) CreatePersonMakingComplaint(ctx context.Context, req CreatePers
 		"As a representative": true,
 	}
 	if !validSubmissionTypes[req.SubmissionType] {
-		return CreatePersonMakingComplaintResponse{}, pkgError.ValidationError[string](
+		return "", pkgError.ValidationError[string](
 			fmt.Errorf("invalid submissionType"), req.SubmissionType)
 	}
 
@@ -267,10 +259,10 @@ func (s service) CreatePersonMakingComplaint(ctx context.Context, req CreatePers
 	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, req.TrackingNumber)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return CreatePersonMakingComplaintResponse{}, pkgError.NotFoundError[string](
+			return "", pkgError.NotFoundError[string](
 				fmt.Errorf("complaint not found"), req.TrackingNumber)
 		}
-		return CreatePersonMakingComplaintResponse{}, pkgError.SQLError[string](err, req.TrackingNumber)
+		return "", pkgError.SQLError[string](err, req.TrackingNumber)
 	}
 
 	// Upsert person_making_complaint
@@ -287,12 +279,10 @@ func (s service) CreatePersonMakingComplaint(ctx context.Context, req CreatePers
 		SubmissionType: req.SubmissionType,
 	})
 	if err != nil {
-		return CreatePersonMakingComplaintResponse{}, pkgError.SQLError[CreatePersonMakingComplaintRequest](err, req)
+		return "", pkgError.SQLError[CreatePersonMakingComplaintRequest](err, req)
 	}
 
-	return CreatePersonMakingComplaintResponse{
-		TrackingNumber: complaint.TrackingNumber,
-	}, nil
+	return "", nil
 }
 
 func (s service) GetPersonMakingComplaintByTrackingNumber(ctx context.Context, trackingNumber string) (GetPersonMakingComplaintResponse, pkgError.Error) {
@@ -449,18 +439,18 @@ func (s service) GetPersonalDataAffectedByTrackingNumber(ctx context.Context, tr
 	}, nil
 }
 
-func (s service) CreateComplaintAttachment(ctx context.Context, req CreateComplaintAttachmentRequest) (CreateComplaintAttachmentResponse, pkgError.Error) {
+func (s service) CreateComplaintAttachment(ctx context.Context, req CreateComplaintAttachmentRequest) (string, pkgError.Error) {
 
 	if req.TrackingNumber == "" {
-		return CreateComplaintAttachmentResponse{}, pkgError.ValidationError[string](
+		return "", pkgError.ValidationError[string](
 			fmt.Errorf("trackingNumber is required"), req.TrackingNumber)
 	}
 	if req.Key == "" {
-		return CreateComplaintAttachmentResponse{}, pkgError.ValidationError[string](
+		return "", pkgError.ValidationError[string](
 			fmt.Errorf("key is required"), req.Key)
 	}
 	if req.FileName == "" {
-		return CreateComplaintAttachmentResponse{}, pkgError.ValidationError[string](
+		return "", pkgError.ValidationError[string](
 			fmt.Errorf("fileName is required"), req.FileName)
 	}
 
@@ -468,10 +458,10 @@ func (s service) CreateComplaintAttachment(ctx context.Context, req CreateCompla
 	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, req.TrackingNumber)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return CreateComplaintAttachmentResponse{}, pkgError.NotFoundError[string](
+			return "", pkgError.NotFoundError[string](
 				fmt.Errorf("complaint not found"), req.TrackingNumber)
 		}
-		return CreateComplaintAttachmentResponse{}, pkgError.SQLError[string](err, req.TrackingNumber)
+		return "", pkgError.SQLError[string](err, req.TrackingNumber)
 	}
 
 	// Insert or update attachment
@@ -481,12 +471,10 @@ func (s service) CreateComplaintAttachment(ctx context.Context, req CreateCompla
 		FileName:    req.FileName,
 	})
 	if err != nil {
-		return CreateComplaintAttachmentResponse{}, pkgError.SQLError[CreateComplaintAttachmentRequest](err, req)
+		return "", pkgError.SQLError[CreateComplaintAttachmentRequest](err, req)
 	}
 
-	return CreateComplaintAttachmentResponse{
-		TrackingNumber: complaint.TrackingNumber,
-	}, nil
+	return complaint.TrackingNumber, nil
 }
 
 func (s service) GetComplaintAttachmentsByTrackingNumber(ctx context.Context, trackingNumber string) (GetComplaintAttachmentsResponse, pkgError.Error) {
