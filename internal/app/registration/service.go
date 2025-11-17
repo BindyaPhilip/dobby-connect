@@ -889,21 +889,24 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 	}
 
 	for i, disclosureBody := range request.Bodies {
+		fmt.Println(disclosureBody.BodyID)
 		exists, err := qtx.ExistsDataDisclosurePersonBodyById(ctx, utils.StringToUUID(disclosureBody.BodyID))
 		if !exists {
 			return "", pkgError.ValidationError[any](fmt.Errorf("Body with id %s doesn't exist", disclosureBody.BodyID), request)
 		}
-
+		fmt.Println("Check purpose exists")
+		fmt.Println(disclosureBody.PurposeID)
 		exists, err = qtx.ExistsDataDisclosurePurposeById(ctx, utils.StringToUUID(disclosureBody.PurposeID))
 		if !exists {
 			return "", pkgError.ValidationError[any](fmt.Errorf("Purpose with id %s doesn't exist", disclosureBody.PurposeID), request)
 		}
 
-		_, err = qtx.CreateDataDisclosureBodyAndPurpose(ctx, db.CreateDataDisclosureBodyAndPurposeParams{
+		dataDisclosure, err := qtx.CreateDataDisclosureBodyAndPurpose(ctx, db.CreateDataDisclosureBodyAndPurposeParams{
 			RegistrationID:      reg.ID,
 			DisclosureBodyID:    utils.StringToUUID(disclosureBody.BodyID),
 			DisclosurePurposeID: utils.StringToUUID(disclosureBody.PurposeID),
 		})
+		fmt.Println(dataDisclosure)
 
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save data disclosure body and purpose at position: %d", i)), request)
@@ -916,6 +919,7 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 	}
 
 	for i, disclosureCountry := range request.Countries {
+		s.processVillageId(ctx, utils.StringToUUID(disclosureCountry.CountryID))
 		_, err = qtx.CreateDataDisclosureCountryPurposeDescription(ctx, db.CreateDataDisclosureCountryPurposeDescriptionParams{
 			RegistrationID: reg.ID,
 			CountryID:      utils.StringToUUID(disclosureCountry.CountryID),
@@ -1124,6 +1128,7 @@ func (s service) GetDataDisclosure(ctx context.Context, request httpRequests.Pag
 			return DataDisclosureTransferResponse{}, pkgError.ValidationError[any](errors.New("Purpose for data collection not submitted for this tracking number! "), registration.ID)
 		}
 	}
+	fmt.Println(dbBodies)
 
 	bodies := make([]DisclosureBodyAndPurposeResponse, 0)
 	for _, disclosureBody := range dbBodies {
@@ -1140,6 +1145,7 @@ func (s service) GetDataDisclosure(ctx context.Context, request httpRequests.Pag
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return DataDisclosureTransferResponse{}, pkgError.ValidationError[any](errors.New("Purpose for data collection not submitted for this tracking number! "), registration.ID)
 	}
+	fmt.Println(dbCountries)
 
 	countries := make([]DisclosureCountryAndPurposeResponse, 0)
 	for _, country := range dbCountries {
