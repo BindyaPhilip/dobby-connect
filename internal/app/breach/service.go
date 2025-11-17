@@ -37,6 +37,8 @@ type BreachServiceImpl interface {
 	GetBreachPotentialHarms(ctx context.Context, req BreachGetPotentialHarmsRequest) ([]BreachPotentialHarmResponse, pkgError.Error)
 	CreateBreachAttachment(ctx context.Context, req CreateBreachAttachmentRequest) (CreateBreachAttachmentResponse, pkgError.Error)
 	GetBreachAttachmentsByTrackingNumber(ctx context.Context, trackingNumber string) (GetBreachAttachmentsResponse, pkgError.Error)
+	GetPotentialHarms(ctx context.Context, request httpRequests.PagedRequest) ([]PotentialHarmResponse, pkgError.Error)
+	GetBreachConsequenceTypes(ctx context.Context, request httpRequests.PagedRequest) ([]BreachConsequenceTypeResponse, pkgError.Error)
 }
 
 func NewBreachServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) BreachServiceImpl {
@@ -807,6 +809,44 @@ func (s service) GetBreachAttachmentsByTrackingNumber(ctx context.Context, track
 		TrackingNumber: trackingNumber,
 		Attachments:    res,
 	}, nil
+}
+
+func (s service) GetPotentialHarms(ctx context.Context, request httpRequests.PagedRequest) ([]PotentialHarmResponse, pkgError.Error) {
+	harms, err := s.db.GetPotentialHarms(ctx)
+	if err != nil {
+		return nil, pkgError.SQLError[any](fmt.Errorf("failed to fetch potential harms: %w", err), request)
+	}
+
+	resp := make([]PotentialHarmResponse, len(harms))
+	for i, h := range harms {
+		resp[i] = PotentialHarmResponse{
+			ID:          h.ID.String(),
+			Name:        h.Name,
+			Description: utils.SQLNullStringToString(h.Description),
+			CreatedAt:   h.CreatedAt.Format(time.DateTime),
+		}
+	}
+
+	return resp, nil
+}
+
+func (s service) GetBreachConsequenceTypes(ctx context.Context, request httpRequests.PagedRequest) ([]BreachConsequenceTypeResponse, pkgError.Error) {
+	types, err := s.db.GetBreachConsequenceTypes(ctx)
+	if err != nil {
+		return nil, pkgError.SQLError[any](fmt.Errorf("failed to fetch breach consequence types: %w", err), request)
+	}
+
+	resp := make([]BreachConsequenceTypeResponse, len(types))
+	for i, t := range types {
+		resp[i] = BreachConsequenceTypeResponse{
+			ID:          t.ID.String(),
+			Name:        t.Name,
+			Description: utils.SQLNullStringToString(t.Description),
+			CreatedAt:   t.CreatedAt.Format(time.DateTime),
+		}
+	}
+
+	return resp, nil
 }
 
 func (s service) validateDataOption(ctx context.Context, category SingleDataCategoryRequest) (db.DataCollection, error) {

@@ -191,6 +191,17 @@ definitions:
       updatedAt:
         type: string
     type: object
+  internal_app_breach.BreachConsequenceTypeResponse:
+    properties:
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
   internal_app_breach.BreachDetailsAndSubjectsRequest:
     properties:
       affectedDataSubjects:
@@ -436,6 +447,17 @@ definitions:
       villageId:
         type: string
     type: object
+  internal_app_breach.PotentialHarmResponse:
+    properties:
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
   internal_app_breach.PreventiveMeasure:
     properties:
       description:
@@ -651,9 +673,6 @@ definitions:
         type: array
       trackingNumber:
         type: string
-    required:
-    - dataCategories
-    - trackingNumber
     type: object
   internal_app_complaints.UpdateApplicationStatusResponse:
     properties:
@@ -2585,6 +2604,41 @@ paths:
       summary: Save Breach Consequence
       tags:
       - Breaches
+  /breaches/consequences-type-list:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves all predefined breach consequence types with their descriptions.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns a list of breach consequence types
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_breach.BreachConsequenceTypeResponse'
+            type: array
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: List Breach Consequence Types
+      tags:
+      - Breaches
   /breaches/details:
     get:
       consumes:
@@ -2770,6 +2824,41 @@ paths:
               type: string
             type: object
       summary: Save Breach Potential Harms
+      tags:
+      - Breaches
+  /breaches/harm-list:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves all predefined potential harms with their descriptions.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns a list of potential harms
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_breach.PotentialHarmResponse'
+            type: array
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: List Potential Harms
       tags:
       - Breaches
   /breaches/recovery:

@@ -107,3 +107,17 @@ type GetBreachAttachmentsResponse struct {
 	TrackingNumber string                     `json:"trackingNumber"`
 	Attachments    []BreachAttachmentResponse `json:"attachments"`
 }
+
+type PotentialHarmResponse struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	CreatedAt   string `json:"createdAt"`
+}
+
+type BreachConsequenceTypeResponse struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	CreatedAt   string `json:"createdAt"`
+}

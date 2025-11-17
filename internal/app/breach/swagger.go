@@ -201,3 +201,31 @@ func _() {}
 //	@Failure		500				{object}	map[string]string				"Internal server error"
 //	@Router			/breaches/attachments [get]
 func _() {}
+
+// GetPotentialHarms godoc
+//
+//	@Summary		List Potential Harms
+//	@Description	Retrieves all predefined potential harms with their descriptions.
+//	@Tags			Breaches
+//	@Accept			json
+//	@Produce		json
+//	@Success		200	{array}		PotentialHarmResponse	"Returns a list of potential harms"
+//	@Failure		400	{object}	map[string]string		"Validation error"
+//	@Failure		401	{object}	map[string]string		"Unauthorized"
+//	@Failure		500	{object}	map[string]string		"Internal server error"
+//	@Router			/breaches/harm-list [get]
+func _() {}
+
+// GetBreachConsequenceTypes godoc
+//
+//	@Summary		List Breach Consequence Types
+//	@Description	Retrieves all predefined breach consequence types with their descriptions.
+//	@Tags			Breaches
+//	@Accept			json
+//	@Produce		json
+//	@Success		200	{array}		BreachConsequenceTypeResponse	"Returns a list of breach consequence types"
+//	@Failure		400	{object}	map[string]string				"Validation error"
+//	@Failure		401	{object}	map[string]string				"Unauthorized"
+//	@Failure		500	{object}	map[string]string				"Internal server error"
+//	@Router			/breaches/consequences-type-list [get]
+func _() {}

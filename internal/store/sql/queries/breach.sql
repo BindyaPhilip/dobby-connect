@@ -309,6 +309,25 @@ FROM breach_attachments
 WHERE breach_id = $1
 ORDER BY created_at ASC;
 
+-- name: GetPotentialHarms :many
+SELECT
+    id,
+    name,
+    description,
+    created_at
+FROM potential_harms
+ORDER BY created_at ASC;
+
+-- name: GetBreachConsequenceTypes :many
+SELECT
+    id,
+    name,
+    description,
+    created_at
+FROM breach_consequence_types
+ORDER BY created_at ASC;
+
+
 
 
 
