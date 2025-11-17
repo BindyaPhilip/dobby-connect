@@ -43,7 +43,7 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Param			payload	body		CreatePersonMakingComplaintRequest	true	"Person Making Complaint payload"
-// @Success		200		{object}	string	"Returns the tracking number of the complaint"
+// @Success		200		{object}	string								"Returns the tracking number of the complaint"
 // @Failure		400		{object}	map[string]string					"Bad Request - Validation error"
 // @Failure		404		{object}	map[string]string					"Complaint not found"
 // @Failure		500		{object}	map[string]string					"Internal server error"
@@ -101,7 +101,7 @@ func _() {}
 //	@Accept			json
 //	@Produce		json
 //	@Param			request	body		CreateComplaintAttachmentRequest	true	"Attachment request"
-//	@Success		200		{object}	string	"Attachment created"
+//	@Success		200		{object}	string								"Attachment created"
 //	@Failure		400		{object}	map[string]string					"Bad Request - validation error"
 //	@Failure		404		{object}	map[string]string					"Complaint not found"
 //	@Failure		500		{object}	map[string]string					"Internal server error"

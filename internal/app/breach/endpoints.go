@@ -23,7 +23,9 @@ func InitializeRoutes(router *mux.Router, svc BreachServiceImpl, _transport http
 	_transport.GetWithQuery(group, "/consequence-scales", httpEncoders.EndpointHandler(svc.GetConsequenceScales))
 	_transport.GetWithQuery(group, "/consequences", httpEncoders.EndpointHandler(svc.GetBreachConsequences))
 	_transport.GetWithQuery(group, "/harm", httpEncoders.EndpointHandler(svc.GetBreachPotentialHarms))
-	_transport.Post(group, "/attachments", httpEncoders.EndpointHandler(svc.GetBreachAttachmentsByTrackingNumber))
+	_transport.GetWithQuery(group, "/attachments", httpEncoders.EndpointHandler(svc.GetBreachAttachmentsByTrackingNumber))
+	_transport.GetWithQuery(group, "/harm-list", httpEncoders.EndpointHandler(svc.GetPotentialHarms))
+	_transport.GetWithQuery(group, "/consequences-type-list", httpEncoders.EndpointHandler(svc.GetBreachConsequenceTypes))
 
 	return group
 }

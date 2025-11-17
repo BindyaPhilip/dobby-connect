@@ -590,6 +590,59 @@ const docTemplate = `{
                 }
             }
         },
+        "/breaches/consequences-type-list": {
+            "get": {
+                "description": "Retrieves all predefined breach consequence types with their descriptions.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "List Breach Consequence Types",
+                "responses": {
+                    "200": {
+                        "description": "Returns a list of breach consequence types",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/internal_app_breach.BreachConsequenceTypeResponse"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/breaches/details": {
             "get": {
                 "description": "Retrieve the breach details, data subjects, and personal data affected for a given tracking number.",
@@ -846,6 +899,59 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Breach not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/breaches/harm-list": {
+            "get": {
+                "description": "Retrieves all predefined potential harms with their descriptions.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "List Potential Harms",
+                "responses": {
+                    "200": {
+                        "description": "Returns a list of potential harms",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/internal_app_breach.PotentialHarmResponse"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -7885,6 +7991,23 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_app_breach.BreachConsequenceTypeResponse": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
         "internal_app_breach.BreachDetailsAndSubjectsRequest": {
             "type": "object",
             "properties": {
@@ -8259,6 +8382,23 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_app_breach.PotentialHarmResponse": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
         "internal_app_breach.PreventiveMeasure": {
             "type": "object",
             "required": [
@@ -8575,10 +8715,6 @@ const docTemplate = `{
         },
         "internal_app_complaints.PersonalDataAffectedRequest": {
             "type": "object",
-            "required": [
-                "dataCategories",
-                "trackingNumber"
-            ],
             "properties": {
                 "dataCategories": {
                     "type": "array",
