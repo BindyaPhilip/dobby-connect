@@ -215,24 +215,44 @@ FROM registrations r
 WHERE a.tracking_number = $1::text;
 
 -- name: GetRegistrationByApplicationID :one
-SELECT r.id         AS id,
-       a.id         AS application_id,
+SELECT r.id           AS id,
+       a.id           AS application_id,
+       CASE
+           WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
+           WHEN r.type = 'ENTITY' THEN e.organisation_name
+           END        AS name,
+       CASE
+           WHEN r.type = 'INDIVIDUAL' THEN i.id_number
+           WHEN r.type = 'ENTITY' THEN e.registration_number
+           END        AS registration_number,
        r.email,
        r.type,
        r.phone,
+       r.data_sources,
+       r.other_description,
        r.classification_id,
+       cl.description as classification,
        r.primary_regulator_id,
+       rg.name        as primary_regulator_name,
        r.is_banking,
        r.village_id,
+       au.name        as village,
        r.street_address,
        r.category,
        r.nature_of_business_id,
-       r.updated_at AS business_updated_at,
+       nob.name       as nature_of_business,
+       r.updated_at   AS business_updated_at,
        a.tracking_number,
-       a.type       AS application_type,
-       a.status     AS application_status,
-       a.created_at AS application_created_at,
-       a.updated_at AS application_updated_at
+       a.type         AS application_type,
+       a.status       AS application_status,
+       a.created_at   AS application_created_at,
+       a.updated_at   AS application_updated_at
 FROM registrations r
          JOIN applications a ON a.id = r.application_id
-WHERE a.id = $1::uuid;
+         JOIN regulators rg ON rg.id = r.primary_regulator_id
+         JOIN classifications cl ON cl.id = r.classification_id
+         JOIN nature_of_businesses nob ON nob.id = r.nature_of_business_id
+         JOIN admin_units au ON au.id = r.village_id
+         LEFT JOIN entity_basic_details e ON e.registration_id = r.id AND r.type = 'ENTITY'
+         LEFT JOIN individual_basic_details i ON i.registration_id = r.id AND r.type = 'INDIVIDUAL'
+WHERE a.id = $1;

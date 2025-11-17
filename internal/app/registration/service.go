@@ -1670,13 +1670,15 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 
 		// Get registration first and check for errors
 
-		registration, err := s.db.GetRegistrationByTrackingNumber(ctx, app.TrackingNumber)
+		fmt.Println(signature.FileName)
+		registration, err := s.db.GetRegistrationByApplicationID(ctx, task.ApplicationID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return "", pkgError.ValidationError[any](errors.New("registration not found"), request)
 			}
 			return "", pkgError.SQLError[any](err, request)
 		}
+		fmt.Println(registration.PrimaryRegulatorID)
 
 		startDate := time.Now()
 		fmt.Println("Fixed registration --------")
