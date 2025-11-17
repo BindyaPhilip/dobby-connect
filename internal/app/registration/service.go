@@ -1727,12 +1727,13 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			}
 
 		} else {
+			fmt.Println("RENEWAL ******")
+			fmt.Println(regNo)
 			dbRegistry, err := qtx.GetRegistryByRegistrationNumber(ctx, regNo)
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
 			}
-			fmt.Println("RENEWAL ******")
-			fmt.Println(dbRegistry.ID)
+			fmt.Println(dbRegistry.ApplicationID)
 			registry, err := qtx.UpdateRegistryByRegistrationNumber(ctx, db.UpdateRegistryByRegistrationNumberParams{
 				ApplicationID:      app.ID,
 				RegistrationNumber: regNo,
