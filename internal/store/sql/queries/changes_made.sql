@@ -7,4 +7,4 @@ RETURNING
     *;
 
 -- name: GetChangesMadeByRegistryID :many
-SELECT * changes_made WHERE registry_id = $1;
+SELECT * FROM changes_made WHERE registry_id = $1;

@@ -17,22 +17,20 @@ INSERT INTO admin_units (
     id,
     name,
     type,
+                         parent_id,
     data
 ) VALUES (
-             $1, $2, $3,$4
+             $1, $2, $3,$4, $5
          )
-RETURNING
-    id,
-    name,
-    type,
-    data
+RETURNING id, name, type, data, parent_id
 `
 
 type CreateAdminUnitParams struct {
-	ID   uuid.UUID    `json:"id"`
-	Name string       `json:"name"`
-	Type string       `json:"type"`
-	Data pgtype.JSONB `json:"data"`
+	ID       uuid.UUID     `json:"id"`
+	Name     string        `json:"name"`
+	Type     string        `json:"type"`
+	ParentID uuid.NullUUID `json:"parentId"`
+	Data     pgtype.JSONB  `json:"data"`
 }
 
 func (q *Queries) CreateAdminUnit(ctx context.Context, arg CreateAdminUnitParams) (AdminUnit, error) {
@@ -40,6 +38,7 @@ func (q *Queries) CreateAdminUnit(ctx context.Context, arg CreateAdminUnitParams
 		arg.ID,
 		arg.Name,
 		arg.Type,
+		arg.ParentID,
 		arg.Data,
 	)
 	var i AdminUnit
@@ -48,6 +47,7 @@ func (q *Queries) CreateAdminUnit(ctx context.Context, arg CreateAdminUnitParams
 		&i.Name,
 		&i.Type,
 		&i.Data,
+		&i.ParentID,
 	)
 	return i, err
 }
@@ -73,9 +73,16 @@ FROM admin_units
 WHERE id = $1
 `
 
-func (q *Queries) GetAdminUnitByID(ctx context.Context, id uuid.UUID) (AdminUnit, error) {
+type GetAdminUnitByIDRow struct {
+	ID   uuid.UUID    `json:"id"`
+	Name string       `json:"name"`
+	Type string       `json:"type"`
+	Data pgtype.JSONB `json:"data"`
+}
+
+func (q *Queries) GetAdminUnitByID(ctx context.Context, id uuid.UUID) (GetAdminUnitByIDRow, error) {
 	row := q.db.QueryRow(ctx, getAdminUnitByID, id)
-	var i AdminUnit
+	var i GetAdminUnitByIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,

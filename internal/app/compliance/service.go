@@ -295,10 +295,6 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 			"ThirdPartyTrainings": thirdParty,
 		},
 	}
-	d, err := json.Marshal(body)
-	if err != nil {
-
-	}
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "ANNUAL_COMPLIANCE_REPORT", request.TrackingNumber, body)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)

@@ -706,7 +706,7 @@ func (s service) ListComplaints(ctx context.Context, request httpRequests.PagedR
 	}, nil
 }
 
-func (s service) validateDataOption(ctx context.Context, category SingleDataCategoryRequest) (db.DataCollection, error) {
+func (s service) validateDataOption(ctx context.Context, category utils.SingleDataCategoryRequest) (db.DataCollection, error) {
 	dataCollection, err := s.db.GetDataCollectionByID(ctx, utils.StringToUUID(category.ItemId))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {

@@ -1679,7 +1679,11 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		}
 
 		startDate := time.Now()
-
+		fmt.Println("Fixed registration --------")
+		fmt.Println(registration.RegistrationNumber)
+		fmt.Println(registration.Phone)
+		fmt.Println(registration.TrackingNumber)
+		fmt.Println(registration.Email)
 		var (
 			registryID    uuid.UUID
 			userID        uuid.NullUUID
@@ -1725,6 +1729,8 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
 			}
+			fmt.Println("RENEWAL ******")
+			fmt.Println(dbRegistry.ID)
 			registry, err := qtx.UpdateRegistryByRegistrationNumber(ctx, db.UpdateRegistryByRegistrationNumberParams{
 				ApplicationID:      app.ID,
 				RegistrationNumber: regNo,
@@ -1796,6 +1802,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			}
 			if len(changesMade) > 0 {
 				savedChanges, err := json.Marshal(changesMade)
+				fmt.Println(string(savedChanges))
 				if err != nil {
 					return "", pkgError.SQLError[any](err, request)
 				}
