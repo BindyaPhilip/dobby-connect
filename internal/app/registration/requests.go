@@ -67,6 +67,10 @@ type DataCategoryRequest struct {
 	OtherDescription string                            `json:"otherDescription" validate:"required"`
 	DataCategories   []utils.SingleDataCategoryRequest `json:"dataCategories" validate:"required"`
 }
+type ChildrenDataCategoryRequest struct {
+	TrackingNumber string                            `json:"trackingNumber" validate:"required"`
+	DataCategories []utils.SingleDataCategoryRequest `json:"dataCategories" validate:"required"`
+}
 
 type DataCollectionPurposeRequest struct {
 	TrackingNumber         string  `json:"trackingNumber" validate:"required"`

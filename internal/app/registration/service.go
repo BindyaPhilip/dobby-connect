@@ -30,7 +30,7 @@ type RegistrationServiceImpl interface {
 	SaveIndividualDetails(ctx context.Context, request IndividualRegistrationRequest) (string, pkgError.Error)
 	SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) (string, pkgError.Error)
 	SaveDataCategories(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error)
-	SaveChildrenDataCollection(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error)
+	SaveChildrenDataCollection(ctx context.Context, request ChildrenDataCategoryRequest) (string, pkgError.Error)
 	SaveDataCollectionPurpose(ctx context.Context, request DataCollectionPurposeRequest) (string, pkgError.Error)
 	SaveDataDisclosure(ctx context.Context, request DataDisclosureTransferRequest) (string, pkgError.Error)
 	SaveSecurityMeasures(ctx context.Context, request SecurityMeasuresRequest) (string, pkgError.Error)
@@ -44,7 +44,7 @@ type RegistrationServiceImpl interface {
 	GetRegistrationResponse(ctx context.Context, request httpRequests.PagedRequest) (RegistrationResponse, pkgError.Error)
 	GetDPODetails(ctx context.Context, request httpRequests.PagedRequest) (DpoDetailsResponse, pkgError.Error)
 	GetDataCategories(ctx context.Context, request httpRequests.PagedRequest) (DataCategoryResponse, pkgError.Error)
-	GetChildrenData(ctx context.Context, request httpRequests.PagedRequest) (DataCategoryResponse, pkgError.Error)
+	GetChildrenData(ctx context.Context, request httpRequests.PagedRequest) (ChildrenDataCategoryResponse, pkgError.Error)
 	GetDataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error)
 	GetDataDisclosure(ctx context.Context, request httpRequests.PagedRequest) (DataDisclosureTransferResponse, pkgError.Error)
 	GetSecurityMeasures(ctx context.Context, request httpRequests.PagedRequest) (SecurityMeasuresResponse, pkgError.Error)
@@ -170,7 +170,7 @@ func (s service) SaveDataCollectionPurpose(ctx context.Context, request DataColl
 	return request.TrackingNumber, nil
 }
 
-func (s service) SaveChildrenDataCollection(ctx context.Context, request DataCategoryRequest) (string, pkgError.Error) {
+func (s service) SaveChildrenDataCollection(ctx context.Context, request ChildrenDataCategoryRequest) (string, pkgError.Error) {
 	application, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
@@ -1247,25 +1247,25 @@ func (s service) GetDataCategories(ctx context.Context, request httpRequests.Pag
 	}, nil
 }
 
-func (s service) GetChildrenData(ctx context.Context, request httpRequests.PagedRequest) (DataCategoryResponse, pkgError.Error) {
+func (s service) GetChildrenData(ctx context.Context, request httpRequests.PagedRequest) (ChildrenDataCategoryResponse, pkgError.Error) {
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
-		return DataCategoryResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+		return ChildrenDataCategoryResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
 	dbChildrenData, err := s.db.GetRegistrationChildrenDataByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return DataCategoryResponse{}, pkgError.ValidationError[any](errors.New("Children data not submitted for this tracking number!"), trackingNumber)
+			return ChildrenDataCategoryResponse{}, pkgError.ValidationError[any](errors.New("Children data not submitted for this tracking number!"), trackingNumber)
 		}
-		return DataCategoryResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return ChildrenDataCategoryResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
 	childrenData := make([]utils.SingleDataCategoryResponse, 0)
 	for _, childData := range dbChildrenData {
 		options, err := utils.JSONBToStringSlice(childData.Options)
 		if err != nil {
-			return DataCategoryResponse{}, pkgError.SQLError[any](errors.New("Error parsing children data options"), request)
+			return ChildrenDataCategoryResponse{}, pkgError.SQLError[any](errors.New("Error parsing children data options"), request)
 		}
 
 		childrenData = append(childrenData, utils.SingleDataCategoryResponse{
@@ -1275,7 +1275,7 @@ func (s service) GetChildrenData(ctx context.Context, request httpRequests.Paged
 		})
 	}
 
-	return DataCategoryResponse{
+	return ChildrenDataCategoryResponse{
 		TrackingNumber: trackingNumber,
 		DataCategories: childrenData,
 	}, nil
