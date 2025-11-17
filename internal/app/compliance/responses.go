@@ -147,8 +147,10 @@ type ComplianceResponse struct {
 	Filename       string    `json:"filename,omitempty"`
 	Email          string    `json:"email"`
 	Phone          string    `json:"phone"`
-	CreatedAt      string    `json:"createdAt"`
-	UpdatedAt      string    `json:"updatedAt"`
+
+	ApprovedAt string `json:"approvedAt"`
+	CreatedAt  string `json:"createdAt"`
+	UpdatedAt  string `json:"updatedAt"`
 }
 
 type DeclarationResponse struct {
