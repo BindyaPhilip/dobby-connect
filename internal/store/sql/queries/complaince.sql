@@ -1,11 +1,11 @@
 -- name: UpsertComplaince :one
-INSERT INTO complaince (application_id,registry_id, report_month, report_year, overview)
+INSERT INTO complaince (application_id, registry_id, report_month, report_year, overview)
 VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (application_id) DO UPDATE
-    SET report_month                  = EXCLUDED.report_month,
-        report_year                 = EXCLUDED.report_year,
-        overview                 = EXCLUDED.overview,
-        updated_at            = now()
+    SET report_month = EXCLUDED.report_month,
+        report_year  = EXCLUDED.report_year,
+        overview     = EXCLUDED.overview,
+        updated_at   = now()
 RETURNING
     id,
     application_id,
@@ -16,11 +16,10 @@ RETURNING
     updated_at;
 
 
-
 -- name: GetComplainceByTrackingNumber :one
-SELECT c.id         AS id,
-       a.id         AS application_id,
-       c.registry_id         AS registry_id,
+SELECT c.id          AS id,
+       a.id          AS application_id,
+       c.registry_id AS registry_id,
        c.report_month,
        c.report_year,
        c.overview,
@@ -29,23 +28,23 @@ SELECT c.id         AS id,
        c.conclusion_text,
        r.registration_number,
        r.pdpo_registration_number,
-        r.street_address,
-        r.email,
-        r.phone,
+       r.street_address,
+       r.email,
+       r.phone,
        a.tracking_number,
-       a.type       AS application_type,
-       a.status     AS application_status,
-       a.created_at AS application_created_at,
-       a.updated_at AS application_updated_at
+       a.type        AS application_type,
+       a.status      AS application_status,
+       a.created_at  AS application_created_at,
+       a.updated_at  AS application_updated_at
 FROM complaince c
-    JOIN applications a ON a.id = c.application_id
-    JOIN registry r ON r.id = c.registry_id
+         JOIN applications a ON a.id = c.application_id
+         JOIN registry r ON r.id = c.registry_id
 WHERE a.tracking_number = $1::text;
 
 -- name: GetComplainceByApplicationID :one
-SELECT c.id         AS id,
-       a.id         AS application_id,
-       c.registry_id         AS registry_id,
+SELECT c.id          AS id,
+       a.id          AS application_id,
+       c.registry_id AS registry_id,
        c.report_month,
        c.report_year,
        c.overview,
@@ -53,25 +52,27 @@ SELECT c.id         AS id,
        c.conclusion_text,
        r.pdpo_registration_number,
        r.registration_number,
-        r.street_address,
-        r.name,
+       r.street_address,
+       r.name,
        a.tracking_number,
-       a.type       AS application_type,
-       a.status     AS application_status,
-       a.created_at AS application_created_at,
-       a.updated_at AS application_updated_at
+       a.type        AS application_type,
+       a.status      AS application_status,
+       a.created_at  AS application_created_at,
+       a.updated_at  AS application_updated_at
 FROM complaince c
          JOIN applications a ON a.id = c.application_id
          JOIN registry r ON r.id = c.registry_id
 WHERE a.id = $1::uuid;
 
 -- name: UpdateComplainceConclusion :exec
-UPDATE complaince SET conclusion_text = $2 WHERE id = $1;
+UPDATE complaince
+SET conclusion_text = $2
+WHERE id = $1;
 
 
 -- name: ListCompliances :many
-SELECT c.id         AS id,
-       c.application_id         AS application_id,
+SELECT c.id             AS id,
+       c.application_id AS application_id,
        c.report_month,
        c.report_year,
        c.overview,
@@ -80,12 +81,13 @@ SELECT c.id         AS id,
        r.name,
        r.email,
        r.phone,
-       r.updated_at AS business_updated_at,
+       r.updated_at     AS business_updated_at,
        a.tracking_number,
-       a.type       AS application_type,
-       a.status     AS application_status,
-       a.created_at AS application_created_at,
-       a.updated_at AS application_updated_at
+       a.type           AS application_type,
+       a.status         AS application_status,
+       a.created_at     AS application_created_at,
+       a.updated_at     AS application_updated_at,
+       c.approved_at    AS approved_at
 FROM complaince c
          JOIN applications a ON a.id = c.application_id
          JOIN registry r ON r.id = c.registry_id

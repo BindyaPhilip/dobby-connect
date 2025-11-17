@@ -856,7 +856,7 @@ func (s service) validateDataOption(ctx context.Context, categories utils.Single
 }
 
 func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureTransferRequest) (string, pkgError.Error) {
-	application, err := s.canUpdate(ctx, request.TrackingNumber)
+	reg, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -883,7 +883,7 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 
 	qtx := s.db.WithTx(tx)
 
-	err = qtx.DeleteDataDisclosureBodiesAndPurposesByRegistrationID(ctx, application.ID)
+	err = qtx.DeleteDataDisclosureBodiesAndPurposesByRegistrationID(ctx, reg.ID)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -900,7 +900,7 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 		}
 
 		_, err = qtx.CreateDataDisclosureBodyAndPurpose(ctx, db.CreateDataDisclosureBodyAndPurposeParams{
-			RegistrationID:      application.ID,
+			RegistrationID:      reg.ID,
 			DisclosureBodyID:    utils.StringToUUID(disclosureBody.BodyID),
 			DisclosurePurposeID: utils.StringToUUID(disclosureBody.PurposeID),
 		})
@@ -910,20 +910,15 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 		}
 	}
 
-	err = qtx.DeleteDataDisclosureCountryPurposeDescriptionByRegistrationID(ctx, application.ID)
+	err = qtx.DeleteDataDisclosureCountryPurposeDescriptionByRegistrationID(ctx, reg.ID)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
 
 	for i, disclosureCountry := range request.Countries {
-		countryID, err := s.processVillageId(ctx, utils.StringToUUID(disclosureCountry.CountryID))
-		if err != nil {
-			return "", pkgError.ValidationError[any](errors.New("Unable to handle selected village "), request)
-		}
-
 		_, err = qtx.CreateDataDisclosureCountryPurposeDescription(ctx, db.CreateDataDisclosureCountryPurposeDescriptionParams{
-			RegistrationID: application.ID,
-			CountryID:      countryID,
+			RegistrationID: reg.ID,
+			CountryID:      utils.StringToUUID(disclosureCountry.CountryID),
 			Description:    utils.StringToNullString(disclosureCountry.Description),
 			Purpose:        disclosureCountry.Purpose,
 		})

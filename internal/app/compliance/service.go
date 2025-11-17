@@ -1950,6 +1950,7 @@ func (s service) ApproveCompliance(ctx context.Context, request ApproveComplianc
 			Status:        utils.ApplicationStatusApproved,
 			UserID:        user.ID(),
 		})
+
 		if err != nil {
 			resultErr = pkgError.SQLError[any](err, request)
 			return "", resultErr
@@ -2148,8 +2149,9 @@ func (s service) GetCompliances(ctx context.Context, request httpRequests.PagedR
 			Filename:       item.Filename.String,
 			ConclusionText: item.ConclusionText.String,
 			Phone:          item.Phone,
-			CreatedAt:      item.ApplicationCreatedAt.Format(time.DateOnly),
-			UpdatedAt:      item.BusinessUpdatedAt.Format(time.DateOnly),
+			ApprovedAt:     utils.SQLNullTimeToTime(item.ApprovedAt).Format(time.DateTime),
+			CreatedAt:      item.ApplicationCreatedAt.Format(time.DateTime),
+			UpdatedAt:      item.BusinessUpdatedAt.Format(time.DateTime),
 			Status:         item.ApplicationStatus,
 			TrackingNumber: item.TrackingNumber,
 			ApplicationId:  item.ApplicationID,

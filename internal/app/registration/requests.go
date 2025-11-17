@@ -64,7 +64,7 @@ type DpoDetailsRequest struct {
 type DataCategoryRequest struct {
 	TrackingNumber   string                            `json:"trackingNumber" validate:"required"`
 	DataSources      []string                          `json:"dataSources" validate:"required"`
-	OtherDescription string                            `json:"otherDescription" validate:"required"`
+	OtherDescription string                            `json:"otherDescription"`
 	DataCategories   []utils.SingleDataCategoryRequest `json:"dataCategories" validate:"required"`
 }
 type ChildrenDataCategoryRequest struct {
