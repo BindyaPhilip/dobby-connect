@@ -18,6 +18,7 @@ ORDER BY created_at DESC;
 SELECT aps.*
 FROM application_statuses aps
 JOIN applications a on a.id =aps.application_id
+JOIN auth.accounts aac on aac.id =aps.user_id
 WHERE a.tracking_number = $1
 ORDER BY aps.created_at;
 

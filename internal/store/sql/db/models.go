@@ -395,10 +395,11 @@ type Account struct {
 }
 
 type AdminUnit struct {
-	ID   uuid.UUID    `json:"id"`
-	Name string       `json:"name"`
-	Type string       `json:"type"`
-	Data pgtype.JSONB `json:"data"`
+	ID       uuid.UUID     `json:"id"`
+	Name     string        `json:"name"`
+	Type     string        `json:"type"`
+	Data     pgtype.JSONB  `json:"data"`
+	ParentID uuid.NullUUID `json:"parentId"`
 }
 
 type Application struct {

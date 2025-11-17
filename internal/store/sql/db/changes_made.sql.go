@@ -40,3 +40,34 @@ func (q *Queries) CreateChangeMade(ctx context.Context, arg CreateChangeMadePara
 	)
 	return i, err
 }
+
+const getChangesMadeByRegistryID = `-- name: GetChangesMadeByRegistryID :many
+SELECT id, registry_id, application_id, changes, created_at, updated_at FROM changes_made WHERE registry_id = $1
+`
+
+func (q *Queries) GetChangesMadeByRegistryID(ctx context.Context, registryID uuid.UUID) ([]ChangesMade, error) {
+	rows, err := q.db.Query(ctx, getChangesMadeByRegistryID, registryID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ChangesMade
+	for rows.Next() {
+		var i ChangesMade
+		if err := rows.Scan(
+			&i.ID,
+			&i.RegistryID,
+			&i.ApplicationID,
+			&i.Changes,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

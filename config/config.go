@@ -39,6 +39,7 @@ var (
 		App:              appDefaultConfig,
 		Storage:          storageConfig,
 		Docs:             docsConfig,
+		AdminUnits:       AdminUnits,
 		Logging:          loggingConfig,
 		ExternalServices: externalServiceConfig,
 	}
@@ -90,6 +91,11 @@ var (
 		URL: "http://127.0.0.1:26601/swagger/index.html",
 	}
 
+	AdminUnits = AdminUnitClientConfig{
+		BaseUrl: "https://api.dac.labs.govnet.ug/",
+		ApiKey:  "2ed561b0f3262056dc1f4329ddaaa081621a4b8e9e0cd9c3f5408e3b65204598.INn7fxhdpaE6Rqlmurpu7uoY6DxosThEFvLsaB/fqmdA9ee6nwIHFczPKFTTcakfcT/ZNOq5bSH08a7XMMK0e8ZrhHEtYdysQ0E6Rm6oLSMpqxkJwg==.W7krbw9c/z3DcPey",
+	}
+
 	loggingConfig = LoggingConfig{
 		Enabled: false,
 		File:    "/configs/logs.log",
@@ -107,12 +113,12 @@ var (
 )
 
 type Config struct {
-	Server  ServerConfig        `yaml:"server"`
-	App     AppConfig           `yaml:"app"`
-	Storage StorageConfig       `yaml:"storage"`
-	Logging LoggingConfig       `yaml:"logging"`
-	Docs    DocumentationConfig `yaml:"documentation"`
-
+	Server           ServerConfig          `yaml:"server"`
+	App              AppConfig             `yaml:"app"`
+	Storage          StorageConfig         `yaml:"storage"`
+	Logging          LoggingConfig         `yaml:"logging"`
+	AdminUnits       AdminUnitClientConfig `yaml:"adminUnits"`
+	Docs             DocumentationConfig   `yaml:"documentation"`
 	ExternalServices ExternalServiceConfig `yaml:"externalServiceConfig"`
 	Env              string                `yaml:"env"`
 	Log              string                `yaml:"log"`
@@ -184,6 +190,11 @@ type LoggingConfig struct {
 
 type DocumentationConfig struct {
 	URL string
+}
+
+type AdminUnitClientConfig struct {
+	BaseUrl string
+	ApiKey  string
 }
 
 type ExternalServiceConfig struct {

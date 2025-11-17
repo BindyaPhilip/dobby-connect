@@ -3,15 +3,12 @@ INSERT INTO admin_units (
     id,
     name,
     type,
+                         parent_id,
     data
 ) VALUES (
-             $1, $2, $3,$4
+             $1, $2, $3,$4, $5
          )
-RETURNING
-    id,
-    name,
-    type,
-    data;
+RETURNING *;
 
 -- name: GetAdminUnitByID :one
 SELECT

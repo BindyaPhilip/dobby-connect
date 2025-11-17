@@ -1,5 +1,7 @@
 package complaints
 
+import "github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
+
 type CreateComplaintRequest struct {
 	TrackingNumber             string `json:"trackingNumber"`
 	ComplaintTypeID            string `json:"complaintTypeId"`
