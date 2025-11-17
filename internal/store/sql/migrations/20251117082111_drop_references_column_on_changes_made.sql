@@ -1,10 +1,6 @@
--- +goose Down
--- +goose StatementBegin
-DROP TABLE IF EXISTS changes_made;
--- +goose StatementEnd
-
 -- +goose Up
 -- +goose StatementBegin
+DROP TABLE IF EXISTS changes_made;
 CREATE TABLE changes_made(
                              id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                              registry_id UUID NOT NULL REFERENCES registry(id) ON DELETE CASCADE,
