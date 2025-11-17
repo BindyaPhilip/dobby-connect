@@ -111,6 +111,11 @@ type DataCategoryResponse struct {
 	DataCategories   []utils.SingleDataCategoryResponse `json:"dataCategories" validate:"required"`
 }
 
+type ChildrenDataCategoryResponse struct {
+	TrackingNumber string                             `json:"trackingNumber" validate:"required"`
+	DataCategories []utils.SingleDataCategoryResponse `json:"dataCategories" validate:"required"`
+}
+
 type AttachmentResponse struct {
 	ID       uuid.UUID `json:"id"`
 	Key      string    `json:"key"`
