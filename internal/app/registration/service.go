@@ -1729,14 +1729,18 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		} else {
 			fmt.Println("RENEWAL ******")
 			fmt.Println(regNo)
-			dbRegistry, err := qtx.GetRegistrationByApplicationID(ctx, task.ApplicationID)
+			currenctLicense, err := qtx.GetLastLicenseByUserID(ctx, app.UserID)
+			if err != nil {
+				return "", pkgError.SQLError[any](errors.New("Failed to get current license by user"), request)
+			}
+			dbRegistry, err := qtx.GetRegistryEntityById(ctx, currenctLicense.RegistryID)
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
 			}
 			fmt.Println(dbRegistry.ApplicationID)
 			registry, err := qtx.UpdateRegistryByRegistrationNumber(ctx, db.UpdateRegistryByRegistrationNumberParams{
 				ApplicationID:      app.ID,
-				RegistrationNumber: regNo,
+				RegistrationNumber: dbRegistry.RegistrationNumber,
 				Status:             db.RegistryStatusREGISTERED,
 				Name:               name,
 				Email:              registration.Email,
