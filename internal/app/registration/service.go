@@ -1806,6 +1806,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 				if err != nil {
 					return "", pkgError.SQLError[any](err, request)
 				}
+				fmt.Println(registration.ApplicationID)
 				_, err = qtx.CreateChangeMade(ctx, db.CreateChangeMadeParams{
 					RegistryID:    dbRegistry.ID,
 					ApplicationID: registration.ApplicationID,
