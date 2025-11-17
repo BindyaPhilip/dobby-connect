@@ -1670,7 +1670,6 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 
 		// Get registration first and check for errors
 
-		fmt.Println(signature.FileName)
 		registration, err := s.db.GetRegistrationByApplicationID(ctx, task.ApplicationID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -1678,14 +1677,9 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			}
 			return "", pkgError.SQLError[any](err, request)
 		}
-		fmt.Println(registration.PrimaryRegulatorID)
 
 		startDate := time.Now()
-		fmt.Println("Fixed registration --------")
-		fmt.Println(registration.RegistrationNumber)
-		fmt.Println(registration.Phone)
-		fmt.Println(registration.TrackingNumber)
-		fmt.Println(registration.Email)
+
 		var (
 			registryID    uuid.UUID
 			userID        uuid.NullUUID
@@ -1727,8 +1721,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			}
 
 		} else {
-			fmt.Println("RENEWAL ******")
-			fmt.Println(regNo)
+
 			currenctLicense, err := qtx.GetLastLicenseByUserID(ctx, app.UserID)
 			if err != nil {
 				return "", pkgError.SQLError[any](errors.New("Failed to get current license by user"), request)
@@ -1737,7 +1730,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
 			}
-			fmt.Println(dbRegistry.ApplicationID)
+
 			registry, err := qtx.UpdateRegistryByRegistrationNumber(ctx, db.UpdateRegistryByRegistrationNumberParams{
 				ApplicationID:      app.ID,
 				RegistrationNumber: dbRegistry.RegistrationNumber,
@@ -1809,14 +1802,14 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			}
 			if len(changesMade) > 0 {
 				savedChanges, err := json.Marshal(changesMade)
-				fmt.Println(string(savedChanges))
+
 				if err != nil {
 					return "", pkgError.SQLError[any](err, request)
 				}
-				fmt.Println(registration.ApplicationID)
+
 				_, err = qtx.CreateChangeMade(ctx, db.CreateChangeMadeParams{
 					RegistryID:    dbRegistry.ID,
-					ApplicationID: registration.ApplicationID,
+					ApplicationID: app.ID,
 					Changes:       utils.ByteArrayToJsonB(savedChanges),
 				})
 				if err != nil {
