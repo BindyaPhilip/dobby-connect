@@ -1729,7 +1729,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		} else {
 			fmt.Println("RENEWAL ******")
 			fmt.Println(regNo)
-			dbRegistry, err := qtx.GetRegistryByRegistrationNumber(ctx, regNo)
+			dbRegistry, err := qtx.GetRegistrationByApplicationID(ctx, task.ApplicationID)
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
 			}
