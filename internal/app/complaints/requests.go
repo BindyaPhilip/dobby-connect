@@ -43,3 +43,24 @@ type CreateComplaintAttachmentRequest struct {
 type UpdateApplicationStatusRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
 }
+
+type ResolvedIssue struct {
+	Title                  string `json:"title"`
+	ComplainantsSubmission string `json:"complainantsSubmission"`
+	RespondentSubmission   string `json:"respondentSubmission"`
+	Determination          string `json:"determination"`
+}
+
+type LetterContent struct {
+	BackgroundFacts []string        `json:"backgroundFacts"`
+	Issues          []string        `json:"issues"`
+	ResolvedIssues  []ResolvedIssue `json:"resolvedIssues"`
+	Declarations    []string        `json:"declarations"`
+	Orders          []string        `json:"orders"`
+}
+
+type ApproveComplaintRequest struct {
+	TaskID        string        `json:"taskId"`
+	Comment       string        `json:"comment"`
+	LetterContent LetterContent `json:"letterContent"`
+}

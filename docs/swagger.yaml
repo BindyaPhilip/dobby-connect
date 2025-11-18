@@ -480,6 +480,15 @@ definitions:
     - itemId
     - options
     type: object
+  internal_app_complaints.ApproveComplaintRequest:
+    properties:
+      comment:
+        type: string
+      letterContent:
+        $ref: '#/definitions/internal_app_complaints.LetterContent'
+      taskId:
+        type: string
+    type: object
   internal_app_complaints.ComplaintAttachmentResponse:
     properties:
       createdAt:
@@ -653,6 +662,29 @@ definitions:
       trackingNumber:
         type: string
     type: object
+  internal_app_complaints.LetterContent:
+    properties:
+      backgroundFacts:
+        items:
+          type: string
+        type: array
+      declarations:
+        items:
+          type: string
+        type: array
+      issues:
+        items:
+          type: string
+        type: array
+      orders:
+        items:
+          type: string
+        type: array
+      resolvedIssues:
+        items:
+          $ref: '#/definitions/internal_app_complaints.ResolvedIssue'
+        type: array
+    type: object
   internal_app_complaints.ListComplaintsPagination:
     properties:
       limit:
@@ -672,6 +704,17 @@ definitions:
           $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest'
         type: array
       trackingNumber:
+        type: string
+    type: object
+  internal_app_complaints.ResolvedIssue:
+    properties:
+      complainantsSubmission:
+        type: string
+      determination:
+        type: string
+      respondentSubmission:
+        type: string
+      title:
         type: string
     type: object
   internal_app_complaints.UpdateApplicationStatusResponse:
@@ -1708,7 +1751,6 @@ definitions:
     required:
     - dataCategories
     - dataSources
-    - otherDescription
     - trackingNumber
     type: object
   internal_app_registration.DataCategoryResponse:
@@ -3032,6 +3074,58 @@ paths:
               type: string
             type: object
       summary: Create a Complaint
+      tags:
+      - Complaints
+  /complaints/approve-complaint:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Approves a complaint at the current workflow level.
+        If approved by the Director, the system generates a COMPLAINT_DECISION document,
+        updates the complaint record with the decision file,
+        marks the application as approved, and sends a notification to the complainant.
+      parameters:
+      - description: Approve Complaint Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_complaints.ApproveComplaintRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Tracking number of the approved complaint
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Validation error or bad request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized user
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Task or complaint not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Approve Complaint
       tags:
       - Complaints
   /complaints/attachments:

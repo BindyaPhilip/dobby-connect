@@ -263,6 +263,11 @@ WHERE ($1::text IS NULL OR a.tracking_number = $1)
   AND ($3::text IS NULL OR a.status = $3)
   AND ($4::text IS NULL OR c.organization_name ILIKE '%' || $4 || '%');
 
+-- name: UpdateComplaintDecisionFileName :exec
+UPDATE complaints
+SET decision_filename = $2
+WHERE id = $1;
+
 
 
 
