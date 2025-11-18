@@ -169,3 +169,20 @@ func _() {}
 // @Failure		500				{object}	map[string]string			"Internal server error"
 // @Router			/complaints/list [get]
 func _() {}
+
+// @Summary		Approve Complaint
+// @Description	Approves a complaint at the current workflow level.
+// @Description	If approved by the Director, the system generates a COMPLAINT_DECISION document,
+// @Description	updates the complaint record with the decision file,
+// @Description	marks the application as approved, and sends a notification to the complainant.
+// @Tags			Complaints
+// @Accept			json
+// @Produce		json
+// @Param			request	body		ApproveComplaintRequest	true	"Approve Complaint Request"
+// @Success		200		{object}	map[string]string		"Tracking number of the approved complaint"
+// @Failure		400		{object}	map[string]string		"Validation error or bad request"
+// @Failure		401		{object}	map[string]string		"Unauthorized user"
+// @Failure		404		{object}	map[string]string		"Task or complaint not found"
+// @Failure		500		{object}	map[string]string		"Internal server error"
+// @Router			/complaints/approve-complaint [post]
+func _() {}
