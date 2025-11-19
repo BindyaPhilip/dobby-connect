@@ -836,6 +836,9 @@ func (s service) SaveBreaches(ctx context.Context, request ComplianceBreachReque
 		if txErr != nil {
 			return "", pkgError.ValidationError[any](errors.Errorf("Breach Type at position %d does not exist", position), request)
 		}
+		if breachDetail.NumberOfBreaches != (breachDetail.ResolvedCount + breachDetail.PendingCount) {
+			return "", pkgError.ValidationError[any](errors.Errorf("Breach detail at position %d  has breaches is not equal to pending plus resolved", position), request)
+		}
 		_, txErr = qtx.AddBreachDetail(ctx, db.AddBreachDetailParams{
 			BreachesID:       breach.ID,
 			BreachTypeID:     utils.NullUUID(breachType.ID),
