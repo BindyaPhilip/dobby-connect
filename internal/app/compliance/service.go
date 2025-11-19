@@ -1596,20 +1596,31 @@ func (s service) QueryCompliance(ctx context.Context, request QueryComplianceReq
 func (s service) ApproveCompliance(ctx context.Context, request ApproveComplianceRequest) (string, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		return "", pkgError.InternalError[any](fmt.Errorf("user not autenticated"), nil)
+		return "", pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
 	}
+
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
 	}
 
-	// Use a named return value for proper rollback handling
+	// Use named returns for proper error handling
+	var result string
+	var resultErr pkgError.Error
+
 	defer func() {
-		if p := recover(); p != nil {
+		if r := recover(); r != nil {
 			_ = tx.Rollback(ctx)
-			panic(p) // re-throw panic after rollback
-		} else if err != nil {
+			fmt.Printf("Recovered from panic in ApproveCompliance: %v\n", r)
+			resultErr = pkgError.InternalError[any](fmt.Errorf("panic occurred: %v", r), nil)
+		} else if resultErr != nil {
 			_ = tx.Rollback(ctx)
+		} else {
+			// Only commit if no error
+			if commitErr := tx.Commit(ctx); commitErr != nil {
+				fmt.Printf("Failed to commit transaction: %v\n", commitErr)
+				resultErr = pkgError.SQLError[any](fmt.Errorf("failed to commit transaction: %w", commitErr), request)
+			}
 		}
 	}()
 
@@ -1617,48 +1628,59 @@ func (s service) ApproveCompliance(ctx context.Context, request ApproveComplianc
 
 	task, err := qtx.FindApplicationTaskQueueByID(ctx, utils.StringToUUID(request.TaskID))
 	if err != nil {
-
-		return "", pkgError.SQLError[any](errors.New("Find application task queue by id"), request)
+		resultErr = pkgError.SQLError[any](fmt.Errorf("find application task queue by id: %w", err), request)
+		return "", resultErr
 	}
+
 	if task.ToUserID.UUID != user.ID() {
-		return "", pkgError.ValidationError[any](fmt.Errorf("task task does not belong to user"), nil)
+		resultErr = pkgError.ValidationError[any](fmt.Errorf("task does not belong to user"), nil)
+		return "", resultErr
 	}
 
 	exists, err := qtx.ExistsApplicationTaskQueueByTaskID(ctx, db.ExistsApplicationTaskQueueByTaskIDParams{
 		ID:     task.ID,
 		Status: db.ApplicationTaskQueueStatusAPPROVED,
 	})
-
 	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
 	}
 	if exists {
-		return "", pkgError.ValidationError[any](fmt.Errorf("task already approved"), request)
+		resultErr = pkgError.ValidationError[any](fmt.Errorf("task already approved"), request)
+		return "", resultErr
 	}
+
 	app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
 	if err != nil {
-
-		return "", pkgError.SQLError[any](err, request)
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
 	}
+
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     app.ID,
 		Status: utils.ApplicationStatusUnderReview,
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to update application status to under review"), request)
+		resultErr = pkgError.SQLError[any](fmt.Errorf("failed to update application status to under review: %w", err), request)
+		return "", resultErr
 	}
+
 	err = qtx.UpdateTaskAndRelease(ctx, db.UpdateTaskAndReleaseParams{
 		ID:     task.ID,
 		Status: db.ApplicationTaskQueueStatusAPPROVED,
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("Failed to update tasks to Approved"), request)
+		resultErr = pkgError.SQLError[any](fmt.Errorf("failed to update task to approved: %w", err), request)
+		return "", resultErr
 	}
+
 	var data pgtype.JSONB
 	err = data.Set(nil)
 	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
+		resultErr = pkgError.ValidationError[any](err, request)
+		return "", resultErr
 	}
+
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: app.ID,
 		Status:        utils.ApplicationStatusApproved,
@@ -1668,7 +1690,8 @@ func (s service) ApproveCompliance(ctx context.Context, request ApproveComplianc
 		Description:   utils.StringToNullString(request.Comment),
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("Unable to update task status "), request)
+		resultErr = pkgError.SQLError[any](fmt.Errorf("unable to create application status: %w", err), request)
+		return "", resultErr
 	}
 
 	if task.Type != db.ApplicationTaskQueueTypeDIRECTOR {
@@ -1679,21 +1702,22 @@ func (s service) ApproveCompliance(ctx context.Context, request ApproveComplianc
 				UserType:      string(task.Type),
 			})
 			if err != nil {
-				fmt.Println("Failed to create a pending action")
-				return "", pkgError.SQLError[any](fmt.Errorf("failed to create director pending action"), request)
+				resultErr = pkgError.SQLError[any](fmt.Errorf("failed to create pending action: %w", err), request)
+				return "", resultErr
 			}
 		}
+
 		// Check if we need to create director pending action
 		hasTasks, err := qtx.ExistsUnApprovedTasksForApplication(ctx, app.ID)
 		if err != nil {
-			fmt.Println("Failed to find un approved")
-			return "", pkgError.SQLError[any](fmt.Errorf("failed to check director tasks: %w", err), request)
+			resultErr = pkgError.SQLError[any](fmt.Errorf("failed to check unapproved tasks: %w", err), request)
+			return "", resultErr
 		}
 
 		hasPendingActions, err := qtx.ExistsPendingActionsForApplication(ctx, app.ID)
 		if err != nil {
-			fmt.Println("Failed to find pending actions")
-			return "", pkgError.SQLError[any](fmt.Errorf("failed to check director pending actions: %w", err), request)
+			resultErr = pkgError.SQLError[any](fmt.Errorf("failed to check pending actions: %w", err), request)
+			return "", resultErr
 		}
 
 		// Only create director pending action if no existing tasks or pending actions
@@ -1704,69 +1728,35 @@ func (s service) ApproveCompliance(ctx context.Context, request ApproveComplianc
 				UserType:      string(db.ApplicationTaskQueueTypeDIRECTOR),
 			})
 			if err != nil {
-				return "", pkgError.SQLError[any](fmt.Errorf("failed to create director task %w", err), request)
+				resultErr = pkgError.SQLError[any](fmt.Errorf("failed to create director task: %w", err), request)
+				return "", resultErr
 			}
 		}
 
 	} else {
+		// DIRECTOR APPROVAL FLOW
 		signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return "", pkgError.ValidationError[any](fmt.Errorf("No signature configured for you! "), nil)
+				resultErr = pkgError.ValidationError[any](fmt.Errorf("no signature configured for you"), nil)
+				return "", resultErr
 			}
-
-			return "", pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil)
-		}
-
-		// Get registration first and check for errors
-		compliance, err := s.db.GetComplainceByTrackingNumber(ctx, app.TrackingNumber)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return "", pkgError.ValidationError[any](errors.New("application not found"), app.TrackingNumber)
-			}
-			return "", pkgError.SQLError[any](err, request)
-		}
-
-		tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
-		if err != nil {
-			return "", pkgError.SQLError[any](errors.New("unable to start transaction"), request)
-		}
-
-		// Use a named return variable for proper error handling in defer
-		var resultErr pkgError.Error
-		defer func() {
-			if r := recover(); r != nil {
-				_ = tx.Rollback(ctx)
-				fmt.Printf("Recovered from panic in ApproveCompliance: %v\n", r)
-				resultErr = pkgError.InternalError[any](fmt.Errorf("panic occurred: %v", r), nil)
-			} else if resultErr != nil {
-				fmt.Printf("Rolling back transaction due to error: %v\n", resultErr)
-				_ = tx.Rollback(ctx)
-			}
-		}()
-
-		var data pgtype.JSONB
-		err = data.Set(nil)
-		if err != nil {
-			resultErr = pkgError.ValidationError[any](err, request)
+			resultErr = pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil)
 			return "", resultErr
 		}
-		statuses, err := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
-			ApplicationID: compliance.ApplicationID,
-			Status:        utils.ApplicationStatusApproved,
-		})
+
+		// Get compliance data
+		compliance, err := qtx.GetComplainceByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				resultErr = pkgError.ValidationError[any](errors.New("application not found"), app.TrackingNumber)
+				return "", resultErr
+			}
 			resultErr = pkgError.SQLError[any](err, request)
 			return "", resultErr
 		}
-		if len(statuses) < 1 {
-			resultErr = pkgError.SQLError[any](errors.New("No statuses"), request)
-			return "", resultErr
-		}
 
-		qtx := s.db.WithTx(tx)
-
-		// Create director task
+		// Create director application status
 		_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 			ApplicationID: compliance.ApplicationID,
 			Type:          "DIRECTOR",
@@ -1774,9 +1764,23 @@ func (s service) ApproveCompliance(ctx context.Context, request ApproveComplianc
 			Status:        utils.ApplicationStatusApproved,
 			UserID:        user.ID(),
 		})
-
 		if err != nil {
 			resultErr = pkgError.SQLError[any](err, request)
+			return "", resultErr
+		}
+
+		// Get recommendations from previous approvals
+		statuses, err := qtx.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
+			ApplicationID: compliance.ApplicationID,
+			Status:        utils.ApplicationStatusApproved,
+		})
+		if err != nil {
+			resultErr = pkgError.SQLError[any](err, request)
+			return "", resultErr
+		}
+
+		if len(statuses) < 1 {
+			resultErr = pkgError.ValidationError[any](errors.New("no approval statuses found"), request)
 			return "", resultErr
 		}
 
@@ -1789,15 +1793,17 @@ func (s service) ApproveCompliance(ctx context.Context, request ApproveComplianc
 
 			var recommendation []Recommendation
 			if err := json.Unmarshal(status.Data.Bytes, &recommendation); err != nil {
-				resultErr = pkgError.SQLError[any](err, request)
+				resultErr = pkgError.SQLError[any](fmt.Errorf("failed to unmarshal recommendation: %w", err), request)
 				return "", resultErr
 			}
 			recommendations = append(recommendations, recommendation...)
 		}
+
 		sort.SliceStable(recommendations, func(i, j int) bool {
 			return recommendations[i].Position < recommendations[j].Position
 		})
 
+		// Generate document
 		fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "COMPLIANCE_REPORT", app.TrackingNumber, map[string]interface{}{
 			"Cover": map[string]interface{}{
 				"Address":     compliance.StreetAddress,
@@ -1812,10 +1818,11 @@ func (s service) ApproveCompliance(ctx context.Context, request ApproveComplianc
 			"SignatorySignature": fmt.Sprintf("%s/storage/preview?fileName=%s", s.config.App.Docfy.BaseUrl, signature.FileName),
 		})
 		if err != nil {
-			resultErr = pkgError.ValidationError[any](err, request)
+			resultErr = pkgError.ValidationError[any](fmt.Errorf("failed to generate document: %w", err), request)
 			return "", resultErr
 		}
 
+		// Update compliance with generated file
 		_, err = qtx.UpdateComplianceFileName(ctx, db.UpdateComplianceFileNameParams{
 			ID:       compliance.ID,
 			Filename: utils.StringToNullString(fileName),
@@ -1824,38 +1831,39 @@ func (s service) ApproveCompliance(ctx context.Context, request ApproveComplianc
 			resultErr = pkgError.SQLError[any](err, request)
 			return "", resultErr
 		}
+
+		// Final approval status update
 		_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 			ID:     compliance.ApplicationID,
 			Status: utils.ApplicationStatusApproved,
 		})
 		if err != nil {
-			resultErr = pkgError.SQLError[any](errors.New("unable to update application status"), request)
-			return "", resultErr
-		}
-		if err := tx.Commit(ctx); err != nil {
-			resultErr = pkgError.SQLError[any](fmt.Errorf("unable to commit transaction: %w", err), request)
+			resultErr = pkgError.SQLError[any](fmt.Errorf("unable to update application status: %w", err), request)
 			return "", resultErr
 		}
 
-		err = s.notificationClient.Send(ctx, external.NotificationPayload{
-			Template: external.TemplateComplianceApproved,
-			Recipients: []external.Recipient{{
-				Name:  compliance.Name,
-				Email: compliance.Email,
-				Phone: formatUgandanNumber(compliance.Phone),
-			}},
-			Data: map[string]any{
-				"name": compliance.Name,
-			},
-			Attachments: []string{fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, fileName)},
-		})
-		if err != nil {
-			resultErr = pkgError.SQLError[any](err, request)
-			return "", resultErr
-		}
-
+		// Send notification (outside transaction for better performance)
+		go func() {
+			notificationErr := s.notificationClient.Send(context.Background(), external.NotificationPayload{
+				Template: external.TemplateComplianceApproved,
+				Recipients: []external.Recipient{{
+					Name:  compliance.Name,
+					Email: compliance.Email,
+					Phone: formatUgandanNumber(compliance.Phone),
+				}},
+				Data: map[string]any{
+					"name": compliance.Name,
+				},
+				Attachments: []string{fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, fileName)},
+			})
+			if notificationErr != nil {
+				fmt.Printf("Failed to send notification: %v\n", notificationErr)
+			}
+		}()
 	}
-	return app.TrackingNumber, nil
+
+	result = app.TrackingNumber
+	return result, resultErr
 }
 
 func (s service) GetQueryResponse(ctx context.Context, request httpRequests.PagedRequest) ([]QueryResponse, pkgError.Error) {
