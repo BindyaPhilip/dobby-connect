@@ -198,6 +198,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 
 	staffTrainings := make([]map[string]string, 0)
 	for _, str := range awareness.StaffTrainingsConducted {
+
 		staffTrainings = append(staffTrainings, map[string]string{
 			"Department":             str.Department,
 			"TotalStaffToTrain":      strconv.FormatInt(str.TotalStaffToTrain, 10),
@@ -675,6 +676,11 @@ func (s service) SaveTrainingAwareness(ctx context.Context, request ComplainceTr
 		// Validate team trainingAttended data
 		if strings.TrimSpace(trainingConducted.Department) == "" {
 			txErr = errors.Errorf("Department at position %d cannot be empty", position)
+			return "", pkgError.ValidationError[any](txErr, request)
+		}
+
+		if trainingConducted.StaffCompletedTraining > trainingConducted.TotalStaffToTrain {
+			txErr = errors.Errorf("Total staff completed training at position %d cannot be greater than total staff to train", position)
 			return "", pkgError.ValidationError[any](txErr, request)
 		}
 
