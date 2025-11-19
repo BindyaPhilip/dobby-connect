@@ -27,7 +27,7 @@ import (
 
 type RemedialActionPlanServiceImpl interface {
 	SubmitRemedialActionPlan(ctx context.Context, request SubmitRemedialActionPlanRequest) (string, pkgError.Error)
-
+	SaveRemedialActionPlan(ctx context.Context, request RemedialActionPlanRequest) (string, pkgError.Error)
 	ApproveRemedialActionPlan(ctx context.Context, request ApproveRemedialActionPlanRequest) (string, pkgError.Error)
 	QueryRemedialActionPlan(ctx context.Context, request QueryRemedialActionPlanRequest) (string, pkgError.Error)
 	GetUserRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
