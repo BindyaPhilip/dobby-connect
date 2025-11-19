@@ -32,7 +32,6 @@ WHERE id = $1
 RETURNING
     *;
 
-
 -- name: GetApplicationStatistics :many
 SELECT type, COUNT(*)
 from applications

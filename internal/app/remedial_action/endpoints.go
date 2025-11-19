@@ -10,6 +10,7 @@ import (
 
 func InitializeRoutes(router *mux.Router, svc RemedialActionPlanServiceImpl, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) http.Handler {
 	group := router.PathPrefix("/remedial-action-plans").Subrouter()
+	_transport.Post(group, "", authorize(httpEncoders.EndpointHandler(svc.SaveRemedialActionPlan)))
 	_transport.Post(group, "/submit", authorize(httpEncoders.EndpointHandler(svc.SubmitRemedialActionPlan)))
 	_transport.Post(group, "/approve", authorize(httpEncoders.EndpointHandler(svc.ApproveRemedialActionPlan)))
 	_transport.Post(group, "/query", authorize(httpEncoders.EndpointHandler(svc.QueryRemedialActionPlan)))
