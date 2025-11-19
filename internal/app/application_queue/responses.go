@@ -1,6 +1,9 @@
 package applicationqueue
 
-import "github.com/google/uuid"
+import (
+	"github.com/google/uuid"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
+)
 
 type ApplicationResponse struct {
 	ID             uuid.UUID `json:"id"`
@@ -13,4 +16,23 @@ type ApplicationResponse struct {
 	Status         string    `json:"status"`
 	CreatedAt      string    `json:"createdAt"`
 	UpdatedAt      string    `json:"updatedAt"`
+}
+
+type PendingActionResponse struct {
+	ID             uuid.UUID `json:"id"`
+	ApplicationID  uuid.UUID `json:"applicationId"`
+	TrackingNumber string    `json:"trackingNumber"`
+	ApprovalLevel  int64     `json:"approvalLevel"`
+	UserType       string    `json:"userType"`
+}
+
+type ApplicationTaskQueueResponse struct {
+	ID             uuid.UUID                     `json:"id"`
+	ApplicationID  uuid.UUID                     `json:"applicationId"`
+	TrackingNumber string                        `json:"trackingNumber"`
+	FromUserID     uuid.UUID                     `json:"fromUserId"`
+	ToUserID       uuid.UUID                     `json:"toUserId"`
+	Type           db.ApplicationTaskQueueType   `json:"type"`
+	Status         db.ApplicationTaskQueueStatus `json:"status"`
+	ApprovalLevel  int64                         `json:"approvalLevel"`
 }

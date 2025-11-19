@@ -54,5 +54,11 @@ SET status     = $2,
     updated_at = now()
 WHERE id = $1;
 
+-- name: ListTaskQueue :one
+SELECT pa.*, a.tracking_number
+FROM application_task_queue pa
+         JOIN applications a ON pa.application_id = a.id
+ORDER BY pa.created_at DESC;
+
 -- name: FindQueriedTasksForApplication :many
 SELECT * FROM application_task_queue WHERE status = 'QUERIED' AND application_id = $1;

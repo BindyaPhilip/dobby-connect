@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -49,10 +50,9 @@ func (q *Queries) DeletePendingActionsById(ctx context.Context, id uuid.UUID) er
 }
 
 const existsPendingActionsForApplication = `-- name: ExistsPendingActionsForApplication :one
-SELECT EXISTS(
-    SELECT 1 FROM pending_actions
-    WHERE application_id = $1
-) AS exists
+SELECT EXISTS(SELECT 1
+              FROM pending_actions
+              WHERE application_id = $1) AS exists
 `
 
 func (q *Queries) ExistsPendingActionsForApplication(ctx context.Context, applicationID uuid.UUID) (bool, error) {
@@ -65,9 +65,10 @@ func (q *Queries) ExistsPendingActionsForApplication(ctx context.Context, applic
 const getEarliestPendingActions = `-- name: GetEarliestPendingActions :one
 SELECT p.id, p.application_id, p.approval_level, p.user_type, p.created_at
 FROM pending_actions p
-JOIN applications a ON p.application_id = a.id
+         JOIN applications a ON p.application_id = a.id
 WHERE p.approval_level = $1
-  AND p.user_type = $2 AND a.type = $3
+  AND p.user_type = $2
+  AND a.type = $3
 ORDER BY p.created_at
 LIMIT 1
 `
@@ -106,6 +107,36 @@ func (q *Queries) GetPendingActionsByApplicationID(ctx context.Context, applicat
 		&i.ApprovalLevel,
 		&i.UserType,
 		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const listPendingActions = `-- name: ListPendingActions :one
+SELECT pa.id, pa.application_id, pa.approval_level, pa.user_type, pa.created_at, a.tracking_number
+FROM pending_actions pa
+         JOIN applications a ON pa.application_id = a.id
+ORDER BY pa.created_at DESC
+`
+
+type ListPendingActionsRow struct {
+	ID             uuid.UUID `json:"id"`
+	ApplicationID  uuid.UUID `json:"applicationId"`
+	ApprovalLevel  int64     `json:"approvalLevel"`
+	UserType       string    `json:"userType"`
+	CreatedAt      time.Time `json:"createdAt"`
+	TrackingNumber string    `json:"trackingNumber"`
+}
+
+func (q *Queries) ListPendingActions(ctx context.Context) (ListPendingActionsRow, error) {
+	row := q.db.QueryRow(ctx, listPendingActions)
+	var i ListPendingActionsRow
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.ApprovalLevel,
+		&i.UserType,
+		&i.CreatedAt,
+		&i.TrackingNumber,
 	)
 	return i, err
 }

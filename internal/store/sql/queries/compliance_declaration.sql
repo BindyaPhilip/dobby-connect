@@ -14,10 +14,10 @@ VALUES ($1,
         now(),
         now())
 ON CONFLICT (compliance_id) DO UPDATE
-SET declarant_name = $1,
-    person_submitting_name=$2,
-    person_submitting_title =$3,
-    date_submitted = $4,
+SET declarant_name = $2,
+    person_submitting_name=$3,
+    person_submitting_title =$4,
+    date_submitted = $5,
     updated_at=now()
 RETURNING *;
 
