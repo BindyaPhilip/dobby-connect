@@ -29,6 +29,7 @@ func InitializeRoutes(router *mux.Router, svc RegistrationServiceImpl, _transpor
 	_transport.GetWithQuery(group, "/form3", authorize(httpEncoders.EndpointHandler(svc.GetForm3)))
 	_transport.GetWithQuery(group, "/user", authorize(httpEncoders.EndpointHandler(svc.GetUserRegistrations)))
 	_transport.GetWithQuery(group, "/fees", authorize(httpEncoders.EndpointHandler(svc.GetFees)))
+	_transport.GetWithQuery(group, "/changes-made", authorize(httpEncoders.EndpointHandler(svc.GetChangesMade)))
 
 	_transport.GetWithQuery(group, "/queries/{query}", authorize(httpEncoders.EndpointHandler(svc.GetQueryResponse)))
 	_transport.GetWithQuery(group, "/queries/latest/{query}", authorize(httpEncoders.EndpointHandler(svc.GetLatestQueryResponse)))

@@ -57,8 +57,8 @@ type RegistrationServiceImpl interface {
 	GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	GetForm3(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	QueryApplication(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error)
-
 	GetFees(ctx context.Context, request httpRequests.PagedRequest) (FeesResponse, pkgError.Error)
+	GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) (ChangesMade, pkgError.Error)
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) RegistrationServiceImpl {
@@ -2370,6 +2370,33 @@ func (s service) GetQueryResponse(ctx context.Context, request httpRequests.Page
 	}
 
 	return response, nil
+}
+
+func (s service) GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) (ChangesMade, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
+		return ChangesMade{}, pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
+	}
+	registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+	if err != nil {
+		return ChangesMade{}, pkgError.SQLError[any](err, nil)
+	}
+	changes, err := s.db.GetChangesMadeByRegistryID(ctx, registry.ID)
+	if err != nil {
+		return ChangesMade{}, pkgError.SQLError[any](err, nil)
+	}
+	data := make([]ChangeMade, 0)
+	for _, change := range changes {
+		var changeMade ChangeMade
+		err := json.Unmarshal(change.Changes.Bytes, &changeMade)
+		if err != nil {
+			return ChangesMade{}, nil
+		}
+		data = append(data, changeMade)
+	}
+	return ChangesMade{
+		Changes: data,
+	}, nil
 }
 
 func (s service) GetLatestQueryResponse(ctx context.Context, request httpRequests.PagedRequest) (QueryResponse, pkgError.Error) {
