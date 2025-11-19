@@ -3697,6 +3697,96 @@ const docTemplate = `{
                 }
             }
         },
+        "/configurations/breach-types": {
+            "get": {
+                "description": "Get list of breach types",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Configurations"
+                ],
+                "summary": "Get Breach types",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Search term",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Status filter",
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of breach types",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/internal_app_configurations.BreachTypeResponse"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Create a breach type",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Configurations"
+                ],
+                "summary": "Create Breach Type",
+                "parameters": [
+                    {
+                        "description": "Law for data collection data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_configurations.BreachTypeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Created law for data collection",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_configurations.BreachTypeResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/configurations/classifications": {
             "get": {
                 "description": "Get list of classifications with optional parent filtering",
@@ -8501,29 +8591,6 @@ const docTemplate = `{
                 "AuditCategoryTypeEnum3rdParty"
             ]
         },
-        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.BreachTypeEnum": {
-            "type": "string",
-            "enum": [
-                "unauthorized-access",
-                "data-loss",
-                "system-intrusion",
-                "malware",
-                "phishing",
-                "insider-threat",
-                "physical-theft",
-                "other"
-            ],
-            "x-enum-varnames": [
-                "BreachTypeEnumUnauthorizedAccess",
-                "BreachTypeEnumDataLoss",
-                "BreachTypeEnumSystemIntrusion",
-                "BreachTypeEnumMalware",
-                "BreachTypeEnumPhishing",
-                "BreachTypeEnumInsiderThreat",
-                "BreachTypeEnumPhysicalTheft",
-                "BreachTypeEnumOther"
-            ]
-        },
         "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.InformationCenterResourceType": {
             "type": "string",
             "enum": [
@@ -9619,12 +9686,12 @@ const docTemplate = `{
         "internal_app_compliance.BreachDetailRequest": {
             "type": "object",
             "required": [
-                "breachType",
+                "breachTypeId",
                 "breachYear"
             ],
             "properties": {
-                "breachType": {
-                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.BreachTypeEnum"
+                "breachTypeId": {
+                    "type": "string"
                 },
                 "breachTypeOther": {
                     "type": "string"
@@ -9651,12 +9718,16 @@ const docTemplate = `{
         "internal_app_compliance.BreachDetailResponse": {
             "type": "object",
             "required": [
-                "breachType",
+                "breachTypeId",
+                "breachTypeName",
                 "breachYear"
             ],
             "properties": {
-                "breachType": {
-                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.BreachTypeEnum"
+                "breachTypeId": {
+                    "type": "string"
+                },
+                "breachTypeName": {
+                    "type": "string"
                 },
                 "breachTypeOther": {
                     "type": "string"
@@ -10425,6 +10496,40 @@ const docTemplate = `{
                 },
                 "totalToTrain": {
                     "type": "integer"
+                }
+            }
+        },
+        "internal_app_configurations.BreachTypeRequest": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_configurations.BreachTypeResponse": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
                 }
             }
         },
