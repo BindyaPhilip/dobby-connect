@@ -821,7 +821,7 @@ func (s service) ApproveComplaint(ctx context.Context, request ApproveComplaintR
 
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: app.ID,
-		Status:        utils.ApplicationStatusApproved,
+		Status:        utils.ApplicationStatusReviewed,
 		Type:          string(task.Type),
 		Data:          emptyJson,
 		UserID:        user.ID(),
@@ -918,7 +918,7 @@ func (s service) ApproveComplaint(ctx context.Context, request ApproveComplaintR
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     app.ID,
-		Status: utils.ApplicationStatusApproved,
+		Status: utils.ApplicationStatusReviewed,
 	})
 	if err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)

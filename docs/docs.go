@@ -1226,7 +1226,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/complaints/approve-complaint": {
+        "/complaints/approve": {
             "post": {
                 "description": "Approves a complaint at the current workflow level.\nIf approved by the Director, the system generates a COMPLAINT_DECISION document,\nupdates the complaint record with the decision file,\nmarks the application as approved, and sends a notification to the complainant.",
                 "consumes": [
@@ -7010,6 +7010,79 @@ const docTemplate = `{
                 }
             }
         },
+        "/registration/fees": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get fees for registration/renewal by tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Registration"
+                ],
+                "summary": "Get Registration/Renewal fees",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Fees Response",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_registration.FeesResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Entity details not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/registration/individual-details": {
             "get": {
                 "security": [
@@ -11474,6 +11547,17 @@ const docTemplate = `{
                 },
                 "registrationNumber": {
                     "type": "string"
+                }
+            }
+        },
+        "internal_app_registration.FeesResponse": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number"
+                },
+                "years": {
+                    "type": "integer"
                 }
             }
         },
