@@ -69,6 +69,18 @@ definitions:
     x-enum-varnames:
     - RegistrationTypeENTITY
     - RegistrationTypeINDIVIDUAL
+  github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination:
+    properties:
+      limit:
+        type: integer
+      page:
+        type: integer
+      rows: {}
+      totalPages:
+        type: integer
+      totalRows:
+        type: integer
+    type: object
   github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest:
     properties:
       itemId:
@@ -2224,6 +2236,75 @@ definitions:
     properties:
       comment:
         type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_remedial_action.ApproveRemedialActionPlanRequest:
+    properties:
+      comment:
+        type: string
+      taskId:
+        type: string
+    type: object
+  internal_app_remedial_action.QueryRemedialActionPlanRequest:
+    properties:
+      comment:
+        type: string
+      data:
+        additionalProperties: true
+        type: object
+      taskId:
+        type: string
+    type: object
+  internal_app_remedial_action.QueryResponse:
+    properties:
+      applicationId:
+        type: string
+      comment:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      status:
+        type: string
+      type:
+        type: string
+      userId:
+        type: string
+    type: object
+  internal_app_remedial_action.RemedialActionPlanRequest:
+    properties:
+      complianceId:
+        type: string
+      description:
+        type: string
+      fileName:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_remedial_action.RemedialActionPlanResponse:
+    properties:
+      applicationId:
+        type: string
+      complianceId:
+        type: string
+      createdAt:
+        type: string
+      filename:
+        type: string
+      id:
+        type: string
+      status:
+        type: string
+      trackingNumber:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  internal_app_remedial_action.SubmitRemedialActionPlanRequest:
+    properties:
       trackingNumber:
         type: string
     type: object
@@ -7328,6 +7409,398 @@ paths:
       summary: Get User Registrations
       tags:
       - Registration
+  /remedial-action-plans:
+    get:
+      consumes:
+      - application/json
+      description: Get paginated list of all remedial action plans (Admin/Compliance
+        Officer)
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Page size
+        in: query
+        name: limit
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Filter by status
+        in: query
+        name: status
+        type: string
+      - description: Start date (YYYY-MM-DD)
+        in: query
+        name: startDate
+        type: string
+      - description: End date (YYYY-MM-DD)
+        in: query
+        name: endDate
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Paginated remedial action plans
+          schema:
+            $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination'
+        "400":
+          description: Invalid request parameters
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get All Remedial Action Plans
+      tags:
+      - RemedialActionPlan
+    post:
+      consumes:
+      - application/json
+      description: Create or update a remedial action plan
+      parameters:
+      - description: Remedial action plan data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_remedial_action.RemedialActionPlanRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Remedial Action Plan
+      tags:
+      - RemedialActionPlan
+  /remedial-action-plans/approve:
+    post:
+      consumes:
+      - application/json
+      description: Approve a remedial action plan (Compliance Officer/Director)
+      parameters:
+      - description: Approval data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_remedial_action.ApproveRemedialActionPlanRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden - task doesn't belong to user
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Task or application not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Task already approved
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Approve Remedial Action Plan
+      tags:
+      - RemedialActionPlan
+  /remedial-action-plans/query:
+    post:
+      consumes:
+      - application/json
+      description: Query/request changes for a remedial action plan
+      parameters:
+      - description: Query data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_remedial_action.QueryRemedialActionPlanRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden - task doesn't belong to user
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Task or application not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Task already approved
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Query Remedial Action Plan
+      tags:
+      - RemedialActionPlan
+  /remedial-action-plans/query-responses:
+    get:
+      consumes:
+      - application/json
+      description: Get query responses for a remedial action plan
+      parameters:
+      - description: Application ID
+        in: query
+        name: applicationId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of query responses
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_remedial_action.QueryResponse'
+            type: array
+        "400":
+          description: Invalid application ID
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Query Responses
+      tags:
+      - RemedialActionPlan
+  /remedial-action-plans/submit:
+    post:
+      consumes:
+      - application/json
+      description: Submit a remedial action plan for review
+      parameters:
+      - description: Submission data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_remedial_action.SubmitRemedialActionPlanRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Remedial action plan not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Submit Remedial Action Plan
+      tags:
+      - RemedialActionPlan
+  /remedial-action-plans/user:
+    get:
+      consumes:
+      - application/json
+      description: Get paginated list of remedial action plans for the authenticated
+        user
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Page size
+        in: query
+        name: limit
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Filter by status
+        in: query
+        name: status
+        type: string
+      - description: Start date (YYYY-MM-DD)
+        in: query
+        name: startDate
+        type: string
+      - description: End date (YYYY-MM-DD)
+        in: query
+        name: endDate
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Paginated remedial action plans
+          schema:
+            $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination'
+        "400":
+          description: Invalid request parameters
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get User's Remedial Action Plans
+      tags:
+      - RemedialActionPlan
   /tracking:
     get:
       consumes:

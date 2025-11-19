@@ -57,6 +57,8 @@ type RegistrationServiceImpl interface {
 	GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	GetForm3(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	QueryApplication(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error)
+
+	GetFees(ctx context.Context, request httpRequests.PagedRequest) (FeesResponse, pkgError.Error)
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) RegistrationServiceImpl {
@@ -170,8 +172,72 @@ func (s service) SaveDataCollectionPurpose(ctx context.Context, request DataColl
 	return request.TrackingNumber, nil
 }
 
+func (s service) GetFees(ctx context.Context, request httpRequests.PagedRequest) (FeesResponse, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return FeesResponse{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+
+	reg, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return FeesResponse{}, pkgError.ValidationError[any](err, request)
+	}
+
+	// For registration: fixed 100,000 for 1 year
+	if reg.ApplicationType == utils.ApplicationTypeRegistration {
+		return FeesResponse{
+			Amount: 100000,
+			Years:  1,
+		}, nil
+	}
+
+	// For renewal: calculate years since last license expiry
+	lastLicense, err := s.db.GetLastLicenseByUserID(ctx, utils.NullUUID(user.ID()))
+	if err != nil {
+		return FeesResponse{}, pkgError.SQLError[any](err, request)
+	}
+
+	startDate := lastLicense.ExpiryDate
+	today := time.Now()
+
+	// Calculate years since expiry
+	years := calculateYearsSinceExpiry(startDate, today)
+
+	// Ensure minimum 1 year
+	if years < 1 {
+		years = 1
+	}
+
+	amount := years * 100000
+
+	return FeesResponse{
+		Amount: float64(amount),
+		Years:  years,
+	}, nil
+}
+
+// calculateYearsSinceExpiry calculates full years between expiry date and today
+func calculateYearsSinceExpiry(expiryDate, today time.Time) int {
+	// If expiry date is in the future, return 1 year minimum
+	if expiryDate.After(today) {
+		return 1
+	}
+
+	years := today.Year() - expiryDate.Year()
+
+	// Adjust if the anniversary month/day hasn't occurred this year yet
+	todayMonth := today.Month()
+	expiryMonth := expiryDate.Month()
+
+	if todayMonth < expiryMonth || (todayMonth == expiryMonth && today.Day() < expiryDate.Day()) {
+		years--
+	}
+
+	return years
+}
+
 func (s service) SaveChildrenDataCollection(ctx context.Context, request ChildrenDataCategoryRequest) (string, pkgError.Error) {
-	application, err := s.canUpdate(ctx, request.TrackingNumber)
+	reg, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -194,7 +260,7 @@ func (s service) SaveChildrenDataCollection(ctx context.Context, request Childre
 
 	qtx := s.db.WithTx(tx)
 
-	err = qtx.DeleteRegistrationChildrenDataByRegistrationID(ctx, application.ID)
+	err = qtx.DeleteRegistrationChildrenDataByRegistrationID(ctx, reg.ID)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -211,7 +277,7 @@ func (s service) SaveChildrenDataCollection(ctx context.Context, request Childre
 		}
 
 		_, err = qtx.CreateRegistrationChildrenData(ctx, db.CreateRegistrationChildrenDataParams{
-			RegistrationID:   application.ID,
+			RegistrationID:   reg.ID,
 			DataCollectionID: dataCollection.ID,
 			Name:             dataCollection.Name,
 			Options:          utils.StringSliceToJsonB(item.Options),
