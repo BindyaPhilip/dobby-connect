@@ -10,7 +10,9 @@ RETURNING
 -- name: GetApplicationByUserIdStatusAndType :one
 SELECT *
 FROM applications
-WHERE user_id = $1 AND status = $2 AND type = $3;
+WHERE user_id = $1
+  AND status = $2
+  AND type = $3;
 
 -- name: GetApplicationByTrackingNumber :one
 SELECT *
@@ -29,3 +31,16 @@ SET status     = $2,
 WHERE id = $1
 RETURNING
     *;
+
+
+-- name: GetApplicationStatistics :many
+SELECT type, COUNT(*)
+from applications
+WHERE status != 'DRAFT'
+group by type;
+
+-- name: GetApplicationStatisticsWithStatus :many
+SELECT type, status, COUNT(*)
+from applications
+WHERE status != 'DRAFT'
+group by type, status;
