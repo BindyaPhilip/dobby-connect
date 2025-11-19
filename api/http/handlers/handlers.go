@@ -6,6 +6,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/external"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/accounts"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 	applicationqueue "github.com/govnet-pdpo/pdpo-core-api/internal/app/application_queue"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/breach"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/complaints"
@@ -39,8 +40,7 @@ type Handler struct {
 	ComplaintService          complaints.ComplaintsServiceImpl
 	BreachService             breach.BreachServiceImpl
 	RemedialActionPlanService remedial_action.RemedialActionPlanServiceImpl
-
-	// another service
+	ApplicationService        application.ApplicationServiceImpl
 }
 
 func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
@@ -48,6 +48,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 	docfy := external.NewDocfyService(config.App.Docfy.BaseUrl)
 	notify := external.NewNotificationClient(config.App.Notify.BaseUrl)
 	handler := &Handler{
+		ApplicationService:        application.NewApplicationServiceImpl(db, config),
 		RegistryService:           registry.NewRegistryServiceImpl(db, config, logger),
 		ComplainceService:         compliance.NewComplainceServiceImpl(db, config, docfy, notify),
 		RegistrationService:       registration.NewRegistrationServiceImpl(db, config, docfy, notify),
@@ -70,6 +71,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 
 func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
 	// init routes
+	application.InitializeRoutes(router, h.ApplicationService, _transport, authorize)
 	compliance.InitializeRoutes(router, h.ComplainceService, _transport, authorize)
 	registration.InitializeRoutes(router, h.RegistrationService, _transport, authorize)
 	configurations.InitializeRoutes(router, h.ConfigurationsService, _transport, authorize)
