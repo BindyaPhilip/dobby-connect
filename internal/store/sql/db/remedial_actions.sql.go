@@ -131,9 +131,9 @@ WHERE (NOT COALESCE($3::boolean, false)
          ))
     )
 
-  AND ($7::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $7::timestamp)
-  AND ($8::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $8::timestamp)
-ORDER BY a.created_at DESC
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR c.created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR c.created_at <= $8::timestamp)
+ORDER BY c.created_at DESC
 LIMIT $1 OFFSET $2
 `
 
@@ -220,8 +220,8 @@ WHERE (NOT COALESCE($1::boolean, false)
          a.status = $4
          ))
     )
-  AND ($5::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $5::timestamp)
-  AND ($6::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $6::timestamp)
+  AND ($5::timestamp = '0001-01-01 00:00:00' OR c.created_at >= $5::timestamp)
+  AND ($6::timestamp = '0001-01-01 00:00:00' OR c.created_at <= $6::timestamp)
 `
 
 type ListRemedialActionPlansCountParams struct {
