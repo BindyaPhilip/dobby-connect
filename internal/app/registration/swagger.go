@@ -250,6 +250,21 @@ func _() {}
 // @Router			/registration/entity-details [get]
 func _() {}
 
+// @Summary		Get Registration/Renewal fees
+// @Description	Get fees for registration/renewal by tracking number
+// @Tags			Registration
+// @Accept			json
+// @Produce		json
+// @Security		BearerAuth
+// @Param			trackingNumber	query		string						true	"Tracking number"
+// @Success		200				{object}	FeesResponse	"Fees Response"
+// @Failure		400				{object}	map[string]string			"Invalid tracking number"
+// @Failure		401				{object}	map[string]string			"Unauthorized"
+// @Failure		404				{object}	map[string]string			"Entity details not found"
+// @Failure		500				{object}	map[string]string			"Internal server error"
+// @Router			/registration/fees [get]
+func _() {}
+
 // @Summary		Get Individual Details
 // @Description	Get individual details by tracking number
 // @Tags			Registration

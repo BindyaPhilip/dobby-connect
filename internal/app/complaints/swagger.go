@@ -184,5 +184,5 @@ func _() {}
 // @Failure		401		{object}	map[string]string		"Unauthorized user"
 // @Failure		404		{object}	map[string]string		"Task or complaint not found"
 // @Failure		500		{object}	map[string]string		"Internal server error"
-// @Router			/complaints/approve-complaint [post]
+// @Router			/complaints/approve [post]
 func _() {}

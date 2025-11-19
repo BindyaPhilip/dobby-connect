@@ -2044,6 +2044,13 @@ definitions:
     - organizationName
     - registrationNumber
     type: object
+  internal_app_registration.FeesResponse:
+    properties:
+      amount:
+        type: number
+      years:
+        type: integer
+    type: object
   internal_app_registration.IdName:
     properties:
       id:
@@ -3157,7 +3164,7 @@ paths:
       summary: Create a Complaint
       tags:
       - Complaints
-  /complaints/approve-complaint:
+  /complaints/approve:
     post:
       consumes:
       - application/json
@@ -6949,6 +6956,53 @@ paths:
       security:
       - BearerAuth: []
       summary: Save Entity/Organization Details
+      tags:
+      - Registration
+  /registration/fees:
+    get:
+      consumes:
+      - application/json
+      description: Get fees for registration/renewal by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Fees Response
+          schema:
+            $ref: '#/definitions/internal_app_registration.FeesResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Entity details not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Registration/Renewal fees
       tags:
       - Registration
   /registration/individual-details:
