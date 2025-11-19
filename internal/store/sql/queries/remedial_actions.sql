@@ -67,9 +67,9 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          ))
     )
 
-  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR r.created_at >= @start_date::timestamp)
-  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp)
-ORDER BY a.created_at DESC
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR c.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR c.created_at <= @end_date::timestamp)
+ORDER BY c.created_at DESC
 LIMIT $1 OFFSET $2;
 
 -- name: ListRemedialActionPlansCount :one
@@ -91,8 +91,8 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          a.status = @status
          ))
     )
-  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR r.created_at >= @start_date::timestamp)
-  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp);
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR c.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR c.created_at <= @end_date::timestamp);
 
 -- name: UpdateRemedialActionPlanFileName :one
 UPDATE remedial_action_plan
