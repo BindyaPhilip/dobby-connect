@@ -579,6 +579,7 @@ func (s service) SavePolicies(ctx context.Context, request ComplainceNoticesPoli
 				ComplaincePolicyID: complaincePolicy.ID,
 				PolicyTitle:        policy.PolicyTitle,
 				IsSelected:         policy.IsSelected,
+				TrainingsConducted: policy.TrainingsConducted,
 				ApprovalDate:       utils.StringToTime(policy.ApprovalDate),
 				ReviewDate:         utils.StringToTime(policy.ReviewDate),
 				Attachments:        utils.StringSliceToJsonB(policy.Attachments),
