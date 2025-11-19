@@ -767,6 +767,10 @@ func (s service) SaveComplaints(ctx context.Context, request ComplianceComplaint
 			txErr = errors.Errorf("Nature of complaint at position %d cannot be empty", position)
 			return "", pkgError.ValidationError[any](txErr, request)
 		}
+		if complaintDetail.TotalComplaints != (complaintDetail.ResolvedCount + complaintDetail.PendingCount) {
+			txErr = errors.Errorf("Total complaints at position %d is not equal to resolved plus pending complaints", position)
+			return "", pkgError.ValidationError[any](txErr, request)
+		}
 
 		_, txErr = qtx.AddComplaintDetail(ctx, db.AddComplaintDetailParams{
 			ComplaintsID:      complaint.ID,
