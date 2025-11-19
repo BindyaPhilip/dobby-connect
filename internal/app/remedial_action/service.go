@@ -619,6 +619,8 @@ func (s service) SubmitRemedialActionPlan(ctx context.Context, request SubmitRem
 	}
 	batchResults := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
 		{ApplicationID: rap.ApplicationID, UserType: "COMPLIANCE", ApprovalLevel: 1},
+		{ApplicationID: rap.ApplicationID, UserType: "TECHNICAL", ApprovalLevel: 1},
+		{ApplicationID: rap.ApplicationID, UserType: "DIRECTOR", ApprovalLevel: 1},
 	})
 
 	// Check for errors during batch execution
