@@ -41,6 +41,32 @@ FROM complaince c
          JOIN registry r ON r.id = c.registry_id
 WHERE a.tracking_number = $1::text;
 
+
+-- name: GetComplainceByID :one
+SELECT c.id          AS id,
+       a.id          AS application_id,
+       c.registry_id AS registry_id,
+       c.report_month,
+       c.report_year,
+       c.overview,
+       c.filename,
+       r.name,
+       c.conclusion_text,
+       r.registration_number,
+       r.pdpo_registration_number,
+       r.street_address,
+       r.email,
+       r.phone,
+       a.tracking_number,
+       a.type        AS application_type,
+       a.status      AS application_status,
+       a.created_at  AS application_created_at,
+       a.updated_at  AS application_updated_at
+FROM complaince c
+         JOIN applications a ON a.id = c.application_id
+         JOIN registry r ON r.id = c.registry_id
+WHERE c.id = $1::uuid;
+
 -- name: GetComplainceByApplicationID :one
 SELECT c.id          AS id,
        a.id          AS application_id,

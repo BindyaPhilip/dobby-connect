@@ -29,6 +29,7 @@ const (
 	StatusInActive                           string = "INACTIVE"
 	ApplicationStatusApproved                string = "APPROVED"
 	ApplicationStatusUnderReview             string = "UNDER_REVIEW"
+	ApplicationStatusReviewed                string = "REVIEWED"
 	ApplicationStatusAwaitingTechnicalReview string = "AWAITING_TECHNICAL_REVIEW"
 	ApplicationStatusAwaitingLegalReview     string = "AWAITING_LEGAL_REVIEW"
 	ApplicationStatusAwaitingDirectorReview  string = "AWAITING_DIRECTOR_REVIEW"
@@ -194,11 +195,12 @@ func CleanEmail(email string) string {
 }
 
 const (
-	ApplicationTypeRegistration string = "REGISTRATION"
-	ApplicationTypeRenewal      string = "RENEWAL"
-	ApplicationTypeComplaince   string = "COMPLIANCE"
-	ApplicationTypeComplaint    string = "COMPLAINT"
-	ApplicationTypeBreach       string = "BREACH"
+	ApplicationTypeRegistration       string = "REGISTRATION"
+	ApplicationTypeRenewal            string = "RENEWAL"
+	ApplicationTypeCompliance         string = "COMPLIANCE"
+	ApplicationTypeRemedialActionPlan string = "REMEDIAL_ACTION_PLAN"
+	ApplicationTypeComplaint          string = "COMPLAINT"
+	ApplicationTypeBreach             string = "BREACH"
 
 	DataCollectionScopePersonalData     string = "PERSONAL"
 	DataCollectionScopeChildren         string = "CHILDREN"

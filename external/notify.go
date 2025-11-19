@@ -16,13 +16,15 @@ const (
 	RouteToEmail          = "email"
 	RouteToSMS            = "sms"
 
-	TemplateLicenseApproved    = "license.approved"
-	TemplateComplianceApproved = "compliance.approved"
-	TemplateApplicationQueried = "application.queried"
-	TemplateComplianceQueried  = "compliance.queried"
-	TemplateOtp                = "otp"
-	TemplatePasswordReset      = "password-reset"
-	TemplateAccountActivated   = "account-activated"
+	TemplateLicenseApproved            = "license.approved"
+	TemplateComplianceApproved         = "compliance.approved"
+	TemplateApplicationQueried         = "application.queried"
+	TemplateComplianceQueried          = "compliance.queried"
+	TemplateRemedialActionPlanQueried  = "remedialactionplan.queried"
+	TemplateRemedialActionPlanApproved = "remedialactionplan.approved"
+	TemplateOtp                        = "otp"
+	TemplatePasswordReset              = "password-reset"
+	TemplateAccountActivated           = "account-activated"
 )
 
 type Medium string

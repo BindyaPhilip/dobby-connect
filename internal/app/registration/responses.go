@@ -159,3 +159,8 @@ type QueryResponse struct {
 	CreatedAt     string    `json:"createdAt"`
 	Data          QueryData `json:"data"`
 }
+
+type FeesResponse struct {
+	Amount float64 `json:"amount"`
+	Years  int     `json:"years"`
+}

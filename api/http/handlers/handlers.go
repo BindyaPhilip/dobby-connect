@@ -16,6 +16,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/payments"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/registration"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/registry"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/remedial_action"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/tracking"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/user"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
@@ -24,19 +25,20 @@ import (
 )
 
 type Handler struct {
-	RegistrationService      registration.RegistrationServiceImpl
-	ConfigurationsService    configurations.ServiceImp
-	ComplainceService        compliance.ComplainceServiceImpl
-	PaymentsService          payments.PaymentServiceImpl
-	RegistryService          registry.RegistryServiceImpl
-	InformationCenterService information_centers.ServiceImp
-	UserService              user.UserServiceImpl
-	NewsService              news.ServiceImp
-	AccountService           accounts.AccountServiceImpl
-	TrackingService          tracking.TrackingServiceImpl
-	ApplicationQueueService  applicationqueue.ApplicationQueueServiceImpl
-	ComplaintService         complaints.ComplaintsServiceImpl
-	BreachService            breach.BreachServiceImpl
+	RegistrationService       registration.RegistrationServiceImpl
+	ConfigurationsService     configurations.ServiceImp
+	ComplainceService         compliance.ComplainceServiceImpl
+	PaymentsService           payments.PaymentServiceImpl
+	RegistryService           registry.RegistryServiceImpl
+	InformationCenterService  information_centers.ServiceImp
+	UserService               user.UserServiceImpl
+	NewsService               news.ServiceImp
+	AccountService            accounts.AccountServiceImpl
+	TrackingService           tracking.TrackingServiceImpl
+	ApplicationQueueService   applicationqueue.ApplicationQueueServiceImpl
+	ComplaintService          complaints.ComplaintsServiceImpl
+	BreachService             breach.BreachServiceImpl
+	RemedialActionPlanService remedial_action.RemedialActionPlanServiceImpl
 
 	// another service
 }
@@ -46,19 +48,20 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 	docfy := external.NewDocfyService(config.App.Docfy.BaseUrl)
 	notify := external.NewNotificationClient(config.App.Notify.BaseUrl)
 	handler := &Handler{
-		RegistryService:          registry.NewRegistryServiceImpl(db, config, logger),
-		ComplainceService:        compliance.NewComplainceServiceImpl(db, config, docfy, notify),
-		RegistrationService:      registration.NewRegistrationServiceImpl(db, config, docfy, notify),
-		ConfigurationsService:    configurations.NewConfigurationsServiceImpl(db, config),
-		PaymentsService:          payments.NewPaymentServiceImpl(db, config, logger),
-		UserService:              user.NewUserServiceImpl(db, config),
-		InformationCenterService: information_centers.NewInformationCentersServiceImpl(db, config),
-		NewsService:              news.NewNewsServiceImpl(db, config),
-		AccountService:           accounts.NewAccountServiceImpl(db, config),
-		TrackingService:          tracking.NewTrackingServiceImpl(db, config, logger),
-		ApplicationQueueService:  applicationqueue.NewApplicationQueueServiceServiceImpl(db, config),
-		ComplaintService:         complaints.NewComplaintsServiceImpl(db, config, docfy, notify),
-		BreachService:            breach.NewBreachServiceImpl(db, config, docfy, notify),
+		RegistryService:           registry.NewRegistryServiceImpl(db, config, logger),
+		ComplainceService:         compliance.NewComplainceServiceImpl(db, config, docfy, notify),
+		RegistrationService:       registration.NewRegistrationServiceImpl(db, config, docfy, notify),
+		ConfigurationsService:     configurations.NewConfigurationsServiceImpl(db, config),
+		PaymentsService:           payments.NewPaymentServiceImpl(db, config, logger),
+		UserService:               user.NewUserServiceImpl(db, config),
+		InformationCenterService:  information_centers.NewInformationCentersServiceImpl(db, config),
+		NewsService:               news.NewNewsServiceImpl(db, config),
+		AccountService:            accounts.NewAccountServiceImpl(db, config),
+		TrackingService:           tracking.NewTrackingServiceImpl(db, config, logger),
+		ApplicationQueueService:   applicationqueue.NewApplicationQueueServiceServiceImpl(db, config),
+		ComplaintService:          complaints.NewComplaintsServiceImpl(db, config, docfy, notify),
+		BreachService:             breach.NewBreachServiceImpl(db, config, docfy, notify),
+		RemedialActionPlanService: remedial_action.NewRemedialActionPlanServiceImpl(db, config, docfy, notify),
 	}
 
 	handler._initRoutines(db, logger, config)
@@ -80,6 +83,7 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	applicationqueue.InitializeRoutes(router, h.ApplicationQueueService, _transport, authorize)
 	complaints.InitializeRoutes(router, h.ComplaintService, _transport, authorize)
 	breach.InitializeRoutes(router, h.BreachService, _transport, authorize)
+	remedial_action.InitializeRoutes(router, h.RemedialActionPlanService, _transport, authorize)
 }
 
 func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config) {

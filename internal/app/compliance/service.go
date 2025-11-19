@@ -374,7 +374,7 @@ func (s service) SaveComplaince(ctx context.Context, request ComplainceInitReque
 	var applicationID uuid.UUID
 	var trackingNumber string
 	if request.TrackingNumber == "" {
-		application, err := s.createApplication(ctx, utils.ApplicationTypeComplaince, "CM")
+		application, err := s.createApplication(ctx, utils.ApplicationTypeCompliance, "CM")
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
