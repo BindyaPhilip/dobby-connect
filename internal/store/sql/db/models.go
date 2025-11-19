@@ -153,54 +153,6 @@ func (ns NullAuditCategoryTypeEnum) Value() (driver.Value, error) {
 	return string(ns.AuditCategoryTypeEnum), nil
 }
 
-type BreachTypeEnum string
-
-const (
-	BreachTypeEnumUnauthorizedAccess BreachTypeEnum = "unauthorized-access"
-	BreachTypeEnumDataLoss           BreachTypeEnum = "data-loss"
-	BreachTypeEnumSystemIntrusion    BreachTypeEnum = "system-intrusion"
-	BreachTypeEnumMalware            BreachTypeEnum = "malware"
-	BreachTypeEnumPhishing           BreachTypeEnum = "phishing"
-	BreachTypeEnumInsiderThreat      BreachTypeEnum = "insider-threat"
-	BreachTypeEnumPhysicalTheft      BreachTypeEnum = "physical-theft"
-	BreachTypeEnumOther              BreachTypeEnum = "other"
-)
-
-func (e *BreachTypeEnum) Scan(src interface{}) error {
-	switch s := src.(type) {
-	case []byte:
-		*e = BreachTypeEnum(s)
-	case string:
-		*e = BreachTypeEnum(s)
-	default:
-		return fmt.Errorf("unsupported scan type for BreachTypeEnum: %T", src)
-	}
-	return nil
-}
-
-type NullBreachTypeEnum struct {
-	BreachTypeEnum BreachTypeEnum `json:"breachTypeEnum"`
-	Valid          bool           `json:"valid"` // Valid is true if BreachTypeEnum is not NULL
-}
-
-// Scan implements the Scanner interface.
-func (ns *NullBreachTypeEnum) Scan(value interface{}) error {
-	if value == nil {
-		ns.BreachTypeEnum, ns.Valid = "", false
-		return nil
-	}
-	ns.Valid = true
-	return ns.BreachTypeEnum.Scan(value)
-}
-
-// Value implements the driver Valuer interface.
-func (ns NullBreachTypeEnum) Value() (driver.Value, error) {
-	if !ns.Valid {
-		return nil, nil
-	}
-	return string(ns.BreachTypeEnum), nil
-}
-
 type InformationCenterResourceType string
 
 const (
@@ -549,6 +501,15 @@ type BreachPotentialHarm struct {
 	SubmittedByLastName  string    `json:"submittedByLastName"`
 }
 
+type BreachType struct {
+	ID          uuid.UUID      `json:"id"`
+	Name        string         `json:"name"`
+	Description sql.NullString `json:"description"`
+	Status      string         `json:"status"`
+	CreatedAt   time.Time      `json:"createdAt"`
+	UpdatedAt   time.Time      `json:"updatedAt"`
+}
+
 type ChangesMade struct {
 	ID            uuid.UUID    `json:"id"`
 	RegistryID    uuid.UUID    `json:"registryId"`
@@ -609,12 +570,12 @@ type ComplainceBreach struct {
 
 type ComplainceBreachDetail struct {
 	BreachesID       uuid.UUID      `json:"breachesId"`
-	BreachType       BreachTypeEnum `json:"breachType"`
 	BreachTypeOther  sql.NullString `json:"breachTypeOther"`
 	NumberOfBreaches int64          `json:"numberOfBreaches"`
 	BreachYear       int64          `json:"breachYear"`
 	ResolvedCount    int64          `json:"resolvedCount"`
 	PendingCount     int64          `json:"pendingCount"`
+	BreachTypeID     uuid.NullUUID  `json:"breachTypeId"`
 }
 
 type ComplainceComplaint struct {

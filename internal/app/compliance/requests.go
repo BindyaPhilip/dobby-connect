@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"github.com/pkg/errors"
 
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
@@ -161,12 +163,12 @@ type ComplianceBreachRequest struct {
 }
 
 type BreachDetailRequest struct {
-	BreachType       db.BreachTypeEnum `json:"breachType" binding:"required"`
-	BreachTypeOther  string            `json:"breachTypeOther,omitempty"`
-	NumberOfBreaches int64             `json:"numberOfBreaches" binding:"min=0"`
-	BreachYear       int64             `json:"breachYear" binding:"required,min=2000,max=2030"`
-	ResolvedCount    int64             `json:"resolvedCount" binding:"min=0"`
-	PendingCount     int64             `json:"pendingCount" binding:"min=0"`
+	BreachTypeId     uuid.UUID `json:"breachTypeId" binding:"required"`
+	BreachTypeOther  string    `json:"breachTypeOther,omitempty"`
+	NumberOfBreaches int64     `json:"numberOfBreaches" binding:"min=0"`
+	BreachYear       int64     `json:"breachYear" binding:"required,min=2000,max=2030"`
+	ResolvedCount    int64     `json:"resolvedCount" binding:"min=0"`
+	PendingCount     int64     `json:"pendingCount" binding:"min=0"`
 }
 
 type ComplianceImpactAssessmentRequest struct {

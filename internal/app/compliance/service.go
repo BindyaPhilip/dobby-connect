@@ -117,7 +117,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 			"ResolvedCount": strconv.FormatInt(brc.ResolvedCount, 10),
 			"PendingCount":  strconv.FormatInt(brc.PendingCount, 10),
 			"Count":         strconv.FormatInt(brc.NumberOfBreaches, 10),
-			"Type":          string(brc.BreachType),
+			"Type":          brc.BreachTypeName,
 			"Year":          strconv.FormatInt(brc.BreachYear, 10),
 		})
 	}
@@ -813,7 +813,7 @@ func (s service) SaveBreaches(ctx context.Context, request ComplianceBreachReque
 
 	qtx := s.db.WithTx(tx)
 
-	// Upsert main trainingAwareness record
+	// Upsert compliance breach
 	breach, txErr := qtx.UpsertComplianceBreach(ctx, db.UpsertComplianceBreachParams{
 		ComplainceID:                  complaince.ID,
 		SufferedBreaches:              request.SufferedBreaches,
@@ -833,7 +833,7 @@ func (s service) SaveBreaches(ctx context.Context, request ComplianceBreachReque
 		// Validate team trainingAttended data
 		_, txErr = qtx.AddBreachDetail(ctx, db.AddBreachDetailParams{
 			BreachesID:       breach.ID,
-			BreachType:       breachDetail.BreachType,
+			BreachTypeID:     utils.NullUUID(breachDetail.BreachTypeId),
 			BreachTypeOther:  utils.StringToNullString(breachDetail.BreachTypeOther),
 			NumberOfBreaches: breachDetail.NumberOfBreaches,
 			BreachYear:       breachDetail.BreachYear,
@@ -1318,7 +1318,8 @@ func (s service) GetBreaches(ctx context.Context, request httpRequests.PagedRequ
 	details := make([]BreachDetailResponse, 0)
 	for _, detail := range dbDetails {
 		details = append(details, BreachDetailResponse{
-			BreachType:       detail.BreachType,
+			BreachTypeId:     detail.BreachTypeID.UUID,
+			BreachTypeName:   detail.BreachTypeName,
 			BreachTypeOther:  detail.BreachTypeOther.String,
 			NumberOfBreaches: detail.NumberOfBreaches,
 			BreachYear:       detail.BreachYear,

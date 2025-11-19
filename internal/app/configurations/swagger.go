@@ -249,6 +249,18 @@ func _() {}
 // @Router			/configurations/laws-for-data-collection [get]
 func _() {}
 
+// @Summary		Get Breach types
+// @Description	Get list of breach types
+// @Tags			Configurations
+// @Accept			json
+// @Produce		json
+// @Param			search	query		string				false	"Search term"
+// @Param			status	query		string				false	"Status filter"
+// @Success		200		{array}		BreachTypeResponse	"List of breach types"
+// @Failure		500		{object}	map[string]string	"Internal server error"
+// @Router			/configurations/breach-types [get]
+func _() {}
+
 // @Summary		Create Law for Data Collection
 // @Description	Create a new law for data collection
 // @Tags			Configurations
@@ -258,4 +270,15 @@ func _() {}
 // @Success		200		{object}	LawsForDataCollectionResponse	"Created law for data collection"
 // @Failure		500		{object}	map[string]string				"Internal server error"
 // @Router			/configurations/laws-for-data-collection [post]
+func _() {}
+
+// @Summary		Create Breach Type
+// @Description	Create a breach type
+// @Tags			Configurations
+// @Accept			json
+// @Produce		json
+// @Param			request	body		BreachTypeRequest	true	"Law for data collection data"
+// @Success		200		{object}	BreachTypeResponse	"Created law for data collection"
+// @Failure		500		{object}	map[string]string	"Internal server error"
+// @Router			/configurations/breach-types [post]
 func _() {}

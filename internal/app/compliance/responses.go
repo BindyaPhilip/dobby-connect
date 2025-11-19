@@ -87,12 +87,13 @@ type ComplianceBreachResponse struct {
 }
 
 type BreachDetailResponse struct {
-	BreachType       db.BreachTypeEnum `json:"breachType" binding:"required"`
-	BreachTypeOther  string            `json:"breachTypeOther,omitempty"`
-	NumberOfBreaches int64             `json:"numberOfBreaches" binding:"min=0"`
-	BreachYear       int64             `json:"breachYear" binding:"required,min=2000,max=2030"`
-	ResolvedCount    int64             `json:"resolvedCount" binding:"min=0"`
-	PendingCount     int64             `json:"pendingCount" binding:"min=0"`
+	BreachTypeId     uuid.UUID `json:"breachTypeId" binding:"required"`
+	BreachTypeName   string    `json:"breachTypeName" binding:"required"`
+	BreachTypeOther  string    `json:"breachTypeOther,omitempty"`
+	NumberOfBreaches int64     `json:"numberOfBreaches" binding:"min=0"`
+	BreachYear       int64     `json:"breachYear" binding:"required,min=2000,max=2030"`
+	ResolvedCount    int64     `json:"resolvedCount" binding:"min=0"`
+	PendingCount     int64     `json:"pendingCount" binding:"min=0"`
 }
 
 type ComplianceImpactAssessmentResponse struct {

@@ -32,7 +32,10 @@ type ServiceImp interface {
 	DeleteProfessionalMemberships(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	DataCollections(ctx context.Context, request DataCollectionFilter) ([]DataToBeCollectedResponse, pkgErrors.Error)
 	LawsForDataCollection(ctx context.Context, request httpRequests.PagedRequest) ([]LawsForDataCollectionResponse, pkgErrors.Error)
+	BreachTypes(ctx context.Context, request httpRequests.PagedRequest) ([]BreachTypeResponse, pkgErrors.Error)
 
+	DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
+	DeleteBreachType(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	DeleteLawsForDataCollection(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	DataDisclosurePersonBodies(ctx context.Context, request httpRequests.PagedRequest) ([]DataDisclosurePersonBodyResponse, pkgErrors.Error)
 	DeleteDataDisclosurePersonBodies(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
@@ -50,13 +53,97 @@ type ServiceImp interface {
 	AddDataDisclosurePersonBodies(ctx context.Context, request DataDisclosurePersonBodyRequest) (DataDisclosurePersonBodyResponse, pkgErrors.Error)
 	AddLawsForDataCollection(ctx context.Context, request LawsForDataCollectionRequest) (LawsForDataCollectionResponse, pkgErrors.Error)
 	AddDataDisclosurePurposes(ctx context.Context, request DataDisclosurePurposeRequest) (DataDisclosurePurposeResponse, pkgErrors.Error)
-
-	DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
+	AddBreachType(ctx context.Context, request BreachTypeRequest) (BreachTypeResponse, pkgErrors.Error)
 }
 
 type service struct {
 	db     *sql.SqlDB
 	config *config.Config
+}
+
+func (s service) DeleteBreachType(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetBreachTypeById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteBreachTypeById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateBreachTypeById(ctx, db.UpdateBreachTypeByIdParams{
+		Status:      utils.StatusInActive,
+		ID:          id,
+		Name:        data.Name,
+		Description: data.Description,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) AddBreachType(ctx context.Context, request BreachTypeRequest) (BreachTypeResponse, pkgErrors.Error) {
+	var breachType db.BreachType
+	var err error
+	breachType, err = s.db.CreateBreachType(ctx, db.CreateBreachTypeParams{
+		Upper:       request.Name,
+		Description: utils.StringToNullString(request.Description),
+		Column3:     utils.StatusActive,
+	})
+
+	if err != nil {
+		return BreachTypeResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return BreachTypeResponse{
+		Id:          breachType.ID,
+		Name:        breachType.Name,
+		Description: breachType.Description.String,
+		Status:      breachType.Status,
+	}, nil
+}
+
+func (s service) BreachTypes(ctx context.Context, request httpRequests.PagedRequest) ([]BreachTypeResponse, pkgErrors.Error) {
+	status := request.Status
+	if status == "" {
+		status = utils.StatusActive
+	}
+
+	data, err := s.db.ListBreachTypes(ctx, db.ListBreachTypesParams{
+		Column1: request.Search,
+		Column2: status,
+	})
+
+	if err != nil {
+		if errors2.Is(err, pgx.ErrNoRows) {
+			return []BreachTypeResponse{}, nil
+		}
+	}
+
+	response := make([]BreachTypeResponse, 0)
+
+	for _, i := range data {
+		response = append(response, BreachTypeResponse{
+			Id:          i.ID,
+			Name:        i.Name,
+			Status:      i.Status,
+			Description: i.Description.String,
+		})
+	}
+
+	return response, nil
 }
 
 func (s service) DeleteClassifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
