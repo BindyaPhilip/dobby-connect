@@ -256,12 +256,12 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth
-// @Param			trackingNumber	query		string						true	"Tracking number"
-// @Success		200				{object}	FeesResponse	"Fees Response"
-// @Failure		400				{object}	map[string]string			"Invalid tracking number"
-// @Failure		401				{object}	map[string]string			"Unauthorized"
-// @Failure		404				{object}	map[string]string			"Entity details not found"
-// @Failure		500				{object}	map[string]string			"Internal server error"
+// @Param			trackingNumber	query		string				true	"Tracking number"
+// @Success		200				{object}	FeesResponse		"Fees Response"
+// @Failure		400				{object}	map[string]string	"Invalid tracking number"
+// @Failure		401				{object}	map[string]string	"Unauthorized"
+// @Failure		404				{object}	map[string]string	"Entity details not found"
+// @Failure		500				{object}	map[string]string	"Internal server error"
 // @Router			/registration/fees [get]
 func _() {}
 

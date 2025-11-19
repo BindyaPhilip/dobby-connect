@@ -52,10 +52,9 @@ type PreventiveMeasure struct {
 }
 
 type BreachConsequenceRequest struct {
-	TrackingNumber    string `json:"trackingNumber"`
-	ConsequenceTypeID string `json:"consequenceTypeId"`
-	ScaleID           string `json:"scaleId"`
-	Notes             string `json:"notes"`
+	TrackingNumber     string   `json:"trackingNumber"`
+	ConsequenceTypeIDs []string `json:"consequenceTypeIds"`
+	Notes              string   `json:"notes"`
 }
 
 type BreachGetConsequencesRequest struct {

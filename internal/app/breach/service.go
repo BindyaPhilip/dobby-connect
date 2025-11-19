@@ -562,11 +562,8 @@ func (s service) SaveBreachConsequence(ctx context.Context, req BreachConsequenc
 	if strings.TrimSpace(req.TrackingNumber) == "" {
 		return "", pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), req)
 	}
-	if strings.TrimSpace(req.ConsequenceTypeID) == "" {
-		return "", pkgError.ValidationError[any](fmt.Errorf("consequenceTypeId is required"), req)
-	}
-	if strings.TrimSpace(req.ScaleID) == "" {
-		return "", pkgError.ValidationError[any](fmt.Errorf("scaleId is required"), req)
+	if len(req.ConsequenceTypeIDs) == 0 {
+		return "", pkgError.ValidationError[any](fmt.Errorf("at least one consequenceTypeId is required"), req)
 	}
 
 	breach, err := s.db.GetBreachByTrackingNumber(ctx, req.TrackingNumber)
@@ -592,14 +589,16 @@ func (s service) SaveBreachConsequence(ctx context.Context, req BreachConsequenc
 
 	qtx := s.db.WithTx(tx)
 
-	_, err = qtx.UpsertBreachConsequence(ctx, db.UpsertBreachConsequenceParams{
-		BreachID:          breach.ID,
-		ConsequenceTypeID: uuid.MustParse(req.ConsequenceTypeID),
-		ScaleID:           uuid.MustParse(req.ScaleID),
-		Notes:             utils.StringToNullString(req.Notes),
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("unable to save breach consequence: %w", err), req)
+	for _, cTypeID := range req.ConsequenceTypeIDs {
+		_, err = qtx.UpsertBreachConsequence(ctx, db.UpsertBreachConsequenceParams{
+			BreachID:          breach.ID,
+			ConsequenceTypeID: uuid.MustParse(cTypeID),
+			ScaleID:           uuid.NullUUID{UUID: uuid.Nil, Valid: false},
+			Notes:             utils.StringToNullString(req.Notes),
+		})
+		if err != nil {
+			return "", pkgError.SQLError[any](fmt.Errorf("unable to save breach consequence: %w", err), req)
+		}
 	}
 
 	if err = tx.Commit(ctx); err != nil {
@@ -629,13 +628,21 @@ func (s service) GetBreachConsequences(ctx context.Context, req BreachGetConsequ
 
 	resp := make([]BreachConsequenceResponse, len(consequences))
 	for i, c := range consequences {
+
+		var scaleID *uuid.UUID
+		if c.ScaleID.Valid {
+			scaleID = &c.ScaleID.UUID
+		} else {
+			scaleID = nil
+		}
+
 		resp[i] = BreachConsequenceResponse{
 			ID:                  c.ID,
 			BreachID:            c.BreachID,
 			ConsequenceTypeID:   c.ConsequenceTypeID,
 			ConsequenceTypeName: c.ConsequenceTypeName,
 			ConsequenceTypeDesc: utils.SQLNullStringToString(c.ConsequenceTypeDescription),
-			ScaleID:             c.ScaleID,
+			ScaleID:             scaleID,
 			ScaleValue:          fmt.Sprintf("%d", c.ScaleValue),
 			ScaleName:           c.ScaleName,
 			ScaleDescription:    c.ScaleDescription,

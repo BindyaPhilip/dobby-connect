@@ -167,11 +167,11 @@ definitions:
     type: object
   internal_app_breach.BreachConsequenceRequest:
     properties:
-      consequenceTypeId:
-        type: string
+      consequenceTypeIds:
+        items:
+          type: string
+        type: array
       notes:
-        type: string
-      scaleId:
         type: string
       trackingNumber:
         type: string
