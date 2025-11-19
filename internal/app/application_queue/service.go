@@ -65,51 +65,41 @@ func (s service) GetAllTasks(ctx context.Context, request httpRequests.PagedRequ
 	}
 	return tasks, nil
 }
-
 func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignmentRequest) (ApplicationResponse, pkgError.Error) {
-	// Validation
-	if request.ApplicationType == "" {
-		return ApplicationResponse{}, pkgError.ValidationError[any](errors.New("application type is required"), request)
-	}
-	if request.ApprovalLevel == "" {
-		return ApplicationResponse{}, pkgError.ValidationError[any](errors.New("approval level is required"), request)
-	}
-	if request.UserType == "" {
-		return ApplicationResponse{}, pkgError.ValidationError[any](errors.New("user type is required"), request)
+	// --- validate inputs ---
+	if request.ApplicationType == "" || request.ApprovalLevel == "" || request.UserType == "" {
+		return ApplicationResponse{}, pkgError.ValidationError[any](errors.New("missing required fields"), request)
 	}
 
-	var user = auth.User{}
+	// --- load user ---
+	var user auth.User
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
 		return ApplicationResponse{}, pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
 	}
 
+	// --- begin tx ---
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return ApplicationResponse{}, pkgError.InternalError[any](fmt.Errorf("failed to start transaction"), request)
 	}
 
-	// Use named returns for proper error handling
-	var result ApplicationResponse
-	var resultErr pkgError.Error
+	qtx := s.db.WithTx(tx)
 
+	// rollback on error
 	defer func() {
-		if r := recover(); r != nil {
+		if err != nil {
 			_ = tx.Rollback(ctx)
-			fmt.Printf("Panic in AutoAssignApplication: %v\n", r)
-			resultErr = pkgError.InternalError[any](fmt.Errorf("panic occurred: %v", r), nil)
-		} else if resultErr != nil {
-			_ = tx.Rollback(ctx)
-		} else {
-			if commitErr := tx.Commit(ctx); commitErr != nil {
-				fmt.Printf("Failed to commit transaction: %v\n", commitErr)
-				resultErr = pkgError.SQLError[any](fmt.Errorf("failed to commit transaction: %w", commitErr), request)
-			}
 		}
 	}()
 
-	qtx := s.db.WithTx(tx)
+	// --- parse level ---
+	approvalLevel, convErr := strconv.ParseInt(request.ApprovalLevel, 10, 64)
+	if convErr != nil {
+		err = convErr
+		return ApplicationResponse{}, pkgError.ValidationError[any](fmt.Errorf("approval level must be integer"), request)
+	}
 
-	// Check if user already has an assigned task of this type
+	// --- existing assigned task ---
 	task, err := qtx.FindApplicationTaskQueueByUserTypeAndStatus(ctx, db.FindApplicationTaskQueueByUserTypeAndStatusParams{
 		ToUserID: utils.NullUUID(user.ID()),
 		Type:     db.ApplicationTaskQueueType(request.UserType),
@@ -118,19 +108,23 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	})
 
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		resultErr = pkgError.SQLError[any](fmt.Errorf("failed to find existing task: %w", err), request)
-		return result, resultErr
+		return ApplicationResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to query tasks: %w", err), request)
 	}
 
-	// If user already has an assigned task, return it
 	if err == nil {
-		app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
-		if err != nil {
-			resultErr = pkgError.SQLError[any](fmt.Errorf("couldn't find application for task %s: %w", task.ID.String(), err), request)
-			return result, resultErr
+		// --- already assigned ---
+		app, err2 := qtx.FindApplicationByID(ctx, task.ApplicationID)
+		if err2 != nil {
+			err = err2
+			return ApplicationResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to load application"), request)
 		}
 
-		result = ApplicationResponse{
+		// COMMIT here
+		if commitErr := tx.Commit(ctx); commitErr != nil {
+			return ApplicationResponse{}, pkgError.SQLError[any](commitErr, request)
+		}
+
+		return ApplicationResponse{
 			ID:             task.ApplicationID,
 			TaskID:         task.ID,
 			TrackingNumber: app.TrackingNumber,
@@ -141,61 +135,51 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 			Status:         string(task.Status),
 			CreatedAt:      task.CreatedAt.Format(time.DateTime),
 			UpdatedAt:      task.UpdatedAt.Format(time.DateTime),
-		}
-		return result, resultErr
+		}, nil
 	}
 
-	// Parse approval level
-	approvalLevel, err := strconv.ParseInt(request.ApprovalLevel, 10, 64)
-	if err != nil {
-		resultErr = pkgError.ValidationError[any](fmt.Errorf("invalid approval level, integer expected: %w", err), request)
-		return result, resultErr
-	}
-
-	// Get earliest pending action
-	pendingAction, err := qtx.GetEarliestPendingActions(ctx, db.GetEarliestPendingActionsParams{
+	// --- get next pending action ---
+	pending, err := qtx.GetEarliestPendingActions(ctx, db.GetEarliestPendingActionsParams{
 		Type:          request.ApplicationType,
 		ApprovalLevel: approvalLevel,
 		UserType:      request.UserType,
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			resultErr = pkgError.NotFoundError[AutoAssignmentRequest](errors.New("no tasks available in queue"), request)
-			return result, resultErr
+			return ApplicationResponse{}, pkgError.NotFoundError[any](errors.New("no pending tasks"), request)
 		}
-		resultErr = pkgError.SQLError[any](fmt.Errorf("failed to get pending actions: %w", err), request)
-		return result, resultErr
+		return ApplicationResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to load pending actions: %w", err), request)
 	}
 
-	// Create new task
+	// --- create task ---
 	newTask, err := qtx.CreateApplicationTaskQueue(ctx, db.CreateApplicationTaskQueueParams{
 		ToUserID:      utils.NullUUID(user.ID()),
 		Type:          db.ApplicationTaskQueueType(request.UserType),
 		ApprovalLevel: approvalLevel,
 		Status:        db.ApplicationTaskQueueStatusASSIGNED,
-		ApplicationID: pendingAction.ApplicationID,
+		ApplicationID: pending.ApplicationID,
 	})
 	if err != nil {
-		resultErr = pkgError.SQLError[any](fmt.Errorf("failed to create task: %w", err), request)
-		return result, resultErr
+		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
 	}
 
-	// Delete the pending action
-	err = qtx.DeletePendingActionsById(ctx, pendingAction.ID)
-	if err != nil {
-		resultErr = pkgError.SQLError[any](fmt.Errorf("failed to delete pending action: %w", err), request)
-		return result, resultErr
+	// --- delete pending action ---
+	if err = qtx.DeletePendingActionsById(ctx, pending.ID); err != nil {
+		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
 	}
 
-	// Get application details
+	// --- load application ---
 	app, err := qtx.FindApplicationByID(ctx, newTask.ApplicationID)
 	if err != nil {
-		resultErr = pkgError.SQLError[any](fmt.Errorf("failed to find application: %w", err), request)
-		return result, resultErr
+		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
 	}
 
-	// Build response
-	result = ApplicationResponse{
+	// COMMIT HERE
+	if err = tx.Commit(ctx); err != nil {
+		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
+	}
+
+	return ApplicationResponse{
 		ID:             newTask.ApplicationID,
 		TaskID:         newTask.ID,
 		TrackingNumber: app.TrackingNumber,
@@ -206,11 +190,8 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 		FromUserID:     newTask.FromUserID.UUID,
 		CreatedAt:      newTask.CreatedAt.Format(time.DateTime),
 		UpdatedAt:      newTask.UpdatedAt.Format(time.DateTime),
-	}
-
-	return result, resultErr
+	}, nil
 }
-
 func (s service) ManualAssignApplication(ctx context.Context, request ManualAssignmentRequest) (ApplicationResponse, pkgError.Error) {
 	//TODO implement me
 	panic("implement me")

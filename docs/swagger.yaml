@@ -7701,6 +7701,53 @@ paths:
       summary: Approve Remedial Action Plan
       tags:
       - RemedialActionPlan
+  /remedial-action-plans/list:
+    get:
+      consumes:
+      - application/json
+      description: Get remedial action plan details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Remedial action plan details
+          schema:
+            $ref: '#/definitions/internal_app_remedial_action.RemedialActionPlanResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Remedial action plan not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Remedial Action Plan
+      tags:
+      - RemedialActionPlan
   /remedial-action-plans/query:
     post:
       consumes:
