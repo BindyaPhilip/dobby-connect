@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -251,6 +252,44 @@ func (q *Queries) ListApplicationTaskQueueByTrackingNumber(ctx context.Context, 
 		return nil, err
 	}
 	return items, nil
+}
+
+const listTaskQueue = `-- name: ListTaskQueue :one
+SELECT pa.id, pa.application_id, pa.from_user_id, pa.type, pa.status, pa.created_at, pa.updated_at, pa.to_user_id, pa.approval_level, a.tracking_number
+FROM application_task_queue pa
+         JOIN applications a ON pa.application_id = a.id
+ORDER BY pa.created_at DESC
+`
+
+type ListTaskQueueRow struct {
+	ID             uuid.UUID                  `json:"id"`
+	ApplicationID  uuid.UUID                  `json:"applicationId"`
+	FromUserID     uuid.NullUUID              `json:"fromUserId"`
+	Type           ApplicationTaskQueueType   `json:"type"`
+	Status         ApplicationTaskQueueStatus `json:"status"`
+	CreatedAt      time.Time                  `json:"createdAt"`
+	UpdatedAt      time.Time                  `json:"updatedAt"`
+	ToUserID       uuid.NullUUID              `json:"toUserId"`
+	ApprovalLevel  int64                      `json:"approvalLevel"`
+	TrackingNumber string                     `json:"trackingNumber"`
+}
+
+func (q *Queries) ListTaskQueue(ctx context.Context) (ListTaskQueueRow, error) {
+	row := q.db.QueryRow(ctx, listTaskQueue)
+	var i ListTaskQueueRow
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.FromUserID,
+		&i.Type,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ToUserID,
+		&i.ApprovalLevel,
+		&i.TrackingNumber,
+	)
+	return i, err
 }
 
 const updateTaskAndRelease = `-- name: UpdateTaskAndRelease :exec
