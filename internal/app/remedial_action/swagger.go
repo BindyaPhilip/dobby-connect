@@ -30,7 +30,7 @@ func _() {}
 // @Failure		401				{object}	map[string]string			"Unauthorized"
 // @Failure		404				{object}	map[string]string			"Remedial action plan not found"
 // @Failure		500				{object}	map[string]string			"Internal server error"
-// @Router			/remedial-action-plans [get]
+// @Router			/remedial-action-plans/list [get]
 func _() {}
 
 // @Summary		Submit Remedial Action Plan
