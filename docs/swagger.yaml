@@ -25,26 +25,6 @@ definitions:
     - AuditCategoryTypeEnum1stParty
     - AuditCategoryTypeEnum2ndParty
     - AuditCategoryTypeEnum3rdParty
-  github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.BreachTypeEnum:
-    enum:
-    - unauthorized-access
-    - data-loss
-    - system-intrusion
-    - malware
-    - phishing
-    - insider-threat
-    - physical-theft
-    - other
-    type: string
-    x-enum-varnames:
-    - BreachTypeEnumUnauthorizedAccess
-    - BreachTypeEnumDataLoss
-    - BreachTypeEnumSystemIntrusion
-    - BreachTypeEnumMalware
-    - BreachTypeEnumPhishing
-    - BreachTypeEnumInsiderThreat
-    - BreachTypeEnumPhysicalTheft
-    - BreachTypeEnumOther
   github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.InformationCenterResourceType:
     enum:
     - PDF
@@ -767,8 +747,8 @@ definitions:
     type: object
   internal_app_compliance.BreachDetailRequest:
     properties:
-      breachType:
-        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.BreachTypeEnum'
+      breachTypeId:
+        type: string
       breachTypeOther:
         type: string
       breachYear:
@@ -785,13 +765,15 @@ definitions:
         minimum: 0
         type: integer
     required:
-    - breachType
+    - breachTypeId
     - breachYear
     type: object
   internal_app_compliance.BreachDetailResponse:
     properties:
-      breachType:
-        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.BreachTypeEnum'
+      breachTypeId:
+        type: string
+      breachTypeName:
+        type: string
       breachTypeOther:
         type: string
       breachYear:
@@ -808,7 +790,8 @@ definitions:
         minimum: 0
         type: integer
     required:
-    - breachType
+    - breachTypeId
+    - breachTypeName
     - breachYear
     type: object
   internal_app_compliance.ComplainceAttachmentsRequest:
@@ -1297,6 +1280,28 @@ definitions:
         type: string
       totalToTrain:
         type: integer
+    type: object
+  internal_app_configurations.BreachTypeRequest:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.BreachTypeResponse:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
     type: object
   internal_app_configurations.ClassificationResponse:
     properties:
@@ -4793,6 +4798,65 @@ paths:
       summary: Save Training and Awareness
       tags:
       - Compliance
+  /configurations/breach-types:
+    get:
+      consumes:
+      - application/json
+      description: Get list of breach types
+      parameters:
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Status filter
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of breach types
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_configurations.BreachTypeResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Breach types
+      tags:
+      - Configurations
+    post:
+      consumes:
+      - application/json
+      description: Create a breach type
+      parameters:
+      - description: Law for data collection data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_configurations.BreachTypeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created law for data collection
+          schema:
+            $ref: '#/definitions/internal_app_configurations.BreachTypeResponse'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create Breach Type
+      tags:
+      - Configurations
   /configurations/classifications:
     get:
       consumes:

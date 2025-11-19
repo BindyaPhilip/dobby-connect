@@ -1,7 +1,7 @@
 -- +goose Up
 -- +goose StatementBegin
-DROP TYPE breach_type_enum;
 ALTER TABLE complaince_breach_details DROP COLUMN breach_type;
+DROP TYPE breach_type_enum;
 -- +goose StatementEnd
 
 -- +goose Down
