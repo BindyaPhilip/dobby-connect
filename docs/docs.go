@@ -1226,6 +1226,79 @@ const docTemplate = `{
                 }
             }
         },
+        "/complaints/approve-complaint": {
+            "post": {
+                "description": "Approves a complaint at the current workflow level.\nIf approved by the Director, the system generates a COMPLAINT_DECISION document,\nupdates the complaint record with the decision file,\nmarks the application as approved, and sends a notification to the complainant.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Complaints"
+                ],
+                "summary": "Approve Complaint",
+                "parameters": [
+                    {
+                        "description": "Approve Complaint Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_complaints.ApproveComplaintRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tracking number of the approved complaint",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error or bad request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized user",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Task or complaint not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/complaints/attachments": {
             "get": {
                 "description": "Retrieve all attachments for a complaint using the tracking number",
@@ -9053,6 +9126,20 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_app_complaints.ApproveComplaintRequest": {
+            "type": "object",
+            "properties": {
+                "comment": {
+                    "type": "string"
+                },
+                "letterContent": {
+                    "$ref": "#/definitions/internal_app_complaints.LetterContent"
+                },
+                "taskId": {
+                    "type": "string"
+                }
+            }
+        },
         "internal_app_complaints.ComplaintAttachmentResponse": {
             "type": "object",
             "properties": {
@@ -9316,6 +9403,41 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_app_complaints.LetterContent": {
+            "type": "object",
+            "properties": {
+                "backgroundFacts": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "declarations": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "issues": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "orders": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "resolvedIssues": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_complaints.ResolvedIssue"
+                    }
+                }
+            }
+        },
         "internal_app_complaints.ListComplaintsPagination": {
             "type": "object",
             "properties": {
@@ -9344,6 +9466,23 @@ const docTemplate = `{
                     }
                 },
                 "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.ResolvedIssue": {
+            "type": "object",
+            "properties": {
+                "complainantsSubmission": {
+                    "type": "string"
+                },
+                "determination": {
+                    "type": "string"
+                },
+                "respondentSubmission": {
+                    "type": "string"
+                },
+                "title": {
                     "type": "string"
                 }
             }
