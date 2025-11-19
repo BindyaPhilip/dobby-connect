@@ -829,11 +829,16 @@ func (s service) SaveBreaches(ctx context.Context, request ComplianceBreachReque
 		return "", pkgError.SQLError[any](txErr, request)
 	}
 
-	for _, breachDetail := range request.BreachDetails {
+	for position, breachDetail := range request.BreachDetails {
 		// Validate team trainingAttended data
+		breachTypeId := utils.StringToUUID(breachDetail.BreachTypeId)
+		breachType, txErr := qtx.GetBreachTypeById(ctx, breachTypeId)
+		if txErr != nil {
+			return "", pkgError.ValidationError[any](errors.Errorf("Breach Type at position %d does not exist", position), request)
+		}
 		_, txErr = qtx.AddBreachDetail(ctx, db.AddBreachDetailParams{
 			BreachesID:       breach.ID,
-			BreachTypeID:     utils.NullUUID(breachDetail.BreachTypeId),
+			BreachTypeID:     utils.NullUUID(breachType.ID),
 			BreachTypeOther:  utils.StringToNullString(breachDetail.BreachTypeOther),
 			NumberOfBreaches: breachDetail.NumberOfBreaches,
 			BreachYear:       breachDetail.BreachYear,
