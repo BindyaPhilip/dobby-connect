@@ -1,6 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
-create table breach_types
+create table IF NOT EXISTS breach_types
 (
     id          uuid      default gen_random_uuid() not null
         primary key,
@@ -14,10 +14,10 @@ create table breach_types
     created_at  timestamp default now()             not null,
     updated_at  timestamp default now()             not null
 );
-create index idx_breach_types_status
+create index IF NOT EXISTS idx_breach_types_status
     on breach_types (status);
 
-create index idx_breach_types_name
+create index IF NOT EXISTS   idx_breach_types_name
     on breach_types (name);
 -- +goose StatementEnd
 

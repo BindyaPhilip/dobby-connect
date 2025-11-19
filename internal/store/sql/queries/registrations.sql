@@ -26,6 +26,7 @@ RETURNING
     nature_of_business_id,
     updated_at;
 
+
 -- name: UpsertRegistration :one
 INSERT INTO registrations (application_id,
                            type,
