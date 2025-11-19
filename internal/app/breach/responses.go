@@ -69,18 +69,18 @@ type ConsequenceScaleResponse struct {
 }
 
 type BreachConsequenceResponse struct {
-	ID                  uuid.UUID `json:"id"`
-	BreachID            uuid.UUID `json:"breachId"`
-	ConsequenceTypeID   uuid.UUID `json:"consequenceTypeId"`
-	ConsequenceTypeName string    `json:"consequenceTypeName"`
-	ConsequenceTypeDesc string    `json:"consequenceTypeDescription"`
-	ScaleID             uuid.UUID `json:"scaleId"`
-	ScaleValue          string    `json:"scaleValue"`
-	ScaleName           string    `json:"scaleName"`
-	ScaleDescription    string    `json:"scaleDescription"`
-	Notes               string    `json:"notes"`
-	CreatedAt           string    `json:"createdAt"`
-	UpdatedAt           string    `json:"updatedAt"`
+	ID                  uuid.UUID  `json:"id"`
+	BreachID            uuid.UUID  `json:"breachId"`
+	ConsequenceTypeID   uuid.UUID  `json:"consequenceTypeId"`
+	ConsequenceTypeName string     `json:"consequenceTypeName"`
+	ConsequenceTypeDesc string     `json:"consequenceTypeDescription"`
+	ScaleID             *uuid.UUID `json:"scaleId"`
+	ScaleValue          string     `json:"scaleValue"`
+	ScaleName           string     `json:"scaleName"`
+	ScaleDescription    string     `json:"scaleDescription"`
+	Notes               string     `json:"notes"`
+	CreatedAt           string     `json:"createdAt"`
+	UpdatedAt           string     `json:"updatedAt"`
 }
 
 type BreachPotentialHarmResponse struct {

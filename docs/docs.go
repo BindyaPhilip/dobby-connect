@@ -8770,13 +8770,13 @@ const docTemplate = `{
         "internal_app_breach.BreachConsequenceRequest": {
             "type": "object",
             "properties": {
-                "consequenceTypeId": {
-                    "type": "string"
+                "consequenceTypeIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "notes": {
-                    "type": "string"
-                },
-                "scaleId": {
                     "type": "string"
                 },
                 "trackingNumber": {
