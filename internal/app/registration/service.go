@@ -1864,7 +1864,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 					Section:   organizationSection,
 					FieldName: "primaryRegulatorName",
 					OldValue:  dbRegistry.PrimaryRegulatorID,
-					NewValue:  registration.PrimaryRegulatorName,
+					NewValue:  registration.PrimaryRegulatorID,
 				})
 			}
 			if len(changesMade) > 0 {

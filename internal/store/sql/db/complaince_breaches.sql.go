@@ -14,16 +14,16 @@ import (
 
 const addBreachDetail = `-- name: AddBreachDetail :one
 INSERT INTO complaince_breach_details (
-    breaches_id, breach_type, breach_type_other, number_of_breaches, breach_year, resolved_count, pending_count
+    breaches_id, breach_type_id, breach_type_other, number_of_breaches, breach_year, resolved_count, pending_count
 ) VALUES (
              $1, $2, $3, $4, $5, $6, $7
          )
-RETURNING breaches_id, breach_type, breach_type_other, number_of_breaches, breach_year, resolved_count, pending_count
+RETURNING breaches_id, breach_type_other, number_of_breaches, breach_year, resolved_count, pending_count, breach_type_id
 `
 
 type AddBreachDetailParams struct {
 	BreachesID       uuid.UUID      `json:"breachesId"`
-	BreachType       BreachTypeEnum `json:"breachType"`
+	BreachTypeID     uuid.NullUUID  `json:"breachTypeId"`
 	BreachTypeOther  sql.NullString `json:"breachTypeOther"`
 	NumberOfBreaches int64          `json:"numberOfBreaches"`
 	BreachYear       int64          `json:"breachYear"`
@@ -35,7 +35,7 @@ type AddBreachDetailParams struct {
 func (q *Queries) AddBreachDetail(ctx context.Context, arg AddBreachDetailParams) (ComplainceBreachDetail, error) {
 	row := q.db.QueryRow(ctx, addBreachDetail,
 		arg.BreachesID,
-		arg.BreachType,
+		arg.BreachTypeID,
 		arg.BreachTypeOther,
 		arg.NumberOfBreaches,
 		arg.BreachYear,
@@ -45,12 +45,12 @@ func (q *Queries) AddBreachDetail(ctx context.Context, arg AddBreachDetailParams
 	var i ComplainceBreachDetail
 	err := row.Scan(
 		&i.BreachesID,
-		&i.BreachType,
 		&i.BreachTypeOther,
 		&i.NumberOfBreaches,
 		&i.BreachYear,
 		&i.ResolvedCount,
 		&i.PendingCount,
+		&i.BreachTypeID,
 	)
 	return i, err
 }
@@ -86,27 +86,40 @@ func (q *Queries) DeleteComplianceBreachByComplianceID(ctx context.Context, comp
 }
 
 const getBreachDetailsByBreachID = `-- name: GetBreachDetailsByBreachID :many
-SELECT breaches_id, breach_type, breach_type_other, number_of_breaches, breach_year, resolved_count, pending_count FROM complaince_breach_details
-WHERE breaches_id = $1
+SELECT cbd.breaches_id, cbd.breach_type_other, cbd.number_of_breaches, cbd.breach_year, cbd.resolved_count, cbd.pending_count, cbd.breach_type_id, bt.name as breach_type_name FROM complaince_breach_details cbd
+         JOIN breach_types bt ON cbd.breach_type_id = bt.id
+WHERE cbd.breaches_id = $1
 `
 
-func (q *Queries) GetBreachDetailsByBreachID(ctx context.Context, breachesID uuid.UUID) ([]ComplainceBreachDetail, error) {
+type GetBreachDetailsByBreachIDRow struct {
+	BreachesID       uuid.UUID      `json:"breachesId"`
+	BreachTypeOther  sql.NullString `json:"breachTypeOther"`
+	NumberOfBreaches int64          `json:"numberOfBreaches"`
+	BreachYear       int64          `json:"breachYear"`
+	ResolvedCount    int64          `json:"resolvedCount"`
+	PendingCount     int64          `json:"pendingCount"`
+	BreachTypeID     uuid.NullUUID  `json:"breachTypeId"`
+	BreachTypeName   string         `json:"breachTypeName"`
+}
+
+func (q *Queries) GetBreachDetailsByBreachID(ctx context.Context, breachesID uuid.UUID) ([]GetBreachDetailsByBreachIDRow, error) {
 	rows, err := q.db.Query(ctx, getBreachDetailsByBreachID, breachesID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ComplainceBreachDetail
+	var items []GetBreachDetailsByBreachIDRow
 	for rows.Next() {
-		var i ComplainceBreachDetail
+		var i GetBreachDetailsByBreachIDRow
 		if err := rows.Scan(
 			&i.BreachesID,
-			&i.BreachType,
 			&i.BreachTypeOther,
 			&i.NumberOfBreaches,
 			&i.BreachYear,
 			&i.ResolvedCount,
 			&i.PendingCount,
+			&i.BreachTypeID,
+			&i.BreachTypeName,
 		); err != nil {
 			return nil, err
 		}

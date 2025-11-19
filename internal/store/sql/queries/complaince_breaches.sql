@@ -31,15 +31,16 @@ WHERE complaince_id = $1;
 -- Breach Details
 -- name: AddBreachDetail :one
 INSERT INTO complaince_breach_details (
-    breaches_id, breach_type, breach_type_other, number_of_breaches, breach_year, resolved_count, pending_count
+    breaches_id, breach_type_id, breach_type_other, number_of_breaches, breach_year, resolved_count, pending_count
 ) VALUES (
              $1, $2, $3, $4, $5, $6, $7
          )
 RETURNING *;
 
 -- name: GetBreachDetailsByBreachID :many
-SELECT * FROM complaince_breach_details
-WHERE breaches_id = $1;
+SELECT cbd.*, bt.name as breach_type_name FROM complaince_breach_details cbd
+         JOIN breach_types bt ON cbd.breach_type_id = bt.id
+WHERE cbd.breaches_id = $1;
 
 -- name: DeleteAllBreachDetails :exec
 DELETE FROM complaince_breach_details

@@ -22,6 +22,7 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.GetWithQuery(group, "/data-disclosure-bodies", httpEncoders.EndpointHandler(svc.DataDisclosurePersonBodies))
 	_transport.GetWithQuery(group, "/data-disclosure-purposes", httpEncoders.EndpointHandler(svc.DataDisclosurePurposes))
 	_transport.GetWithQuery(group, "/laws-for-data-collection", httpEncoders.EndpointHandler(svc.LawsForDataCollection))
+	_transport.GetWithQuery(group, "/breach-types", httpEncoders.EndpointHandler(svc.BreachTypes))
 
 	_transport.Post(group, "/classifications", httpEncoders.EndpointHandler(svc.AddClassifications))
 	_transport.Post(group, "/regulators", httpEncoders.EndpointHandler(svc.AddRegulators))
@@ -34,6 +35,7 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.Post(group, "/data-disclosure-bodies", httpEncoders.EndpointHandler(svc.AddDataDisclosurePersonBodies))
 	_transport.Post(group, "/data-disclosure-purposes", httpEncoders.EndpointHandler(svc.AddDataDisclosurePurposes))
 	_transport.Post(group, "/laws-for-data-collection", httpEncoders.EndpointHandler(svc.AddLawsForDataCollection))
+	_transport.Post(group, "/breach-types", httpEncoders.EndpointHandler(svc.AddBreachType))
 
 	_transport.Delete(group, "/data-to-be-collected/{query}", httpEncoders.EndpointHandler(svc.DeleteDataToBeCollected))
 	_transport.Delete(group, "/classifications/{query}", httpEncoders.EndpointHandler(svc.DeleteClassifications))
@@ -46,6 +48,7 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.Delete(group, "/data-disclosure-bodies/{query}", httpEncoders.EndpointHandler(svc.DeleteDataDisclosurePersonBodies))
 	_transport.Delete(group, "/data-disclosure-purposes/{query}", httpEncoders.EndpointHandler(svc.DeleteDataDisclosurePurposes))
 	_transport.Delete(group, "/laws-for-data-collection/{query}", httpEncoders.EndpointHandler(svc.DeleteLawsForDataCollection))
+	_transport.Delete(group, "/breach-types/{query}", httpEncoders.EndpointHandler(svc.DeleteBreachType))
 	return group
 
 }
