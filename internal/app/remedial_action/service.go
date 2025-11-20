@@ -114,9 +114,14 @@ func (s service) SaveRemedialActionPlan(ctx context.Context, request RemedialAct
 	if err != nil {
 		return "", pkgError.SQLError[any](err, nil)
 	}
+	compliance, err := qtx.GetComplainceByID(ctx, utils.StringToUUID(request.ComplianceId))
+	if err != nil {
+		return "", pkgError.SQLError[any](err, nil)
+	}
 	// Upsert main trainingAwareness record
 	_, txErr = qtx.UpsertRemedialActionPlan(ctx, db.UpsertRemedialActionPlanParams{
-		ComplianceID:  utils.StringToUUID(request.ComplianceId),
+		ComplianceID:  compliance.ID,
+		RegistryID:    utils.NullUUID(compliance.RegistryID),
 		ApplicationID: app.ID,
 		Description:   request.Description,
 		FileName:      request.Filename,
@@ -577,6 +582,9 @@ func (s service) GetRemedialActionPlans(ctx context.Context, request httpRequest
 			ApplicationId:  item.ApplicationID,
 			ComplianceId:   item.ComplianceID,
 			TrackingNumber: item.TrackingNumber,
+			Name:           item.Name,
+			Email:          item.Email,
+			Phone:          item.Phone,
 			Filename:       item.FileName,
 			Status:         item.ApplicationStatus,
 			CreatedAt:      item.ApplicationCreatedAt.Format(time.DateTime),

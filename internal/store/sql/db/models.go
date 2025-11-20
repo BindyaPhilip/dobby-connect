@@ -1113,13 +1113,14 @@ type Regulator struct {
 }
 
 type RemedialActionPlan struct {
-	ID            uuid.UUID `json:"id"`
-	ComplianceID  uuid.UUID `json:"complianceId"`
-	ApplicationID uuid.UUID `json:"applicationId"`
-	Description   string    `json:"description"`
-	FileName      string    `json:"fileName"`
-	CreatedAt     time.Time `json:"createdAt"`
-	UpdatedAt     time.Time `json:"updatedAt"`
+	ID            uuid.UUID     `json:"id"`
+	ComplianceID  uuid.UUID     `json:"complianceId"`
+	ApplicationID uuid.UUID     `json:"applicationId"`
+	Description   string        `json:"description"`
+	FileName      string        `json:"fileName"`
+	CreatedAt     time.Time     `json:"createdAt"`
+	UpdatedAt     time.Time     `json:"updatedAt"`
+	RegistryID    uuid.NullUUID `json:"registryId"`
 }
 
 type StaffTrainingsConducted struct {
