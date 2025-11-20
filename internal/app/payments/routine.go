@@ -187,7 +187,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 
 		_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 			ApplicationID: payment.ApplicationID,
-			Status:        "SUBMITTED",
+			Status:        utils.ApplicationStatusSubmitted,
 			Type:          "USER",
 			UserID:        app.UserID.UUID,
 			Data:          data,

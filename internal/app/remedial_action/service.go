@@ -588,6 +588,10 @@ func (s service) GetRemedialActionPlans(ctx context.Context, request httpRequest
 }
 
 func (s service) SubmitRemedialActionPlan(ctx context.Context, request SubmitRemedialActionPlanRequest) (string, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
+	}
 	rap, err := s.db.GetRemedialActionPlanByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
@@ -613,6 +617,19 @@ func (s service) SubmitRemedialActionPlan(ctx context.Context, request SubmitRem
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     rap.ApplicationID,
 		Status: utils.ApplicationStatusSubmitted,
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	var data pgtype.JSONB
+	data.Set(nil)
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: rap.ApplicationID,
+		Status:        utils.ApplicationStatusSubmitted,
+		UserID:        user.ID(),
+		Data:          data,
+		Type:          "USER",
+		Description:   utils.StringToNullString("Application submitted"),
 	})
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
