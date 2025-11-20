@@ -29,7 +29,7 @@ type ComplaintsServiceImpl interface {
 	CreatePersonMakingComplaint(ctx context.Context, req CreatePersonMakingComplaintRequest) (string, pkgError.Error)
 	GetPersonMakingComplaintByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) (GetPersonMakingComplaintResponse, pkgError.Error)
 	SavePersonalDataAffected(ctx context.Context, req PersonalDataAffectedRequest) (string, pkgError.Error)
-	GetPersonalDataAffectedByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) (GetPersonalDataAffectedResponse, pkgError.Error)
+	GetPersonalDataAffectedByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) ([]utils.SingleDataCategoryResponse, pkgError.Error)
 	CreateComplaintAttachment(ctx context.Context, req CreateComplaintAttachmentRequest) (string, pkgError.Error)
 	GetComplaintAttachmentsByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) (GetComplaintAttachmentsResponse, pkgError.Error)
 	GenerateComplaintLetter(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
@@ -399,30 +399,30 @@ func (s service) SavePersonalDataAffected(ctx context.Context, req PersonalDataA
 	return req.TrackingNumber, nil
 }
 
-func (s service) GetPersonalDataAffectedByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) (GetPersonalDataAffectedResponse, pkgError.Error) {
+func (s service) GetPersonalDataAffectedByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) ([]utils.SingleDataCategoryResponse, pkgError.Error) {
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
-		return GetPersonalDataAffectedResponse{}, pkgError.ValidationError[any](
+		return []utils.SingleDataCategoryResponse{}, pkgError.ValidationError[any](
 			errors.New("Tracking number is required!"), nil)
 	}
 
 	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return GetPersonalDataAffectedResponse{}, pkgError.ValidationError[any](
+			return []utils.SingleDataCategoryResponse{}, pkgError.ValidationError[any](
 				errors.New("Invalid tracking number"), trackingNumber)
 		}
-		return GetPersonalDataAffectedResponse{}, pkgError.SQLError[any](
+		return []utils.SingleDataCategoryResponse{}, pkgError.SQLError[any](
 			errors.New(err.Error()), trackingNumber)
 	}
 
 	dbDataCategories, err := s.db.GetComplaintDataCollectionsByComplaintID(ctx, complaint.ID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return GetPersonalDataAffectedResponse{}, pkgError.ValidationError[any](
+			return []utils.SingleDataCategoryResponse{}, pkgError.ValidationError[any](
 				errors.New("Data categories not submitted for this tracking number!"), complaint.ID)
 		}
-		return GetPersonalDataAffectedResponse{}, pkgError.SQLError[any](
+		return []utils.SingleDataCategoryResponse{}, pkgError.SQLError[any](
 			errors.New(err.Error()), complaint.ID)
 	}
 
@@ -430,7 +430,7 @@ func (s service) GetPersonalDataAffectedByTrackingNumber(ctx context.Context, re
 	for _, category := range dbDataCategories {
 		options, err := utils.JSONBToStringSlice(category.Options)
 		if err != nil {
-			return GetPersonalDataAffectedResponse{}, pkgError.SQLError[any](
+			return []utils.SingleDataCategoryResponse{}, pkgError.SQLError[any](
 				errors.New("Error parsing data category options"), trackingNumber)
 		}
 
@@ -441,10 +441,7 @@ func (s service) GetPersonalDataAffectedByTrackingNumber(ctx context.Context, re
 		})
 	}
 
-	return GetPersonalDataAffectedResponse{
-		TrackingNumber:       complaint.TrackingNumber,
-		PersonalDataAffected: dataCategories,
-	}, nil
+	return dataCategories, nil
 }
 
 func (s service) CreateComplaintAttachment(ctx context.Context, req CreateComplaintAttachmentRequest) (string, pkgError.Error) {
