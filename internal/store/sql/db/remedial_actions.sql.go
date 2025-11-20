@@ -63,26 +63,30 @@ SELECT c.id          AS id,
        c.file_name,
        c.description,
        a.tracking_number,
+       a2.tracking_number as compliance_tracking_number,
        a.type        AS application_type,
        a.status      AS application_status,
        a.created_at  AS application_created_at,
        a.updated_at  AS application_updated_at
 FROM remedial_action_plan c
+         JOIN complaince comp ON comp.id = c.compliance_id
          JOIN applications a ON a.id = c.application_id
+         JOIN applications a2 ON a2.id = comp.application_id
 WHERE a.tracking_number = $1::text
 `
 
 type GetRemedialActionPlanByTrackingNumberRow struct {
-	ID                   uuid.UUID `json:"id"`
-	ApplicationID        uuid.UUID `json:"applicationId"`
-	ComplianceID         uuid.UUID `json:"complianceId"`
-	FileName             string    `json:"fileName"`
-	Description          string    `json:"description"`
-	TrackingNumber       string    `json:"trackingNumber"`
-	ApplicationType      string    `json:"applicationType"`
-	ApplicationStatus    string    `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time `json:"applicationUpdatedAt"`
+	ID                       uuid.UUID `json:"id"`
+	ApplicationID            uuid.UUID `json:"applicationId"`
+	ComplianceID             uuid.UUID `json:"complianceId"`
+	FileName                 string    `json:"fileName"`
+	Description              string    `json:"description"`
+	TrackingNumber           string    `json:"trackingNumber"`
+	ComplianceTrackingNumber string    `json:"complianceTrackingNumber"`
+	ApplicationType          string    `json:"applicationType"`
+	ApplicationStatus        string    `json:"applicationStatus"`
+	ApplicationCreatedAt     time.Time `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt     time.Time `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) GetRemedialActionPlanByTrackingNumber(ctx context.Context, dollar_1 string) (GetRemedialActionPlanByTrackingNumberRow, error) {
@@ -95,6 +99,7 @@ func (q *Queries) GetRemedialActionPlanByTrackingNumber(ctx context.Context, dol
 		&i.FileName,
 		&i.Description,
 		&i.TrackingNumber,
+		&i.ComplianceTrackingNumber,
 		&i.ApplicationType,
 		&i.ApplicationStatus,
 		&i.ApplicationCreatedAt,

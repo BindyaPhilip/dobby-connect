@@ -32,6 +32,7 @@ type RemedialActionPlanServiceImpl interface {
 	QueryRemedialActionPlan(ctx context.Context, request QueryRemedialActionPlanRequest) (string, pkgError.Error)
 	GetUserRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	GetRemedialActionPlan(ctx context.Context, request httpRequests.PagedRequest) (RemedialActionPlanResponse, pkgError.Error)
 }
 
 func NewRemedialActionPlanServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) RemedialActionPlanServiceImpl {
@@ -143,14 +144,15 @@ func (s service) GetRemedialActionPlan(ctx context.Context, request httpRequests
 	}
 
 	return RemedialActionPlanResponse{
-		ID:             item.ID,
-		TrackingNumber: item.TrackingNumber,
-		ApplicationId:  item.ApplicationID,
-		ComplianceId:   item.ComplianceID,
-		CreatedAt:      item.ApplicationCreatedAt.Format(time.DateOnly),
-		UpdatedAt:      item.ApplicationUpdatedAt.Format(time.DateOnly),
-		Status:         item.ApplicationStatus,
-		Filename:       item.FileName,
+		ID:                       item.ID,
+		TrackingNumber:           item.TrackingNumber,
+		ComplianceTrackingNumber: item.ComplianceTrackingNumber,
+		ApplicationId:            item.ApplicationID,
+		ComplianceId:             item.ComplianceID,
+		CreatedAt:                item.ApplicationCreatedAt.Format(time.DateOnly),
+		UpdatedAt:                item.ApplicationUpdatedAt.Format(time.DateOnly),
+		Status:                   item.ApplicationStatus,
+		Filename:                 item.FileName,
 	}, nil
 }
 
