@@ -13,15 +13,15 @@ import (
 )
 
 const getRemedialActionPlanByApplicationID = `-- name: GetRemedialActionPlanByApplicationID :one
-SELECT c.id          AS id,
+SELECT c.id         AS id,
        c.application_id,
        c.file_name,
        c.description,
        a.tracking_number,
-       a.type        AS application_type,
-       a.status      AS application_status,
-       a.created_at  AS application_created_at,
-       a.updated_at  AS application_updated_at
+       a.type       AS application_type,
+       a.status     AS application_status,
+       a.created_at AS application_created_at,
+       a.updated_at AS application_updated_at
 FROM remedial_action_plan c
          JOIN applications a ON a.id = c.application_id
 WHERE c.application_id = $1::uuid
@@ -57,20 +57,20 @@ func (q *Queries) GetRemedialActionPlanByApplicationID(ctx context.Context, doll
 }
 
 const getRemedialActionPlanByTrackingNumber = `-- name: GetRemedialActionPlanByTrackingNumber :one
-SELECT c.id          AS id,
-       c.application_id,
-       c.compliance_id,
-       c.file_name,
-       c.description,
+SELECT rap.id               AS id,
+       rap.application_id,
+       rap.compliance_id,
+       rap.file_name,
+       rap.description,
        a.tracking_number,
        a2.tracking_number as compliance_tracking_number,
-       a.type        AS application_type,
-       a.status      AS application_status,
-       a.created_at  AS application_created_at,
-       a.updated_at  AS application_updated_at
-FROM remedial_action_plan c
-         JOIN complaince comp ON comp.id = c.compliance_id
-         JOIN applications a ON a.id = c.application_id
+       a.type             AS application_type,
+       a.status           AS application_status,
+       a.created_at       AS application_created_at,
+       a.updated_at       AS application_updated_at
+FROM remedial_action_plan rap
+         JOIN complaince comp ON comp.id = rap.compliance_id
+         JOIN applications a ON a.id = rap.application_id
          JOIN applications a2 ON a2.id = comp.application_id
 WHERE a.tracking_number = $1::text
 `
@@ -109,21 +109,26 @@ func (q *Queries) GetRemedialActionPlanByTrackingNumber(ctx context.Context, dol
 }
 
 const listRemedialActionPlans = `-- name: ListRemedialActionPlans :many
-SELECT c.id             AS id,
+SELECT c.id         AS id,
        c.application_id,
+       r.name,
+       r.email,
+       r.phone,
        c.file_name,
        c.description,
-        c.compliance_id,
+       c.compliance_id,
        a.tracking_number,
-       a.type           AS application_type,
-       a.status         AS application_status,
-       a.created_at     AS application_created_at,
-       a.updated_at     AS application_updated_at
+       a.type       AS application_type,
+       a.status     AS application_status,
+       a.created_at AS application_created_at,
+       a.updated_at AS application_updated_at
 FROM remedial_action_plan c
          JOIN applications a ON a.id = c.application_id
+         JOIN registry r ON r.id = c.registry_id
 WHERE (NOT COALESCE($3::boolean, false)
     OR CONCAT_WS(
                ' ',
+               r.name,
                a.tracking_number,
                a.type,
                a.status
@@ -156,6 +161,9 @@ type ListRemedialActionPlansParams struct {
 type ListRemedialActionPlansRow struct {
 	ID                   uuid.UUID `json:"id"`
 	ApplicationID        uuid.UUID `json:"applicationId"`
+	Name                 string    `json:"name"`
+	Email                string    `json:"email"`
+	Phone                string    `json:"phone"`
 	FileName             string    `json:"fileName"`
 	Description          string    `json:"description"`
 	ComplianceID         uuid.UUID `json:"complianceId"`
@@ -187,6 +195,9 @@ func (q *Queries) ListRemedialActionPlans(ctx context.Context, arg ListRemedialA
 		if err := rows.Scan(
 			&i.ID,
 			&i.ApplicationID,
+			&i.Name,
+			&i.Email,
+			&i.Phone,
 			&i.FileName,
 			&i.Description,
 			&i.ComplianceID,
@@ -210,10 +221,11 @@ const listRemedialActionPlansCount = `-- name: ListRemedialActionPlansCount :one
 SELECT COUNT(*) AS total
 FROM remedial_action_plan c
          JOIN applications a ON a.id = c.application_id
-
+         JOIN registry r ON r.id = c.registry_id
 WHERE (NOT COALESCE($1::boolean, false)
     OR CONCAT_WS(
                ' ',
+               r.name,
                a.tracking_number,
                a.type,
                a.status
@@ -254,10 +266,10 @@ func (q *Queries) ListRemedialActionPlansCount(ctx context.Context, arg ListReme
 
 const updateRemedialActionPlanFileName = `-- name: UpdateRemedialActionPlanFileName :one
 UPDATE remedial_action_plan
-SET file_name   = $2,
+SET file_name  = $2,
     updated_at = now()
 WHERE id = $1
-RETURNING id, compliance_id, application_id, description, file_name, created_at, updated_at
+RETURNING id, compliance_id, application_id, description, file_name, created_at, updated_at, registry_id
 `
 
 type UpdateRemedialActionPlanFileNameParams struct {
@@ -276,31 +288,35 @@ func (q *Queries) UpdateRemedialActionPlanFileName(ctx context.Context, arg Upda
 		&i.FileName,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.RegistryID,
 	)
 	return i, err
 }
 
 const upsertRemedialActionPlan = `-- name: UpsertRemedialActionPlan :one
-INSERT INTO remedial_action_plan (compliance_id, application_id, description, file_name, created_at, updated_at)
-VALUES ($1, $2, $3, $4, now(), now())
+INSERT INTO remedial_action_plan (compliance_id, registry_id, application_id, description, file_name, created_at,
+                                  updated_at)
+VALUES ($1, $2, $3, $4, $5, now(), now())
 ON CONFLICT (application_id) DO UPDATE
     SET compliance_id = EXCLUDED.compliance_id,
-        description  = EXCLUDED.description,
+        description   = EXCLUDED.description,
         file_name     = EXCLUDED.file_name,
-        updated_at   = now()
-RETURNING id, compliance_id, application_id, description, file_name, created_at, updated_at
+        updated_at    = now()
+RETURNING id, compliance_id, application_id, description, file_name, created_at, updated_at, registry_id
 `
 
 type UpsertRemedialActionPlanParams struct {
-	ComplianceID  uuid.UUID `json:"complianceId"`
-	ApplicationID uuid.UUID `json:"applicationId"`
-	Description   string    `json:"description"`
-	FileName      string    `json:"fileName"`
+	ComplianceID  uuid.UUID     `json:"complianceId"`
+	RegistryID    uuid.NullUUID `json:"registryId"`
+	ApplicationID uuid.UUID     `json:"applicationId"`
+	Description   string        `json:"description"`
+	FileName      string        `json:"fileName"`
 }
 
 func (q *Queries) UpsertRemedialActionPlan(ctx context.Context, arg UpsertRemedialActionPlanParams) (RemedialActionPlan, error) {
 	row := q.db.QueryRow(ctx, upsertRemedialActionPlan,
 		arg.ComplianceID,
+		arg.RegistryID,
 		arg.ApplicationID,
 		arg.Description,
 		arg.FileName,
@@ -314,6 +330,7 @@ func (q *Queries) UpsertRemedialActionPlan(ctx context.Context, arg UpsertRemedi
 		&i.FileName,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.RegistryID,
 	)
 	return i, err
 }

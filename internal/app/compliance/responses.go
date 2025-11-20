@@ -136,22 +136,22 @@ type QueryResponse struct {
 }
 
 type ComplianceResponse struct {
-	ID             uuid.UUID `json:"id"`
-	ApplicationId  uuid.UUID `json:"applicationId"`
-	Name           string    `json:"name"`
-	ReportMonth    int64     `json:"reportMonth"`
-	ReportYear     string    `json:"reportYear"`
-	Overview       string    `json:"overview"`
-	ConclusionText string    `json:"conclusionText"`
-	TrackingNumber string    `json:"trackingNumber"`
-	Status         string    `json:"status"`
-	Filename       string    `json:"filename,omitempty"`
-	Email          string    `json:"email"`
-	Phone          string    `json:"phone"`
-
-	ApprovedAt string `json:"approvedAt"`
-	CreatedAt  string `json:"createdAt"`
-	UpdatedAt  string `json:"updatedAt"`
+	ID             uuid.UUID   `json:"id"`
+	ApplicationId  uuid.UUID   `json:"applicationId"`
+	Name           string      `json:"name"`
+	ReportMonth    int64       `json:"reportMonth"`
+	ReportYear     string      `json:"reportYear"`
+	Overview       string      `json:"overview"`
+	ConclusionText string      `json:"conclusionText"`
+	TrackingNumber string      `json:"trackingNumber"`
+	Status         string      `json:"status"`
+	Filename       string      `json:"filename,omitempty"`
+	Email          string      `json:"email"`
+	Phone          string      `json:"phone"`
+	Handlers       interface{} `json:"handlers,omitempty"`
+	ApprovedAt     string      `json:"approvedAt"`
+	CreatedAt      string      `json:"createdAt"`
+	UpdatedAt      string      `json:"updatedAt"`
 }
 
 type DeclarationResponse struct {

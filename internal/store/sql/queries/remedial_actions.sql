@@ -1,63 +1,69 @@
 -- name: UpsertRemedialActionPlan :one
-INSERT INTO remedial_action_plan (compliance_id, application_id, description, file_name, created_at, updated_at)
-VALUES ($1, $2, $3, $4, now(), now())
+INSERT INTO remedial_action_plan (compliance_id, registry_id, application_id, description, file_name, created_at,
+                                  updated_at)
+VALUES ($1, $2, $3, $4, $5, now(), now())
 ON CONFLICT (application_id) DO UPDATE
     SET compliance_id = EXCLUDED.compliance_id,
-        description  = EXCLUDED.description,
+        description   = EXCLUDED.description,
         file_name     = EXCLUDED.file_name,
-        updated_at   = now()
+        updated_at    = now()
 RETURNING *;
 
 
 -- name: GetRemedialActionPlanByTrackingNumber :one
-SELECT c.id          AS id,
-       c.application_id,
-       c.compliance_id,
-       c.file_name,
-       c.description,
+SELECT rap.id               AS id,
+       rap.application_id,
+       rap.compliance_id,
+       rap.file_name,
+       rap.description,
        a.tracking_number,
        a2.tracking_number as compliance_tracking_number,
-       a.type        AS application_type,
-       a.status      AS application_status,
-       a.created_at  AS application_created_at,
-       a.updated_at  AS application_updated_at
-FROM remedial_action_plan c
-         JOIN complaince comp ON comp.id = c.compliance_id
-         JOIN applications a ON a.id = c.application_id
+       a.type             AS application_type,
+       a.status           AS application_status,
+       a.created_at       AS application_created_at,
+       a.updated_at       AS application_updated_at
+FROM remedial_action_plan rap
+         JOIN complaince comp ON comp.id = rap.compliance_id
+         JOIN applications a ON a.id = rap.application_id
          JOIN applications a2 ON a2.id = comp.application_id
 WHERE a.tracking_number = $1::text;
 
 -- name: GetRemedialActionPlanByApplicationID :one
-SELECT c.id          AS id,
+SELECT c.id         AS id,
        c.application_id,
        c.file_name,
        c.description,
        a.tracking_number,
-       a.type        AS application_type,
-       a.status      AS application_status,
-       a.created_at  AS application_created_at,
-       a.updated_at  AS application_updated_at
+       a.type       AS application_type,
+       a.status     AS application_status,
+       a.created_at AS application_created_at,
+       a.updated_at AS application_updated_at
 FROM remedial_action_plan c
          JOIN applications a ON a.id = c.application_id
 WHERE c.application_id = $1::uuid;
 
 
 -- name: ListRemedialActionPlans :many
-SELECT c.id             AS id,
+SELECT c.id         AS id,
        c.application_id,
+       r.name,
+       r.email,
+       r.phone,
        c.file_name,
        c.description,
-        c.compliance_id,
+       c.compliance_id,
        a.tracking_number,
-       a.type           AS application_type,
-       a.status         AS application_status,
-       a.created_at     AS application_created_at,
-       a.updated_at     AS application_updated_at
+       a.type       AS application_type,
+       a.status     AS application_status,
+       a.created_at AS application_created_at,
+       a.updated_at AS application_updated_at
 FROM remedial_action_plan c
          JOIN applications a ON a.id = c.application_id
+         JOIN registry r ON r.id = c.registry_id
 WHERE (NOT COALESCE(@has_search::boolean, false)
     OR CONCAT_WS(
                ' ',
+               r.name,
                a.tracking_number,
                a.type,
                a.status
@@ -79,10 +85,11 @@ LIMIT $1 OFFSET $2;
 SELECT COUNT(*) AS total
 FROM remedial_action_plan c
          JOIN applications a ON a.id = c.application_id
-
+         JOIN registry r ON r.id = c.registry_id
 WHERE (NOT COALESCE(@has_search::boolean, false)
     OR CONCAT_WS(
                ' ',
+               r.name,
                a.tracking_number,
                a.type,
                a.status
@@ -99,7 +106,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
 
 -- name: UpdateRemedialActionPlanFileName :one
 UPDATE remedial_action_plan
-SET file_name   = $2,
+SET file_name  = $2,
     updated_at = now()
 WHERE id = $1
 RETURNING *;

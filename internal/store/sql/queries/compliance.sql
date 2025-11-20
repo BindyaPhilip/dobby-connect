@@ -95,15 +95,16 @@ UPDATE complaince
 SET conclusion_text = $2
 WHERE id = $1;
 
-
 -- name: ListCompliances :many
 SELECT c.id             AS id,
-       c.application_id AS application_id,
+       c.application_id,
        c.report_month,
        c.report_year,
        c.overview,
        c.conclusion_text,
        c.filename,
+       -- Get all handlers who ever worked on this application
+       ARRAY_AGG(DISTINCT ac.name) FILTER (WHERE ac.name IS NOT NULL) AS handlers,
        r.name,
        r.email,
        r.phone,
@@ -116,6 +117,8 @@ SELECT c.id             AS id,
        c.approved_at    AS approved_at
 FROM complaince c
          JOIN applications a ON a.id = c.application_id
+         LEFT JOIN application_task_queue atq ON atq.application_id = c.application_id
+         LEFT JOIN auth.accounts ac ON ac.id = atq.to_user_id
          JOIN registry r ON r.id = c.registry_id
 WHERE (NOT COALESCE(@has_search::boolean, false)
     OR CONCAT_WS(
@@ -131,19 +134,18 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
     )
   AND (
     (NOT COALESCE(@has_status::boolean, false)
-        OR (
-         a.status = @status
-         ))
+        OR a.status = @status
+        )
     )
   AND (
     (NOT COALESCE(@has_user_id::boolean, false)
-        OR (
-         a.user_id = @user_id
-         ))
+        OR a.user_id = @user_id
+        )
     )
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR r.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp)
-ORDER BY a.created_at DESC
+GROUP BY c.id, r.id, a.id,r.created_at  -- Group by all non-aggregated columns
+ORDER BY r.created_at DESC
 LIMIT $1 OFFSET $2;
 
 -- name: ListCompliancesCount :one
