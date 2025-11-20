@@ -12108,13 +12108,25 @@ const docTemplate = `{
                 "complianceId": {
                     "type": "string"
                 },
+                "complianceTrackingNumber": {
+                    "type": "string"
+                },
                 "createdAt": {
+                    "type": "string"
+                },
+                "email": {
                     "type": "string"
                 },
                 "filename": {
                     "type": "string"
                 },
                 "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "phone": {
                     "type": "string"
                 },
                 "status": {
