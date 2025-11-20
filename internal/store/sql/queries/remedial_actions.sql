@@ -11,20 +11,20 @@ RETURNING *;
 
 
 -- name: GetRemedialActionPlanByTrackingNumber :one
-SELECT c.id               AS id,
-       c.application_id,
-       c.compliance_id,
-       c.file_name,
-       c.description,
+SELECT rap.id               AS id,
+       rap.application_id,
+       rap.compliance_id,
+       rap.file_name,
+       rap.description,
        a.tracking_number,
        a2.tracking_number as compliance_tracking_number,
        a.type             AS application_type,
        a.status           AS application_status,
        a.created_at       AS application_created_at,
        a.updated_at       AS application_updated_at
-FROM remedial_action_plan c
-         JOIN complaince comp ON comp.id = c.compliance_id
-         JOIN applications a ON a.id = c.application_id
+FROM remedial_action_plan rap
+         JOIN complaince comp ON comp.id = rap.compliance_id
+         JOIN applications a ON a.id = rap.application_id
          JOIN applications a2 ON a2.id = comp.application_id
 WHERE a.tracking_number = $1::text;
 
