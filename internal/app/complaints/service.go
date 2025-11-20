@@ -25,13 +25,13 @@ type ComplaintsServiceImpl interface {
 	createApplication(ctx context.Context, appType, prefix string) (db.Application, error)
 	CreateComplaint(ctx context.Context, request CreateComplaintRequest) (string, pkgError.Error)
 	ListComplaintTypes(ctx context.Context, request httpRequests.PagedRequest) ([]ComplaintTypeResponse, pkgError.Error)
-	GetComplaintByTrackingNumber(ctx context.Context, trackingNumber string) (GetComplaintResponse, pkgError.Error)
+	GetComplaintByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) (GetComplaintResponse, pkgError.Error)
 	CreatePersonMakingComplaint(ctx context.Context, req CreatePersonMakingComplaintRequest) (string, pkgError.Error)
-	GetPersonMakingComplaintByTrackingNumber(ctx context.Context, trackingNumber string) (GetPersonMakingComplaintResponse, pkgError.Error)
+	GetPersonMakingComplaintByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) (GetPersonMakingComplaintResponse, pkgError.Error)
 	SavePersonalDataAffected(ctx context.Context, req PersonalDataAffectedRequest) (string, pkgError.Error)
-	GetPersonalDataAffectedByTrackingNumber(ctx context.Context, trackingNumber string) (GetPersonalDataAffectedResponse, pkgError.Error)
+	GetPersonalDataAffectedByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) (GetPersonalDataAffectedResponse, pkgError.Error)
 	CreateComplaintAttachment(ctx context.Context, req CreateComplaintAttachmentRequest) (string, pkgError.Error)
-	GetComplaintAttachmentsByTrackingNumber(ctx context.Context, trackingNumber string) (GetComplaintAttachmentsResponse, pkgError.Error)
+	GetComplaintAttachmentsByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) (GetComplaintAttachmentsResponse, pkgError.Error)
 	GenerateComplaintLetter(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	UpdateApplicationStatus(ctx context.Context, request UpdateApplicationStatusRequest) (UpdateApplicationStatusResponse, pkgError.Error)
 	ListComplaints(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
@@ -178,7 +178,8 @@ func (s service) ListComplaintTypes(ctx context.Context, request httpRequests.Pa
 	return resp, nil
 }
 
-func (s service) GetComplaintByTrackingNumber(ctx context.Context, trackingNumber string) (GetComplaintResponse, pkgError.Error) {
+func (s service) GetComplaintByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) (GetComplaintResponse, pkgError.Error) {
+	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
 		return GetComplaintResponse{}, pkgError.ValidationError[string](
 			fmt.Errorf("trackingNumber is required"), trackingNumber)
@@ -295,8 +296,8 @@ func (s service) CreatePersonMakingComplaint(ctx context.Context, req CreatePers
 	return "", nil
 }
 
-func (s service) GetPersonMakingComplaintByTrackingNumber(ctx context.Context, trackingNumber string) (GetPersonMakingComplaintResponse, pkgError.Error) {
-
+func (s service) GetPersonMakingComplaintByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) (GetPersonMakingComplaintResponse, pkgError.Error) {
+	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
 		return GetPersonMakingComplaintResponse{}, pkgError.ValidationError[string](
 			fmt.Errorf("trackingNumber is required"), trackingNumber)
@@ -398,8 +399,8 @@ func (s service) SavePersonalDataAffected(ctx context.Context, req PersonalDataA
 	return req.TrackingNumber, nil
 }
 
-func (s service) GetPersonalDataAffectedByTrackingNumber(ctx context.Context, trackingNumber string) (GetPersonalDataAffectedResponse, pkgError.Error) {
-
+func (s service) GetPersonalDataAffectedByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) (GetPersonalDataAffectedResponse, pkgError.Error) {
+	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
 		return GetPersonalDataAffectedResponse{}, pkgError.ValidationError[any](
 			errors.New("Tracking number is required!"), nil)
@@ -484,7 +485,8 @@ func (s service) CreateComplaintAttachment(ctx context.Context, req CreateCompla
 	return complaint.TrackingNumber, nil
 }
 
-func (s service) GetComplaintAttachmentsByTrackingNumber(ctx context.Context, trackingNumber string) (GetComplaintAttachmentsResponse, pkgError.Error) {
+func (s service) GetComplaintAttachmentsByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) (GetComplaintAttachmentsResponse, pkgError.Error) {
+	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
 		return GetComplaintAttachmentsResponse{}, pkgError.ValidationError[string](
 			fmt.Errorf("trackingNumber is required"), trackingNumber)
