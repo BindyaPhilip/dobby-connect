@@ -12,7 +12,7 @@ func InitializeRoutes(router *mux.Router, svc ComplaintsServiceImpl, _transport 
 	group := router.PathPrefix("/complaints").Subrouter()
 	_transport.Post(group, "", httpEncoders.EndpointHandler(svc.CreateComplaint))
 	_transport.GetWithQuery(group, "/types", httpEncoders.EndpointHandler(svc.ListComplaintTypes))
-	_transport.GetWithQuery(group, "/", httpEncoders.EndpointHandler(svc.GetComplaintByTrackingNumber))
+	_transport.GetWithQuery(group, "", httpEncoders.EndpointHandler(svc.GetComplaintByTrackingNumber))
 	_transport.Post(group, "/person", httpEncoders.EndpointHandler(svc.CreatePersonMakingComplaint))
 	_transport.GetWithQuery(group, "/person", httpEncoders.EndpointHandler(svc.GetPersonMakingComplaintByTrackingNumber))
 	_transport.Post(group, "/personal-data-affected", httpEncoders.EndpointHandler(svc.SavePersonalDataAffected))
