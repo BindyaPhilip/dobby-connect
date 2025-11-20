@@ -32,6 +32,7 @@ type RemedialActionPlanServiceImpl interface {
 	QueryRemedialActionPlan(ctx context.Context, request QueryRemedialActionPlanRequest) (string, pkgError.Error)
 	GetUserRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	GetRemedialActionPlan(ctx context.Context, request httpRequests.PagedRequest) (RemedialActionPlanResponse, pkgError.Error)
 }
 
 func NewRemedialActionPlanServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) RemedialActionPlanServiceImpl {
@@ -143,14 +144,15 @@ func (s service) GetRemedialActionPlan(ctx context.Context, request httpRequests
 	}
 
 	return RemedialActionPlanResponse{
-		ID:             item.ID,
-		TrackingNumber: item.TrackingNumber,
-		ApplicationId:  item.ApplicationID,
-		ComplianceId:   item.ComplianceID,
-		CreatedAt:      item.ApplicationCreatedAt.Format(time.DateOnly),
-		UpdatedAt:      item.ApplicationUpdatedAt.Format(time.DateOnly),
-		Status:         item.ApplicationStatus,
-		Filename:       item.FileName,
+		ID:                       item.ID,
+		TrackingNumber:           item.TrackingNumber,
+		ComplianceTrackingNumber: item.ComplianceTrackingNumber,
+		ApplicationId:            item.ApplicationID,
+		ComplianceId:             item.ComplianceID,
+		CreatedAt:                item.ApplicationCreatedAt.Format(time.DateOnly),
+		UpdatedAt:                item.ApplicationUpdatedAt.Format(time.DateOnly),
+		Status:                   item.ApplicationStatus,
+		Filename:                 item.FileName,
 	}, nil
 }
 
@@ -588,6 +590,10 @@ func (s service) GetRemedialActionPlans(ctx context.Context, request httpRequest
 }
 
 func (s service) SubmitRemedialActionPlan(ctx context.Context, request SubmitRemedialActionPlanRequest) (string, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
+	}
 	rap, err := s.db.GetRemedialActionPlanByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
@@ -613,6 +619,19 @@ func (s service) SubmitRemedialActionPlan(ctx context.Context, request SubmitRem
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     rap.ApplicationID,
 		Status: utils.ApplicationStatusSubmitted,
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	var data pgtype.JSONB
+	data.Set(nil)
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: rap.ApplicationID,
+		Status:        utils.ApplicationStatusSubmitted,
+		UserID:        user.ID(),
+		Data:          data,
+		Type:          "USER",
+		Description:   utils.StringToNullString("Application submitted"),
 	})
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)

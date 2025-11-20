@@ -2015,6 +2015,10 @@ func (s service) GetCompliances(ctx context.Context, request httpRequests.PagedR
 }
 
 func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceRequest) (string, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
+	}
 	complaince, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
@@ -2044,6 +2048,18 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
+
+	var data pgtype.JSONB
+	data.Set(nil)
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: complaince.ApplicationId,
+		Status:        utils.ApplicationStatusSubmitted,
+		UserID:        user.ID(),
+		Data:          data,
+		Type:          "USER",
+		Description:   utils.StringToNullString("Compliance submitted"),
+	})
+
 	batchResults := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
 		{ApplicationID: complaince.ApplicationId, UserType: "TECHNICAL", ApprovalLevel: 1},
 		{ApplicationID: complaince.ApplicationId, UserType: "LEGAL", ApprovalLevel: 1},

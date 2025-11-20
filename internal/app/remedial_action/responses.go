@@ -5,14 +5,15 @@ import (
 )
 
 type RemedialActionPlanResponse struct {
-	ID             uuid.UUID `json:"id"`
-	ApplicationId  uuid.UUID `json:"applicationId"`
-	ComplianceId   uuid.UUID `json:"complianceId"`
-	TrackingNumber string    `json:"trackingNumber"`
-	Status         string    `json:"status"`
-	Filename       string    `json:"filename,omitempty"`
-	CreatedAt      string    `json:"createdAt"`
-	UpdatedAt      string    `json:"updatedAt"`
+	ID                       uuid.UUID `json:"id"`
+	ApplicationId            uuid.UUID `json:"applicationId"`
+	ComplianceId             uuid.UUID `json:"complianceId"`
+	TrackingNumber           string    `json:"trackingNumber"`
+	ComplianceTrackingNumber string    `json:"complianceTrackingNumber,omitempty"`
+	Status                   string    `json:"status"`
+	Filename                 string    `json:"filename,omitempty"`
+	CreatedAt                string    `json:"createdAt"`
+	UpdatedAt                string    `json:"updatedAt"`
 }
 
 type QueryResponse struct {
