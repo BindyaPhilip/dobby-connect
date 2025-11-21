@@ -96,8 +96,9 @@ WHERE user_id = $1;
 
 -- name: GetRegistryEntityById :one
 SELECT *
-FROM registry
-WHERE id = $1;
+FROM registry r
+         JOIN applications a ON a.id = r.application_id
+WHERE r.id = $1;
 
 -- name: GetRegistryByRegistrationNumber :one
 SELECT *

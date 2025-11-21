@@ -42,6 +42,7 @@ type BreachServiceImpl interface {
 	GetBreachConsequenceTypes(ctx context.Context, request httpRequests.PagedRequest) ([]BreachConsequenceTypeResponse, pkgError.Error)
 	GetBreaches(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetUserBreaches(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	ApproveBreach(ctx context.Context, request ApproveBreachRequest) (string, pkgError.Error)
 	Submit(ctx context.Context, request SubmitBreachRequest) (string, pkgError.Error)
 }
 
@@ -518,8 +519,13 @@ func (s service) SaveBreachConsequence(ctx context.Context, req BreachConsequenc
 
 	qtx := s.db.WithTx(tx)
 
+	err = qtx.DeleteBreachConsequence(ctx, breach.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, req)
+	}
+
 	for _, cTypeID := range req.ConsequenceTypeIDs {
-		_, err = qtx.UpsertBreachConsequence(ctx, db.UpsertBreachConsequenceParams{
+		_, err = qtx.CreateBreachConsequence(ctx, db.CreateBreachConsequenceParams{
 			BreachID:          breach.ID,
 			ConsequenceTypeID: uuid.MustParse(cTypeID),
 			ScaleID:           uuid.NullUUID{UUID: uuid.Nil, Valid: false},
@@ -542,21 +548,13 @@ func (s service) GetBreachConsequences(ctx context.Context, req httpRequests.Pag
 		return nil, pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), req)
 	}
 
-	breach, err := s.db.GetBreachByTrackingNumber(ctx, req.TrackingNumber)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, pkgError.NotFoundError[any](fmt.Errorf("breach not found"), req.TrackingNumber)
-		}
-		return nil, pkgError.SQLError[any](err, req.TrackingNumber)
-	}
-
-	consequences, err := s.db.GetBreachConsequencesWithDetailsByBreachID(ctx, breach.ID)
+	consequences, err := s.db.GetBreachConsequencesByTrackingNumber(ctx, req.TrackingNumber)
 	if err != nil {
 		return nil, pkgError.SQLError[any](fmt.Errorf("failed to fetch breach consequences: %w", err), req.TrackingNumber)
 	}
 
-	resp := make([]BreachConsequenceResponse, len(consequences))
-	for i, c := range consequences {
+	resp := make([]BreachConsequenceResponse, 0)
+	for _, c := range consequences {
 
 		var scaleID *uuid.UUID
 		if c.ScaleID.Valid {
@@ -565,7 +563,7 @@ func (s service) GetBreachConsequences(ctx context.Context, req httpRequests.Pag
 			scaleID = nil
 		}
 
-		resp[i] = BreachConsequenceResponse{
+		resp = append(resp, BreachConsequenceResponse{
 			ID:                  c.ID,
 			BreachID:            c.BreachID,
 			ConsequenceTypeID:   c.ConsequenceTypeID,
@@ -578,7 +576,7 @@ func (s service) GetBreachConsequences(ctx context.Context, req httpRequests.Pag
 			Notes:               utils.SQLNullStringToString(c.Notes),
 			CreatedAt:           c.CreatedAt.Format(time.DateTime),
 			UpdatedAt:           c.UpdatedAt.Format(time.DateTime),
-		}
+		})
 	}
 
 	return resp, nil
@@ -621,10 +619,14 @@ func (s service) SaveBreachPotentialHarms(ctx context.Context, req BreachPotenti
 
 	qtx := s.db.WithTx(tx)
 
+	err = qtx.DeleteBreachPotentialHarm(ctx, breach.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to delete breach potential harm: %w", err), req)
+	}
 	for _, harmID := range req.HarmIDs {
-		err := qtx.UpsertBreachPotentialHarm(ctx, db.UpsertBreachPotentialHarmParams{
+		_, err := qtx.CreateBreachPotentialHarm(ctx, db.CreateBreachPotentialHarmParams{
 			BreachID:             breach.ID,
-			HarmID:               uuid.MustParse(harmID),
+			HarmID:               utils.StringToUUID(harmID),
 			SubmittedByFirstName: req.FirstName,
 			SubmittedByLastName:  req.LastName,
 		})
@@ -645,28 +647,20 @@ func (s service) GetBreachPotentialHarms(ctx context.Context, req httpRequests.P
 		return nil, pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), req)
 	}
 
-	breach, err := s.db.GetBreachByTrackingNumber(ctx, req.TrackingNumber)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, pkgError.NotFoundError[any](fmt.Errorf("breach not found"), req.TrackingNumber)
-		}
-		return nil, pkgError.SQLError[any](err, req.TrackingNumber)
-	}
-
-	harms, err := s.db.GetBreachPotentialHarmsWithDetailsByBreachID(ctx, breach.ID)
+	harms, err := s.db.GetBreachPotentialHarmsByTrackingNumber(ctx, req.TrackingNumber)
 	if err != nil {
 		return nil, pkgError.SQLError[any](fmt.Errorf("failed to fetch breach potential harms: %w", err), req.TrackingNumber)
 	}
 
-	resp := make([]BreachPotentialHarmResponse, len(harms))
-	for i, h := range harms {
-		resp[i] = BreachPotentialHarmResponse{
+	resp := make([]BreachPotentialHarmResponse, 0)
+	for _, h := range harms {
+		resp = append(resp, BreachPotentialHarmResponse{
 			HarmID:      h.HarmID,
 			HarmName:    h.HarmName,
 			HarmDesc:    utils.SQLNullStringToString(h.HarmDescription),
 			SubmittedBy: fmt.Sprintf("%s %s", h.SubmittedByFirstName, h.SubmittedByLastName),
 			CreatedAt:   h.CreatedAt.Format(time.DateTime),
-		}
+		})
 	}
 
 	return resp, nil
@@ -1073,4 +1067,198 @@ func (s service) Submit(ctx context.Context, request SubmitBreachRequest) (strin
 	}
 
 	return updatedApp.TrackingNumber, nil
+}
+
+func (s service) ApproveBreach(ctx context.Context, request ApproveBreachRequest) (string, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
+	}
+	defer func() {
+		if p := recover(); p != nil {
+			_ = tx.Rollback(ctx)
+			panic(p)
+		} else if err != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+
+	//fetch task
+	task, err := qtx.FindApplicationTaskQueueByID(ctx, utils.StringToUUID(request.TaskID))
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("task not found"), request)
+	}
+	if task.ToUserID.UUID != user.ID() {
+		return "", pkgError.ValidationError[any](fmt.Errorf("task does not belong to user"), nil)
+	}
+
+	//check if already approved
+	exists, err := qtx.ExistsApplicationTaskQueueByTaskID(ctx, db.ExistsApplicationTaskQueueByTaskIDParams{
+		ID:     task.ID,
+		Status: db.ApplicationTaskQueueStatusAPPROVED,
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	if exists {
+		return "", pkgError.ValidationError[any](fmt.Errorf("task already approved"), request)
+	}
+
+	// fetch application
+	app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	//update status under review
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     app.ID,
+		Status: utils.ApplicationStatusUnderReview,
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to update application status"), request)
+	}
+
+	//mark task as approved
+	err = qtx.UpdateTaskAndRelease(ctx, db.UpdateTaskAndReleaseParams{
+		ID:     task.ID,
+		Status: db.ApplicationTaskQueueStatusAPPROVED,
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to update task"), request)
+	}
+
+	var emptyJson pgtype.JSONB
+	_ = emptyJson.Set(nil)
+
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: app.ID,
+		Status:        utils.ApplicationStatusReviewed,
+		Type:          string(task.Type),
+		Data:          emptyJson,
+		UserID:        user.ID(),
+		Description:   utils.StringToNullString(request.Comment),
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to create status history"), request)
+	}
+
+	if task.Type != db.ApplicationTaskQueueTypeDIRECTOR {
+		if task.ApprovalLevel == 1 {
+			_, err := qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
+				ApplicationID: task.ApplicationID,
+				ApprovalLevel: task.ApprovalLevel + 1,
+				UserType:      string(task.Type),
+			})
+			if err != nil {
+				return "", pkgError.SQLError[any](fmt.Errorf("failed to create director pending action"), request)
+			}
+		}
+		// Check if we need to create director pending action
+		hasTasks, err := qtx.ExistsUnApprovedTasksForApplication(ctx, app.ID)
+		if err != nil {
+			return "", pkgError.SQLError[any](fmt.Errorf("failed to check director tasks: %w", err), request)
+		}
+
+		hasPendingActions, err := qtx.ExistsPendingActionsForApplication(ctx, app.ID)
+		if err != nil {
+			return "", pkgError.SQLError[any](fmt.Errorf("failed to check director pending actions: %w", err), request)
+		}
+
+		// Only create director pending action if no existing tasks or pending actions
+		if !hasTasks && !hasPendingActions {
+			_, err := qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
+				ApplicationID: app.ID,
+				ApprovalLevel: 1,
+				UserType:      string(db.ApplicationTaskQueueTypeDIRECTOR),
+			})
+			if err != nil {
+				return "", pkgError.SQLError[any](fmt.Errorf("failed to create director task %w", err), request)
+			}
+		}
+		err = tx.Commit(ctx)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+
+		return app.TrackingNumber, nil
+	}
+
+	// Load signature
+	signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)
+	}
+
+	// Fetch complaint
+	breach, err := s.db.GetBreachByApplicationID(ctx, app.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("complaint not found"), request)
+	}
+
+	registry, err := s.db.GetRegistryEntityById(ctx, breach.RegistryID.UUID)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("registry not found"), request)
+	}
+	approvedAt := time.Now()
+	fileName, err := s.docfyService.GenerateBinaryDocument(ctx,
+		"BREACH_INVESTIGATION_REPORT",
+		app.TrackingNumber,
+		map[string]any{
+			"ApprovedAt": approvedAt.Format(time.RFC1123),
+			"Organization": map[string]any{
+				"Name":               breach.OrganizationName,
+				"Phone":              breach.OrganizationPhone,
+				"Email":              breach.OrganizationEmail,
+				"Type":               registry.Name,
+				"RegulatorName":      registry.Name,
+				"RegistrationNumber": registry.PdpoRegistrationNumber,
+			},
+
+			"SignatorySignature": fmt.Sprintf(
+				"%s/storage/preview?fileName=%s",
+				s.config.App.Docfy.BaseUrl,
+				signature.FileName,
+			),
+		},
+	)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     app.ID,
+		Status: utils.ApplicationStatusReviewed,
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("commit failed: %w", err), request)
+	}
+
+	_ = s.notificationClient.Send(ctx, external.NotificationPayload{
+		Template: external.TemplateComplaintApproved,
+		Recipients: []external.Recipient{{
+			Name:  fmt.Sprintf("%s %s", breach.FirstName, breach.LastName),
+			Email: breach.EmailAddress,
+			Phone: utils.FormatUgandanNumber(breach.PhoneNumber),
+		}},
+		Data: map[string]any{
+			"name": fmt.Sprintf("%s %s", breach.FirstName, breach.LastName),
+		},
+		Attachments: []string{
+			fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, fileName),
+		},
+	})
+
+	return app.TrackingNumber, nil
 }

@@ -139,14 +139,46 @@ func (q *Queries) GetRegistryByRegistrationNumber(ctx context.Context, registrat
 }
 
 const getRegistryEntityById = `-- name: GetRegistryEntityById :one
-SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number, category
-FROM registry
-WHERE id = $1
+SELECT r.id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, r.status, commencement_date, r.created_at, r.updated_at, r.type, r.user_id, pdpo_registration_number, category, a.id, tracking_number, a.type, a.status, a.created_at, a.updated_at, a.user_id
+FROM registry r
+         JOIN applications a ON a.id = r.application_id
+WHERE r.id = $1
 `
 
-func (q *Queries) GetRegistryEntityById(ctx context.Context, id uuid.UUID) (Registry, error) {
+type GetRegistryEntityByIdRow struct {
+	ID                     uuid.UUID        `json:"id"`
+	RegistrationNumber     string           `json:"registrationNumber"`
+	Name                   string           `json:"name"`
+	Email                  string           `json:"email"`
+	Phone                  string           `json:"phone"`
+	ClassificationID       uuid.UUID        `json:"classificationId"`
+	PrimaryRegulatorID     uuid.NullUUID    `json:"primaryRegulatorId"`
+	IsBanking              bool             `json:"isBanking"`
+	VillageID              uuid.UUID        `json:"villageId"`
+	StreetAddress          string           `json:"streetAddress"`
+	NatureOfBusinessID     uuid.UUID        `json:"natureOfBusinessId"`
+	DateOfEffect           time.Time        `json:"dateOfEffect"`
+	ApplicationID          uuid.UUID        `json:"applicationId"`
+	Status                 RegistryStatus   `json:"status"`
+	CommencementDate       time.Time        `json:"commencementDate"`
+	CreatedAt              time.Time        `json:"createdAt"`
+	UpdatedAt              time.Time        `json:"updatedAt"`
+	Type                   RegistrationType `json:"type"`
+	UserID                 uuid.NullUUID    `json:"userId"`
+	PdpoRegistrationNumber string           `json:"pdpoRegistrationNumber"`
+	Category               pgtype.JSONB     `json:"category"`
+	ID_2                   uuid.UUID        `json:"id2"`
+	TrackingNumber         string           `json:"trackingNumber"`
+	Type_2                 string           `json:"type2"`
+	Status_2               string           `json:"status2"`
+	CreatedAt_2            time.Time        `json:"createdAt2"`
+	UpdatedAt_2            time.Time        `json:"updatedAt2"`
+	UserID_2               uuid.NullUUID    `json:"userId2"`
+}
+
+func (q *Queries) GetRegistryEntityById(ctx context.Context, id uuid.UUID) (GetRegistryEntityByIdRow, error) {
 	row := q.db.QueryRow(ctx, getRegistryEntityById, id)
-	var i Registry
+	var i GetRegistryEntityByIdRow
 	err := row.Scan(
 		&i.ID,
 		&i.RegistrationNumber,
@@ -169,6 +201,13 @@ func (q *Queries) GetRegistryEntityById(ctx context.Context, id uuid.UUID) (Regi
 		&i.UserID,
 		&i.PdpoRegistrationNumber,
 		&i.Category,
+		&i.ID_2,
+		&i.TrackingNumber,
+		&i.Type_2,
+		&i.Status_2,
+		&i.CreatedAt_2,
+		&i.UpdatedAt_2,
+		&i.UserID_2,
 	)
 	return i, err
 }

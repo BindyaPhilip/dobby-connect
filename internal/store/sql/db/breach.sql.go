@@ -76,6 +76,38 @@ func (q *Queries) CountBreaches(ctx context.Context, arg CountBreachesParams) (i
 	return total, err
 }
 
+const createBreachConsequence = `-- name: CreateBreachConsequence :one
+INSERT INTO breach_consequences (breach_id, consequence_type_id, scale_id, notes)
+VALUES ($1, $2, $3, $4) returning id, breach_id, consequence_type_id, scale_id, notes, created_at, updated_at
+`
+
+type CreateBreachConsequenceParams struct {
+	BreachID          uuid.UUID      `json:"breachId"`
+	ConsequenceTypeID uuid.UUID      `json:"consequenceTypeId"`
+	ScaleID           uuid.NullUUID  `json:"scaleId"`
+	Notes             sql.NullString `json:"notes"`
+}
+
+func (q *Queries) CreateBreachConsequence(ctx context.Context, arg CreateBreachConsequenceParams) (BreachConsequence, error) {
+	row := q.db.QueryRow(ctx, createBreachConsequence,
+		arg.BreachID,
+		arg.ConsequenceTypeID,
+		arg.ScaleID,
+		arg.Notes,
+	)
+	var i BreachConsequence
+	err := row.Scan(
+		&i.ID,
+		&i.BreachID,
+		&i.ConsequenceTypeID,
+		&i.ScaleID,
+		&i.Notes,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const createBreachDataCollection = `-- name: CreateBreachDataCollection :exec
 INSERT INTO breach_data_collections (
     breach_id,
@@ -132,6 +164,46 @@ func (q *Queries) CreateBreachDataSubject(ctx context.Context, arg CreateBreachD
 	return err
 }
 
+const createBreachPotentialHarm = `-- name: CreateBreachPotentialHarm :one
+INSERT INTO breach_potential_harms (breach_id, harm_id, submitted_by_first_name, submitted_by_last_name, created_at)
+VALUES ($1, $2, $3, $4, now()) RETURNING id, breach_id, harm_id, created_at, submitted_by_first_name, submitted_by_last_name
+`
+
+type CreateBreachPotentialHarmParams struct {
+	BreachID             uuid.UUID `json:"breachId"`
+	HarmID               uuid.UUID `json:"harmId"`
+	SubmittedByFirstName string    `json:"submittedByFirstName"`
+	SubmittedByLastName  string    `json:"submittedByLastName"`
+}
+
+func (q *Queries) CreateBreachPotentialHarm(ctx context.Context, arg CreateBreachPotentialHarmParams) (BreachPotentialHarm, error) {
+	row := q.db.QueryRow(ctx, createBreachPotentialHarm,
+		arg.BreachID,
+		arg.HarmID,
+		arg.SubmittedByFirstName,
+		arg.SubmittedByLastName,
+	)
+	var i BreachPotentialHarm
+	err := row.Scan(
+		&i.ID,
+		&i.BreachID,
+		&i.HarmID,
+		&i.CreatedAt,
+		&i.SubmittedByFirstName,
+		&i.SubmittedByLastName,
+	)
+	return i, err
+}
+
+const deleteBreachConsequence = `-- name: DeleteBreachConsequence :exec
+DELETE FROM breach_consequences WHERE breach_id = $1
+`
+
+func (q *Queries) DeleteBreachConsequence(ctx context.Context, breachID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteBreachConsequence, breachID)
+	return err
+}
+
 const deleteBreachDataCollectionsByBreachID = `-- name: DeleteBreachDataCollectionsByBreachID :exec
 DELETE FROM breach_data_collections
 WHERE breach_id = $1
@@ -149,6 +221,15 @@ WHERE breach_id = $1
 
 func (q *Queries) DeleteBreachDataSubjectsByBreachID(ctx context.Context, breachID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteBreachDataSubjectsByBreachID, breachID)
+	return err
+}
+
+const deleteBreachPotentialHarm = `-- name: DeleteBreachPotentialHarm :exec
+    DELETE FROM breach_potential_harms WHERE breach_id = $1
+`
+
+func (q *Queries) DeleteBreachPotentialHarm(ctx context.Context, breachID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteBreachPotentialHarm, breachID)
 	return err
 }
 
@@ -189,6 +270,85 @@ func (q *Queries) GetBreachAttachmentsByBreachID(ctx context.Context, breachID u
 		return nil, err
 	}
 	return items, nil
+}
+
+const getBreachByApplicationID = `-- name: GetBreachByApplicationID :one
+SELECT
+    b.id,
+    a.tracking_number,
+    a.status as application_status,
+    b.application_id,
+    b.registry_id,
+    r.name AS registry_name,
+    r.email AS registry_email,
+    r.street_address AS registry_address,
+    r.phone AS registry_phone,
+    b.first_name,
+    b.last_name,
+    b.email_address,
+    b.phone_number,
+    b.organization_name,
+    b.organization_email,
+    b.organization_address,
+    b.organization_phone,
+    b.village_id,
+    b.created_at,
+    b.updated_at
+FROM breaches b
+         JOIN applications a ON b.application_id = a.id
+         LEFT JOIN registry r ON b.registry_id = r.id
+WHERE b.application_id = $1
+`
+
+type GetBreachByApplicationIDRow struct {
+	ID                  uuid.UUID      `json:"id"`
+	TrackingNumber      string         `json:"trackingNumber"`
+	ApplicationStatus   string         `json:"applicationStatus"`
+	ApplicationID       uuid.UUID      `json:"applicationId"`
+	RegistryID          uuid.NullUUID  `json:"registryId"`
+	RegistryName        sql.NullString `json:"registryName"`
+	RegistryEmail       sql.NullString `json:"registryEmail"`
+	RegistryAddress     sql.NullString `json:"registryAddress"`
+	RegistryPhone       sql.NullString `json:"registryPhone"`
+	FirstName           string         `json:"firstName"`
+	LastName            string         `json:"lastName"`
+	EmailAddress        string         `json:"emailAddress"`
+	PhoneNumber         string         `json:"phoneNumber"`
+	OrganizationName    string         `json:"organizationName"`
+	OrganizationEmail   string         `json:"organizationEmail"`
+	OrganizationAddress string         `json:"organizationAddress"`
+	OrganizationPhone   sql.NullString `json:"organizationPhone"`
+	VillageID           uuid.UUID      `json:"villageId"`
+	CreatedAt           time.Time      `json:"createdAt"`
+	UpdatedAt           time.Time      `json:"updatedAt"`
+}
+
+func (q *Queries) GetBreachByApplicationID(ctx context.Context, applicationID uuid.UUID) (GetBreachByApplicationIDRow, error) {
+	row := q.db.QueryRow(ctx, getBreachByApplicationID, applicationID)
+	var i GetBreachByApplicationIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.TrackingNumber,
+		&i.ApplicationStatus,
+		&i.ApplicationID,
+		&i.RegistryID,
+		&i.RegistryName,
+		&i.RegistryEmail,
+		&i.RegistryAddress,
+		&i.RegistryPhone,
+		&i.FirstName,
+		&i.LastName,
+		&i.EmailAddress,
+		&i.PhoneNumber,
+		&i.OrganizationName,
+		&i.OrganizationEmail,
+		&i.OrganizationAddress,
+		&i.OrganizationPhone,
+		&i.VillageID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const getBreachByTrackingNumber = `-- name: GetBreachByTrackingNumber :one
@@ -305,7 +465,7 @@ func (q *Queries) GetBreachConsequenceTypes(ctx context.Context) ([]BreachConseq
 	return items, nil
 }
 
-const getBreachConsequencesWithDetailsByBreachID = `-- name: GetBreachConsequencesWithDetailsByBreachID :many
+const getBreachConsequencesByTrackingNumber = `-- name: GetBreachConsequencesByTrackingNumber :many
 SELECT
     bc.id,
     bc.breach_id,
@@ -322,11 +482,13 @@ SELECT
 FROM breach_consequences bc
          JOIN breach_consequence_types ctype ON bc.consequence_type_id = ctype.id
          JOIN breach_consequence_scales cscale ON bc.scale_id = cscale.id
-WHERE bc.breach_id = $1
-ORDER BY bc.created_at ASC
+         JOIN breaches br ON br.id = bc.breach_id
+        JOIN applications a ON a.id = br.application_id
+WHERE a.tracking_number = $1
+ORDER BY bc.created_at
 `
 
-type GetBreachConsequencesWithDetailsByBreachIDRow struct {
+type GetBreachConsequencesByTrackingNumberRow struct {
 	ID                         uuid.UUID      `json:"id"`
 	BreachID                   uuid.UUID      `json:"breachId"`
 	ConsequenceTypeID          uuid.UUID      `json:"consequenceTypeId"`
@@ -341,15 +503,15 @@ type GetBreachConsequencesWithDetailsByBreachIDRow struct {
 	UpdatedAt                  time.Time      `json:"updatedAt"`
 }
 
-func (q *Queries) GetBreachConsequencesWithDetailsByBreachID(ctx context.Context, breachID uuid.UUID) ([]GetBreachConsequencesWithDetailsByBreachIDRow, error) {
-	rows, err := q.db.Query(ctx, getBreachConsequencesWithDetailsByBreachID, breachID)
+func (q *Queries) GetBreachConsequencesByTrackingNumber(ctx context.Context, trackingNumber string) ([]GetBreachConsequencesByTrackingNumberRow, error) {
+	rows, err := q.db.Query(ctx, getBreachConsequencesByTrackingNumber, trackingNumber)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []GetBreachConsequencesWithDetailsByBreachIDRow
+	var items []GetBreachConsequencesByTrackingNumberRow
 	for rows.Next() {
-		var i GetBreachConsequencesWithDetailsByBreachIDRow
+		var i GetBreachConsequencesByTrackingNumberRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.BreachID,
@@ -498,6 +660,57 @@ func (q *Queries) GetBreachDetailsForTrackingNumber(ctx context.Context, breachI
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const getBreachPotentialHarmsByTrackingNumber = `-- name: GetBreachPotentialHarmsByTrackingNumber :many
+SELECT
+    bph.harm_id,
+    ph.name AS harm_name,
+    ph.description AS harm_description,
+    bph.submitted_by_first_name,
+    bph.submitted_by_last_name,
+    bph.created_at
+FROM breach_potential_harms bph
+         JOIN potential_harms ph ON ph.id = bph.harm_id
+         JOIN breaches b ON bph.breach_id = b.id
+         JOIN applications a ON b.application_id = a.id
+WHERE a.tracking_number = $1
+`
+
+type GetBreachPotentialHarmsByTrackingNumberRow struct {
+	HarmID               uuid.UUID      `json:"harmId"`
+	HarmName             string         `json:"harmName"`
+	HarmDescription      sql.NullString `json:"harmDescription"`
+	SubmittedByFirstName string         `json:"submittedByFirstName"`
+	SubmittedByLastName  string         `json:"submittedByLastName"`
+	CreatedAt            time.Time      `json:"createdAt"`
+}
+
+func (q *Queries) GetBreachPotentialHarmsByTrackingNumber(ctx context.Context, trackingNumber string) ([]GetBreachPotentialHarmsByTrackingNumberRow, error) {
+	rows, err := q.db.Query(ctx, getBreachPotentialHarmsByTrackingNumber, trackingNumber)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetBreachPotentialHarmsByTrackingNumberRow
+	for rows.Next() {
+		var i GetBreachPotentialHarmsByTrackingNumberRow
+		if err := rows.Scan(
+			&i.HarmID,
+			&i.HarmName,
+			&i.HarmDescription,
+			&i.SubmittedByFirstName,
+			&i.SubmittedByLastName,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getBreachPotentialHarmsWithDetailsByBreachID = `-- name: GetBreachPotentialHarmsWithDetailsByBreachID :many
@@ -962,36 +1175,6 @@ func (q *Queries) UpsertBreachAttachment(ctx context.Context, arg UpsertBreachAt
 	return err
 }
 
-const upsertBreachConsequence = `-- name: UpsertBreachConsequence :one
-INSERT INTO breach_consequences (breach_id, consequence_type_id, scale_id, notes)
-VALUES ($1, $2, $3, $4)
-    ON CONFLICT (breach_id, consequence_type_id)
-DO UPDATE SET
-    scale_id = EXCLUDED.scale_id,
-           notes = EXCLUDED.notes,
-           updated_at = now()
-           RETURNING id
-`
-
-type UpsertBreachConsequenceParams struct {
-	BreachID          uuid.UUID      `json:"breachId"`
-	ConsequenceTypeID uuid.UUID      `json:"consequenceTypeId"`
-	ScaleID           uuid.NullUUID  `json:"scaleId"`
-	Notes             sql.NullString `json:"notes"`
-}
-
-func (q *Queries) UpsertBreachConsequence(ctx context.Context, arg UpsertBreachConsequenceParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, upsertBreachConsequence,
-		arg.BreachID,
-		arg.ConsequenceTypeID,
-		arg.ScaleID,
-		arg.Notes,
-	)
-	var id uuid.UUID
-	err := row.Scan(&id)
-	return id, err
-}
-
 const upsertBreachDetails = `-- name: UpsertBreachDetails :exec
 INSERT INTO breach_details (
     breach_id,
@@ -1052,32 +1235,6 @@ func (q *Queries) UpsertBreachDetails(ctx context.Context, arg UpsertBreachDetai
 		arg.IndividualsComplained,
 		arg.ComplaintDetails,
 		arg.ReportedToAuthorities,
-	)
-	return err
-}
-
-const upsertBreachPotentialHarm = `-- name: UpsertBreachPotentialHarm :exec
-INSERT INTO breach_potential_harms (breach_id, harm_id, submitted_by_first_name, submitted_by_last_name, created_at)
-VALUES ($1, $2, $3, $4, now())
-    ON CONFLICT (breach_id, harm_id) DO UPDATE
-                                            SET submitted_by_first_name = EXCLUDED.submitted_by_first_name,
-                                            submitted_by_last_name  = EXCLUDED.submitted_by_last_name,
-                                            created_at              = now()
-`
-
-type UpsertBreachPotentialHarmParams struct {
-	BreachID             uuid.UUID `json:"breachId"`
-	HarmID               uuid.UUID `json:"harmId"`
-	SubmittedByFirstName string    `json:"submittedByFirstName"`
-	SubmittedByLastName  string    `json:"submittedByLastName"`
-}
-
-func (q *Queries) UpsertBreachPotentialHarm(ctx context.Context, arg UpsertBreachPotentialHarmParams) error {
-	_, err := q.db.Exec(ctx, upsertBreachPotentialHarm,
-		arg.BreachID,
-		arg.HarmID,
-		arg.SubmittedByFirstName,
-		arg.SubmittedByLastName,
 	)
 	return err
 }
