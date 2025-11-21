@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"strconv"
+	"github.com/jackc/pgx/v4"
 	"strings"
 	"time"
 
@@ -25,18 +25,18 @@ import (
 type BreachServiceImpl interface {
 	createApplication(ctx context.Context, appType, prefix string) (db.Application, error)
 	CreateBreach(ctx context.Context, request CreateBreachRequest) (CreateBreachResponse, pkgError.Error)
-	GetBreachByTrackingNumber(ctx context.Context, trackingNumber string) (GetBreachResponse, pkgError.Error)
+	GetBreachByTrackingNumber(ctx context.Context, req httpRequests.PagedRequest) (GetBreachResponse, pkgError.Error)
 	SaveBreachDetailsAndSubjects(ctx context.Context, req BreachDetailsAndSubjectsRequest) (string, pkgError.Error)
-	GetBreachDetailsAndSubjects(ctx context.Context, trackingNumber string) (GetBreachDetailsAndSubjectsResponse, pkgError.Error)
+	GetBreachDetailsAndSubjects(ctx context.Context, req httpRequests.PagedRequest) (GetBreachDetailsAndSubjectsResponse, pkgError.Error)
 	SaveContainmentAndRecovery(ctx context.Context, req ContainmentRecoveryRequest) (string, pkgError.Error)
-	GetContainmentAndRecovery(ctx context.Context, trackingNumber string) (ContainmentRecoveryResponse, pkgError.Error)
+	GetContainmentAndRecovery(ctx context.Context, req httpRequests.PagedRequest) (ContainmentRecoveryResponse, pkgError.Error)
 	GetConsequenceScales(ctx context.Context, request httpRequests.PagedRequest) ([]ConsequenceScaleResponse, pkgError.Error)
 	SaveBreachConsequence(ctx context.Context, req BreachConsequenceRequest) (string, pkgError.Error)
-	GetBreachConsequences(ctx context.Context, req BreachGetConsequencesRequest) ([]BreachConsequenceResponse, pkgError.Error)
+	GetBreachConsequences(ctx context.Context, req httpRequests.PagedRequest) ([]BreachConsequenceResponse, pkgError.Error)
 	SaveBreachPotentialHarms(ctx context.Context, req BreachPotentialHarmsRequest) (string, pkgError.Error)
-	GetBreachPotentialHarms(ctx context.Context, req BreachGetPotentialHarmsRequest) ([]BreachPotentialHarmResponse, pkgError.Error)
+	GetBreachPotentialHarms(ctx context.Context, req httpRequests.PagedRequest) ([]BreachPotentialHarmResponse, pkgError.Error)
 	CreateBreachAttachment(ctx context.Context, req CreateBreachAttachmentRequest) (CreateBreachAttachmentResponse, pkgError.Error)
-	GetBreachAttachmentsByTrackingNumber(ctx context.Context, trackingNumber string) (GetBreachAttachmentsResponse, pkgError.Error)
+	GetBreachAttachmentsByTrackingNumber(ctx context.Context, req httpRequests.PagedRequest) (GetBreachAttachmentsResponse, pkgError.Error)
 	GetPotentialHarms(ctx context.Context, request httpRequests.PagedRequest) ([]PotentialHarmResponse, pkgError.Error)
 	GetBreachConsequenceTypes(ctx context.Context, request httpRequests.PagedRequest) ([]BreachConsequenceTypeResponse, pkgError.Error)
 }
@@ -77,13 +77,26 @@ func (s service) createApplication(ctx context.Context, appType, prefix string) 
 	return app, nil
 }
 
-func (s service) CreateBreach(ctx context.Context, request CreateBreachRequest) (CreateBreachResponse, pkgError.Error) {
-	if request.EmailAddress == "" {
-		return CreateBreachResponse{}, pkgError.ValidationError[CreateBreachRequest](fmt.Errorf("email_address is required"), request)
+func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetBreachByTrackingNumberRow, error) {
+
+	breach, err := s.db.GetBreachByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return db.GetBreachByTrackingNumberRow{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", trackingNumber)), nil)
+		}
 	}
 
-	if request.VillageID == "" {
-		return CreateBreachResponse{}, pkgError.ValidationError[CreateBreachRequest](fmt.Errorf("village_id is required"), request)
+	if breach.ApplicationStatus != utils.ApplicationStatusDraft && breach.ApplicationStatus != utils.ApplicationStatusQueried {
+		return db.GetBreachByTrackingNumberRow{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update while the status is: %s", breach.ApplicationStatus)), nil)
+	}
+
+	return breach, nil
+}
+
+func (s service) CreateBreach(ctx context.Context, request CreateBreachRequest) (CreateBreachResponse, pkgError.Error) {
+	err := request.Validate()
+	if err != nil {
+		return CreateBreachResponse{}, pkgError.SQLError[any](err, request)
 	}
 
 	villageID := utils.StringToUUID(request.VillageID)
@@ -102,24 +115,6 @@ func (s service) CreateBreach(ctx context.Context, request CreateBreachRequest) 
 		orgAddress = sql.NullString{String: reg.StreetAddress, Valid: reg.StreetAddress != ""}
 		orgPhone = sql.NullString{String: reg.Phone, Valid: reg.Phone != ""}
 	} else {
-
-		if strings.TrimSpace(request.OrganizationName) == "" {
-			return CreateBreachResponse{}, pkgError.ValidationError[CreateBreachRequest](
-				fmt.Errorf("organization_name is required when registry_id is not provided"), request)
-		}
-		if strings.TrimSpace(request.OrganizationEmail) == "" {
-			return CreateBreachResponse{}, pkgError.ValidationError[CreateBreachRequest](
-				fmt.Errorf("organization_email is required when registry_id is not provided"), request)
-		}
-		if strings.TrimSpace(request.OrganizationAddress) == "" {
-			return CreateBreachResponse{}, pkgError.ValidationError[CreateBreachRequest](
-				fmt.Errorf("organization_address is required when registry_id is not provided"), request)
-		}
-		if strings.TrimSpace(request.OrganizationPhone) == "" {
-			return CreateBreachResponse{}, pkgError.ValidationError[CreateBreachRequest](
-				fmt.Errorf("organization_phone is required when registry_id is not provided"), request)
-		}
-
 		orgName = sql.NullString{String: request.OrganizationName, Valid: request.OrganizationName != ""}
 		orgEmail = sql.NullString{String: request.OrganizationEmail, Valid: request.OrganizationEmail != ""}
 		orgAddress = sql.NullString{String: request.OrganizationAddress, Valid: request.OrganizationAddress != ""}
@@ -146,7 +141,7 @@ func (s service) CreateBreach(ctx context.Context, request CreateBreachRequest) 
 	}
 
 	// Upsert breach
-	_, err := s.db.UpsertBreach(ctx, db.UpsertBreachParams{
+	_, err = s.db.UpsertBreach(ctx, db.UpsertBreachParams{
 		ApplicationID:       appID,
 		RegistryID:          regID,
 		FirstName:           sql.NullString{String: request.FirstName, Valid: request.FirstName != ""},
@@ -166,7 +161,8 @@ func (s service) CreateBreach(ctx context.Context, request CreateBreachRequest) 
 	return CreateBreachResponse{TrackingNumber: trackingNumber}, nil
 }
 
-func (s service) GetBreachByTrackingNumber(ctx context.Context, trackingNumber string) (GetBreachResponse, pkgError.Error) {
+func (s service) GetBreachByTrackingNumber(ctx context.Context, req httpRequests.PagedRequest) (GetBreachResponse, pkgError.Error) {
+	trackingNumber := req.TrackingNumber
 	if strings.TrimSpace(trackingNumber) == "" {
 		return GetBreachResponse{}, pkgError.ValidationError[string](
 			fmt.Errorf("trackingNumber is required"), trackingNumber)
@@ -185,6 +181,7 @@ func (s service) GetBreachByTrackingNumber(ctx context.Context, trackingNumber s
 		ID:                  breach.ID,
 		TrackingNumber:      breach.TrackingNumber,
 		ApplicationID:       breach.ApplicationID,
+		ApplicationStatus:   breach.ApplicationStatus,
 		RegistryID:          breach.RegistryID.UUID,
 		RegistryName:        utils.SQLNullStringToString(breach.RegistryName),
 		RegistryEmail:       utils.SQLNullStringToString(breach.RegistryEmail),
@@ -205,35 +202,14 @@ func (s service) GetBreachByTrackingNumber(ctx context.Context, trackingNumber s
 }
 
 func (s service) SaveBreachDetailsAndSubjects(ctx context.Context, req BreachDetailsAndSubjectsRequest) (string, pkgError.Error) {
-	if strings.TrimSpace(req.TrackingNumber) == "" {
-		return "", pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), req)
-	}
-	if len(req.DataSubjects) == 0 {
-		return "", pkgError.ValidationError[any](fmt.Errorf("dataSubjects are required"), req)
-	}
-	if len(req.PersonalDataAffected) == 0 {
-		return "", pkgError.ValidationError[any](fmt.Errorf("personalDataAffected is required"), req)
-	}
-
-	breach, err := s.db.GetBreachByTrackingNumber(ctx, req.TrackingNumber)
+	err := req.Validate()
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", pkgError.NotFoundError[any](fmt.Errorf("breach not found"), req.TrackingNumber)
-		}
-		return "", pkgError.SQLError[any](err, req.TrackingNumber)
+		return "", pkgError.ValidationError[CreateBreachRequest](err, req)
 	}
-
-	breachDate, err := time.Parse(time.DateTime, req.BreachDate)
+	breach, err := s.canUpdate(ctx, req.TrackingNumber)
 	if err != nil {
-		return "", pkgError.ValidationError[any](fmt.Errorf("invalid breachDate format: %w", err), req)
+		return "", pkgError.SQLError[any](err, req)
 	}
-
-	affectedCountInt, err := strconv.Atoi(req.AffectedDataSubjects)
-	if err != nil {
-		return "", pkgError.ValidationError[any](fmt.Errorf("invalid affectedDataSubjects: %w", err), req)
-	}
-	affectedCount := int32(affectedCountInt)
-
 	// Start transaction
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
@@ -252,10 +228,10 @@ func (s service) SaveBreachDetailsAndSubjects(ctx context.Context, req BreachDet
 	// Upsert breach_details
 	err = qtx.UpsertBreachDetails(ctx, db.UpsertBreachDetailsParams{
 		BreachID:                  breach.ID,
-		BreachDate:                breachDate,
+		BreachDate:                utils.StringToTime(req.BreachDate),
 		Details:                   req.Details,
 		LikelyCauses:              utils.StringToNullString(req.LikelyCauses),
-		AffectedDataSubjectsCount: affectedCount,
+		AffectedDataSubjectsCount: req.AffectedDataSubjects,
 		IndividualsAware:          req.IndividualsAware,
 		AwarenessMethod:           utils.StringToNullString(req.AwarenessMethod),
 		AwarenessDetails:          utils.StringToNullString(req.AwarenessDetails),
@@ -323,7 +299,8 @@ func (s service) SaveBreachDetailsAndSubjects(ctx context.Context, req BreachDet
 	return req.TrackingNumber, nil
 }
 
-func (s service) GetBreachDetailsAndSubjects(ctx context.Context, trackingNumber string) (GetBreachDetailsAndSubjectsResponse, pkgError.Error) {
+func (s service) GetBreachDetailsAndSubjects(ctx context.Context, req httpRequests.PagedRequest) (GetBreachDetailsAndSubjectsResponse, pkgError.Error) {
+	trackingNumber := req.TrackingNumber
 	if strings.TrimSpace(trackingNumber) == "" {
 		return GetBreachDetailsAndSubjectsResponse{}, pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), nil)
 	}
@@ -412,44 +389,13 @@ func (s service) GetBreachDetailsAndSubjects(ctx context.Context, trackingNumber
 }
 
 func (s service) SaveContainmentAndRecovery(ctx context.Context, req ContainmentRecoveryRequest) (string, pkgError.Error) {
-	if strings.TrimSpace(req.TrackingNumber) == "" {
-		return "", pkgError.ValidationError[any](fmt.Errorf(
-			"trackingNumber is required"), req)
-	}
-	if strings.TrimSpace(req.MeasuresBeforeBreach) == "" {
-		return "", pkgError.ValidationError[any](fmt.Errorf(
-			"measuresBeforeBreach is required"), req)
-	}
-	if strings.TrimSpace(req.RemedialActions) == "" {
-		return "", pkgError.ValidationError[any](fmt.Errorf(
-			"remedialActions is required"), req)
-	}
-	if len(req.PreventiveMeasures) == 0 {
-		return "", pkgError.ValidationError[any](fmt.Errorf(
-			"at least one preventive measure is required"), req)
-	}
-
-	for i, pm := range req.PreventiveMeasures {
-		if strings.TrimSpace(pm.Description) == "" {
-			return "", pkgError.ValidationError[any](fmt.Errorf(
-				"preventiveMeasures[%d].description is required", i), req)
-		}
-		if strings.TrimSpace(pm.ImplementationDate) == "" {
-			return "", pkgError.ValidationError[any](fmt.Errorf(
-				"preventiveMeasures[%d].implementationDate is required", i), req)
-		}
-		if _, err := time.Parse("2006-01-02", pm.ImplementationDate); err != nil {
-			return "", pkgError.ValidationError[any](fmt.Errorf(
-				"preventiveMeasures[%d].implementationDate must be in YYYY-MM-DD format: %w", i, err), req)
-		}
-	}
-
-	breach, err := s.db.GetBreachByTrackingNumber(ctx, req.TrackingNumber)
+	err := req.Validate()
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", pkgError.NotFoundError[any](fmt.Errorf("breach not found"), req.TrackingNumber)
-		}
-		return "", pkgError.SQLError[any](err, req.TrackingNumber)
+		return "", pkgError.ValidationError[any](err, req)
+	}
+	breach, err := s.canUpdate(ctx, req.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, req)
 	}
 
 	preventiveMeasuresJSON, err := json.Marshal(req.PreventiveMeasures)
@@ -496,20 +442,13 @@ func (s service) SaveContainmentAndRecovery(ctx context.Context, req Containment
 	return req.TrackingNumber, nil
 }
 
-func (s service) GetContainmentAndRecovery(ctx context.Context, trackingNumber string) (ContainmentRecoveryResponse, pkgError.Error) {
+func (s service) GetContainmentAndRecovery(ctx context.Context, req httpRequests.PagedRequest) (ContainmentRecoveryResponse, pkgError.Error) {
+	trackingNumber := req.TrackingNumber
 	if strings.TrimSpace(trackingNumber) == "" {
 		return ContainmentRecoveryResponse{}, pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), trackingNumber)
 	}
 
-	breach, err := s.db.GetBreachByTrackingNumber(ctx, trackingNumber)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return ContainmentRecoveryResponse{}, pkgError.NotFoundError[any](fmt.Errorf("breach not found"), trackingNumber)
-		}
-		return ContainmentRecoveryResponse{}, pkgError.SQLError[any](err, trackingNumber)
-	}
-
-	record, err := s.db.GetContainmentRecoveryByBreachID(ctx, breach.ID)
+	record, err := s.db.GetContainmentRecoveryByTrackingNumber(ctx, req.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ContainmentRecoveryResponse{}, pkgError.NotFoundError[any](fmt.Errorf("containment/recovery record not found"), trackingNumber)
@@ -608,7 +547,7 @@ func (s service) SaveBreachConsequence(ctx context.Context, req BreachConsequenc
 	return req.TrackingNumber, nil
 }
 
-func (s service) GetBreachConsequences(ctx context.Context, req BreachGetConsequencesRequest) ([]BreachConsequenceResponse, pkgError.Error) {
+func (s service) GetBreachConsequences(ctx context.Context, req httpRequests.PagedRequest) ([]BreachConsequenceResponse, pkgError.Error) {
 	if strings.TrimSpace(req.TrackingNumber) == "" {
 		return nil, pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), req)
 	}
@@ -711,7 +650,7 @@ func (s service) SaveBreachPotentialHarms(ctx context.Context, req BreachPotenti
 	return req.TrackingNumber, nil
 }
 
-func (s service) GetBreachPotentialHarms(ctx context.Context, req BreachGetPotentialHarmsRequest) ([]BreachPotentialHarmResponse, pkgError.Error) {
+func (s service) GetBreachPotentialHarms(ctx context.Context, req httpRequests.PagedRequest) ([]BreachPotentialHarmResponse, pkgError.Error) {
 	if strings.TrimSpace(req.TrackingNumber) == "" {
 		return nil, pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), req)
 	}
@@ -777,7 +716,8 @@ func (s service) CreateBreachAttachment(ctx context.Context, req CreateBreachAtt
 	}, nil
 }
 
-func (s service) GetBreachAttachmentsByTrackingNumber(ctx context.Context, trackingNumber string) (GetBreachAttachmentsResponse, pkgError.Error) {
+func (s service) GetBreachAttachmentsByTrackingNumber(ctx context.Context, req httpRequests.PagedRequest) (GetBreachAttachmentsResponse, pkgError.Error) {
+	trackingNumber := req.TrackingNumber
 	if strings.TrimSpace(trackingNumber) == "" {
 		return GetBreachAttachmentsResponse{}, pkgError.ValidationError[string](fmt.Errorf("trackingNumber is required"), trackingNumber)
 	}
@@ -856,7 +796,7 @@ func (s service) GetBreachConsequenceTypes(ctx context.Context, request httpRequ
 	return resp, nil
 }
 
-func (s service) validateDataOption(ctx context.Context, category SingleDataCategoryRequest) (db.DataCollection, error) {
+func (s service) validateDataOption(ctx context.Context, category utils.SingleDataCategoryRequest) (db.DataCollection, error) {
 	dataCollection, err := s.db.GetDataCollectionByID(ctx, utils.StringToUUID(category.ItemId))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {

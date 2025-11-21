@@ -133,6 +133,7 @@ const getBreachByTrackingNumber = `-- name: GetBreachByTrackingNumber :one
 SELECT
     b.id,
     a.tracking_number,
+    a.status as application_status,
     b.application_id,
     b.registry_id,
     r.name AS registry_name,
@@ -159,6 +160,7 @@ WHERE a.tracking_number = $1
 type GetBreachByTrackingNumberRow struct {
 	ID                  uuid.UUID      `json:"id"`
 	TrackingNumber      string         `json:"trackingNumber"`
+	ApplicationStatus   string         `json:"applicationStatus"`
 	ApplicationID       uuid.UUID      `json:"applicationId"`
 	RegistryID          uuid.NullUUID  `json:"registryId"`
 	RegistryName        sql.NullString `json:"registryName"`
@@ -184,6 +186,7 @@ func (q *Queries) GetBreachByTrackingNumber(ctx context.Context, trackingNumber 
 	err := row.Scan(
 		&i.ID,
 		&i.TrackingNumber,
+		&i.ApplicationStatus,
 		&i.ApplicationID,
 		&i.RegistryID,
 		&i.RegistryName,
@@ -523,18 +526,7 @@ func (q *Queries) GetConsequenceScales(ctx context.Context) ([]BreachConsequence
 }
 
 const getContainmentRecoveryByBreachID = `-- name: GetContainmentRecoveryByBreachID :one
-SELECT
-    id,
-    breach_id,
-    measures_before_breach,
-    preventive_measures,
-    remedial_actions,
-    minimized_effect_taken,
-    minimized_effect_details,
-    data_recovered,
-    data_recovery_details,
-    created_at,
-    updated_at
+SELECT id, breach_id, measures_before_breach, preventive_measures, remedial_actions, minimized_effect_taken, minimized_effect_details, data_recovered, data_recovery_details, created_at, updated_at
 FROM containment_recovery
 WHERE breach_id = $1
 `
@@ -554,6 +546,89 @@ func (q *Queries) GetContainmentRecoveryByBreachID(ctx context.Context, breachID
 		&i.DataRecoveryDetails,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getContainmentRecoveryByTrackingNumber = `-- name: GetContainmentRecoveryByTrackingNumber :one
+SELECT cr.id, breach_id, measures_before_breach, preventive_measures, remedial_actions, minimized_effect_taken, minimized_effect_details, data_recovered, data_recovery_details, cr.created_at, cr.updated_at, b.id, application_id, registry_id, first_name, last_name, email_address, phone_number, organization_name, organization_email, organization_address, organization_phone, village_id, b.created_at, b.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
+FROM containment_recovery cr
+JOIN breaches b ON cr.breach_id = b.id
+JOIN applications a ON b.application_id = a.id
+WHERE a.tracking_number = $1
+`
+
+type GetContainmentRecoveryByTrackingNumberRow struct {
+	ID                     uuid.UUID      `json:"id"`
+	BreachID               uuid.UUID      `json:"breachId"`
+	MeasuresBeforeBreach   string         `json:"measuresBeforeBreach"`
+	PreventiveMeasures     pgtype.JSONB   `json:"preventiveMeasures"`
+	RemedialActions        string         `json:"remedialActions"`
+	MinimizedEffectTaken   bool           `json:"minimizedEffectTaken"`
+	MinimizedEffectDetails sql.NullString `json:"minimizedEffectDetails"`
+	DataRecovered          bool           `json:"dataRecovered"`
+	DataRecoveryDetails    sql.NullString `json:"dataRecoveryDetails"`
+	CreatedAt              time.Time      `json:"createdAt"`
+	UpdatedAt              time.Time      `json:"updatedAt"`
+	ID_2                   uuid.UUID      `json:"id2"`
+	ApplicationID          uuid.UUID      `json:"applicationId"`
+	RegistryID             uuid.NullUUID  `json:"registryId"`
+	FirstName              sql.NullString `json:"firstName"`
+	LastName               sql.NullString `json:"lastName"`
+	EmailAddress           string         `json:"emailAddress"`
+	PhoneNumber            sql.NullString `json:"phoneNumber"`
+	OrganizationName       sql.NullString `json:"organizationName"`
+	OrganizationEmail      sql.NullString `json:"organizationEmail"`
+	OrganizationAddress    sql.NullString `json:"organizationAddress"`
+	OrganizationPhone      sql.NullString `json:"organizationPhone"`
+	VillageID              uuid.UUID      `json:"villageId"`
+	CreatedAt_2            time.Time      `json:"createdAt2"`
+	UpdatedAt_2            time.Time      `json:"updatedAt2"`
+	ID_3                   uuid.UUID      `json:"id3"`
+	TrackingNumber         string         `json:"trackingNumber"`
+	Type                   string         `json:"type"`
+	Status                 string         `json:"status"`
+	CreatedAt_3            time.Time      `json:"createdAt3"`
+	UpdatedAt_3            time.Time      `json:"updatedAt3"`
+	UserID                 uuid.NullUUID  `json:"userId"`
+}
+
+func (q *Queries) GetContainmentRecoveryByTrackingNumber(ctx context.Context, trackingNumber string) (GetContainmentRecoveryByTrackingNumberRow, error) {
+	row := q.db.QueryRow(ctx, getContainmentRecoveryByTrackingNumber, trackingNumber)
+	var i GetContainmentRecoveryByTrackingNumberRow
+	err := row.Scan(
+		&i.ID,
+		&i.BreachID,
+		&i.MeasuresBeforeBreach,
+		&i.PreventiveMeasures,
+		&i.RemedialActions,
+		&i.MinimizedEffectTaken,
+		&i.MinimizedEffectDetails,
+		&i.DataRecovered,
+		&i.DataRecoveryDetails,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ID_2,
+		&i.ApplicationID,
+		&i.RegistryID,
+		&i.FirstName,
+		&i.LastName,
+		&i.EmailAddress,
+		&i.PhoneNumber,
+		&i.OrganizationName,
+		&i.OrganizationEmail,
+		&i.OrganizationAddress,
+		&i.OrganizationPhone,
+		&i.VillageID,
+		&i.CreatedAt_2,
+		&i.UpdatedAt_2,
+		&i.ID_3,
+		&i.TrackingNumber,
+		&i.Type,
+		&i.Status,
+		&i.CreatedAt_3,
+		&i.UpdatedAt_3,
+		&i.UserID,
 	)
 	return i, err
 }
@@ -627,21 +702,7 @@ DO UPDATE SET
            organization_phone = EXCLUDED.organization_phone,
            village_id = EXCLUDED.village_id,
            updated_at = now()
-           RETURNING
-           id,
-           application_id,
-           registry_id,
-           first_name,
-           last_name,
-           email_address,
-           phone_number,
-           organization_name,
-           organization_email,
-           organization_address,
-           organization_phone,
-           village_id,
-           created_at,
-           updated_at
+           RETURNING id, application_id, registry_id, first_name, last_name, email_address, phone_number, organization_name, organization_email, organization_address, organization_phone, village_id, created_at, updated_at
 `
 
 type UpsertBreachParams struct {
