@@ -78,40 +78,44 @@ func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetBr
 	return breach, nil
 }
 
+func (s service) createApplication(ctx context.Context, appType, prefix string) (db.Application, error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return db.Application{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+
+	app, err := s.db.GetApplicationByUserIdStatusAndType(ctx, db.GetApplicationByUserIdStatusAndTypeParams{
+		UserID: utils.NullUUID(user.ID()),
+		Status: utils.ApplicationStatusDraft,
+		Type:   appType,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			app, err = s.db.CreateApplication(ctx, db.CreateApplicationParams{
+				Prefix: prefix,
+				Type:   appType,
+				Status: utils.ApplicationStatusDraft,
+				UserID: utils.NullUUID(user.ID()),
+			})
+			if err != nil {
+				return db.Application{}, pkgError.SQLError[any](err, nil)
+			}
+		}
+	}
+	return app, nil
+}
+
 func (s service) CreateBreach(ctx context.Context, request CreateBreachRequest) (string, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
-	var app db.Application
+
 	var err error
-	if request.TrackingNumber != "" {
-		app, err = s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
-		if err != nil {
-			return "", pkgError.ValidationError[CreateBreachRequest](fmt.Errorf("invalid tracking number"), request)
-		}
-	} else {
-		app, err = s.db.GetApplicationByUserIdStatusAndType(ctx, db.GetApplicationByUserIdStatusAndTypeParams{
-			UserID: utils.NullUUID(user.ID()),
-			Status: utils.ApplicationStatusDraft,
-			Type:   utils.ApplicationTypeBreach,
-		})
-		if err != nil && errors.Is(err, pgx.ErrNoRows) {
-			app, err = s.db.CreateApplication(ctx, db.CreateApplicationParams{
-				Prefix: "BR",
-				Type:   utils.ApplicationTypeBreach,
-				Status: utils.ApplicationStatusDraft,
-				UserID: utils.NullUUID(user.ID()),
-			})
-		} else {
-			return "", pkgError.ValidationError[CreateBreachRequest](fmt.Errorf("invalid user id"), request)
-		}
-
-		if err != nil {
-			return "", pkgError.SQLError[CreateBreachRequest](err, request)
-		}
+	app, err := s.createApplication(ctx, utils.ApplicationTypeBreach, "BR")
+	if err != nil {
+		return "", pkgError.SQLError[any](err, nil)
 	}
-
 	registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
 	if err != nil {
 		return "", pkgError.SQLError[CreateBreachRequest](err, request)
