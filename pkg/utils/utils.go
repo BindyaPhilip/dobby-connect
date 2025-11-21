@@ -275,3 +275,25 @@ func FormatUgandanNumber(phone string) string {
 	// Add Uganda country code
 	return "+256" + cleaned
 }
+
+func CheckIfElementsExists(optionsA []string, data pgtype.JSONB) (allExist bool, missing []string) {
+
+	optionsB, err := JSONBToStringSlice(data)
+	if err != nil {
+
+		return false, optionsA
+	}
+
+	bSet := make(map[string]struct{}, len(optionsB))
+	for _, v := range optionsB {
+		bSet[v] = struct{}{}
+	}
+
+	for _, v := range optionsA {
+		if _, ok := bSet[v]; !ok {
+			missing = append(missing, v)
+		}
+	}
+
+	return len(missing) == 0, missing
+}

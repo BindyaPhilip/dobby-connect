@@ -10,6 +10,13 @@ type ClassificationResponse struct {
 	Status      string        `json:"status"`
 }
 
+type ComplaintTypeResponse struct {
+	Id       uuid.UUID `json:"id"`
+	Code     string    `json:"code"`
+	Label    string    `json:"label"`
+	Editable bool      `json:"editable"`
+}
+
 type RegulatorResponse struct {
 	Name   string    `json:"name"`
 	Id     uuid.UUID `json:"id"`

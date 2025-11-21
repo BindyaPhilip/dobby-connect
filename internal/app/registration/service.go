@@ -913,7 +913,7 @@ func (s service) validateDataOption(ctx context.Context, categories utils.Single
 		return db.DataCollection{}, pkgError.SQLError[any](err, nil)
 	}
 
-	check, missingItems := checkIfElementsExists(categories.Options, item.Options)
+	check, missingItems := utils.CheckIfElementsExists(categories.Options, item.Options)
 	if !check {
 		return db.DataCollection{}, errors.New(fmt.Sprintf("Invalid item(s) '%s' selected for %s", missingItems, item.Name))
 	}
@@ -1109,28 +1109,6 @@ func (s service) SaveAttachments(ctx context.Context, request AttachmentUploadRe
 	}
 
 	return request.TrackingNumber, nil
-}
-
-func checkIfElementsExists(optionsA []string, data pgtype.JSONB) (allExist bool, missing []string) {
-
-	optionsB, err := utils.JSONBToStringSlice(data)
-	if err != nil {
-
-		return false, optionsA
-	}
-
-	bSet := make(map[string]struct{}, len(optionsB))
-	for _, v := range optionsB {
-		bSet[v] = struct{}{}
-	}
-
-	for _, v := range optionsA {
-		if _, ok := bSet[v]; !ok {
-			missing = append(missing, v)
-		}
-	}
-
-	return len(missing) == 0, missing
 }
 
 func (s service) GetRegistrationResponse(ctx context.Context, request httpRequests.PagedRequest) (RegistrationResponse, pkgError.Error) {
