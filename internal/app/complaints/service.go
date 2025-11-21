@@ -569,48 +569,64 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 
 func (s service) ListComplaints(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 
-	limit := int(request.Limit)
-	if limit <= 0 {
-		limit = 10
-	}
-	page := int(request.Page)
-	if page <= 0 {
-		page = 1
-	}
-	offset := (page - 1) * limit
+	pagination := httpRequests.Pagination{}
 
-	// Build query parameters
-	params := db.ListComplaintsParams{
-		Column1: request.TrackingNumber,
-		Column2: request.Search,
-		Column3: request.Status,
-		Column4: request.Type, // org name filter
-		Limit:   int32(limit),
-		Offset:  int32(offset),
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
 	}
 
-	complaints, err := s.db.ListComplaints(ctx, params)
+	if limit < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
+	}
+
+	pagination.Page = int(page)
+	pagination.Limit = int(limit)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.CountComplaints(ctx, db.CountComplaintsParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		StartDate: startDate,
+		EndDate:   endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListComplaints(ctx, db.ListComplaintsParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		StartDate: startDate,
+		EndDate:   endDate,
+		Limit:     limit,
+		Offset:    (page - 1) * limit,
+	})
+
 	if err != nil {
-		return httpRequests.Pagination{}, pkgError.SQLError[any](err, request)
+		return pagination, pkgError.SQLError[any](err, nil)
 	}
 
-	countParams := db.CountComplaintsParams{
-		Column1: request.TrackingNumber,
-		Column2: request.Search,
-		Column3: request.Status,
-		Column4: request.Type,
-	}
+	res := make([]ListComplaintsResponse, 0)
 
-	totalRows, err := s.db.CountComplaints(ctx, countParams)
-	if err != nil {
-		return httpRequests.Pagination{}, pkgError.SQLError[any](err, request)
-	}
-
-	totalPages := int(math.Ceil(float64(totalRows) / float64(limit)))
-
-	rows := make([]ListComplaintsResponse, len(complaints))
-	for i, c := range complaints {
-		rows[i] = ListComplaintsResponse{
+	for _, c := range data {
+		res = append(res, ListComplaintsResponse{
 			ComplaintID:          c.ComplaintID,
 			ApplicationID:        c.ApplicationID,
 			TrackingNumber:       c.TrackingNumber,
@@ -621,21 +637,17 @@ func (s service) ListComplaints(ctx context.Context, request httpRequests.PagedR
 			ComplaintUpdatedAt:   c.ComplaintUpdatedAt.Format(time.DateTime),
 			OrganizationName:     c.OrganizationName,
 			OrganizationEmail:    utils.SQLNullStringToString(c.OrganizationEmail),
-			PersonFirstName:      utils.SQLNullStringToString(c.FirstName),
-			PersonLastName:       utils.SQLNullStringToString(c.LastName),
-			PersonEmail:          utils.SQLNullStringToString(c.PersonEmail),
-			PersonPhone:          utils.SQLNullStringToString(c.PersonPhone),
-			PersonSubmissionType: utils.SQLNullStringToString(c.SubmissionType),
-		}
+			PersonFirstName:      c.FirstName,
+			PersonLastName:       c.LastName,
+			PersonEmail:          c.PersonEmail,
+			PersonPhone:          c.PersonPhone,
+			PersonSubmissionType: c.SubmissionType,
+		})
 	}
 
-	return httpRequests.Pagination{
-		Limit:      limit,
-		Page:       page,
-		TotalRows:  totalRows,
-		TotalPages: totalPages,
-		Rows:       rows,
-	}, nil
+	pagination.Rows = res
+
+	return pagination, nil
 }
 
 func (s service) ApproveComplaint(ctx context.Context, request ApproveComplaintRequest) (string, pkgError.Error) {

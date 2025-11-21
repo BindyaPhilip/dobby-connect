@@ -15,34 +15,52 @@ import (
 )
 
 const countComplaints = `-- name: CountComplaints :one
-SELECT COUNT(*)
+SELECT COUNT(*) AS total
 FROM complaints c
          JOIN applications a ON a.id = c.application_id
          JOIN complaint_types ct ON ct.id = c.complaint_type_id
-         LEFT JOIN person_making_complaint pmc ON pmc.complaint_id = c.id
-WHERE ($1::text IS NULL OR a.tracking_number = $1)
-  AND ($2::text IS NULL OR pmc.first_name ILIKE '%' || $2 || '%' OR pmc.last_name ILIKE '%' || $2 || '%')
-  AND ($3::text IS NULL OR a.status = $3)
-  AND ($4::text IS NULL OR c.organization_name ILIKE '%' || $4 || '%')
+         JOIN person_making_complaint pmc ON pmc.complaint_id = c.id
+
+WHERE (NOT COALESCE($1::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               a.type,
+               a.status,
+               pmc.first_name,pmc.last_name, pmc.email_address,pmc.phone_number, ct.code, ct.label
+       ) ILIKE '%' || $2::text || '%'
+    )
+  AND (
+    (NOT COALESCE($3::boolean, false)
+        OR (
+         a.status = $4
+         ))
+    )
+  AND ($5::timestamp = '0001-01-01 00:00:00' OR c.created_at >= $5::timestamp)
+  AND ($6::timestamp = '0001-01-01 00:00:00' OR c.created_at <= $6::timestamp)
 `
 
 type CountComplaintsParams struct {
-	Column1 string `json:"column1"`
-	Column2 string `json:"column2"`
-	Column3 string `json:"column3"`
-	Column4 string `json:"column4"`
+	HasSearch bool      `json:"hasSearch"`
+	Search    string    `json:"search"`
+	HasStatus bool      `json:"hasStatus"`
+	Status    string    `json:"status"`
+	StartDate time.Time `json:"startDate"`
+	EndDate   time.Time `json:"endDate"`
 }
 
 func (q *Queries) CountComplaints(ctx context.Context, arg CountComplaintsParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countComplaints,
-		arg.Column1,
-		arg.Column2,
-		arg.Column3,
-		arg.Column4,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.StartDate,
+		arg.EndDate,
 	)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
+	var total int64
+	err := row.Scan(&total)
+	return total, err
 }
 
 const createComplaintDataCollection = `-- name: CreateComplaintDataCollection :one
@@ -567,22 +585,38 @@ SELECT c.id              AS complaint_id,
 FROM complaints c
          JOIN applications a ON a.id = c.application_id
          JOIN complaint_types ct ON ct.id = c.complaint_type_id
-         LEFT JOIN person_making_complaint pmc ON pmc.complaint_id = c.id
-WHERE ($1::text IS NULL OR a.tracking_number = $1)
-  AND ($2::text IS NULL OR pmc.first_name ILIKE '%' || $2 || '%' OR pmc.last_name ILIKE '%' || $2 || '%')
-  AND ($3::text IS NULL OR a.status = $3)
-  AND ($4::text IS NULL OR c.organization_name ILIKE '%' || $4 || '%')
-ORDER BY c.created_at DESC
-LIMIT $5 OFFSET $6
+         JOIN person_making_complaint pmc ON pmc.complaint_id = c.id
+
+WHERE (NOT COALESCE($3::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               a.type,
+               a.status,
+                pmc.first_name,pmc.last_name, pmc.email_address,pmc.phone_number, ct.code, ct.label
+       ) ILIKE '%' || $4::text || '%'
+    )
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         a.status = $6
+         ))
+    )
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR c.created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR c.created_at <= $8::timestamp)
+ORDER BY a.created_at DESC
+LIMIT $1 OFFSET $2
 `
 
 type ListComplaintsParams struct {
-	Column1 string `json:"column1"`
-	Column2 string `json:"column2"`
-	Column3 string `json:"column3"`
-	Column4 string `json:"column4"`
-	Limit   int32  `json:"limit"`
-	Offset  int32  `json:"offset"`
+	Limit     int32     `json:"limit"`
+	Offset    int32     `json:"offset"`
+	HasSearch bool      `json:"hasSearch"`
+	Search    string    `json:"search"`
+	HasStatus bool      `json:"hasStatus"`
+	Status    string    `json:"status"`
+	StartDate time.Time `json:"startDate"`
+	EndDate   time.Time `json:"endDate"`
 }
 
 type ListComplaintsRow struct {
@@ -596,21 +630,23 @@ type ListComplaintsRow struct {
 	ComplaintUpdatedAt time.Time      `json:"complaintUpdatedAt"`
 	OrganizationName   string         `json:"organizationName"`
 	OrganizationEmail  sql.NullString `json:"organizationEmail"`
-	FirstName          sql.NullString `json:"firstName"`
-	LastName           sql.NullString `json:"lastName"`
-	PersonEmail        sql.NullString `json:"personEmail"`
-	PersonPhone        sql.NullString `json:"personPhone"`
-	SubmissionType     sql.NullString `json:"submissionType"`
+	FirstName          string         `json:"firstName"`
+	LastName           string         `json:"lastName"`
+	PersonEmail        string         `json:"personEmail"`
+	PersonPhone        string         `json:"personPhone"`
+	SubmissionType     string         `json:"submissionType"`
 }
 
 func (q *Queries) ListComplaints(ctx context.Context, arg ListComplaintsParams) ([]ListComplaintsRow, error) {
 	rows, err := q.db.Query(ctx, listComplaints,
-		arg.Column1,
-		arg.Column2,
-		arg.Column3,
-		arg.Column4,
 		arg.Limit,
 		arg.Offset,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.StartDate,
+		arg.EndDate,
 	)
 	if err != nil {
 		return nil, err
