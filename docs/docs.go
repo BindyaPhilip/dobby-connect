@@ -133,9 +133,9 @@ const docTemplate = `{
                 }
             }
         },
-        "/breach": {
+        "/breaches": {
             "get": {
-                "description": "Retrieve a breach notification record using its tracking number. Returns registry or organization details along with notifier personal info. The village is returned as villageId only.",
+                "description": "Retrieve a breach record using its tracking number. Returns registry or organization details along with notifier personal info. The village is returned as villageId only.",
                 "consumes": [
                     "application/json"
                 ],
@@ -145,7 +145,7 @@ const docTemplate = `{
                 "tags": [
                     "Breaches"
                 ],
-                "summary": "Get Breach Notification by Tracking Number",
+                "summary": "Get Breach by Tracking Number",
                 "parameters": [
                     {
                         "type": "string",
@@ -159,7 +159,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Returns breach notification details including registry/organization and notifier info",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_breach.GetBreachResponse"
+                            "$ref": "#/definitions/internal_app_breach.BreachResponse"
                         }
                     },
                     "400": {
@@ -199,9 +199,7 @@ const docTemplate = `{
                         }
                     }
                 }
-            }
-        },
-        "/breaches": {
+            },
             "post": {
                 "description": "Create a new breach notification. This will create a new application (or reuse one if tracking number is provided).\nIf a registry ID is provided, organization details are autofilled. Otherwise, organization details must be manually provided.",
                 "consumes": [
@@ -229,7 +227,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Returns application tracking number",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_breach.CreateBreachResponse"
+                            "$ref": "#/definitions/internal_app_breach.BreachResponse"
                         }
                     },
                     "400": {
@@ -1134,7 +1132,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Complaint details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaints.GetComplaintResponse"
+                            "$ref": "#/definitions/internal_app_complaints.ComplaintResponse"
                         }
                     },
                     "400": {
@@ -1325,7 +1323,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaints.GetComplaintAttachmentsResponse"
+                            "$ref": "#/definitions/internal_app_complaints.ComplaintAttachmentsResponse"
                         }
                     },
                     "400": {
@@ -1376,7 +1374,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaints.CreateComplaintAttachmentRequest"
+                            "$ref": "#/definitions/internal_app_complaints.ComplaintAttachmentRequest"
                         }
                     }
                 ],
@@ -1522,7 +1520,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Person making complaint details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaints.GetPersonMakingComplaintResponse"
+                            "$ref": "#/definitions/internal_app_complaints.PersonMakingComplaintResponse"
                         }
                     },
                     "400": {
@@ -1573,7 +1571,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaints.CreatePersonMakingComplaintRequest"
+                            "$ref": "#/definitions/internal_app_complaints.PersonMakingComplaintRequest"
                         }
                     }
                 ],
@@ -1640,7 +1638,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Personal data affected details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaints.GetPersonalDataAffectedResponse"
+                            "$ref": "#/definitions/internal_app_complaints.PersonalDataAffectedResponse"
                         }
                     },
                     "400": {
@@ -1817,7 +1815,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Returns the updated application tracking number and status",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaints.UpdateApplicationStatusResponse"
+                            "type": "string"
                         }
                     },
                     "400": {
@@ -1831,50 +1829,6 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Application not found",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/complaints/types": {
-            "get": {
-                "description": "Retrieve all seeded complaint types",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Complaints"
-                ],
-                "summary": "List Complaint Types",
-                "responses": {
-                    "200": {
-                        "description": "List of complaint types",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/internal_app_complaints.ComplaintTypeResponse"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -8919,7 +8873,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "affectedDataSubjects": {
-                    "type": "string"
+                    "type": "integer"
                 },
                 "awarenessDetails": {
                     "type": "string"
@@ -8936,7 +8890,7 @@ const docTemplate = `{
                 "dataSubjects": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_breach.SingleDataCategoryRequest"
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest"
                     }
                 },
                 "details": {
@@ -8954,7 +8908,7 @@ const docTemplate = `{
                 "personalDataAffected": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_breach.SingleDataCategoryRequest"
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest"
                     }
                 },
                 "reportedToAuthorities": {
@@ -9001,6 +8955,47 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.BreachResponse": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "applicationId": {
+                    "type": "string"
+                },
+                "applicationStatus": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "registryId": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                },
+                "villageId": {
                     "type": "string"
                 }
             }
@@ -9120,44 +9115,6 @@ const docTemplate = `{
         "internal_app_breach.CreateBreachRequest": {
             "type": "object",
             "properties": {
-                "emailAddress": {
-                    "type": "string"
-                },
-                "firstName": {
-                    "type": "string"
-                },
-                "lastName": {
-                    "type": "string"
-                },
-                "organizationAddress": {
-                    "type": "string"
-                },
-                "organizationEmail": {
-                    "type": "string"
-                },
-                "organizationName": {
-                    "type": "string"
-                },
-                "organizationPhone": {
-                    "type": "string"
-                },
-                "phoneNumber": {
-                    "type": "string"
-                },
-                "registryId": {
-                    "type": "string"
-                },
-                "trackingNumber": {
-                    "type": "string"
-                },
-                "villageId": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_breach.CreateBreachResponse": {
-            "type": "object",
-            "properties": {
                 "trackingNumber": {
                     "type": "string"
                 }
@@ -9227,68 +9184,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_breach.GetBreachResponse": {
-            "type": "object",
-            "properties": {
-                "applicationId": {
-                    "type": "string"
-                },
-                "createdAt": {
-                    "type": "string"
-                },
-                "emailAddress": {
-                    "type": "string"
-                },
-                "firstName": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "lastName": {
-                    "type": "string"
-                },
-                "organizationAddress": {
-                    "type": "string"
-                },
-                "organizationEmail": {
-                    "type": "string"
-                },
-                "organizationName": {
-                    "type": "string"
-                },
-                "organizationPhone": {
-                    "type": "string"
-                },
-                "phoneNumber": {
-                    "type": "string"
-                },
-                "registryAddress": {
-                    "type": "string"
-                },
-                "registryEmail": {
-                    "type": "string"
-                },
-                "registryId": {
-                    "type": "string"
-                },
-                "registryName": {
-                    "type": "string"
-                },
-                "registryPhone": {
-                    "type": "string"
-                },
-                "trackingNumber": {
-                    "type": "string"
-                },
-                "updatedAt": {
-                    "type": "string"
-                },
-                "villageId": {
-                    "type": "string"
-                }
-            }
-        },
         "internal_app_breach.PotentialHarmResponse": {
             "type": "object",
             "properties": {
@@ -9321,24 +9216,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_breach.SingleDataCategoryRequest": {
-            "type": "object",
-            "required": [
-                "itemId",
-                "options"
-            ],
-            "properties": {
-                "itemId": {
-                    "type": "string"
-                },
-                "options": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                }
-            }
-        },
         "internal_app_complaints.ApproveComplaintRequest": {
             "type": "object",
             "properties": {
@@ -9349,6 +9226,25 @@ const docTemplate = `{
                     "$ref": "#/definitions/internal_app_complaints.LetterContent"
                 },
                 "taskId": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.ComplaintAttachmentRequest": {
+            "type": "object",
+            "required": [
+                "fileName",
+                "key",
+                "trackingNumber"
+            ],
+            "properties": {
+                "fileName": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "trackingNumber": {
                     "type": "string"
                 }
             }
@@ -9373,116 +9269,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaints.ComplaintTypeResponse": {
-            "type": "object",
-            "properties": {
-                "code": {
-                    "type": "string"
-                },
-                "editable": {
-                    "type": "boolean"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "label": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_complaints.CreateComplaintAttachmentRequest": {
-            "type": "object",
-            "required": [
-                "fileName",
-                "key",
-                "trackingNumber"
-            ],
-            "properties": {
-                "fileName": {
-                    "type": "string"
-                },
-                "key": {
-                    "type": "string"
-                },
-                "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_complaints.CreateComplaintRequest": {
-            "type": "object",
-            "properties": {
-                "PreviousCommunicationModel": {
-                    "type": "string"
-                },
-                "PreviousContactEmail": {
-                    "type": "string"
-                },
-                "PreviousContactLastName": {
-                    "type": "string"
-                },
-                "PreviousTrackingNumber": {
-                    "type": "string"
-                },
-                "complainedBefore": {
-                    "type": "boolean"
-                },
-                "complaintTypeId": {
-                    "type": "string"
-                },
-                "isCustomer": {
-                    "type": "boolean"
-                },
-                "organizationId": {
-                    "type": "string"
-                },
-                "previousContactFirstName": {
-                    "type": "string"
-                },
-                "previousContactPhone": {
-                    "type": "string"
-                },
-                "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_complaints.CreatePersonMakingComplaintRequest": {
-            "type": "object",
-            "properties": {
-                "ageBracket": {
-                    "type": "string"
-                },
-                "emailAddress": {
-                    "type": "string"
-                },
-                "firstName": {
-                    "type": "string"
-                },
-                "gender": {
-                    "type": "string"
-                },
-                "lastName": {
-                    "type": "string"
-                },
-                "phoneNumber": {
-                    "type": "string"
-                },
-                "street": {
-                    "type": "string"
-                },
-                "submissionType": {
-                    "type": "string"
-                },
-                "trackingNumber": {
-                    "type": "string"
-                },
-                "villageId": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_complaints.GetComplaintAttachmentsResponse": {
+        "internal_app_complaints.ComplaintAttachmentsResponse": {
             "type": "object",
             "properties": {
                 "attachments": {
@@ -9496,7 +9283,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaints.GetComplaintResponse": {
+        "internal_app_complaints.ComplaintResponse": {
             "type": "object",
             "properties": {
                 "complainedBefore": {
@@ -9550,6 +9337,9 @@ const docTemplate = `{
                 "previousTrackingNumber": {
                     "type": "string"
                 },
+                "status": {
+                    "type": "string"
+                },
                 "trackingNumber": {
                     "type": "string"
                 },
@@ -9558,58 +9348,50 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaints.GetPersonMakingComplaintResponse": {
+        "internal_app_complaints.CreateComplaintRequest": {
             "type": "object",
             "properties": {
-                "ageBracket": {
+                "PreviousCommunicationModel": {
                     "type": "string"
                 },
-                "complaintId": {
+                "PreviousContactEmail": {
                     "type": "string"
                 },
-                "createdAt": {
+                "PreviousContactLastName": {
                     "type": "string"
                 },
-                "emailAddress": {
+                "PreviousTrackingNumber": {
                     "type": "string"
                 },
-                "firstName": {
+                "complainedBefore": {
+                    "type": "boolean"
+                },
+                "complaintTypeId": {
                     "type": "string"
                 },
-                "gender": {
+                "isCustomer": {
+                    "type": "boolean"
+                },
+                "organizationAddress": {
                     "type": "string"
                 },
-                "id": {
+                "organizationEmail": {
                     "type": "string"
                 },
-                "lastName": {
+                "organizationId": {
                     "type": "string"
                 },
-                "phoneNumber": {
+                "organizationName": {
                     "type": "string"
                 },
-                "street": {
+                "organizationPhone": {
                     "type": "string"
                 },
-                "submissionType": {
+                "previousContactFirstName": {
                     "type": "string"
                 },
-                "updatedAt": {
+                "previousContactPhone": {
                     "type": "string"
-                },
-                "villageId": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_complaints.GetPersonalDataAffectedResponse": {
-            "type": "object",
-            "properties": {
-                "dataCategories": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse"
-                    }
                 },
                 "trackingNumber": {
                     "type": "string"
@@ -9669,6 +9451,85 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_app_complaints.PersonMakingComplaintRequest": {
+            "type": "object",
+            "properties": {
+                "ageBracket": {
+                    "type": "string"
+                },
+                "emailAddress": {
+                    "type": "string"
+                },
+                "firstName": {
+                    "type": "string"
+                },
+                "gender": {
+                    "type": "string"
+                },
+                "lastName": {
+                    "type": "string"
+                },
+                "phoneNumber": {
+                    "type": "string"
+                },
+                "street": {
+                    "type": "string"
+                },
+                "submissionType": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                },
+                "villageId": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.PersonMakingComplaintResponse": {
+            "type": "object",
+            "properties": {
+                "ageBracket": {
+                    "type": "string"
+                },
+                "complaintId": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "emailAddress": {
+                    "type": "string"
+                },
+                "firstName": {
+                    "type": "string"
+                },
+                "gender": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lastName": {
+                    "type": "string"
+                },
+                "phoneNumber": {
+                    "type": "string"
+                },
+                "street": {
+                    "type": "string"
+                },
+                "submissionType": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                },
+                "villageId": {
+                    "type": "string"
+                }
+            }
+        },
         "internal_app_complaints.PersonalDataAffectedRequest": {
             "type": "object",
             "properties": {
@@ -9676,6 +9537,20 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest"
+                    }
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.PersonalDataAffectedResponse": {
+            "type": "object",
+            "properties": {
+                "dataCategories": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse"
                     }
                 },
                 "trackingNumber": {
@@ -9696,17 +9571,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "title": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_complaints.UpdateApplicationStatusResponse": {
-            "type": "object",
-            "properties": {
-                "status": {
-                    "type": "string"
-                },
-                "trackingNumber": {
                     "type": "string"
                 }
             }

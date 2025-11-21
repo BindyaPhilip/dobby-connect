@@ -2,8 +2,9 @@ package complaints
 
 import (
 	"fmt"
-	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"strings"
+
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 )
 
 type CreateComplaintRequest struct {
