@@ -30,7 +30,7 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Param			trackingNumber	path		string					true	"Tracking Number of the complaint"
-// @Success		200				{object}	GetComplaintResponse	"Complaint details"
+// @Success		200				{object}	ComplaintResponse	"Complaint details"
 // @Failure		400				{object}	map[string]string		"Bad Request - Invalid tracking number"
 // @Failure		404				{object}	map[string]string		"Complaint not found"
 // @Failure		500				{object}	map[string]string		"Internal server error"
@@ -50,7 +50,7 @@ func _() {}
 // @Router			/complaints/person [post]
 func _() {}
 
-// GetPersonMakingComplaintByTrackingNumber godoc
+// GetPersonMakingComplaint godoc
 //
 //	@Summary		Get Person Making Complaint by Tracking Number
 //	@Description	Retrieve the person making the complaint associated with a complaint tracking number
@@ -58,7 +58,7 @@ func _() {}
 //	@Accept			json
 //	@Produce		json
 //	@Param			trackingNumber	path		string								true	"Tracking Number of the complaint"
-//	@Success		200				{object}	GetPersonMakingComplaintResponse	"Person making complaint details"
+//	@Success		200				{object}	PersonMakingComplaintResponse	"Person making complaint details"
 //	@Failure		400				{object}	map[string]string					"Bad Request - Invalid tracking number"
 //	@Failure		404				{object}	map[string]string					"Not Found - Complaint or person making complaint not found"
 //	@Failure		500				{object}	map[string]string					"Internal server error"
@@ -78,7 +78,7 @@ func _() {}
 // @Router			/complaints/personal-data-affected [post]
 func _() {}
 
-// GetPersonalDataAffectedByTrackingNumber godoc
+// GetPersonalDataAffected godoc
 //
 //	@Summary		Get Personal Data Affected by Tracking Number
 //	@Description	Retrieve all personal data categories affected in a complaint by its tracking number
@@ -86,7 +86,7 @@ func _() {}
 //	@Accept			json
 //	@Produce		json
 //	@Param			trackingNumber	path		string							true	"Tracking Number of the complaint"
-//	@Success		200				{object}	GetPersonalDataAffectedResponse	"Personal data affected details"
+//	@Success		200				{object}	PersonalDataAffectedResponse	"Personal data affected details"
 //	@Failure		400				{object}	map[string]string				"Bad Request - Invalid tracking number"
 //	@Failure		404				{object}	map[string]string				"Not Found - Complaint or personal data affected not found"
 //	@Failure		500				{object}	map[string]string				"Internal server error"
@@ -114,7 +114,7 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Param			trackingNumber	query		string	true	"Tracking Number of the complaint"
-// @Success		200				{object}	GetComplaintAttachmentsResponse
+// @Success		200				{object}	ComplaintAttachmentsResponse
 // @Failure		400				{object}	map[string]string	"Bad Request - Invalid tracking number"
 // @Failure		404				{object}	map[string]string	"Complaint not found"
 // @Failure		500				{object}	map[string]string	"Internal server error"

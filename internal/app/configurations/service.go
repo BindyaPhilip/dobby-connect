@@ -33,6 +33,7 @@ type ServiceImp interface {
 	DataCollections(ctx context.Context, request DataCollectionFilter) ([]DataToBeCollectedResponse, pkgErrors.Error)
 	LawsForDataCollection(ctx context.Context, request httpRequests.PagedRequest) ([]LawsForDataCollectionResponse, pkgErrors.Error)
 	BreachTypes(ctx context.Context, request httpRequests.PagedRequest) ([]BreachTypeResponse, pkgErrors.Error)
+	ComplaintTypes(ctx context.Context, request httpRequests.PagedRequest) ([]ComplaintTypeResponse, pkgErrors.Error)
 
 	DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	DeleteBreachType(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
@@ -1099,6 +1100,25 @@ func (s service) DataDisclosurePurposes(ctx context.Context, request httpRequest
 	}
 
 	return response, nil
+}
+
+func (s service) ComplaintTypes(ctx context.Context, request httpRequests.PagedRequest) ([]ComplaintTypeResponse, pkgErrors.Error) {
+	types, err := s.db.ListComplaintTypes(ctx)
+	if err != nil {
+		return nil, pkgErrors.SQLError[any](err, request)
+	}
+
+	resp := make([]ComplaintTypeResponse, len(types))
+	for i, t := range types {
+		resp[i] = ComplaintTypeResponse{
+			Id:       t.ID,
+			Code:     t.Code,
+			Label:    t.Label,
+			Editable: t.IsEditable,
+		}
+	}
+
+	return resp, nil
 }
 
 func (s service) resolveParent(ctx context.Context, id uuid.UUID) (ClassificationResponse, error) {

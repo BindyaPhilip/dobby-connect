@@ -5,14 +5,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 )
 
-type ComplaintTypeResponse struct {
-	ID       uuid.UUID `json:"id"`
-	Code     string    `json:"code"`
-	Label    string    `json:"label"`
-	Editable bool      `json:"editable"`
-}
-
-type GetComplaintResponse struct {
+type ComplaintResponse struct {
 	ID                         uuid.UUID `json:"id"`
 	TrackingNumber             string    `json:"trackingNumber"`
 	ComplaintTypeID            uuid.UUID `json:"complaintTypeId"`
@@ -34,7 +27,7 @@ type GetComplaintResponse struct {
 	UpdatedAt                  string    `json:"updatedAt"`
 }
 
-type GetPersonMakingComplaintResponse struct {
+type PersonMakingComplaintResponse struct {
 	ID             uuid.UUID `json:"id"`
 	ComplaintID    uuid.UUID `json:"complaintId"`
 	FirstName      string    `json:"firstName"`
@@ -50,7 +43,7 @@ type GetPersonMakingComplaintResponse struct {
 	UpdatedAt      string    `json:"updatedAt"`
 }
 
-type GetPersonalDataAffectedResponse struct {
+type PersonalDataAffectedResponse struct {
 	TrackingNumber       string                             `json:"trackingNumber"`
 	PersonalDataAffected []utils.SingleDataCategoryResponse `json:"dataCategories"`
 }
@@ -63,13 +56,9 @@ type ComplaintAttachmentResponse struct {
 	UpdatedAt string    `json:"updatedAt"`
 }
 
-type GetComplaintAttachmentsResponse struct {
+type ComplaintAttachmentsResponse struct {
 	TrackingNumber string                        `json:"trackingNumber"`
 	Attachments    []ComplaintAttachmentResponse `json:"attachments"`
-}
-type UpdateApplicationStatusResponse struct {
-	TrackingNumber string `json:"trackingNumber"`
-	Status         string `json:"status"`
 }
 
 type ListComplaintsResponse struct {
