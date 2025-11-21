@@ -63,6 +63,34 @@ FROM breaches b
 WHERE a.tracking_number = $1;
 
 
+-- name: GetBreachByApplicationID :one
+SELECT
+    b.id,
+    a.tracking_number,
+    a.status as application_status,
+    b.application_id,
+    b.registry_id,
+    r.name AS registry_name,
+    r.email AS registry_email,
+    r.street_address AS registry_address,
+    r.phone AS registry_phone,
+    b.first_name,
+    b.last_name,
+    b.email_address,
+    b.phone_number,
+    b.organization_name,
+    b.organization_email,
+    b.organization_address,
+    b.organization_phone,
+    b.village_id,
+    b.created_at,
+    b.updated_at
+FROM breaches b
+         JOIN applications a ON b.application_id = a.id
+         LEFT JOIN registry r ON b.registry_id = r.id
+WHERE b.application_id = $1;
+
+
 -- name: UpsertBreachDetails :exec
 INSERT INTO breach_details (
     breach_id,

@@ -191,6 +191,85 @@ func (q *Queries) GetBreachAttachmentsByBreachID(ctx context.Context, breachID u
 	return items, nil
 }
 
+const getBreachByApplicationID = `-- name: GetBreachByApplicationID :one
+SELECT
+    b.id,
+    a.tracking_number,
+    a.status as application_status,
+    b.application_id,
+    b.registry_id,
+    r.name AS registry_name,
+    r.email AS registry_email,
+    r.street_address AS registry_address,
+    r.phone AS registry_phone,
+    b.first_name,
+    b.last_name,
+    b.email_address,
+    b.phone_number,
+    b.organization_name,
+    b.organization_email,
+    b.organization_address,
+    b.organization_phone,
+    b.village_id,
+    b.created_at,
+    b.updated_at
+FROM breaches b
+         JOIN applications a ON b.application_id = a.id
+         LEFT JOIN registry r ON b.registry_id = r.id
+WHERE b.application_id = $1
+`
+
+type GetBreachByApplicationIDRow struct {
+	ID                  uuid.UUID      `json:"id"`
+	TrackingNumber      string         `json:"trackingNumber"`
+	ApplicationStatus   string         `json:"applicationStatus"`
+	ApplicationID       uuid.UUID      `json:"applicationId"`
+	RegistryID          uuid.NullUUID  `json:"registryId"`
+	RegistryName        sql.NullString `json:"registryName"`
+	RegistryEmail       sql.NullString `json:"registryEmail"`
+	RegistryAddress     sql.NullString `json:"registryAddress"`
+	RegistryPhone       sql.NullString `json:"registryPhone"`
+	FirstName           string         `json:"firstName"`
+	LastName            string         `json:"lastName"`
+	EmailAddress        string         `json:"emailAddress"`
+	PhoneNumber         string         `json:"phoneNumber"`
+	OrganizationName    string         `json:"organizationName"`
+	OrganizationEmail   string         `json:"organizationEmail"`
+	OrganizationAddress string         `json:"organizationAddress"`
+	OrganizationPhone   sql.NullString `json:"organizationPhone"`
+	VillageID           uuid.UUID      `json:"villageId"`
+	CreatedAt           time.Time      `json:"createdAt"`
+	UpdatedAt           time.Time      `json:"updatedAt"`
+}
+
+func (q *Queries) GetBreachByApplicationID(ctx context.Context, applicationID uuid.UUID) (GetBreachByApplicationIDRow, error) {
+	row := q.db.QueryRow(ctx, getBreachByApplicationID, applicationID)
+	var i GetBreachByApplicationIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.TrackingNumber,
+		&i.ApplicationStatus,
+		&i.ApplicationID,
+		&i.RegistryID,
+		&i.RegistryName,
+		&i.RegistryEmail,
+		&i.RegistryAddress,
+		&i.RegistryPhone,
+		&i.FirstName,
+		&i.LastName,
+		&i.EmailAddress,
+		&i.PhoneNumber,
+		&i.OrganizationName,
+		&i.OrganizationEmail,
+		&i.OrganizationAddress,
+		&i.OrganizationPhone,
+		&i.VillageID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getBreachByTrackingNumber = `-- name: GetBreachByTrackingNumber :one
 SELECT
     b.id,
