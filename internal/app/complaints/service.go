@@ -174,12 +174,14 @@ func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedReq
 	}
 
 	return ComplaintResponse{
-		ID:                         complaint.ID,
-		TrackingNumber:             complaint.TrackingNumber,
+		ID:             complaint.ID,
+		TrackingNumber: complaint.TrackingNumber,
+
 		ComplaintTypeID:            complaint.ComplaintTypeID,
 		ComplaintTypeName:          utils.SQLNullStringToString(complaint.ComplaintTypeName),
 		OrganizationID:             complaint.OrganizationID.UUID,
 		OrganizationName:           complaint.OrganizationName,
+		Status:                     complaint.Status,
 		OrganizationEmail:          utils.SQLNullStringToString(complaint.OrganizationEmail),
 		OrganizationAddress:        utils.SQLNullStringToString(complaint.OrganizationAddress),
 		OrganizationPhone:          utils.SQLNullStringToString(complaint.OrganizationPhone),
@@ -806,15 +808,43 @@ func (s service) ApproveComplaint(ctx context.Context, request ApproveComplaintR
 	}
 
 	if task.Type != db.ApplicationTaskQueueTypeDIRECTOR {
-		_, err := qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
-			ApplicationID: task.ApplicationID,
-			ApprovalLevel: 2,
-			UserType:      string(task.Type),
-		})
+		if task.ApprovalLevel == 1 {
+			_, err := qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
+				ApplicationID: task.ApplicationID,
+				ApprovalLevel: task.ApprovalLevel + 1,
+				UserType:      string(task.Type),
+			})
+			if err != nil {
+				return "", pkgError.SQLError[any](fmt.Errorf("failed to create director pending action"), request)
+			}
+		}
+		// Check if we need to create director pending action
+		hasTasks, err := qtx.ExistsUnApprovedTasksForApplication(ctx, app.ID)
 		if err != nil {
-			return "", pkgError.SQLError[any](fmt.Errorf("failed to create level-2 pending action"), request)
+			return "", pkgError.SQLError[any](fmt.Errorf("failed to check director tasks: %w", err), request)
+		}
+
+		hasPendingActions, err := qtx.ExistsPendingActionsForApplication(ctx, app.ID)
+		if err != nil {
+			return "", pkgError.SQLError[any](fmt.Errorf("failed to check director pending actions: %w", err), request)
+		}
+
+		// Only create director pending action if no existing tasks or pending actions
+		if !hasTasks && !hasPendingActions {
+			_, err := qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
+				ApplicationID: app.ID,
+				ApprovalLevel: 1,
+				UserType:      string(db.ApplicationTaskQueueTypeDIRECTOR),
+			})
+			if err != nil {
+				return "", pkgError.SQLError[any](fmt.Errorf("failed to create director task %w", err), request)
+			}
 		}
 		err = tx.Commit(ctx)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+
 		return app.TrackingNumber, nil
 	}
 

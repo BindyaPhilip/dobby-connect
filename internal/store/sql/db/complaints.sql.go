@@ -193,6 +193,7 @@ SELECT
     a.tracking_number,
     c.complaint_type_id,
     ct.code AS complaint_type_name,
+    a.status,
     c.organization_id,
     c.organization_name,
     c.organization_email,
@@ -220,6 +221,7 @@ type GetComplaintByTrackingNumberRow struct {
 	TrackingNumber             string         `json:"trackingNumber"`
 	ComplaintTypeID            uuid.UUID      `json:"complaintTypeId"`
 	ComplaintTypeName          sql.NullString `json:"complaintTypeName"`
+	Status                     string         `json:"status"`
 	OrganizationID             uuid.NullUUID  `json:"organizationId"`
 	OrganizationName           string         `json:"organizationName"`
 	OrganizationEmail          sql.NullString `json:"organizationEmail"`
@@ -246,6 +248,7 @@ func (q *Queries) GetComplaintByTrackingNumber(ctx context.Context, trackingNumb
 		&i.TrackingNumber,
 		&i.ComplaintTypeID,
 		&i.ComplaintTypeName,
+		&i.Status,
 		&i.OrganizationID,
 		&i.OrganizationName,
 		&i.OrganizationEmail,
