@@ -69,8 +69,6 @@ type ListComplaintsResponse struct {
 	ApplicationStatus    string    `json:"applicationStatus"`
 	ComplaintTypeCode    string    `json:"complaintTypeCode"`
 	ComplaintTypeLabel   string    `json:"complaintTypeLabel"`
-	ComplaintCreatedAt   string    `json:"complaintCreatedAt"`
-	ComplaintUpdatedAt   string    `json:"complaintUpdatedAt"`
 	OrganizationName     string    `json:"organizationName"`
 	OrganizationEmail    string    `json:"organizationEmail"`
 	PersonFirstName      string    `json:"personFirstName"`
@@ -78,4 +76,6 @@ type ListComplaintsResponse struct {
 	PersonEmail          string    `json:"personEmail"`
 	PersonPhone          string    `json:"personPhone"`
 	PersonSubmissionType string    `json:"personSubmissionType"`
+	CreatedAt            string    `json:"createdAt"`
+	UpdatedAt            string    `json:"updatedAt"`
 }
