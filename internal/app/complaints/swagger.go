@@ -13,27 +13,16 @@ package complaints
 // @Router			/complaints [post]
 func _() {}
 
-// @Summary		List Complaint Types
-// @Description	Retrieve all seeded complaint types
-// @Tags			Complaints
-// @Accept			json
-// @Produce		json
-// @Success		200	{array}		ComplaintTypeResponse	"List of complaint types"
-// @Failure		401	{object}	map[string]string		"Unauthorized"
-// @Failure		500	{object}	map[string]string		"Internal server error"
-// @Router			/complaints/types [get]
-func _() {}
-
 // @Summary		Get Complaint by Tracking Number
 // @Description	Retrieve full complaint details using a tracking number
 // @Tags			Complaints
 // @Accept			json
 // @Produce		json
-// @Param			trackingNumber	path		string					true	"Tracking Number of the complaint"
+// @Param			trackingNumber	path		string				true	"Tracking Number of the complaint"
 // @Success		200				{object}	ComplaintResponse	"Complaint details"
-// @Failure		400				{object}	map[string]string		"Bad Request - Invalid tracking number"
-// @Failure		404				{object}	map[string]string		"Complaint not found"
-// @Failure		500				{object}	map[string]string		"Internal server error"
+// @Failure		400				{object}	map[string]string	"Bad Request - Invalid tracking number"
+// @Failure		404				{object}	map[string]string	"Complaint not found"
+// @Failure		500				{object}	map[string]string	"Internal server error"
 // @Router			/complaints [get]
 func _() {}
 
@@ -43,10 +32,10 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Param			payload	body		PersonMakingComplaintRequest	true	"Person Making Complaint payload"
-// @Success		200		{object}	string								"Returns the tracking number of the complaint"
-// @Failure		400		{object}	map[string]string					"Bad Request - Validation error"
-// @Failure		404		{object}	map[string]string					"Complaint not found"
-// @Failure		500		{object}	map[string]string					"Internal server error"
+// @Success		200		{object}	string							"Returns the tracking number of the complaint"
+// @Failure		400		{object}	map[string]string				"Bad Request - Validation error"
+// @Failure		404		{object}	map[string]string				"Complaint not found"
+// @Failure		500		{object}	map[string]string				"Internal server error"
 // @Router			/complaints/person [post]
 func _() {}
 
@@ -57,11 +46,11 @@ func _() {}
 //	@Tags			Complaints
 //	@Accept			json
 //	@Produce		json
-//	@Param			trackingNumber	path		string								true	"Tracking Number of the complaint"
+//	@Param			trackingNumber	path		string							true	"Tracking Number of the complaint"
 //	@Success		200				{object}	PersonMakingComplaintResponse	"Person making complaint details"
-//	@Failure		400				{object}	map[string]string					"Bad Request - Invalid tracking number"
-//	@Failure		404				{object}	map[string]string					"Not Found - Complaint or person making complaint not found"
-//	@Failure		500				{object}	map[string]string					"Internal server error"
+//	@Failure		400				{object}	map[string]string				"Bad Request - Invalid tracking number"
+//	@Failure		404				{object}	map[string]string				"Not Found - Complaint or person making complaint not found"
+//	@Failure		500				{object}	map[string]string				"Internal server error"
 //	@Router			/complaints/person [get]
 func _() {}
 
@@ -101,10 +90,10 @@ func _() {}
 //	@Accept			json
 //	@Produce		json
 //	@Param			request	body		ComplaintAttachmentRequest	true	"Attachment request"
-//	@Success		200		{object}	string								"Attachment created"
-//	@Failure		400		{object}	map[string]string					"Bad Request - validation error"
-//	@Failure		404		{object}	map[string]string					"Complaint not found"
-//	@Failure		500		{object}	map[string]string					"Internal server error"
+//	@Success		200		{object}	string						"Attachment created"
+//	@Failure		400		{object}	map[string]string			"Bad Request - validation error"
+//	@Failure		404		{object}	map[string]string			"Complaint not found"
+//	@Failure		500		{object}	map[string]string			"Internal server error"
 //	@Router			/complaints/attachments [post]
 func _() {}
 
@@ -146,7 +135,7 @@ func _() {}
 //	@Accept			json
 //	@Produce		json
 //	@Param			trackingNumber	query		string							true	"Tracking Number of the application"
-//	@Success		200				{object}	UpdateApplicationStatusResponse	"Returns the updated application tracking number and status"
+//	@Success		200				{object}	string	"Returns the updated application tracking number and status"
 //	@Failure		400				{object}	map[string]string				"Bad Request - Invalid tracking number or application not associated with a complaint"
 //	@Failure		404				{object}	map[string]string				"Application not found"
 //	@Failure		500				{object}	map[string]string				"Internal server error"

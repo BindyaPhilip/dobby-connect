@@ -6,26 +6,26 @@ package breach
 // @Tags			Breaches
 // @Accept			json
 // @Produce		json
-// @Param			request	body		CreateBreachRequest		true	"Breach notification request payload"
-// @Success		200		{object}	CreateBreachResponse	"Returns application tracking number"
-// @Failure		400		{object}	map[string]string		"Invalid request (validation error)"
-// @Failure		401		{object}	map[string]string		"Unauthorized"
-// @Failure		500		{object}	map[string]string		"Internal server error"
+// @Param			request	body		CreateBreachRequest	true	"Breach notification request payload"
+// @Success		200		{object}	BreachResponse		"Returns application tracking number"
+// @Failure		400		{object}	map[string]string	"Invalid request (validation error)"
+// @Failure		401		{object}	map[string]string	"Unauthorized"
+// @Failure		500		{object}	map[string]string	"Internal server error"
 // @Router			/breaches [post]
 func _() {}
 
-// @Summary		Get Breach Notification by Tracking Number
-// @Description	Retrieve a breach notification record using its tracking number. Returns registry or organization details along with notifier personal info. The village is returned as villageId only.
+// @Summary		Get Breach by Tracking Number
+// @Description	Retrieve a breach record using its tracking number. Returns registry or organization details along with notifier personal info. The village is returned as villageId only.
 // @Tags			Breaches
 // @Accept			json
 // @Produce		json
 // @Param			trackingNumber	query		string				true	"Application tracking number"
-// @Success		200				{object}	BreachResponse	"Returns breach notification details including registry/organization and notifier info"
+// @Success		200				{object}	BreachResponse		"Returns breach notification details including registry/organization and notifier info"
 // @Failure		400				{object}	map[string]string	"Invalid request (validation error)"
 // @Failure		401				{object}	map[string]string	"Unauthorized"
 // @Failure		404				{object}	map[string]string	"Breach not found"
 // @Failure		500				{object}	map[string]string	"Internal server error"
-// @Router			/breach [get]
+// @Router			/breaches [get]
 func _() {}
 
 // SaveBreachDetailsAndSubjects godoc

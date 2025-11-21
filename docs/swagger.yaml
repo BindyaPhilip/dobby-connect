@@ -197,7 +197,7 @@ definitions:
   internal_app_breach.BreachDetailsAndSubjectsRequest:
     properties:
       affectedDataSubjects:
-        type: string
+        type: integer
       awarenessDetails:
         type: string
       awarenessMethod:
@@ -208,7 +208,7 @@ definitions:
         type: string
       dataSubjects:
         items:
-          $ref: '#/definitions/internal_app_breach.SingleDataCategoryRequest'
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest'
         type: array
       details:
         type: string
@@ -220,7 +220,7 @@ definitions:
         type: string
       personalDataAffected:
         items:
-          $ref: '#/definitions/internal_app_breach.SingleDataCategoryRequest'
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest'
         type: array
       reportedToAuthorities:
         type: boolean
@@ -251,6 +251,33 @@ definitions:
       lastName:
         type: string
       trackingNumber:
+        type: string
+    type: object
+  internal_app_breach.BreachResponse:
+    properties:
+      address:
+        type: string
+      applicationId:
+        type: string
+      applicationStatus:
+        type: string
+      createdAt:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      phone:
+        type: string
+      registryId:
+        type: string
+      trackingNumber:
+        type: string
+      updatedAt:
+        type: string
+      villageId:
         type: string
     type: object
   internal_app_breach.ConsequenceScaleResponse:
@@ -328,31 +355,6 @@ definitions:
     type: object
   internal_app_breach.CreateBreachRequest:
     properties:
-      emailAddress:
-        type: string
-      firstName:
-        type: string
-      lastName:
-        type: string
-      organizationAddress:
-        type: string
-      organizationEmail:
-        type: string
-      organizationName:
-        type: string
-      organizationPhone:
-        type: string
-      phoneNumber:
-        type: string
-      registryId:
-        type: string
-      trackingNumber:
-        type: string
-      villageId:
-        type: string
-    type: object
-  internal_app_breach.CreateBreachResponse:
-    properties:
       trackingNumber:
         type: string
     type: object
@@ -398,47 +400,6 @@ definitions:
       trackingNumber:
         type: string
     type: object
-  internal_app_breach.GetBreachResponse:
-    properties:
-      applicationId:
-        type: string
-      createdAt:
-        type: string
-      emailAddress:
-        type: string
-      firstName:
-        type: string
-      id:
-        type: string
-      lastName:
-        type: string
-      organizationAddress:
-        type: string
-      organizationEmail:
-        type: string
-      organizationName:
-        type: string
-      organizationPhone:
-        type: string
-      phoneNumber:
-        type: string
-      registryAddress:
-        type: string
-      registryEmail:
-        type: string
-      registryId:
-        type: string
-      registryName:
-        type: string
-      registryPhone:
-        type: string
-      trackingNumber:
-        type: string
-      updatedAt:
-        type: string
-      villageId:
-        type: string
-    type: object
   internal_app_breach.PotentialHarmResponse:
     properties:
       createdAt:
@@ -460,18 +421,6 @@ definitions:
     - description
     - implementationDate
     type: object
-  internal_app_breach.SingleDataCategoryRequest:
-    properties:
-      itemId:
-        type: string
-      options:
-        items:
-          type: string
-        type: array
-    required:
-    - itemId
-    - options
-    type: object
   internal_app_complaints.ApproveComplaintRequest:
     properties:
       comment:
@@ -480,6 +429,19 @@ definitions:
         $ref: '#/definitions/internal_app_complaints.LetterContent'
       taskId:
         type: string
+    type: object
+  internal_app_complaints.ComplaintAttachmentRequest:
+    properties:
+      fileName:
+        type: string
+      key:
+        type: string
+      trackingNumber:
+        type: string
+    required:
+    - fileName
+    - key
+    - trackingNumber
     type: object
   internal_app_complaints.ComplaintAttachmentResponse:
     properties:
@@ -494,79 +456,7 @@ definitions:
       updatedAt:
         type: string
     type: object
-  internal_app_complaints.ComplaintTypeResponse:
-    properties:
-      code:
-        type: string
-      editable:
-        type: boolean
-      id:
-        type: string
-      label:
-        type: string
-    type: object
-  internal_app_complaints.CreateComplaintAttachmentRequest:
-    properties:
-      fileName:
-        type: string
-      key:
-        type: string
-      trackingNumber:
-        type: string
-    required:
-    - fileName
-    - key
-    - trackingNumber
-    type: object
-  internal_app_complaints.CreateComplaintRequest:
-    properties:
-      PreviousCommunicationModel:
-        type: string
-      PreviousContactEmail:
-        type: string
-      PreviousContactLastName:
-        type: string
-      PreviousTrackingNumber:
-        type: string
-      complainedBefore:
-        type: boolean
-      complaintTypeId:
-        type: string
-      isCustomer:
-        type: boolean
-      organizationId:
-        type: string
-      previousContactFirstName:
-        type: string
-      previousContactPhone:
-        type: string
-      trackingNumber:
-        type: string
-    type: object
-  internal_app_complaints.CreatePersonMakingComplaintRequest:
-    properties:
-      ageBracket:
-        type: string
-      emailAddress:
-        type: string
-      firstName:
-        type: string
-      gender:
-        type: string
-      lastName:
-        type: string
-      phoneNumber:
-        type: string
-      street:
-        type: string
-      submissionType:
-        type: string
-      trackingNumber:
-        type: string
-      villageId:
-        type: string
-    type: object
-  internal_app_complaints.GetComplaintAttachmentsResponse:
+  internal_app_complaints.ComplaintAttachmentsResponse:
     properties:
       attachments:
         items:
@@ -575,7 +465,7 @@ definitions:
       trackingNumber:
         type: string
     type: object
-  internal_app_complaints.GetComplaintResponse:
+  internal_app_complaints.ComplaintResponse:
     properties:
       complainedBefore:
         type: boolean
@@ -611,46 +501,43 @@ definitions:
         type: string
       previousTrackingNumber:
         type: string
+      status:
+        type: string
       trackingNumber:
         type: string
       updatedAt:
         type: string
     type: object
-  internal_app_complaints.GetPersonMakingComplaintResponse:
+  internal_app_complaints.CreateComplaintRequest:
     properties:
-      ageBracket:
+      PreviousCommunicationModel:
         type: string
-      complaintId:
+      PreviousContactEmail:
         type: string
-      createdAt:
+      PreviousContactLastName:
         type: string
-      emailAddress:
+      PreviousTrackingNumber:
         type: string
-      firstName:
+      complainedBefore:
+        type: boolean
+      complaintTypeId:
         type: string
-      gender:
+      isCustomer:
+        type: boolean
+      organizationAddress:
         type: string
-      id:
+      organizationEmail:
         type: string
-      lastName:
+      organizationId:
         type: string
-      phoneNumber:
+      organizationName:
         type: string
-      street:
+      organizationPhone:
         type: string
-      submissionType:
+      previousContactFirstName:
         type: string
-      updatedAt:
+      previousContactPhone:
         type: string
-      villageId:
-        type: string
-    type: object
-  internal_app_complaints.GetPersonalDataAffectedResponse:
-    properties:
-      dataCategories:
-        items:
-          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse'
-        type: array
       trackingNumber:
         type: string
     type: object
@@ -689,11 +576,72 @@ definitions:
       totalRows:
         type: integer
     type: object
+  internal_app_complaints.PersonMakingComplaintRequest:
+    properties:
+      ageBracket:
+        type: string
+      emailAddress:
+        type: string
+      firstName:
+        type: string
+      gender:
+        type: string
+      lastName:
+        type: string
+      phoneNumber:
+        type: string
+      street:
+        type: string
+      submissionType:
+        type: string
+      trackingNumber:
+        type: string
+      villageId:
+        type: string
+    type: object
+  internal_app_complaints.PersonMakingComplaintResponse:
+    properties:
+      ageBracket:
+        type: string
+      complaintId:
+        type: string
+      createdAt:
+        type: string
+      emailAddress:
+        type: string
+      firstName:
+        type: string
+      gender:
+        type: string
+      id:
+        type: string
+      lastName:
+        type: string
+      phoneNumber:
+        type: string
+      street:
+        type: string
+      submissionType:
+        type: string
+      updatedAt:
+        type: string
+      villageId:
+        type: string
+    type: object
   internal_app_complaints.PersonalDataAffectedRequest:
     properties:
       dataCategories:
         items:
           $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest'
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_complaints.PersonalDataAffectedResponse:
+    properties:
+      dataCategories:
+        items:
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse'
         type: array
       trackingNumber:
         type: string
@@ -707,13 +655,6 @@ definitions:
       respondentSubmission:
         type: string
       title:
-        type: string
-    type: object
-  internal_app_complaints.UpdateApplicationStatusResponse:
-    properties:
-      status:
-        type: string
-      trackingNumber:
         type: string
     type: object
   internal_app_compliance.ApproveComplianceRequest:
@@ -2436,13 +2377,13 @@ paths:
       summary: Save Account
       tags:
       - Accounts
-  /breach:
+  /breaches:
     get:
       consumes:
       - application/json
-      description: Retrieve a breach notification record using its tracking number.
-        Returns registry or organization details along with notifier personal info.
-        The village is returned as villageId only.
+      description: Retrieve a breach record using its tracking number. Returns registry
+        or organization details along with notifier personal info. The village is
+        returned as villageId only.
       parameters:
       - description: Application tracking number
         in: query
@@ -2456,7 +2397,7 @@ paths:
           description: Returns breach notification details including registry/organization
             and notifier info
           schema:
-            $ref: '#/definitions/internal_app_breach.GetBreachResponse'
+            $ref: '#/definitions/internal_app_breach.BreachResponse'
         "400":
           description: Invalid request (validation error)
           schema:
@@ -2481,10 +2422,9 @@ paths:
             additionalProperties:
               type: string
             type: object
-      summary: Get Breach Notification by Tracking Number
+      summary: Get Breach by Tracking Number
       tags:
       - Breaches
-  /breaches:
     post:
       consumes:
       - application/json
@@ -2504,7 +2444,7 @@ paths:
         "200":
           description: Returns application tracking number
           schema:
-            $ref: '#/definitions/internal_app_breach.CreateBreachResponse'
+            $ref: '#/definitions/internal_app_breach.BreachResponse'
         "400":
           description: Invalid request (validation error)
           schema:
@@ -3115,7 +3055,7 @@ paths:
         "200":
           description: Complaint details
           schema:
-            $ref: '#/definitions/internal_app_complaints.GetComplaintResponse'
+            $ref: '#/definitions/internal_app_complaints.ComplaintResponse'
         "400":
           description: Bad Request - Invalid tracking number
           schema:
@@ -3246,7 +3186,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_app_complaints.GetComplaintAttachmentsResponse'
+            $ref: '#/definitions/internal_app_complaints.ComplaintAttachmentsResponse'
         "400":
           description: Bad Request - Invalid tracking number
           schema:
@@ -3278,7 +3218,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_complaints.CreateComplaintAttachmentRequest'
+          $ref: '#/definitions/internal_app_complaints.ComplaintAttachmentRequest'
       produces:
       - application/json
       responses:
@@ -3378,7 +3318,7 @@ paths:
         "200":
           description: Person making complaint details
           schema:
-            $ref: '#/definitions/internal_app_complaints.GetPersonMakingComplaintResponse'
+            $ref: '#/definitions/internal_app_complaints.PersonMakingComplaintResponse'
         "400":
           description: Bad Request - Invalid tracking number
           schema:
@@ -3411,7 +3351,7 @@ paths:
         name: payload
         required: true
         schema:
-          $ref: '#/definitions/internal_app_complaints.CreatePersonMakingComplaintRequest'
+          $ref: '#/definitions/internal_app_complaints.PersonMakingComplaintRequest'
       produces:
       - application/json
       responses:
@@ -3458,7 +3398,7 @@ paths:
         "200":
           description: Personal data affected details
           schema:
-            $ref: '#/definitions/internal_app_complaints.GetPersonalDataAffectedResponse'
+            $ref: '#/definitions/internal_app_complaints.PersonalDataAffectedResponse'
         "400":
           description: Bad Request - Invalid tracking number
           schema:
@@ -3577,7 +3517,7 @@ paths:
         "200":
           description: Returns the updated application tracking number and status
           schema:
-            $ref: '#/definitions/internal_app_complaints.UpdateApplicationStatusResponse'
+            type: string
         "400":
           description: Bad Request - Invalid tracking number or application not associated
             with a complaint
@@ -3598,35 +3538,6 @@ paths:
               type: string
             type: object
       summary: Submit Application
-      tags:
-      - Complaints
-  /complaints/types:
-    get:
-      consumes:
-      - application/json
-      description: Retrieve all seeded complaint types
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: List of complaint types
-          schema:
-            items:
-              $ref: '#/definitions/internal_app_complaints.ComplaintTypeResponse'
-            type: array
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: List Complaint Types
       tags:
       - Complaints
   /compliance:

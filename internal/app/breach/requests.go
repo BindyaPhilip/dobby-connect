@@ -2,9 +2,10 @@ package breach
 
 import (
 	"fmt"
-	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"strings"
 	"time"
+
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 )
 
 type CreateBreachRequest struct {
