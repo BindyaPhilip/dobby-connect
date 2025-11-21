@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"github.com/jackc/pgx/v4"
 	"math"
 	"time"
 
@@ -26,7 +27,7 @@ type ComplaintsServiceImpl interface {
 	GetComplaint(ctx context.Context, request httpRequests.PagedRequest) (ComplaintResponse, pkgError.Error)
 	CreatePersonMakingComplaint(ctx context.Context, req CreatePersonMakingComplaintRequest) (string, pkgError.Error)
 	GetPersonMakingComplaint(ctx context.Context, request httpRequests.PagedRequest) (PersonMakingComplaintResponse, pkgError.Error)
-	SavePersonalDataAffected(ctx context.Context, req PersonalDataAffectedRequest) (string, pkgError.Error)
+	SavePersonalDataAffected(ctx context.Context, request PersonalDataAffectedRequest) (string, pkgError.Error)
 	GetPersonalDataAffected(ctx context.Context, request httpRequests.PagedRequest) ([]utils.SingleDataCategoryResponse, pkgError.Error)
 	CreateComplaintAttachment(ctx context.Context, req CreateComplaintAttachmentRequest) (string, pkgError.Error)
 	GetComplaintAttachments(ctx context.Context, request httpRequests.PagedRequest) (ComplaintAttachmentsResponse, pkgError.Error)
@@ -319,22 +320,25 @@ func (s service) GetPersonMakingComplaint(ctx context.Context, request httpReque
 	}, nil
 }
 
-func (s service) SavePersonalDataAffected(ctx context.Context, req PersonalDataAffectedRequest) (string, pkgError.Error) {
-	if req.TrackingNumber == "" {
-		return "", pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), req)
+func (s service) SavePersonalDataAffected(ctx context.Context, request PersonalDataAffectedRequest) (string, pkgError.Error) {
+	if request.TrackingNumber == "" {
+		return "", pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), request)
 	}
 
-	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, req.TrackingNumber)
+	if len(request.DataCategories) < 1 {
+		return "", pkgError.ValidationError[any](fmt.Errorf("dataCategories is required"), request)
+	}
+	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return "", pkgError.NotFoundError[any](fmt.Errorf("complaint not found"), req.TrackingNumber)
+			return "", pkgError.NotFoundError[any](fmt.Errorf("complaint not found"), request.TrackingNumber)
 		}
-		return "", pkgError.SQLError[any](err, req.TrackingNumber)
+		return "", pkgError.SQLError[any](err, request.TrackingNumber)
 	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), req)
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
 	}
 	defer func() {
 		if r := recover(); r != nil {
@@ -347,19 +351,19 @@ func (s service) SavePersonalDataAffected(ctx context.Context, req PersonalDataA
 	qtx := s.db.WithTx(tx)
 
 	// Delete existing personal data affected for this complaint
-	if err := qtx.DeleteComplaintDataCollectionsByComplaintID(ctx, complaint.ID); err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("unable to delete existing data: %w", err), req)
+	if err := qtx.DeletePersonalDataAffectedByComplaintID(ctx, complaint.ID); err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to delete existing data: %w", err), request)
 	}
 
 	// Insert each data category
-	for _, item := range req.PersonalDataAffected {
+	for _, item := range request.DataCategories {
 		dataCollection, err := s.validateDataOption(ctx, item)
 		if err != nil {
-			return "", pkgError.ValidationError[any](err, req)
+			return "", pkgError.ValidationError[any](err, request)
 		}
 
 		if dataCollection.Scope != utils.DataCollectionScopePersonalData {
-			return "", pkgError.ValidationError[any](fmt.Errorf("invalid data collection scope: %s", dataCollection.Scope), req)
+			return "", pkgError.ValidationError[any](fmt.Errorf("invalid data collection scope: %s", dataCollection.Scope), request)
 		}
 
 		_, err = qtx.CreateComplaintDataCollection(ctx, db.CreateComplaintDataCollectionParams{
@@ -369,15 +373,15 @@ func (s service) SavePersonalDataAffected(ctx context.Context, req PersonalDataA
 			Options:          utils.StringSliceToJsonB(item.Options),
 		})
 		if err != nil {
-			return "", pkgError.SQLError[any](fmt.Errorf("unable to save data collection point: %s", dataCollection.Name), req)
+			return "", pkgError.SQLError[any](fmt.Errorf("unable to save data collection point: %s", dataCollection.Name), request)
 		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("unable to commit transaction: %w", err), req)
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to commit transaction: %w", err), request)
 	}
 
-	return req.TrackingNumber, nil
+	return request.TrackingNumber, nil
 }
 
 func (s service) GetPersonalDataAffected(ctx context.Context, request httpRequests.PagedRequest) ([]utils.SingleDataCategoryResponse, pkgError.Error) {
@@ -386,25 +390,14 @@ func (s service) GetPersonalDataAffected(ctx context.Context, request httpReques
 		return []utils.SingleDataCategoryResponse{}, pkgError.ValidationError[any](
 			errors.New("Tracking number is required!"), nil)
 	}
-
-	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, trackingNumber)
+	dbDataCategories, err := s.db.GetPersonalDataAffectedByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return []utils.SingleDataCategoryResponse{}, pkgError.ValidationError[any](
-				errors.New("Invalid tracking number"), trackingNumber)
+				errors.New("Data categories not submitted for this tracking number!"), request)
 		}
 		return []utils.SingleDataCategoryResponse{}, pkgError.SQLError[any](
-			errors.New(err.Error()), trackingNumber)
-	}
-
-	dbDataCategories, err := s.db.GetComplaintDataCollectionsByComplaintID(ctx, complaint.ID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return []utils.SingleDataCategoryResponse{}, pkgError.ValidationError[any](
-				errors.New("Data categories not submitted for this tracking number!"), complaint.ID)
-		}
-		return []utils.SingleDataCategoryResponse{}, pkgError.SQLError[any](
-			errors.New(err.Error()), complaint.ID)
+			err, request)
 	}
 
 	dataCategories := make([]utils.SingleDataCategoryResponse, 0)
@@ -534,7 +527,7 @@ func (s service) GenerateComplaintLetter(ctx context.Context, request httpReques
 		return "", pkgError.SQLError[string](err, trackingNumber)
 	}
 
-	dataCollections, err := s.db.GetComplaintDataCollectionsByComplaintID(ctx, complaint.ID)
+	dataCollections, err := s.db.GetPersonalDataAffectedByComplaintID(ctx, complaint.ID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return "", pkgError.SQLError[string](err, trackingNumber)
 	}

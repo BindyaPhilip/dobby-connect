@@ -30,8 +30,8 @@ type CreatePersonMakingComplaintRequest struct {
 }
 
 type PersonalDataAffectedRequest struct {
-	TrackingNumber       string                            `json:"trackingNumber"`
-	PersonalDataAffected []utils.SingleDataCategoryRequest `json:"dataCategories"`
+	TrackingNumber string                            `json:"trackingNumber"`
+	DataCategories []utils.SingleDataCategoryRequest `json:"dataCategories"`
 }
 
 type CreateComplaintAttachmentRequest struct {
