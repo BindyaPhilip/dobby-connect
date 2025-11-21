@@ -575,24 +575,13 @@ func (s service) GetBreachConsequences(ctx context.Context, req httpRequests.Pag
 }
 
 func (s service) SaveBreachPotentialHarms(ctx context.Context, req BreachPotentialHarmsRequest) (string, pkgError.Error) {
-	if strings.TrimSpace(req.TrackingNumber) == "" {
-		return "", pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), req)
-	}
-	if len(req.HarmIDs) == 0 {
-		return "", pkgError.ValidationError[any](fmt.Errorf("at least one harm_id is required"), req)
-	}
-	if strings.TrimSpace(req.FirstName) == "" {
-		return "", pkgError.ValidationError[any](fmt.Errorf("firstName is required"), req)
-	}
-	if strings.TrimSpace(req.LastName) == "" {
-		return "", pkgError.ValidationError[any](fmt.Errorf("lastName is required"), req)
+	err := req.Validate()
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, req)
 	}
 
-	breach, err := s.db.GetBreachByTrackingNumber(ctx, req.TrackingNumber)
+	breach, err := s.canUpdate(ctx, req.TrackingNumber)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", pkgError.NotFoundError[any](fmt.Errorf("breach not found"), req.TrackingNumber)
-		}
 		return "", pkgError.SQLError[any](err, req.TrackingNumber)
 	}
 

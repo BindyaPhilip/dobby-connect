@@ -151,6 +151,22 @@ type BreachPotentialHarmsRequest struct {
 	LastName       string   `json:"lastName"`
 }
 
+func (r BreachPotentialHarmsRequest) Validate() error {
+	if strings.TrimSpace(r.TrackingNumber) == "" {
+		return fmt.Errorf("trackingNumber is required")
+	}
+	if len(r.HarmIDs) == 0 {
+		return fmt.Errorf("at least one harm_id is required")
+	}
+	if strings.TrimSpace(r.FirstName) == "" {
+		return fmt.Errorf("firstName is required")
+	}
+	if strings.TrimSpace(r.LastName) == "" {
+		return fmt.Errorf("lastName is required")
+	}
+	return nil
+}
+
 type CreateBreachAttachmentRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
 	Key            string `json:"key"`
