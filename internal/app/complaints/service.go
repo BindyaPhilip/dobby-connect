@@ -633,8 +633,6 @@ func (s service) ListComplaints(ctx context.Context, request httpRequests.PagedR
 			ApplicationStatus:    c.ApplicationStatus,
 			ComplaintTypeCode:    c.ComplaintTypeCode,
 			ComplaintTypeLabel:   c.ComplaintTypeLabel,
-			ComplaintCreatedAt:   c.ComplaintCreatedAt.Format(time.DateTime),
-			ComplaintUpdatedAt:   c.ComplaintUpdatedAt.Format(time.DateTime),
 			OrganizationName:     c.OrganizationName,
 			OrganizationEmail:    utils.SQLNullStringToString(c.OrganizationEmail),
 			PersonFirstName:      c.FirstName,
@@ -642,6 +640,8 @@ func (s service) ListComplaints(ctx context.Context, request httpRequests.PagedR
 			PersonEmail:          c.PersonEmail,
 			PersonPhone:          c.PersonPhone,
 			PersonSubmissionType: c.SubmissionType,
+			CreatedAt:            c.ComplaintCreatedAt.Format(time.DateTime),
+			UpdatedAt:            c.ComplaintUpdatedAt.Format(time.DateTime),
 		})
 	}
 
