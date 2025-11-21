@@ -250,17 +250,15 @@ FROM breach_consequence_scales
 ORDER BY value ASC;
 
 
--- name: UpsertBreachConsequence :one
+-- name: CreateBreachConsequence :one
 INSERT INTO breach_consequences (breach_id, consequence_type_id, scale_id, notes)
-VALUES ($1, $2, $3, $4)
-    ON CONFLICT (breach_id, consequence_type_id)
-DO UPDATE SET
-    scale_id = EXCLUDED.scale_id,
-           notes = EXCLUDED.notes,
-           updated_at = now()
-           RETURNING id;
+VALUES ($1, $2, $3, $4) returning *;
 
--- name: GetBreachConsequencesWithDetailsByBreachID :many
+
+-- name: DeleteBreachConsequence :exec
+DELETE FROM breach_consequences WHERE breach_id = $1;
+
+-- name: GetBreachConsequencesByTrackingNumber :many
 SELECT
     bc.id,
     bc.breach_id,
@@ -277,16 +275,18 @@ SELECT
 FROM breach_consequences bc
          JOIN breach_consequence_types ctype ON bc.consequence_type_id = ctype.id
          JOIN breach_consequence_scales cscale ON bc.scale_id = cscale.id
-WHERE bc.breach_id = $1
-ORDER BY bc.created_at ASC;
+         JOIN breaches br ON br.id = bc.breach_id
+        JOIN applications a ON a.id = br.application_id
+WHERE a.tracking_number = $1
+ORDER BY bc.created_at;
 
--- name: UpsertBreachPotentialHarm :exec
+-- name: CreateBreachPotentialHarm :one
 INSERT INTO breach_potential_harms (breach_id, harm_id, submitted_by_first_name, submitted_by_last_name, created_at)
-VALUES ($1, $2, $3, $4, now())
-    ON CONFLICT (breach_id, harm_id) DO UPDATE
-                                            SET submitted_by_first_name = EXCLUDED.submitted_by_first_name,
-                                            submitted_by_last_name  = EXCLUDED.submitted_by_last_name,
-                                            created_at              = now();
+VALUES ($1, $2, $3, $4, now()) RETURNING *;
+
+
+-- name: DeleteBreachPotentialHarm :exec
+    DELETE FROM breach_potential_harms WHERE breach_id = $1;
 
 -- name: GetBreachPotentialHarmsWithDetailsByBreachID :many
 SELECT
@@ -300,6 +300,20 @@ FROM breach_potential_harms bph
          JOIN potential_harms ph ON ph.id = bph.harm_id
 WHERE bph.breach_id = $1
 ORDER BY bph.created_at ASC;
+
+-- name: GetBreachPotentialHarmsByTrackingNumber :many
+SELECT
+    bph.harm_id,
+    ph.name AS harm_name,
+    ph.description AS harm_description,
+    bph.submitted_by_first_name,
+    bph.submitted_by_last_name,
+    bph.created_at
+FROM breach_potential_harms bph
+         JOIN potential_harms ph ON ph.id = bph.harm_id
+         JOIN breaches b ON bph.breach_id = b.id
+         JOIN applications a ON b.application_id = a.id
+WHERE a.tracking_number = $1;
 
 
 -- name: UpsertBreachAttachment :exec

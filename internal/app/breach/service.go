@@ -519,8 +519,13 @@ func (s service) SaveBreachConsequence(ctx context.Context, req BreachConsequenc
 
 	qtx := s.db.WithTx(tx)
 
+	err = qtx.DeleteBreachConsequence(ctx, breach.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, req)
+	}
+
 	for _, cTypeID := range req.ConsequenceTypeIDs {
-		_, err = qtx.UpsertBreachConsequence(ctx, db.UpsertBreachConsequenceParams{
+		_, err = qtx.CreateBreachConsequence(ctx, db.CreateBreachConsequenceParams{
 			BreachID:          breach.ID,
 			ConsequenceTypeID: uuid.MustParse(cTypeID),
 			ScaleID:           uuid.NullUUID{UUID: uuid.Nil, Valid: false},
@@ -543,21 +548,13 @@ func (s service) GetBreachConsequences(ctx context.Context, req httpRequests.Pag
 		return nil, pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), req)
 	}
 
-	breach, err := s.db.GetBreachByTrackingNumber(ctx, req.TrackingNumber)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, pkgError.NotFoundError[any](fmt.Errorf("breach not found"), req.TrackingNumber)
-		}
-		return nil, pkgError.SQLError[any](err, req.TrackingNumber)
-	}
-
-	consequences, err := s.db.GetBreachConsequencesWithDetailsByBreachID(ctx, breach.ID)
+	consequences, err := s.db.GetBreachConsequencesByTrackingNumber(ctx, req.TrackingNumber)
 	if err != nil {
 		return nil, pkgError.SQLError[any](fmt.Errorf("failed to fetch breach consequences: %w", err), req.TrackingNumber)
 	}
 
-	resp := make([]BreachConsequenceResponse, len(consequences))
-	for i, c := range consequences {
+	resp := make([]BreachConsequenceResponse, 0)
+	for _, c := range consequences {
 
 		var scaleID *uuid.UUID
 		if c.ScaleID.Valid {
@@ -566,7 +563,7 @@ func (s service) GetBreachConsequences(ctx context.Context, req httpRequests.Pag
 			scaleID = nil
 		}
 
-		resp[i] = BreachConsequenceResponse{
+		resp = append(resp, BreachConsequenceResponse{
 			ID:                  c.ID,
 			BreachID:            c.BreachID,
 			ConsequenceTypeID:   c.ConsequenceTypeID,
@@ -579,7 +576,7 @@ func (s service) GetBreachConsequences(ctx context.Context, req httpRequests.Pag
 			Notes:               utils.SQLNullStringToString(c.Notes),
 			CreatedAt:           c.CreatedAt.Format(time.DateTime),
 			UpdatedAt:           c.UpdatedAt.Format(time.DateTime),
-		}
+		})
 	}
 
 	return resp, nil
@@ -622,10 +619,14 @@ func (s service) SaveBreachPotentialHarms(ctx context.Context, req BreachPotenti
 
 	qtx := s.db.WithTx(tx)
 
+	err = qtx.DeleteBreachPotentialHarm(ctx, breach.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to delete breach potential harm: %w", err), req)
+	}
 	for _, harmID := range req.HarmIDs {
-		err := qtx.UpsertBreachPotentialHarm(ctx, db.UpsertBreachPotentialHarmParams{
+		_, err := qtx.CreateBreachPotentialHarm(ctx, db.CreateBreachPotentialHarmParams{
 			BreachID:             breach.ID,
-			HarmID:               uuid.MustParse(harmID),
+			HarmID:               utils.StringToUUID(harmID),
 			SubmittedByFirstName: req.FirstName,
 			SubmittedByLastName:  req.LastName,
 		})
@@ -646,28 +647,20 @@ func (s service) GetBreachPotentialHarms(ctx context.Context, req httpRequests.P
 		return nil, pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), req)
 	}
 
-	breach, err := s.db.GetBreachByTrackingNumber(ctx, req.TrackingNumber)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, pkgError.NotFoundError[any](fmt.Errorf("breach not found"), req.TrackingNumber)
-		}
-		return nil, pkgError.SQLError[any](err, req.TrackingNumber)
-	}
-
-	harms, err := s.db.GetBreachPotentialHarmsWithDetailsByBreachID(ctx, breach.ID)
+	harms, err := s.db.GetBreachPotentialHarmsByTrackingNumber(ctx, req.TrackingNumber)
 	if err != nil {
 		return nil, pkgError.SQLError[any](fmt.Errorf("failed to fetch breach potential harms: %w", err), req.TrackingNumber)
 	}
 
-	resp := make([]BreachPotentialHarmResponse, len(harms))
-	for i, h := range harms {
-		resp[i] = BreachPotentialHarmResponse{
+	resp := make([]BreachPotentialHarmResponse, 0)
+	for _, h := range harms {
+		resp = append(resp, BreachPotentialHarmResponse{
 			HarmID:      h.HarmID,
 			HarmName:    h.HarmName,
 			HarmDesc:    utils.SQLNullStringToString(h.HarmDescription),
 			SubmittedBy: fmt.Sprintf("%s %s", h.SubmittedByFirstName, h.SubmittedByLastName),
 			CreatedAt:   h.CreatedAt.Format(time.DateTime),
-		}
+		})
 	}
 
 	return resp, nil
@@ -1210,11 +1203,25 @@ func (s service) ApproveBreach(ctx context.Context, request ApproveBreachRequest
 		return "", pkgError.SQLError[any](errors.New("complaint not found"), request)
 	}
 
+	registry, err := s.db.GetRegistryEntityById(ctx, breach.RegistryID.UUID)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("registry not found"), request)
+	}
+	approvedAt := time.Now()
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx,
 		"BREACH_INVESTIGATION_REPORT",
 		app.TrackingNumber,
 		map[string]any{
-			"ID": breach.ID,
+			"ApprovedAt": approvedAt.Format(time.RFC1123),
+			"Organization": map[string]any{
+				"Name":               breach.OrganizationName,
+				"Phone":              breach.OrganizationPhone,
+				"Email":              breach.OrganizationEmail,
+				"Type":               registry.Name,
+				"RegulatorName":      registry.Name,
+				"RegistrationNumber": registry.PdpoRegistrationNumber,
+			},
+
 			"SignatorySignature": fmt.Sprintf(
 				"%s/storage/preview?fileName=%s",
 				s.config.App.Docfy.BaseUrl,
