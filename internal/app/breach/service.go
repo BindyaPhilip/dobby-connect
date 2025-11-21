@@ -489,21 +489,14 @@ func (s service) GetConsequenceScales(ctx context.Context, request httpRequests.
 }
 
 func (s service) SaveBreachConsequence(ctx context.Context, req BreachConsequenceRequest) (string, pkgError.Error) {
-	if strings.TrimSpace(req.TrackingNumber) == "" {
-		return "", pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), req)
-	}
-	if len(req.ConsequenceTypeIDs) == 0 {
-		return "", pkgError.ValidationError[any](fmt.Errorf("at least one consequenceTypeId is required"), req)
-	}
-
-	breach, err := s.db.GetBreachByTrackingNumber(ctx, req.TrackingNumber)
+	err := req.Validate()
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", pkgError.NotFoundError[any](fmt.Errorf("breach not found"), req.TrackingNumber)
-		}
-		return "", pkgError.SQLError[any](err, req.TrackingNumber)
+		return "", pkgError.ValidationError[any](err, req)
 	}
-
+	breach, err := s.canUpdate(ctx, req.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to update consequence breach: %w", err), req)
+	}
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), req)
@@ -527,8 +520,7 @@ func (s service) SaveBreachConsequence(ctx context.Context, req BreachConsequenc
 	for _, cTypeID := range req.ConsequenceTypeIDs {
 		_, err = qtx.CreateBreachConsequence(ctx, db.CreateBreachConsequenceParams{
 			BreachID:          breach.ID,
-			ConsequenceTypeID: uuid.MustParse(cTypeID),
-			ScaleID:           uuid.NullUUID{UUID: uuid.Nil, Valid: false},
+			ConsequenceTypeID: utils.StringToUUID(cTypeID),
 			Notes:             utils.StringToNullString(req.Notes),
 		})
 		if err != nil {

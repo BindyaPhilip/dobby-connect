@@ -77,24 +77,18 @@ func (q *Queries) CountBreaches(ctx context.Context, arg CountBreachesParams) (i
 }
 
 const createBreachConsequence = `-- name: CreateBreachConsequence :one
-INSERT INTO breach_consequences (breach_id, consequence_type_id, scale_id, notes)
-VALUES ($1, $2, $3, $4) returning id, breach_id, consequence_type_id, scale_id, notes, created_at, updated_at
+INSERT INTO breach_consequences (breach_id, consequence_type_id, notes)
+VALUES ($1, $2, $3) returning id, breach_id, consequence_type_id, scale_id, notes, created_at, updated_at
 `
 
 type CreateBreachConsequenceParams struct {
 	BreachID          uuid.UUID      `json:"breachId"`
 	ConsequenceTypeID uuid.UUID      `json:"consequenceTypeId"`
-	ScaleID           uuid.NullUUID  `json:"scaleId"`
 	Notes             sql.NullString `json:"notes"`
 }
 
 func (q *Queries) CreateBreachConsequence(ctx context.Context, arg CreateBreachConsequenceParams) (BreachConsequence, error) {
-	row := q.db.QueryRow(ctx, createBreachConsequence,
-		arg.BreachID,
-		arg.ConsequenceTypeID,
-		arg.ScaleID,
-		arg.Notes,
-	)
+	row := q.db.QueryRow(ctx, createBreachConsequence, arg.BreachID, arg.ConsequenceTypeID, arg.Notes)
 	var i BreachConsequence
 	err := row.Scan(
 		&i.ID,

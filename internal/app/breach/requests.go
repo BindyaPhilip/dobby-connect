@@ -134,6 +134,16 @@ type BreachConsequenceRequest struct {
 	Notes              string   `json:"notes"`
 }
 
+func (r BreachConsequenceRequest) Validate() error {
+	if strings.TrimSpace(r.TrackingNumber) == "" {
+		return fmt.Errorf("trackingNumber is required")
+	}
+	if len(r.ConsequenceTypeIDs) == 0 {
+		return fmt.Errorf("at least one consequenceTypeId is required")
+	}
+	return nil
+}
+
 type BreachPotentialHarmsRequest struct {
 	TrackingNumber string   `json:"trackingNumber"`
 	HarmIDs        []string `json:"harmIds"`
