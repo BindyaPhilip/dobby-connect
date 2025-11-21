@@ -5,9 +5,20 @@ CREATE TABLE breaches (
     application_id UUID NOT NULL REFERENCES applications (id)
         ON DELETE CASCADE ON UPDATE CASCADE,
 
-    registry_id UUID NOT NULL REFERENCES registry (id)
-        ON DELETE SET NULL ON UPDATE CASCADE,
+    registry_id UUID REFERENCES registry (id),
 
+
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100) NOT NULL,
+    email_address VARCHAR(255) NOT NULL,
+    phone_number VARCHAR(20) NOT NULL,
+
+    organization_name VARCHAR(255) NOT NULL,
+    organization_email VARCHAR(255) NOT NULL,
+    organization_address VARCHAR(255) NOT NULL,
+    organization_phone VARCHAR(50),
+
+    village_id UUID NOT NULL,
 
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
