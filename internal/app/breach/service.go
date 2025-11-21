@@ -42,6 +42,7 @@ type BreachServiceImpl interface {
 	GetBreachConsequenceTypes(ctx context.Context, request httpRequests.PagedRequest) ([]BreachConsequenceTypeResponse, pkgError.Error)
 	GetBreaches(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetUserBreaches(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	Submit(ctx context.Context, request SubmitBreachRequest) (string, pkgError.Error)
 }
 
 func NewBreachServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) BreachServiceImpl {
