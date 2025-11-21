@@ -79,30 +79,37 @@ func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetBr
 }
 
 func (s service) CreateBreach(ctx context.Context, request CreateBreachRequest) (string, pkgError.Error) {
-	var appID uuid.UUID
-	var trackingNumber string
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
-
+	var app db.Application
+	var err error
 	if request.TrackingNumber != "" {
-		app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+		app, err = s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
 		if err != nil {
 			return "", pkgError.ValidationError[CreateBreachRequest](fmt.Errorf("invalid tracking number"), request)
 		}
-		appID = app.ID
 	} else {
-		app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
-			Prefix: "BR",
-			Type:   utils.ApplicationTypeBreach,
-			Status: utils.ApplicationStatusDraft,
+		app, err = s.db.GetApplicationByUserIdStatusAndType(ctx, db.GetApplicationByUserIdStatusAndTypeParams{
 			UserID: utils.NullUUID(user.ID()),
+			Status: utils.ApplicationStatusDraft,
+			Type:   utils.ApplicationTypeBreach,
 		})
+		if err != nil && errors.Is(err, pgx.ErrNoRows) {
+			app, err = s.db.CreateApplication(ctx, db.CreateApplicationParams{
+				Prefix: "BR",
+				Type:   utils.ApplicationTypeBreach,
+				Status: utils.ApplicationStatusDraft,
+				UserID: utils.NullUUID(user.ID()),
+			})
+		} else {
+			return "", pkgError.ValidationError[CreateBreachRequest](fmt.Errorf("invalid user id"), request)
+		}
+
 		if err != nil {
 			return "", pkgError.SQLError[CreateBreachRequest](err, request)
 		}
-		appID = app.ID
 	}
 
 	registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
@@ -111,14 +118,14 @@ func (s service) CreateBreach(ctx context.Context, request CreateBreachRequest) 
 	}
 	// Upsert breach
 	_, err = s.db.UpsertBreach(ctx, db.UpsertBreachParams{
-		ApplicationID: appID,
+		ApplicationID: app.ID,
 		RegistryID:    registry.ID,
 	})
 	if err != nil {
 		return "", pkgError.SQLError[CreateBreachRequest](err, request)
 	}
 
-	return trackingNumber, nil
+	return app.TrackingNumber, nil
 }
 
 func (s service) GetBreachByTrackingNumber(ctx context.Context, req httpRequests.PagedRequest) (BreachResponse, pkgError.Error) {
