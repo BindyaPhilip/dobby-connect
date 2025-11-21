@@ -864,7 +864,7 @@ func (s service) ApproveComplaint(ctx context.Context, request ApproveComplaintR
 
 	approvalTime := time.Now()
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx,
-		"COMPLAINT_DECISION",
+		"COMPLAINTS_DECISION",
 		app.TrackingNumber,
 		map[string]any{
 			"Cover": map[string]any{
