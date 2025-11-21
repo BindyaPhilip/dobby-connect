@@ -6,22 +6,18 @@ import (
 )
 
 type BreachResponse struct {
-	ID                  uuid.UUID `json:"id"`
-	TrackingNumber      string    `json:"trackingNumber"`
-	ApplicationID       uuid.UUID `json:"applicationId"`
-	ApplicationStatus   string    `json:"applicationStatus"`
-	RegistryID          uuid.UUID `json:"registryId,omitempty"`
-	FirstName           string    `json:"firstName,omitempty"`
-	LastName            string    `json:"lastName,omitempty"`
-	EmailAddress        string    `json:"emailAddress"`
-	PhoneNumber         string    `json:"phoneNumber,omitempty"`
-	OrganizationName    string    `json:"organizationName"`
-	OrganizationEmail   string    `json:"organizationEmail"`
-	OrganizationAddress string    `json:"organizationAddress"`
-	OrganizationPhone   string    `json:"organizationPhone"`
-	VillageID           uuid.UUID `json:"villageId"`
-	CreatedAt           string    `json:"createdAt"`
-	UpdatedAt           string    `json:"updatedAt"`
+	ID                uuid.UUID `json:"id"`
+	TrackingNumber    string    `json:"trackingNumber"`
+	ApplicationID     uuid.UUID `json:"applicationId"`
+	ApplicationStatus string    `json:"applicationStatus"`
+	RegistryID        uuid.UUID `json:"registryId,omitempty"`
+	Name              string    `json:"name"`
+	Email             string    `json:"email"`
+	Address           string    `json:"address"`
+	Phone             string    `json:"phone"`
+	VillageID         uuid.UUID `json:"villageId"`
+	CreatedAt         string    `json:"createdAt"`
+	UpdatedAt         string    `json:"updatedAt"`
 }
 
 type GetBreachDetailsAndSubjectsResponse struct {

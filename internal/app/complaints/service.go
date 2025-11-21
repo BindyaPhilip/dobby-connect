@@ -92,37 +92,36 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 		if err != nil {
 			return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("invalid organization"), request)
 		}
-		orgID = uuid.NullUUID{UUID: reg.ID, Valid: true}
-		orgName = sql.NullString{String: reg.Name, Valid: reg.Name != ""}
-		orgEmail = sql.NullString{String: reg.Email, Valid: reg.Email != ""}
-		orgAddress = sql.NullString{String: reg.StreetAddress, Valid: reg.StreetAddress != ""}
-		orgPhone = sql.NullString{String: reg.Phone, Valid: reg.Phone != ""}
+		orgID = uuid.NullUUID{UUID: reg.ID}
+		orgName = utils.StringToNullString(reg.Name)
+		orgEmail = utils.StringToNullString(reg.Email)
+		orgAddress = utils.StringToNullString(reg.StreetAddress)
+		orgPhone = utils.StringToNullString(reg.Phone)
 	} else {
 		orgID = uuid.NullUUID{Valid: false}
+		orgName = utils.StringToNullString(request.OrganizationName)
+		orgEmail = utils.StringToNullString(request.OrganizationEmail)
+		orgAddress = utils.StringToNullString(request.OrganizationAddress)
+		orgPhone = utils.StringToNullString(request.OrganizationPhone)
 	}
 
-	var appID uuid.UUID
-	var trackingNumber string
+	var app db.Application
 
 	if request.TrackingNumber != "" {
-		app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+		app, err = s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
 		if err != nil {
 			return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("invalid tracking number"), request)
 		}
-		appID = app.ID
-		trackingNumber = app.TrackingNumber
 	} else {
-		app, err := s.createApplication(ctx, utils.ApplicationTypeComplaint, "CP")
+		app, err = s.createApplication(ctx, utils.ApplicationTypeComplaint, "CP")
 		if err != nil {
 			return "", pkgError.SQLError[CreateComplaintRequest](err, request)
 		}
-		appID = app.ID
-		trackingNumber = app.TrackingNumber
 	}
 
 	// Upsert complaint
 	_, err = s.db.UpsertComplaint(ctx, db.UpsertComplaintParams{
-		ApplicationID:              appID,
+		ApplicationID:              app.ID,
 		ComplaintTypeID:            complaintTypeID,
 		OrganizationID:             orgID,
 		OrganizationName:           utils.SQLNullStringToString(orgName),
@@ -131,18 +130,18 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 		OrganizationPhone:          orgPhone,
 		IsCustomer:                 request.IsCustomer,
 		ComplainedBefore:           request.ComplainedBefore,
-		PreviousTrackingNumber:     sql.NullString{String: request.PreviousTrackingNumber, Valid: request.PreviousTrackingNumber != ""},
-		PreviousCommunicationModel: sql.NullString{String: request.PreviousCommunicationModel, Valid: request.PreviousCommunicationModel != ""},
-		PreviousContactFirstName:   sql.NullString{String: request.PreviousContactFirstName, Valid: request.PreviousContactFirstName != ""},
-		PreviousContactLastName:    sql.NullString{String: request.PreviousContactLastName, Valid: request.PreviousContactLastName != ""},
-		PreviousContactEmail:       sql.NullString{String: request.PreviousContactEmail, Valid: request.PreviousContactEmail != ""},
-		PreviousContactPhone:       sql.NullString{String: request.PreviousContactPhone, Valid: request.PreviousContactPhone != ""},
+		PreviousTrackingNumber:     utils.StringToNullString(request.PreviousTrackingNumber),
+		PreviousCommunicationModel: utils.StringToNullString(request.PreviousCommunicationModel),
+		PreviousContactFirstName:   utils.StringToNullString(request.PreviousContactFirstName),
+		PreviousContactLastName:    utils.StringToNullString(request.PreviousContactLastName),
+		PreviousContactEmail:       utils.StringToNullString(request.PreviousContactEmail),
+		PreviousContactPhone:       utils.StringToNullString(request.PreviousContactPhone),
 	})
 	if err != nil {
 		return "", pkgError.SQLError[CreateComplaintRequest](err, request)
 	}
 
-	return trackingNumber, nil
+	return app.TrackingNumber, nil
 }
 
 func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedRequest) (ComplaintResponse, pkgError.Error) {
@@ -498,7 +497,7 @@ func (s service) GenerateComplaintLetter(ctx context.Context, request httpReques
 	// Update complaint with file name
 	updateArg := db.UpdateComplaintFileNameParams{
 		ID:       complaint.ID,
-		FileName: sql.NullString{String: fileName, Valid: true},
+		FileName: utils.StringToNullString(fileName),
 	}
 	err = s.db.UpdateComplaintFileName(ctx, updateArg)
 	if err != nil {
