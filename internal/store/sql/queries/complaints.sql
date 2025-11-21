@@ -55,7 +55,7 @@ ORDER BY label ASC;
 SELECT c.*,
        a.tracking_number,
        ct.code AS complaint_type_name,
-       a.status
+       a.status AS application_status
 FROM complaints c
          JOIN applications a ON c.application_id = a.id
          LEFT JOIN complaint_types ct ON c.complaint_type_id = ct.id
@@ -159,18 +159,7 @@ SET file_name  = $2,
 WHERE id = $1;
 
 -- name: GetComplaintByApplicationID :one
-SELECT id,
-       application_id,
-       complaint_type_id,
-       organization_id,
-       organization_name,
-       organization_email,
-       organization_address,
-       organization_phone,
-       is_customer,
-       complained_before,
-       created_at,
-       updated_at
+SELECT *
 FROM complaints
 WHERE application_id = $1
 LIMIT 1;

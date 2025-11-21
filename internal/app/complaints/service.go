@@ -3,6 +3,7 @@ package complaints
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"github.com/jackc/pgx/v4"
 	"math"
@@ -18,14 +19,13 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/jackc/pgtype"
-	"github.com/pkg/errors"
 )
 
 type ComplaintsServiceImpl interface {
 	CreateComplaint(ctx context.Context, request CreateComplaintRequest) (string, pkgError.Error)
 
 	GetComplaint(ctx context.Context, request httpRequests.PagedRequest) (ComplaintResponse, pkgError.Error)
-	CreatePersonMakingComplaint(ctx context.Context, req CreatePersonMakingComplaintRequest) (string, pkgError.Error)
+	CreatePersonMakingComplaint(ctx context.Context, req PersonMakingComplaintRequest) (string, pkgError.Error)
 	GetPersonMakingComplaint(ctx context.Context, request httpRequests.PagedRequest) (PersonMakingComplaintResponse, pkgError.Error)
 	SavePersonalDataAffected(ctx context.Context, request PersonalDataAffectedRequest) (string, pkgError.Error)
 	GetPersonalDataAffected(ctx context.Context, request httpRequests.PagedRequest) ([]utils.SingleDataCategoryResponse, pkgError.Error)
@@ -76,11 +76,11 @@ func (s service) createApplication(ctx context.Context, appType, prefix string) 
 }
 
 func (s service) CreateComplaint(ctx context.Context, request CreateComplaintRequest) (string, pkgError.Error) {
-	if request.ComplaintTypeID == "" {
-		return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("complaint_type_id is required"), request)
+	err := request.Validate()
+	if err != nil {
+		return "", pkgError.ValidationError[CreateComplaintRequest](err, request)
 	}
 	complaintTypeID := utils.StringToUUID(request.ComplaintTypeID)
-
 	if _, err := s.db.GetComplaintTypeByID(ctx, complaintTypeID); err != nil {
 		return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("invalid complaint type"), request)
 	}
@@ -100,18 +100,6 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 		orgPhone = sql.NullString{String: reg.Phone, Valid: reg.Phone != ""}
 	} else {
 		orgID = uuid.NullUUID{Valid: false}
-	}
-
-	if request.ComplainedBefore {
-		if request.PreviousTrackingNumber == "" {
-			return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("previous_tracking_number is required"), request)
-		}
-		if request.PreviousCommunicationModel == "" {
-			return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("previous_communication_model is required"), request)
-		}
-		if request.PreviousContactFirstName == "" || request.PreviousContactLastName == "" {
-			return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("previous contact first and last name are required"), request)
-		}
 	}
 
 	var appID uuid.UUID
@@ -134,7 +122,7 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 	}
 
 	// Upsert complaint
-	_, err := s.db.UpsertComplaint(ctx, db.UpsertComplaintParams{
+	_, err = s.db.UpsertComplaint(ctx, db.UpsertComplaintParams{
 		ApplicationID:              appID,
 		ComplaintTypeID:            complaintTypeID,
 		OrganizationID:             orgID,
@@ -182,7 +170,7 @@ func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedReq
 		ComplaintTypeName:          utils.SQLNullStringToString(complaint.ComplaintTypeName),
 		OrganizationID:             complaint.OrganizationID.UUID,
 		OrganizationName:           complaint.OrganizationName,
-		Status:                     complaint.Status,
+		Status:                     complaint.ApplicationStatus,
 		OrganizationEmail:          utils.SQLNullStringToString(complaint.OrganizationEmail),
 		OrganizationAddress:        utils.SQLNullStringToString(complaint.OrganizationAddress),
 		OrganizationPhone:          utils.SQLNullStringToString(complaint.OrganizationPhone),
@@ -199,44 +187,11 @@ func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedReq
 	}, nil
 }
 
-func (s service) CreatePersonMakingComplaint(ctx context.Context, req CreatePersonMakingComplaintRequest) (string, pkgError.Error) {
-	if req.TrackingNumber == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("trackingNumber is required"), req.TrackingNumber)
+func (s service) CreatePersonMakingComplaint(ctx context.Context, req PersonMakingComplaintRequest) (string, pkgError.Error) {
+	err := req.Validate()
+	if err != nil {
+		return "", pkgError.ValidationError[PersonMakingComplaintRequest](err, req)
 	}
-	if req.FirstName == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("firstName is required"), req.FirstName)
-	}
-	if req.LastName == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("lastName is required"), req.LastName)
-	}
-	if req.EmailAddress == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("emailAddress is required"), req.EmailAddress)
-	}
-	if req.PhoneNumber == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("phoneNumber is required"), req.PhoneNumber)
-	}
-	if req.AgeBracket == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("ageBracket is required"), req.AgeBracket)
-	}
-	if req.Gender == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("gender is required"), req.Gender)
-	}
-	if req.VillageID == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("villageId is required"), req.VillageID)
-	}
-	if req.Street == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("street is required"), req.Street)
-	}
-
 	validSubmissionTypes := map[string]bool{
 		"On my own behalf":    true,
 		"As an attorney":      true,
@@ -251,7 +206,7 @@ func (s service) CreatePersonMakingComplaint(ctx context.Context, req CreatePers
 	//Get complaint by tracking number
 	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, req.TrackingNumber)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return "", pkgError.NotFoundError[string](
 				fmt.Errorf("complaint not found"), req.TrackingNumber)
 		}
@@ -272,7 +227,7 @@ func (s service) CreatePersonMakingComplaint(ctx context.Context, req CreatePers
 		SubmissionType: req.SubmissionType,
 	})
 	if err != nil {
-		return "", pkgError.SQLError[CreatePersonMakingComplaintRequest](err, req)
+		return "", pkgError.SQLError[PersonMakingComplaintRequest](err, req)
 	}
 
 	return "", nil
@@ -318,6 +273,22 @@ func (s service) GetPersonMakingComplaint(ctx context.Context, request httpReque
 		CreatedAt:      person.CreatedAt.Format(time.DateTime),
 		UpdatedAt:      person.UpdatedAt.Format(time.DateTime),
 	}, nil
+}
+
+func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetComplaintByTrackingNumberRow, error) {
+
+	registration, err := s.db.GetComplaintByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return db.GetComplaintByTrackingNumberRow{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", trackingNumber)), nil)
+		}
+	}
+
+	if registration.ApplicationStatus != utils.ApplicationStatusDraft && registration.ApplicationStatus != utils.ApplicationStatusQueried {
+		return db.GetComplaintByTrackingNumberRow{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update while the status is: %s", registration.ApplicationStatus)), nil)
+	}
+
+	return registration, nil
 }
 
 func (s service) SavePersonalDataAffected(ctx context.Context, request PersonalDataAffectedRequest) (string, pkgError.Error) {
@@ -943,19 +914,21 @@ func (s service) ApproveComplaint(ctx context.Context, request ApproveComplaintR
 	return app.TrackingNumber, nil
 }
 
-func (s service) validateDataOption(ctx context.Context, category utils.SingleDataCategoryRequest) (db.DataCollection, error) {
-	dataCollection, err := s.db.GetDataCollectionByID(ctx, utils.StringToUUID(category.ItemId))
+func (s service) validateDataOption(ctx context.Context, categories utils.SingleDataCategoryRequest) (db.DataCollection, error) {
+	item, err := s.db.GetDataCollectionByID(ctx, utils.StringToUUID(categories.ItemId))
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return db.DataCollection{}, fmt.Errorf("invalid item ID: %s", category.ItemId)
+
+		if errors.Is(err, pgx.ErrNoRows) {
+			return db.DataCollection{}, pkgError.ValidationError[any](errors.New("Invalid item ID "), err)
 		}
-		return db.DataCollection{}, err
+
+		return db.DataCollection{}, pkgError.SQLError[any](err, nil)
 	}
 
-	valid, missing := utils.CheckIfElementsExists(category.Options, dataCollection.Options)
-	if !valid {
-		return db.DataCollection{}, fmt.Errorf("invalid option(s) '%s' for %s", missing, dataCollection.Name)
+	check, missingItems := utils.CheckIfElementsExists(categories.Options, item.Options)
+	if !check {
+		return db.DataCollection{}, errors.New(fmt.Sprintf("Invalid item(s) '%s' selected for %s", missingItems, item.Name))
 	}
 
-	return dataCollection, nil
+	return item, nil
 }

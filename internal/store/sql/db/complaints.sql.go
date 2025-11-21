@@ -133,41 +133,15 @@ func (q *Queries) GetComplaintAttachmentsByComplaintID(ctx context.Context, comp
 }
 
 const getComplaintByApplicationID = `-- name: GetComplaintByApplicationID :one
-SELECT id,
-       application_id,
-       complaint_type_id,
-       organization_id,
-       organization_name,
-       organization_email,
-       organization_address,
-       organization_phone,
-       is_customer,
-       complained_before,
-       created_at,
-       updated_at
+SELECT id, application_id, complaint_type_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, created_at, updated_at, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename
 FROM complaints
 WHERE application_id = $1
 LIMIT 1
 `
 
-type GetComplaintByApplicationIDRow struct {
-	ID                  uuid.UUID      `json:"id"`
-	ApplicationID       uuid.UUID      `json:"applicationId"`
-	ComplaintTypeID     uuid.UUID      `json:"complaintTypeId"`
-	OrganizationID      uuid.NullUUID  `json:"organizationId"`
-	OrganizationName    string         `json:"organizationName"`
-	OrganizationEmail   sql.NullString `json:"organizationEmail"`
-	OrganizationAddress sql.NullString `json:"organizationAddress"`
-	OrganizationPhone   sql.NullString `json:"organizationPhone"`
-	IsCustomer          bool           `json:"isCustomer"`
-	ComplainedBefore    bool           `json:"complainedBefore"`
-	CreatedAt           time.Time      `json:"createdAt"`
-	UpdatedAt           time.Time      `json:"updatedAt"`
-}
-
-func (q *Queries) GetComplaintByApplicationID(ctx context.Context, applicationID uuid.UUID) (GetComplaintByApplicationIDRow, error) {
+func (q *Queries) GetComplaintByApplicationID(ctx context.Context, applicationID uuid.UUID) (Complaint, error) {
 	row := q.db.QueryRow(ctx, getComplaintByApplicationID, applicationID)
-	var i GetComplaintByApplicationIDRow
+	var i Complaint
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
@@ -181,6 +155,14 @@ func (q *Queries) GetComplaintByApplicationID(ctx context.Context, applicationID
 		&i.ComplainedBefore,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PreviousTrackingNumber,
+		&i.PreviousCommunicationModel,
+		&i.PreviousContactFirstName,
+		&i.PreviousContactLastName,
+		&i.PreviousContactEmail,
+		&i.PreviousContactPhone,
+		&i.FileName,
+		&i.DecisionFilename,
 	)
 	return i, err
 }
@@ -189,7 +171,7 @@ const getComplaintByTrackingNumber = `-- name: GetComplaintByTrackingNumber :one
 SELECT c.id, c.application_id, c.complaint_type_id, c.organization_id, c.organization_name, c.organization_email, c.organization_address, c.organization_phone, c.is_customer, c.complained_before, c.created_at, c.updated_at, c.previous_tracking_number, c.previous_communication_model, c.previous_contact_first_name, c.previous_contact_last_name, c.previous_contact_email, c.previous_contact_phone, c.file_name, c.decision_filename,
        a.tracking_number,
        ct.code AS complaint_type_name,
-       a.status
+       a.status AS application_status
 FROM complaints c
          JOIN applications a ON c.application_id = a.id
          LEFT JOIN complaint_types ct ON c.complaint_type_id = ct.id
@@ -219,7 +201,7 @@ type GetComplaintByTrackingNumberRow struct {
 	DecisionFilename           sql.NullString `json:"decisionFilename"`
 	TrackingNumber             string         `json:"trackingNumber"`
 	ComplaintTypeName          sql.NullString `json:"complaintTypeName"`
-	Status                     string         `json:"status"`
+	ApplicationStatus          string         `json:"applicationStatus"`
 }
 
 func (q *Queries) GetComplaintByTrackingNumber(ctx context.Context, trackingNumber string) (GetComplaintByTrackingNumberRow, error) {
@@ -248,7 +230,7 @@ func (q *Queries) GetComplaintByTrackingNumber(ctx context.Context, trackingNumb
 		&i.DecisionFilename,
 		&i.TrackingNumber,
 		&i.ComplaintTypeName,
-		&i.Status,
+		&i.ApplicationStatus,
 	)
 	return i, err
 }
