@@ -477,13 +477,13 @@ type Breach struct {
 	ID                  uuid.UUID      `json:"id"`
 	ApplicationID       uuid.UUID      `json:"applicationId"`
 	RegistryID          uuid.NullUUID  `json:"registryId"`
-	FirstName           sql.NullString `json:"firstName"`
-	LastName            sql.NullString `json:"lastName"`
+	FirstName           string         `json:"firstName"`
+	LastName            string         `json:"lastName"`
 	EmailAddress        string         `json:"emailAddress"`
-	PhoneNumber         sql.NullString `json:"phoneNumber"`
-	OrganizationName    sql.NullString `json:"organizationName"`
-	OrganizationEmail   sql.NullString `json:"organizationEmail"`
-	OrganizationAddress sql.NullString `json:"organizationAddress"`
+	PhoneNumber         string         `json:"phoneNumber"`
+	OrganizationName    string         `json:"organizationName"`
+	OrganizationEmail   string         `json:"organizationEmail"`
+	OrganizationAddress string         `json:"organizationAddress"`
 	OrganizationPhone   sql.NullString `json:"organizationPhone"`
 	VillageID           uuid.UUID      `json:"villageId"`
 	CreatedAt           time.Time      `json:"createdAt"`

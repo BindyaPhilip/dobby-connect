@@ -9,14 +9,14 @@ CREATE TABLE breaches (
         ON DELETE SET NULL ON UPDATE CASCADE,
 
 
-    first_name VARCHAR(100),
-    last_name VARCHAR(100),
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100) NOT NULL,
     email_address VARCHAR(255) NOT NULL,
-    phone_number VARCHAR(20),
+    phone_number VARCHAR(20) NOT NULL,
 
-    organization_name VARCHAR(255),
-    organization_email VARCHAR(255),
-    organization_address VARCHAR(255),
+    organization_name VARCHAR(255) NOT NULL,
+    organization_email VARCHAR(255) NOT NULL,
+    organization_address VARCHAR(255) NOT NULL,
     organization_phone VARCHAR(50),
 
     village_id UUID NOT NULL,
