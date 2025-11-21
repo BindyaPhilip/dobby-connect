@@ -174,12 +174,14 @@ func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedReq
 	}
 
 	return ComplaintResponse{
-		ID:                         complaint.ID,
-		TrackingNumber:             complaint.TrackingNumber,
+		ID:             complaint.ID,
+		TrackingNumber: complaint.TrackingNumber,
+
 		ComplaintTypeID:            complaint.ComplaintTypeID,
 		ComplaintTypeName:          utils.SQLNullStringToString(complaint.ComplaintTypeName),
 		OrganizationID:             complaint.OrganizationID.UUID,
 		OrganizationName:           complaint.OrganizationName,
+		Status:                     complaint.Status,
 		OrganizationEmail:          utils.SQLNullStringToString(complaint.OrganizationEmail),
 		OrganizationAddress:        utils.SQLNullStringToString(complaint.OrganizationAddress),
 		OrganizationPhone:          utils.SQLNullStringToString(complaint.OrganizationPhone),

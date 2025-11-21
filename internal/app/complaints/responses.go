@@ -10,6 +10,7 @@ type ComplaintResponse struct {
 	TrackingNumber             string    `json:"trackingNumber"`
 	ComplaintTypeID            uuid.UUID `json:"complaintTypeId"`
 	ComplaintTypeName          string    `json:"complaintTypeName"`
+	Status                     string    `json:"status"`
 	OrganizationID             uuid.UUID `json:"organizationId"`
 	OrganizationName           string    `json:"organizationName"`
 	OrganizationEmail          string    `json:"organizationEmail"`

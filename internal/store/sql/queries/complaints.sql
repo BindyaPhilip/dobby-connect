@@ -81,6 +81,7 @@ SELECT
     a.tracking_number,
     c.complaint_type_id,
     ct.code AS complaint_type_name,
+    a.status,
     c.organization_id,
     c.organization_name,
     c.organization_email,
