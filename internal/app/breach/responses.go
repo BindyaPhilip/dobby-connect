@@ -13,6 +13,7 @@ type GetBreachResponse struct {
 	ID                  uuid.UUID `json:"id"`
 	TrackingNumber      string    `json:"trackingNumber"`
 	ApplicationID       uuid.UUID `json:"applicationId"`
+	ApplicationStatus   string    `json:"applicationStatus"`
 	RegistryID          uuid.UUID `json:"registryId,omitempty"`
 	RegistryName        string    `json:"registryName,omitempty"`
 	RegistryEmail       string    `json:"registryEmail,omitempty"`

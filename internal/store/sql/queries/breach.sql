@@ -32,27 +32,14 @@ DO UPDATE SET
            organization_phone = EXCLUDED.organization_phone,
            village_id = EXCLUDED.village_id,
            updated_at = now()
-           RETURNING
-           id,
-           application_id,
-           registry_id,
-           first_name,
-           last_name,
-           email_address,
-           phone_number,
-           organization_name,
-           organization_email,
-           organization_address,
-           organization_phone,
-           village_id,
-           created_at,
-           updated_at;
+           RETURNING *;
 
 
 -- name: GetBreachByTrackingNumber :one
 SELECT
     b.id,
     a.tracking_number,
+    a.status as application_status,
     b.application_id,
     b.registry_id,
     r.name AS registry_name,
@@ -213,20 +200,16 @@ INSERT INTO containment_recovery (
 
 
 -- name: GetContainmentRecoveryByBreachID :one
-SELECT
-    id,
-    breach_id,
-    measures_before_breach,
-    preventive_measures,
-    remedial_actions,
-    minimized_effect_taken,
-    minimized_effect_details,
-    data_recovered,
-    data_recovery_details,
-    created_at,
-    updated_at
+SELECT *
 FROM containment_recovery
 WHERE breach_id = $1;
+
+-- name: GetContainmentRecoveryByTrackingNumber :one
+SELECT *
+FROM containment_recovery cr
+JOIN breaches b ON cr.breach_id = b.id
+JOIN applications a ON b.application_id = a.id
+WHERE a.tracking_number = $1;
 
 -- name: GetConsequenceScales :many
 SELECT

@@ -1,5 +1,12 @@
 package breach
 
+import (
+	"fmt"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
+	"strings"
+	"time"
+)
+
 type CreateBreachRequest struct {
 	TrackingNumber      string `json:"trackingNumber"`
 	RegistryID          string `json:"registryId"`
@@ -14,25 +21,60 @@ type CreateBreachRequest struct {
 	VillageID           string `json:"villageId"`
 }
 
-type BreachDetailsAndSubjectsRequest struct {
-	TrackingNumber        string                      `json:"trackingNumber"`
-	BreachDate            string                      `json:"breachDate"`
-	Details               string                      `json:"details"`
-	LikelyCauses          string                      `json:"likelyCauses"`
-	AffectedDataSubjects  string                      `json:"affectedDataSubjects"`
-	IndividualsAware      bool                        `json:"individualsAware"`
-	AwarenessMethod       string                      `json:"awarenessMethod"`
-	AwarenessDetails      string                      `json:"awarenessDetails"`
-	IndividualsComplained bool                        `json:"individualsComplained"`
-	ComplaintDetails      string                      `json:"complaintDetails"`
-	ReportedToAuthorities bool                        `json:"reportedToAuthorities"`
-	DataSubjects          []SingleDataCategoryRequest `json:"dataSubjects"`
-	PersonalDataAffected  []SingleDataCategoryRequest `json:"personalDataAffected"`
+func (r CreateBreachRequest) Validate() error {
+	if r.EmailAddress == "" {
+		return fmt.Errorf("email_address is required")
+	}
+
+	if r.VillageID == "" {
+		return fmt.Errorf("village_id is required")
+	}
+
+	if r.RegistryID == "" {
+		if strings.TrimSpace(r.OrganizationName) == "" {
+			return fmt.Errorf("organization_name is required when registry_id is not provided")
+		}
+		if strings.TrimSpace(r.OrganizationEmail) == "" {
+			return fmt.Errorf("organization_email is required when registry_id is not provided")
+		}
+		if strings.TrimSpace(r.OrganizationAddress) == "" {
+			return fmt.Errorf("organization_address is required when registry_id is not provided")
+		}
+		if strings.TrimSpace(r.OrganizationPhone) == "" {
+			return fmt.Errorf("organization_phone is required when registry_id is not provided")
+		}
+	}
+	return nil
 }
 
-type SingleDataCategoryRequest struct {
-	ItemId  string   `json:"itemId" validate:"required"`
-	Options []string `json:"options" validate:"required"`
+type BreachDetailsAndSubjectsRequest struct {
+	TrackingNumber        string                            `json:"trackingNumber"`
+	BreachDate            string                            `json:"breachDate"`
+	Details               string                            `json:"details"`
+	LikelyCauses          string                            `json:"likelyCauses"`
+	AffectedDataSubjects  int32                             `json:"affectedDataSubjects"`
+	IndividualsAware      bool                              `json:"individualsAware"`
+	AwarenessMethod       string                            `json:"awarenessMethod"`
+	AwarenessDetails      string                            `json:"awarenessDetails"`
+	IndividualsComplained bool                              `json:"individualsComplained"`
+	ComplaintDetails      string                            `json:"complaintDetails"`
+	ReportedToAuthorities bool                              `json:"reportedToAuthorities"`
+	DataSubjects          []utils.SingleDataCategoryRequest `json:"dataSubjects"`
+	PersonalDataAffected  []utils.SingleDataCategoryRequest `json:"personalDataAffected"`
+}
+
+func (r BreachDetailsAndSubjectsRequest) Validate() error {
+	if strings.TrimSpace(r.TrackingNumber) == "" {
+		return fmt.Errorf("trackingNumber is required")
+	}
+	if len(r.DataSubjects) == 0 {
+		return fmt.Errorf("dataSubjects are required")
+	}
+	if len(r.PersonalDataAffected) == 0 {
+		return fmt.Errorf("personalDataAffected is required")
+	}
+
+	return nil
 }
 
 type ContainmentRecoveryRequest struct {
@@ -46,6 +88,41 @@ type ContainmentRecoveryRequest struct {
 	DataRecoveryDetails    string              `json:"dataRecoveryDetails"`
 }
 
+func (r ContainmentRecoveryRequest) Validate() error {
+	if strings.TrimSpace(r.TrackingNumber) == "" {
+		return fmt.Errorf(
+			"trackingNumber is required")
+	}
+	if strings.TrimSpace(r.MeasuresBeforeBreach) == "" {
+		return fmt.Errorf(
+			"measuresBeforeBreach is required")
+	}
+	if strings.TrimSpace(r.RemedialActions) == "" {
+		return fmt.Errorf(
+			"remedialActions is required")
+	}
+	if len(r.PreventiveMeasures) == 0 {
+		return fmt.Errorf(
+			"at least one preventive measure is required")
+	}
+
+	for i, pm := range r.PreventiveMeasures {
+		if strings.TrimSpace(pm.Description) == "" {
+			return fmt.Errorf(
+				"preventiveMeasures[%d].description is required", i)
+		}
+		if strings.TrimSpace(pm.ImplementationDate) == "" {
+			return fmt.Errorf(
+				"preventiveMeasures[%d].implementationDate is required", i)
+		}
+		if _, err := time.Parse("2006-01-02", pm.ImplementationDate); err != nil {
+			return fmt.Errorf(
+				"preventiveMeasures[%d].implementationDate must be in YYYY-MM-DD format: %w", i, err)
+		}
+	}
+	return nil
+}
+
 type PreventiveMeasure struct {
 	Description        string `json:"description" validate:"required"`
 	ImplementationDate string `json:"implementationDate" validate:"required"`
@@ -57,19 +134,11 @@ type BreachConsequenceRequest struct {
 	Notes              string   `json:"notes"`
 }
 
-type BreachGetConsequencesRequest struct {
-	TrackingNumber string `json:"trackingNumber"`
-}
-
 type BreachPotentialHarmsRequest struct {
 	TrackingNumber string   `json:"trackingNumber"`
 	HarmIDs        []string `json:"harmIds"`
 	FirstName      string   `json:"firstName"`
 	LastName       string   `json:"lastName"`
-}
-
-type BreachGetPotentialHarmsRequest struct {
-	TrackingNumber string `json:"trackingNumber"`
 }
 
 type CreateBreachAttachmentRequest struct {
