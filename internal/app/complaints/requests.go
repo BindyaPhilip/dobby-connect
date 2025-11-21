@@ -78,6 +78,15 @@ func (r PersonMakingComplaintRequest) Validate() error {
 	if r.Street == "" {
 		return fmt.Errorf("street is required")
 	}
+	validSubmissionTypes := map[string]bool{
+		"On my own behalf":    true,
+		"As an attorney":      true,
+		"As a guardian":       true,
+		"As a representative": true,
+	}
+	if !validSubmissionTypes[r.SubmissionType] {
+		return fmt.Errorf("invalid submissionType")
+	}
 	return nil
 }
 
@@ -86,13 +95,37 @@ type PersonalDataAffectedRequest struct {
 	DataCategories []utils.SingleDataCategoryRequest `json:"dataCategories"`
 }
 
-type CreateComplaintAttachmentRequest struct {
+func (r PersonalDataAffectedRequest) Validate() error {
+	if r.TrackingNumber == "" {
+		return fmt.Errorf("trackingNumber is required")
+	}
+
+	if len(r.DataCategories) < 1 {
+		return fmt.Errorf("dataCategories is required")
+	}
+	return nil
+}
+
+type ComplaintAttachmentRequest struct {
 	TrackingNumber string `json:"trackingNumber" validate:"required"`
 	Key            string `json:"key" validate:"required"`
 	FileName       string `json:"fileName" validate:"required"`
 }
 
-type UpdateApplicationStatusRequest struct {
+func (r ComplaintAttachmentRequest) Validate() error {
+	if r.TrackingNumber == "" {
+		return fmt.Errorf("trackingNumber is required")
+	}
+	if r.Key == "" {
+		return fmt.Errorf("key is required")
+	}
+	if r.FileName == "" {
+		return fmt.Errorf("fileName is required")
+	}
+	return nil
+}
+
+type SubmitComplaintRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
 }
 

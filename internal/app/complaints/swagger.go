@@ -100,7 +100,7 @@ func _() {}
 //	@Tags			Complaints
 //	@Accept			json
 //	@Produce		json
-//	@Param			request	body		CreateComplaintAttachmentRequest	true	"Attachment request"
+//	@Param			request	body		ComplaintAttachmentRequest	true	"Attachment request"
 //	@Success		200		{object}	string								"Attachment created"
 //	@Failure		400		{object}	map[string]string					"Bad Request - validation error"
 //	@Failure		404		{object}	map[string]string					"Complaint not found"

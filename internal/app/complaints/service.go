@@ -23,16 +23,15 @@ import (
 
 type ComplaintsServiceImpl interface {
 	CreateComplaint(ctx context.Context, request CreateComplaintRequest) (string, pkgError.Error)
-
 	GetComplaint(ctx context.Context, request httpRequests.PagedRequest) (ComplaintResponse, pkgError.Error)
 	CreatePersonMakingComplaint(ctx context.Context, req PersonMakingComplaintRequest) (string, pkgError.Error)
 	GetPersonMakingComplaint(ctx context.Context, request httpRequests.PagedRequest) (PersonMakingComplaintResponse, pkgError.Error)
 	SavePersonalDataAffected(ctx context.Context, request PersonalDataAffectedRequest) (string, pkgError.Error)
 	GetPersonalDataAffected(ctx context.Context, request httpRequests.PagedRequest) ([]utils.SingleDataCategoryResponse, pkgError.Error)
-	CreateComplaintAttachment(ctx context.Context, req CreateComplaintAttachmentRequest) (string, pkgError.Error)
+	CreateComplaintAttachment(ctx context.Context, req ComplaintAttachmentRequest) (string, pkgError.Error)
 	GetComplaintAttachments(ctx context.Context, request httpRequests.PagedRequest) (ComplaintAttachmentsResponse, pkgError.Error)
 	GenerateComplaintLetter(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
-	Submit(ctx context.Context, request UpdateApplicationStatusRequest) (string, pkgError.Error)
+	Submit(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error)
 	ListComplaints(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	ApproveComplaint(ctx context.Context, request ApproveComplaintRequest) (string, pkgError.Error)
 }
@@ -192,24 +191,10 @@ func (s service) CreatePersonMakingComplaint(ctx context.Context, req PersonMaki
 	if err != nil {
 		return "", pkgError.ValidationError[PersonMakingComplaintRequest](err, req)
 	}
-	validSubmissionTypes := map[string]bool{
-		"On my own behalf":    true,
-		"As an attorney":      true,
-		"As a guardian":       true,
-		"As a representative": true,
-	}
-	if !validSubmissionTypes[req.SubmissionType] {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("invalid submissionType"), req.SubmissionType)
-	}
 
 	//Get complaint by tracking number
-	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, req.TrackingNumber)
+	complaint, err := s.canUpdate(ctx, req.TrackingNumber)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.NotFoundError[string](
-				fmt.Errorf("complaint not found"), req.TrackingNumber)
-		}
 		return "", pkgError.SQLError[string](err, req.TrackingNumber)
 	}
 
@@ -292,21 +277,14 @@ func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetCo
 }
 
 func (s service) SavePersonalDataAffected(ctx context.Context, request PersonalDataAffectedRequest) (string, pkgError.Error) {
-	if request.TrackingNumber == "" {
-		return "", pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), request)
-	}
-
-	if len(request.DataCategories) < 1 {
-		return "", pkgError.ValidationError[any](fmt.Errorf("dataCategories is required"), request)
-	}
-	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, request.TrackingNumber)
+	err := request.Validate()
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", pkgError.NotFoundError[any](fmt.Errorf("complaint not found"), request.TrackingNumber)
-		}
-		return "", pkgError.SQLError[any](err, request.TrackingNumber)
+		return "", pkgError.ValidationError[any](err, request)
 	}
-
+	complaint, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[string](err, request.TrackingNumber)
+	}
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
@@ -389,39 +367,24 @@ func (s service) GetPersonalDataAffected(ctx context.Context, request httpReques
 	return dataCategories, nil
 }
 
-func (s service) CreateComplaintAttachment(ctx context.Context, req CreateComplaintAttachmentRequest) (string, pkgError.Error) {
-
-	if req.TrackingNumber == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("trackingNumber is required"), req.TrackingNumber)
-	}
-	if req.Key == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("key is required"), req.Key)
-	}
-	if req.FileName == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("fileName is required"), req.FileName)
-	}
-
-	// Get complaint by tracking number
-	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, req.TrackingNumber)
+func (s service) CreateComplaintAttachment(ctx context.Context, request ComplaintAttachmentRequest) (string, pkgError.Error) {
+	err := request.Validate()
 	if err != nil {
-		if err == sql.ErrNoRows {
-			return "", pkgError.NotFoundError[string](
-				fmt.Errorf("complaint not found"), req.TrackingNumber)
-		}
-		return "", pkgError.SQLError[string](err, req.TrackingNumber)
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	complaint, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[string](err, request.TrackingNumber)
 	}
 
 	// Insert or update attachment
 	_, err = s.db.UpsertComplaintAttachment(ctx, db.UpsertComplaintAttachmentParams{
 		ComplaintID: complaint.ID,
-		Key:         req.Key,
-		FileName:    req.FileName,
+		Key:         request.Key,
+		FileName:    request.FileName,
 	})
 	if err != nil {
-		return "", pkgError.SQLError[CreateComplaintAttachmentRequest](err, req)
+		return "", pkgError.SQLError[ComplaintAttachmentRequest](err, request)
 	}
 
 	return complaint.TrackingNumber, nil
@@ -544,36 +507,21 @@ func (s service) GenerateComplaintLetter(ctx context.Context, request httpReques
 	return fileName, nil
 }
 
-func (s service) Submit(ctx context.Context, request UpdateApplicationStatusRequest) (string, pkgError.Error) {
+func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error) {
 	if request.TrackingNumber == "" {
-		return "", pkgError.ValidationError[UpdateApplicationStatusRequest](errors.New(
+		return "", pkgError.ValidationError[SubmitComplaintRequest](errors.New(
 			"tracking number is required"), request)
 	}
 
-	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	complaint, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", pkgError.NotFoundError[string](errors.New(
-				"Application not found"), request.TrackingNumber)
-		}
-		return "", pkgError.SQLError[UpdateApplicationStatusRequest](err, request)
-	}
-
-	_, err = s.db.GetComplaintByApplicationID(ctx, app.ID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "",
-				pkgError.ValidationError[UpdateApplicationStatusRequest](errors.New(
-					"Application is not associated with a complaint"), request)
-		}
-		return "",
-			pkgError.SQLError[UpdateApplicationStatusRequest](err, request)
+		return "", pkgError.SQLError[string](err, request.TrackingNumber)
 	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "",
-			pkgError.SQLError[UpdateApplicationStatusRequest](
+			pkgError.SQLError[SubmitComplaintRequest](
 				errors.New("unable to start transaction"), request)
 	}
 
@@ -590,29 +538,29 @@ func (s service) Submit(ctx context.Context, request UpdateApplicationStatusRequ
 
 	// Update status
 	updatedApp, err := qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     app.ID,
+		ID:     complaint.ApplicationID,
 		Status: utils.ApplicationStatusSubmitted,
 	})
 	if err != nil {
 		return "",
-			pkgError.SQLError[UpdateApplicationStatusRequest](err, request)
+			pkgError.SQLError[SubmitComplaintRequest](err, request)
 	}
 
 	//create pending actions
 	_, err = qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
-		ApplicationID: app.ID,
+		ApplicationID: complaint.ApplicationID,
 		UserType:      "COMPLIANCE",
 		ApprovalLevel: 1,
 	})
 	if err != nil {
 		return "",
-			pkgError.SQLError[UpdateApplicationStatusRequest](err, request)
+			pkgError.SQLError[SubmitComplaintRequest](err, request)
 	}
 
 	err = tx.Commit(ctx)
 	if err != nil {
 		return "",
-			pkgError.SQLError[UpdateApplicationStatusRequest](
+			pkgError.SQLError[SubmitComplaintRequest](
 				errors.New("unable to commit transaction"), request)
 	}
 
