@@ -20,7 +20,7 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Param			trackingNumber	query		string				true	"Application tracking number"
-// @Success		200				{object}	GetBreachResponse	"Returns breach notification details including registry/organization and notifier info"
+// @Success		200				{object}	BreachResponse	"Returns breach notification details including registry/organization and notifier info"
 // @Failure		400				{object}	map[string]string	"Invalid request (validation error)"
 // @Failure		401				{object}	map[string]string	"Unauthorized"
 // @Failure		404				{object}	map[string]string	"Breach not found"

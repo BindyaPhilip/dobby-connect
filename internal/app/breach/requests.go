@@ -146,3 +146,7 @@ type CreateBreachAttachmentRequest struct {
 	Key            string `json:"key"`
 	FileName       string `json:"fileName"`
 }
+
+type SubmitBreachRequest struct {
+	TrackingNumber string `json:"trackingNumber"`
+}

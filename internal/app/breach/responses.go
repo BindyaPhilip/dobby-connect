@@ -5,20 +5,12 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 )
 
-type CreateBreachResponse struct {
-	TrackingNumber string `json:"trackingNumber"`
-}
-
-type GetBreachResponse struct {
+type BreachResponse struct {
 	ID                  uuid.UUID `json:"id"`
 	TrackingNumber      string    `json:"trackingNumber"`
 	ApplicationID       uuid.UUID `json:"applicationId"`
 	ApplicationStatus   string    `json:"applicationStatus"`
 	RegistryID          uuid.UUID `json:"registryId,omitempty"`
-	RegistryName        string    `json:"registryName,omitempty"`
-	RegistryEmail       string    `json:"registryEmail,omitempty"`
-	RegistryAddress     string    `json:"registryAddress,omitempty"`
-	RegistryPhone       string    `json:"registryPhone,omitempty"`
 	FirstName           string    `json:"firstName,omitempty"`
 	LastName            string    `json:"lastName,omitempty"`
 	EmailAddress        string    `json:"emailAddress"`

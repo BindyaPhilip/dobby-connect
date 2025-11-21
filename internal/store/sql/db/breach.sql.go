@@ -14,6 +14,68 @@ import (
 	"github.com/jackc/pgtype"
 )
 
+const countBreaches = `-- name: CountBreaches :one
+SELECT COUNT(*) AS total
+FROM breaches b
+         JOIN applications a ON a.id = b.application_id
+WHERE (NOT COALESCE($1::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               b.phone_number,b.email_address,b.organization_address, b.organization_email,b.organization_name,b.organization_phone
+       ) ILIKE '%' || $2::text || '%'
+    )
+  AND (NOT COALESCE($3::boolean, false)
+    OR (
+           a.type = $4
+           ))
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         a.status = $6
+         ))
+    )
+  AND (
+    (NOT COALESCE($7::boolean, false)
+        OR (
+         a.user_id = $8
+         ))
+    )
+  AND ($9::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $9::timestamp)
+  AND ($10::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $10::timestamp)
+`
+
+type CountBreachesParams struct {
+	HasSearch bool          `json:"hasSearch"`
+	Search    string        `json:"search"`
+	HasType   bool          `json:"hasType"`
+	Type      string        `json:"type"`
+	HasStatus bool          `json:"hasStatus"`
+	Status    string        `json:"status"`
+	HasUserID bool          `json:"hasUserId"`
+	UserID    uuid.NullUUID `json:"userId"`
+	StartDate time.Time     `json:"startDate"`
+	EndDate   time.Time     `json:"endDate"`
+}
+
+func (q *Queries) CountBreaches(ctx context.Context, arg CountBreachesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countBreaches,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasType,
+		arg.Type,
+		arg.HasStatus,
+		arg.Status,
+		arg.HasUserID,
+		arg.UserID,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
+}
+
 const createBreachDataCollection = `-- name: CreateBreachDataCollection :exec
 INSERT INTO breach_data_collections (
     breach_id,
@@ -167,13 +229,13 @@ type GetBreachByTrackingNumberRow struct {
 	RegistryEmail       sql.NullString `json:"registryEmail"`
 	RegistryAddress     sql.NullString `json:"registryAddress"`
 	RegistryPhone       sql.NullString `json:"registryPhone"`
-	FirstName           sql.NullString `json:"firstName"`
-	LastName            sql.NullString `json:"lastName"`
+	FirstName           string         `json:"firstName"`
+	LastName            string         `json:"lastName"`
 	EmailAddress        string         `json:"emailAddress"`
-	PhoneNumber         sql.NullString `json:"phoneNumber"`
-	OrganizationName    sql.NullString `json:"organizationName"`
-	OrganizationEmail   sql.NullString `json:"organizationEmail"`
-	OrganizationAddress sql.NullString `json:"organizationAddress"`
+	PhoneNumber         string         `json:"phoneNumber"`
+	OrganizationName    string         `json:"organizationName"`
+	OrganizationEmail   string         `json:"organizationEmail"`
+	OrganizationAddress string         `json:"organizationAddress"`
 	OrganizationPhone   sql.NullString `json:"organizationPhone"`
 	VillageID           uuid.UUID      `json:"villageId"`
 	CreatedAt           time.Time      `json:"createdAt"`
@@ -573,13 +635,13 @@ type GetContainmentRecoveryByTrackingNumberRow struct {
 	ID_2                   uuid.UUID      `json:"id2"`
 	ApplicationID          uuid.UUID      `json:"applicationId"`
 	RegistryID             uuid.NullUUID  `json:"registryId"`
-	FirstName              sql.NullString `json:"firstName"`
-	LastName               sql.NullString `json:"lastName"`
+	FirstName              string         `json:"firstName"`
+	LastName               string         `json:"lastName"`
 	EmailAddress           string         `json:"emailAddress"`
-	PhoneNumber            sql.NullString `json:"phoneNumber"`
-	OrganizationName       sql.NullString `json:"organizationName"`
-	OrganizationEmail      sql.NullString `json:"organizationEmail"`
-	OrganizationAddress    sql.NullString `json:"organizationAddress"`
+	PhoneNumber            string         `json:"phoneNumber"`
+	OrganizationName       string         `json:"organizationName"`
+	OrganizationEmail      string         `json:"organizationEmail"`
+	OrganizationAddress    string         `json:"organizationAddress"`
 	OrganizationPhone      sql.NullString `json:"organizationPhone"`
 	VillageID              uuid.UUID      `json:"villageId"`
 	CreatedAt_2            time.Time      `json:"createdAt2"`
@@ -668,6 +730,134 @@ func (q *Queries) GetPotentialHarms(ctx context.Context) ([]PotentialHarm, error
 	return items, nil
 }
 
+const listBreaches = `-- name: ListBreaches :many
+SELECT b.id, b.application_id, b.registry_id, b.first_name, b.last_name, b.email_address, b.phone_number, b.organization_name, b.organization_email, b.organization_address, b.organization_phone, b.village_id, b.created_at, b.updated_at,
+       a.id         AS application_id,
+       a.tracking_number,
+       a.status     AS application_status,
+       a.created_at AS application_created_at,
+       a.updated_at AS application_updated_at
+FROM breaches b
+         JOIN applications a ON a.id = b.application_id
+WHERE (NOT COALESCE($3::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               b.phone_number,b.email_address,b.organization_address, b.organization_email,b.organization_name,b.organization_phone
+       ) ILIKE '%' || $4::text || '%'
+    )
+  AND (NOT COALESCE($5::boolean, false)
+    OR (
+           a.type = $6
+           ))
+  AND (
+    (NOT COALESCE($7::boolean, false)
+        OR (
+         a.status = $8
+         ))
+    )
+  AND (
+    (NOT COALESCE($9::boolean, false)
+        OR (
+         a.user_id = $10
+         ))
+    )
+  AND ($11::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $11::timestamp)
+  AND ($12::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $12::timestamp)
+ORDER BY a.created_at DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListBreachesParams struct {
+	Limit     int32         `json:"limit"`
+	Offset    int32         `json:"offset"`
+	HasSearch bool          `json:"hasSearch"`
+	Search    string        `json:"search"`
+	HasType   bool          `json:"hasType"`
+	Type      string        `json:"type"`
+	HasStatus bool          `json:"hasStatus"`
+	Status    string        `json:"status"`
+	HasUserID bool          `json:"hasUserId"`
+	UserID    uuid.NullUUID `json:"userId"`
+	StartDate time.Time     `json:"startDate"`
+	EndDate   time.Time     `json:"endDate"`
+}
+
+type ListBreachesRow struct {
+	ID                   uuid.UUID      `json:"id"`
+	ApplicationID        uuid.UUID      `json:"applicationId"`
+	RegistryID           uuid.NullUUID  `json:"registryId"`
+	FirstName            string         `json:"firstName"`
+	LastName             string         `json:"lastName"`
+	EmailAddress         string         `json:"emailAddress"`
+	PhoneNumber          string         `json:"phoneNumber"`
+	OrganizationName     string         `json:"organizationName"`
+	OrganizationEmail    string         `json:"organizationEmail"`
+	OrganizationAddress  string         `json:"organizationAddress"`
+	OrganizationPhone    sql.NullString `json:"organizationPhone"`
+	VillageID            uuid.UUID      `json:"villageId"`
+	CreatedAt            time.Time      `json:"createdAt"`
+	UpdatedAt            time.Time      `json:"updatedAt"`
+	ApplicationID_2      uuid.UUID      `json:"applicationId2"`
+	TrackingNumber       string         `json:"trackingNumber"`
+	ApplicationStatus    string         `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time      `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time      `json:"applicationUpdatedAt"`
+}
+
+func (q *Queries) ListBreaches(ctx context.Context, arg ListBreachesParams) ([]ListBreachesRow, error) {
+	rows, err := q.db.Query(ctx, listBreaches,
+		arg.Limit,
+		arg.Offset,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasType,
+		arg.Type,
+		arg.HasStatus,
+		arg.Status,
+		arg.HasUserID,
+		arg.UserID,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListBreachesRow
+	for rows.Next() {
+		var i ListBreachesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.RegistryID,
+			&i.FirstName,
+			&i.LastName,
+			&i.EmailAddress,
+			&i.PhoneNumber,
+			&i.OrganizationName,
+			&i.OrganizationEmail,
+			&i.OrganizationAddress,
+			&i.OrganizationPhone,
+			&i.VillageID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ApplicationID_2,
+			&i.TrackingNumber,
+			&i.ApplicationStatus,
+			&i.ApplicationCreatedAt,
+			&i.ApplicationUpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertBreach = `-- name: UpsertBreach :one
 INSERT INTO breaches (
     application_id,
@@ -708,13 +898,13 @@ DO UPDATE SET
 type UpsertBreachParams struct {
 	ApplicationID       uuid.UUID      `json:"applicationId"`
 	RegistryID          uuid.NullUUID  `json:"registryId"`
-	FirstName           sql.NullString `json:"firstName"`
-	LastName            sql.NullString `json:"lastName"`
+	FirstName           string         `json:"firstName"`
+	LastName            string         `json:"lastName"`
 	EmailAddress        string         `json:"emailAddress"`
-	PhoneNumber         sql.NullString `json:"phoneNumber"`
-	OrganizationName    sql.NullString `json:"organizationName"`
-	OrganizationEmail   sql.NullString `json:"organizationEmail"`
-	OrganizationAddress sql.NullString `json:"organizationAddress"`
+	PhoneNumber         string         `json:"phoneNumber"`
+	OrganizationName    string         `json:"organizationName"`
+	OrganizationEmail   string         `json:"organizationEmail"`
+	OrganizationAddress string         `json:"organizationAddress"`
 	OrganizationPhone   sql.NullString `json:"organizationPhone"`
 	VillageID           uuid.UUID      `json:"villageId"`
 }

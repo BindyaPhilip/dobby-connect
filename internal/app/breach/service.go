@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/jackc/pgx/v4"
+	"math"
 	"strings"
 	"time"
 
@@ -24,8 +25,8 @@ import (
 
 type BreachServiceImpl interface {
 	createApplication(ctx context.Context, appType, prefix string) (db.Application, error)
-	CreateBreach(ctx context.Context, request CreateBreachRequest) (CreateBreachResponse, pkgError.Error)
-	GetBreachByTrackingNumber(ctx context.Context, req httpRequests.PagedRequest) (GetBreachResponse, pkgError.Error)
+	CreateBreach(ctx context.Context, request CreateBreachRequest) (string, pkgError.Error)
+	GetBreachByTrackingNumber(ctx context.Context, req httpRequests.PagedRequest) (BreachResponse, pkgError.Error)
 	SaveBreachDetailsAndSubjects(ctx context.Context, req BreachDetailsAndSubjectsRequest) (string, pkgError.Error)
 	GetBreachDetailsAndSubjects(ctx context.Context, req httpRequests.PagedRequest) (GetBreachDetailsAndSubjectsResponse, pkgError.Error)
 	SaveContainmentAndRecovery(ctx context.Context, req ContainmentRecoveryRequest) (string, pkgError.Error)
@@ -39,6 +40,8 @@ type BreachServiceImpl interface {
 	GetBreachAttachmentsByTrackingNumber(ctx context.Context, req httpRequests.PagedRequest) (GetBreachAttachmentsResponse, pkgError.Error)
 	GetPotentialHarms(ctx context.Context, request httpRequests.PagedRequest) ([]PotentialHarmResponse, pkgError.Error)
 	GetBreachConsequenceTypes(ctx context.Context, request httpRequests.PagedRequest) ([]BreachConsequenceTypeResponse, pkgError.Error)
+	GetBreaches(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	GetUserBreaches(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 }
 
 func NewBreachServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) BreachServiceImpl {
@@ -93,33 +96,13 @@ func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetBr
 	return breach, nil
 }
 
-func (s service) CreateBreach(ctx context.Context, request CreateBreachRequest) (CreateBreachResponse, pkgError.Error) {
+func (s service) CreateBreach(ctx context.Context, request CreateBreachRequest) (string, pkgError.Error) {
 	err := request.Validate()
 	if err != nil {
-		return CreateBreachResponse{}, pkgError.SQLError[any](err, request)
+		return "", pkgError.SQLError[any](err, request)
 	}
 
 	villageID := utils.StringToUUID(request.VillageID)
-
-	var regID uuid.NullUUID
-	var orgName, orgEmail, orgAddress, orgPhone sql.NullString
-	if request.RegistryID != "" {
-		parsedID := utils.StringToUUID(request.RegistryID)
-		reg, err := s.db.GetRegistryEntityById(ctx, parsedID)
-		if err != nil {
-			return CreateBreachResponse{}, pkgError.ValidationError[CreateBreachRequest](fmt.Errorf("invalid registry id"), request)
-		}
-		regID = uuid.NullUUID{UUID: reg.ID, Valid: true}
-		orgName = sql.NullString{String: reg.Name, Valid: reg.Name != ""}
-		orgEmail = sql.NullString{String: reg.Email, Valid: reg.Email != ""}
-		orgAddress = sql.NullString{String: reg.StreetAddress, Valid: reg.StreetAddress != ""}
-		orgPhone = sql.NullString{String: reg.Phone, Valid: reg.Phone != ""}
-	} else {
-		orgName = sql.NullString{String: request.OrganizationName, Valid: request.OrganizationName != ""}
-		orgEmail = sql.NullString{String: request.OrganizationEmail, Valid: request.OrganizationEmail != ""}
-		orgAddress = sql.NullString{String: request.OrganizationAddress, Valid: request.OrganizationAddress != ""}
-		orgPhone = sql.NullString{String: request.OrganizationPhone, Valid: request.OrganizationPhone != ""}
-	}
 
 	var appID uuid.UUID
 	var trackingNumber string
@@ -127,77 +110,83 @@ func (s service) CreateBreach(ctx context.Context, request CreateBreachRequest) 
 	if request.TrackingNumber != "" {
 		app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
 		if err != nil {
-			return CreateBreachResponse{}, pkgError.ValidationError[CreateBreachRequest](fmt.Errorf("invalid tracking number"), request)
+			return "", pkgError.ValidationError[CreateBreachRequest](fmt.Errorf("invalid tracking number"), request)
 		}
 		appID = app.ID
 		trackingNumber = app.TrackingNumber
 	} else {
 		app, err := s.createApplication(ctx, utils.ApplicationTypeBreach, "BR")
 		if err != nil {
-			return CreateBreachResponse{}, pkgError.SQLError[CreateBreachRequest](err, request)
+			return "", pkgError.SQLError[CreateBreachRequest](err, request)
 		}
 		appID = app.ID
 		trackingNumber = app.TrackingNumber
 	}
 
+	if request.RegistryID != "" {
+		dbRegistry, err := s.db.GetRegistryEntityById(ctx, utils.StringToUUID(request.RegistryID))
+		if err != nil {
+			return "", pkgError.SQLError[CreateBreachRequest](err, request)
+		}
+		request.OrganizationName = dbRegistry.Name
+		request.OrganizationPhone = dbRegistry.Phone
+		request.OrganizationEmail = dbRegistry.Email
+	}
+
 	// Upsert breach
 	_, err = s.db.UpsertBreach(ctx, db.UpsertBreachParams{
 		ApplicationID:       appID,
-		RegistryID:          regID,
-		FirstName:           sql.NullString{String: request.FirstName, Valid: request.FirstName != ""},
-		LastName:            sql.NullString{String: request.LastName, Valid: request.LastName != ""},
+		RegistryID:          utils.NullUUID(utils.StringToUUID(request.RegistryID)),
+		FirstName:           request.FirstName,
+		LastName:            request.LastName,
 		EmailAddress:        request.EmailAddress,
-		PhoneNumber:         sql.NullString{String: request.PhoneNumber, Valid: request.PhoneNumber != ""},
-		OrganizationName:    orgName,
-		OrganizationEmail:   orgEmail,
-		OrganizationAddress: orgAddress,
-		OrganizationPhone:   orgPhone,
+		PhoneNumber:         request.PhoneNumber,
+		OrganizationName:    request.OrganizationName,
+		OrganizationEmail:   request.OrganizationEmail,
+		OrganizationAddress: request.OrganizationAddress,
+		OrganizationPhone:   utils.StringToNullString(request.OrganizationPhone),
 		VillageID:           villageID,
 	})
 	if err != nil {
-		return CreateBreachResponse{}, pkgError.SQLError[CreateBreachRequest](err, request)
+		return "", pkgError.SQLError[CreateBreachRequest](err, request)
 	}
 
-	return CreateBreachResponse{TrackingNumber: trackingNumber}, nil
+	return trackingNumber, nil
 }
 
-func (s service) GetBreachByTrackingNumber(ctx context.Context, req httpRequests.PagedRequest) (GetBreachResponse, pkgError.Error) {
+func (s service) GetBreachByTrackingNumber(ctx context.Context, req httpRequests.PagedRequest) (BreachResponse, pkgError.Error) {
 	trackingNumber := req.TrackingNumber
 	if strings.TrimSpace(trackingNumber) == "" {
-		return GetBreachResponse{}, pkgError.ValidationError[string](
+		return BreachResponse{}, pkgError.ValidationError[string](
 			fmt.Errorf("trackingNumber is required"), trackingNumber)
 	}
 
-	breach, err := s.db.GetBreachByTrackingNumber(ctx, trackingNumber)
+	item, err := s.db.GetBreachByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return GetBreachResponse{}, pkgError.NotFoundError[string](
+			return BreachResponse{}, pkgError.NotFoundError[string](
 				fmt.Errorf("breach not found"), trackingNumber)
 		}
-		return GetBreachResponse{}, pkgError.SQLError[string](err, trackingNumber)
+		return BreachResponse{}, pkgError.SQLError[string](err, trackingNumber)
 	}
 
-	return GetBreachResponse{
-		ID:                  breach.ID,
-		TrackingNumber:      breach.TrackingNumber,
-		ApplicationID:       breach.ApplicationID,
-		ApplicationStatus:   breach.ApplicationStatus,
-		RegistryID:          breach.RegistryID.UUID,
-		RegistryName:        utils.SQLNullStringToString(breach.RegistryName),
-		RegistryEmail:       utils.SQLNullStringToString(breach.RegistryEmail),
-		RegistryAddress:     utils.SQLNullStringToString(breach.RegistryAddress),
-		RegistryPhone:       utils.SQLNullStringToString(breach.RegistryPhone),
-		FirstName:           utils.SQLNullStringToString(breach.FirstName),
-		LastName:            utils.SQLNullStringToString(breach.LastName),
-		EmailAddress:        breach.EmailAddress,
-		PhoneNumber:         utils.SQLNullStringToString(breach.PhoneNumber),
-		OrganizationName:    utils.SQLNullStringToString(breach.OrganizationName),
-		OrganizationEmail:   utils.SQLNullStringToString(breach.OrganizationEmail),
-		OrganizationAddress: utils.SQLNullStringToString(breach.OrganizationAddress),
-		OrganizationPhone:   utils.SQLNullStringToString(breach.OrganizationPhone),
-		VillageID:           breach.VillageID,
-		CreatedAt:           breach.CreatedAt.Format(time.DateTime),
-		UpdatedAt:           breach.UpdatedAt.Format(time.DateTime),
+	return BreachResponse{
+		ID:                  item.ID,
+		TrackingNumber:      item.TrackingNumber,
+		ApplicationID:       item.ApplicationID,
+		ApplicationStatus:   item.ApplicationStatus,
+		RegistryID:          item.RegistryID.UUID,
+		FirstName:           item.FirstName,
+		LastName:            item.LastName,
+		EmailAddress:        item.EmailAddress,
+		PhoneNumber:         item.PhoneNumber,
+		OrganizationName:    item.OrganizationName,
+		OrganizationEmail:   item.OrganizationEmail,
+		OrganizationAddress: item.OrganizationAddress,
+		OrganizationPhone:   utils.SQLNullStringToString(item.OrganizationPhone),
+		VillageID:           item.VillageID,
+		CreatedAt:           item.CreatedAt.Format(time.DateTime),
+		UpdatedAt:           item.UpdatedAt.Format(time.DateTime),
 	}, nil
 }
 
@@ -833,4 +822,254 @@ func checkIfElementsExists(optionsA []string, data pgtype.JSONB) (allExist bool,
 	}
 
 	return len(missing) == 0, missing
+}
+
+func (s service) GetBreaches(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+
+	pagination := httpRequests.Pagination{}
+
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
+	}
+
+	if limit < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
+	}
+
+	pagination.Page = int(page)
+	pagination.Limit = int(limit)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.CountBreaches(ctx, db.CountBreachesParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		HasUserID: request.UserId != "",
+		UserID:    utils.NullUUID(utils.StringToUUID(request.UserId)),
+		StartDate: startDate,
+		EndDate:   endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListBreaches(ctx, db.ListBreachesParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		HasUserID: request.UserId != "",
+		UserID:    utils.NullUUID(utils.StringToUUID(request.UserId)),
+		StartDate: startDate,
+		EndDate:   endDate,
+		Limit:     limit,
+		Offset:    (page - 1) * limit,
+	})
+
+	if err != nil {
+		return pagination, pkgError.SQLError[any](err, nil)
+	}
+
+	res := make([]BreachResponse, 0)
+
+	for _, item := range data {
+		res = append(res, BreachResponse{
+			ID:                  item.ID,
+			TrackingNumber:      item.TrackingNumber,
+			ApplicationID:       item.ApplicationID,
+			ApplicationStatus:   item.ApplicationStatus,
+			RegistryID:          item.RegistryID.UUID,
+			FirstName:           item.FirstName,
+			LastName:            item.LastName,
+			EmailAddress:        item.EmailAddress,
+			PhoneNumber:         item.PhoneNumber,
+			OrganizationName:    item.OrganizationName,
+			OrganizationEmail:   item.OrganizationEmail,
+			OrganizationAddress: item.OrganizationAddress,
+			OrganizationPhone:   utils.SQLNullStringToString(item.OrganizationPhone),
+			VillageID:           item.VillageID,
+			CreatedAt:           item.ApplicationCreatedAt.Format(time.DateTime),
+			UpdatedAt:           item.ApplicationUpdatedAt.Format(time.DateTime),
+		})
+	}
+
+	pagination.Rows = res
+
+	return pagination, nil
+}
+
+func (s service) GetUserBreaches(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return httpRequests.Pagination{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+	pagination := httpRequests.Pagination{}
+
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
+	}
+
+	if limit < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
+	}
+
+	pagination.Page = int(page)
+	pagination.Limit = int(limit)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.CountBreaches(ctx, db.CountBreachesParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		HasUserID: true,
+		UserID:    utils.NullUUID(user.ID()),
+		StartDate: startDate,
+		EndDate:   endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListBreaches(ctx, db.ListBreachesParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		HasUserID: true,
+		UserID:    utils.NullUUID(user.ID()),
+		StartDate: startDate,
+		EndDate:   endDate,
+		Limit:     limit,
+		Offset:    (page - 1) * limit,
+	})
+
+	if err != nil {
+		return pagination, pkgError.SQLError[any](err, nil)
+	}
+
+	res := make([]BreachResponse, 0)
+
+	for _, item := range data {
+		res = append(res, BreachResponse{
+			ID:                  item.ID,
+			TrackingNumber:      item.TrackingNumber,
+			ApplicationID:       item.ApplicationID,
+			ApplicationStatus:   item.ApplicationStatus,
+			RegistryID:          item.RegistryID.UUID,
+			FirstName:           item.FirstName,
+			LastName:            item.LastName,
+			EmailAddress:        item.EmailAddress,
+			PhoneNumber:         item.PhoneNumber,
+			OrganizationName:    item.OrganizationName,
+			OrganizationEmail:   item.OrganizationEmail,
+			OrganizationAddress: item.OrganizationAddress,
+			OrganizationPhone:   utils.SQLNullStringToString(item.OrganizationPhone),
+			VillageID:           item.VillageID,
+			CreatedAt:           item.ApplicationCreatedAt.Format(time.DateTime),
+			UpdatedAt:           item.ApplicationUpdatedAt.Format(time.DateTime),
+		})
+	}
+
+	pagination.Rows = res
+
+	return pagination, nil
+}
+
+func (s service) Submit(ctx context.Context, request SubmitBreachRequest) (string, pkgError.Error) {
+	if request.TrackingNumber == "" {
+		return "", pkgError.ValidationError[SubmitBreachRequest](errors.New(
+			"tracking number is required"), request)
+	}
+
+	breach, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[string](err, request.TrackingNumber)
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "",
+			pkgError.SQLError[SubmitBreachRequest](
+				errors.New("unable to start transaction"), request)
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+
+	// Update status
+	updatedApp, err := qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     breach.ApplicationID,
+		Status: utils.ApplicationStatusSubmitted,
+	})
+	if err != nil {
+		return "",
+			pkgError.SQLError[SubmitBreachRequest](err, request)
+	}
+
+	batchResults := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
+		{ApplicationID: breach.ApplicationID, UserType: "TECHNICAL", ApprovalLevel: 1},
+		{ApplicationID: breach.ApplicationID, UserType: "COMPLIANCE", ApprovalLevel: 1},
+	})
+
+	// Check for errors during batch execution
+	var hasError bool
+	batchResults.Query(func(i int, actions []db.PendingAction, err error) {
+		if err != nil {
+			hasError = true
+		}
+	})
+
+	// Close and check for close errors
+	if err := batchResults.Close(); err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to close batch: %w", err), request)
+	}
+
+	if hasError {
+		return "", pkgError.SQLError[any](fmt.Errorf("one or more operations failed batch: %w", err), request)
+	}
+
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "",
+			pkgError.SQLError[SubmitBreachRequest](
+				errors.New("unable to commit transaction"), request)
+	}
+
+	return updatedApp.TrackingNumber, nil
 }

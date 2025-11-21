@@ -312,10 +312,69 @@ ORDER BY created_at ASC;
 
 
 
+-- name: ListBreaches :many
+SELECT b.*,
+       a.id         AS application_id,
+       a.tracking_number,
+       a.status     AS application_status,
+       a.created_at AS application_created_at,
+       a.updated_at AS application_updated_at
+FROM breaches b
+         JOIN applications a ON a.id = b.application_id
+WHERE (NOT COALESCE(@has_search::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               b.phone_number,b.email_address,b.organization_address, b.organization_email,b.organization_name,b.organization_phone
+       ) ILIKE '%' || @search::text || '%'
+    )
+  AND (NOT COALESCE(@has_type::boolean, false)
+    OR (
+           a.type = @type
+           ))
+  AND (
+    (NOT COALESCE(@has_status::boolean, false)
+        OR (
+         a.status = @status
+         ))
+    )
+  AND (
+    (NOT COALESCE(@has_user_id::boolean, false)
+        OR (
+         a.user_id = @user_id
+         ))
+    )
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR b.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR b.created_at <= @end_date::timestamp)
+ORDER BY a.created_at DESC
+LIMIT $1 OFFSET $2;
 
-
-
-
-
-
-
+-- name: CountBreaches :one
+SELECT COUNT(*) AS total
+FROM breaches b
+         JOIN applications a ON a.id = b.application_id
+WHERE (NOT COALESCE(@has_search::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               b.phone_number,b.email_address,b.organization_address, b.organization_email,b.organization_name,b.organization_phone
+       ) ILIKE '%' || @search::text || '%'
+    )
+  AND (NOT COALESCE(@has_type::boolean, false)
+    OR (
+           a.type = @type
+           ))
+  AND (
+    (NOT COALESCE(@has_status::boolean, false)
+        OR (
+         a.status = @status
+         ))
+    )
+  AND (
+    (NOT COALESCE(@has_user_id::boolean, false)
+        OR (
+         a.user_id = @user_id
+         ))
+    )
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR b.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR b.created_at <= @end_date::timestamp);
