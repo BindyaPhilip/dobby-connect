@@ -25,6 +25,7 @@ type RegistryServiceImpl interface {
 	GetEntityLicenseByID(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error)
 	GetEntityCurrentLicense(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error)
 	RenewLicense(ctx context.Context, request RenewLicenseRequest) (RenewLicenseResponse, pkgError.Error)
+	GetUserRegistry(ctx context.Context, request httpRequests.PagedRequest) (RegistryResponse, pkgError.Error)
 }
 
 func NewRegistryServiceImpl(db *internalSql.SqlDB, config *config.Config, logger *zap.Logger) RegistryServiceImpl {
@@ -110,8 +111,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 			Email:              item.Email,
 			Phone:              item.Phone,
 			ClassificationID:   item.ClassificationID,
-			//PrimaryRegulatorID:item.PrimaryRegulatorID,
-			TrackingNumber:     item.TrackingNumber,
+			PrimaryRegulatorID: item.PrimaryRegulatorID.UUID,
 			IsBanking:          item.IsBanking,
 			VillageID:          item.VillageID,
 			StreetAddress:      item.StreetAddress,
@@ -333,5 +333,44 @@ func (s service) RenewLicense(ctx context.Context, request RenewLicenseRequest) 
 	return RenewLicenseResponse{
 		TrackingNumber:    TrackingNumber,
 		OldTrackingNumber: license.Trackingnumber,
+	}, nil
+}
+
+func (s service) GetUserRegistry(ctx context.Context, request httpRequests.PagedRequest) (RegistryResponse, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return RegistryResponse{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+
+	item, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+	if err != nil {
+		return RegistryResponse{}, pkgError.SQLError[any](err, request)
+	}
+	categories, err := utils.JSONBToStringSlice(item.Category)
+	if err != nil {
+		return RegistryResponse{}, pkgError.ValidationError[any](err, nil)
+	}
+	return RegistryResponse{
+		ID:                 item.ID,
+		UserID:             item.UserID.UUID,
+		RegistrationNumber: item.RegistrationNumber,
+		LicenseNumber:      item.PdpoRegistrationNumber,
+		Name:               item.Name,
+		Email:              item.Email,
+		Phone:              item.Phone,
+		ClassificationID:   item.ClassificationID,
+		PrimaryRegulatorID: item.PrimaryRegulatorID.UUID,
+		IsBanking:          item.IsBanking,
+		VillageID:          item.VillageID,
+		StreetAddress:      item.StreetAddress,
+		Category:           categories,
+		NatureOfBusinessID: item.NatureOfBusinessID,
+		DateOfEffect:       item.DateOfEffect.Format(time.DateOnly),
+		ApplicationID:      item.ApplicationID,
+		Status:             string(item.Status),
+		CommencementDate:   item.CommencementDate.Format(time.DateOnly),
+		CreatedAt:          item.CreatedAt.Format(time.DateOnly),
+		UpdatedAt:          item.UpdatedAt.Format(time.DateOnly),
+		Type:               string(item.Type),
 	}, nil
 }
