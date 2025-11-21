@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgtype"
@@ -154,29 +153,11 @@ func (s service) GetRemedialActionPlan(ctx context.Context, request httpRequests
 		ComplianceTrackingNumber: item.ComplianceTrackingNumber,
 		ApplicationId:            item.ApplicationID,
 		ComplianceId:             item.ComplianceID,
-		CreatedAt:                item.ApplicationCreatedAt.Format(time.DateOnly),
-		UpdatedAt:                item.ApplicationUpdatedAt.Format(time.DateOnly),
 		Status:                   item.ApplicationStatus,
 		Filename:                 item.FileName,
+		CreatedAt:                item.ApplicationCreatedAt.Format(time.DateOnly),
+		UpdatedAt:                item.ApplicationUpdatedAt.Format(time.DateOnly),
 	}, nil
-}
-
-func formatUgandanNumber(phone string) string {
-	// Remove any existing spaces or dashes
-	cleaned := strings.ReplaceAll(phone, " ", "")
-	cleaned = strings.ReplaceAll(cleaned, "-", "")
-
-	// Remove leading zero if present
-	if strings.HasPrefix(cleaned, "0") {
-		cleaned = cleaned[1:]
-	} else if strings.HasPrefix(cleaned, "+256") {
-		return cleaned
-	} else if strings.HasPrefix(cleaned, "256") {
-		return "+" + cleaned
-	}
-
-	// Add Uganda country code
-	return "+256" + cleaned
 }
 
 func (s service) QueryRemedialActionPlan(ctx context.Context, request QueryRemedialActionPlanRequest) (string, pkgError.Error) {
@@ -466,7 +447,7 @@ func (s service) ApproveRemedialActionPlan(ctx context.Context, request ApproveR
 			Recipients: []external.Recipient{{
 				Name:  compliance.Name,
 				Email: compliance.Email,
-				Phone: formatUgandanNumber(compliance.Phone),
+				Phone: utils.FormatUgandanNumber(compliance.Phone),
 			}},
 			Data: map[string]any{
 				"trackingNumber": app.TrackingNumber,
