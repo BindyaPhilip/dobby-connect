@@ -881,7 +881,7 @@ func (s service) ApproveComplaint(ctx context.Context, request ApproveComplaintR
 			},
 			"Decision": map[string]any{
 				"ComplaintNumber":   app.TrackingNumber,
-				"Complainants":      fmt.Sprintf("%s %s", person.FirstName, person.LastName),
+				"Complainants":      []string{fmt.Sprintf("%s %s", person.FirstName, person.LastName)},
 				"ComplainantsCount": "one",
 				"Respondent":        complaint.OrganizationName,
 				"ComplaintDate":     complaint.CreatedAt,
