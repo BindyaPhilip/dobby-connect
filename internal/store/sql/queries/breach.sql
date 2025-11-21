@@ -251,8 +251,8 @@ ORDER BY value ASC;
 
 
 -- name: CreateBreachConsequence :one
-INSERT INTO breach_consequences (breach_id, consequence_type_id, scale_id, notes)
-VALUES ($1, $2, $3, $4) returning *;
+INSERT INTO breach_consequences (breach_id, consequence_type_id, notes)
+VALUES ($1, $2, $3) returning *;
 
 
 -- name: DeleteBreachConsequence :exec
