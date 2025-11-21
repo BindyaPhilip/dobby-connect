@@ -18,38 +18,33 @@ const countBreaches = `-- name: CountBreaches :one
 SELECT COUNT(*) AS total
 FROM breaches b
          JOIN applications a ON a.id = b.application_id
+         JOIN registry r ON b.registry_id = r.id
 WHERE (NOT COALESCE($1::boolean, false)
     OR CONCAT_WS(
                ' ',
                a.tracking_number,
-               b.phone_number,b.email_address,b.organization_address, b.organization_email,b.organization_name,b.organization_phone
+               r.name, r.email, r.street_address, r.phone
        ) ILIKE '%' || $2::text || '%'
     )
-  AND (NOT COALESCE($3::boolean, false)
-    OR (
-           a.type = $4
-           ))
+  AND (
+    (NOT COALESCE($3::boolean, false)
+        OR (
+         a.status = $4
+         ))
+    )
   AND (
     (NOT COALESCE($5::boolean, false)
         OR (
-         a.status = $6
+         a.user_id = $6
          ))
     )
-  AND (
-    (NOT COALESCE($7::boolean, false)
-        OR (
-         a.user_id = $8
-         ))
-    )
-  AND ($9::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $9::timestamp)
-  AND ($10::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $10::timestamp)
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $8::timestamp)
 `
 
 type CountBreachesParams struct {
 	HasSearch bool          `json:"hasSearch"`
 	Search    string        `json:"search"`
-	HasType   bool          `json:"hasType"`
-	Type      string        `json:"type"`
 	HasStatus bool          `json:"hasStatus"`
 	Status    string        `json:"status"`
 	HasUserID bool          `json:"hasUserId"`
@@ -62,8 +57,6 @@ func (q *Queries) CountBreaches(ctx context.Context, arg CountBreachesParams) (i
 	row := q.db.QueryRow(ctx, countBreaches,
 		arg.HasSearch,
 		arg.Search,
-		arg.HasType,
-		arg.Type,
 		arg.HasStatus,
 		arg.Status,
 		arg.HasUserID,
@@ -78,7 +71,8 @@ func (q *Queries) CountBreaches(ctx context.Context, arg CountBreachesParams) (i
 
 const createBreachConsequence = `-- name: CreateBreachConsequence :one
 INSERT INTO breach_consequences (breach_id, consequence_type_id, notes)
-VALUES ($1, $2, $3) returning id, breach_id, consequence_type_id, scale_id, notes, created_at, updated_at
+VALUES ($1, $2, $3)
+returning id, breach_id, consequence_type_id, scale_id, notes, created_at, updated_at
 `
 
 type CreateBreachConsequenceParams struct {
@@ -103,14 +97,13 @@ func (q *Queries) CreateBreachConsequence(ctx context.Context, arg CreateBreachC
 }
 
 const createBreachDataCollection = `-- name: CreateBreachDataCollection :exec
-INSERT INTO breach_data_collections (
-    breach_id,
-    data_collection_id,
-    name,
-    options,
-    created_at,
-    updated_at
-) VALUES ($1, $2, $3, $4, now(), now())
+INSERT INTO breach_data_collections (breach_id,
+                                     data_collection_id,
+                                     name,
+                                     options,
+                                     created_at,
+                                     updated_at)
+VALUES ($1, $2, $3, $4, now(), now())
 `
 
 type CreateBreachDataCollectionParams struct {
@@ -131,14 +124,13 @@ func (q *Queries) CreateBreachDataCollection(ctx context.Context, arg CreateBrea
 }
 
 const createBreachDataSubject = `-- name: CreateBreachDataSubject :exec
-INSERT INTO breach_data_subjects (
-    breach_id,
-    data_collection_id,
-    name,
-    options,
-    created_at,
-    updated_at
-) VALUES ($1, $2, $3, $4, now(), now())
+INSERT INTO breach_data_subjects (breach_id,
+                                  data_collection_id,
+                                  name,
+                                  options,
+                                  created_at,
+                                  updated_at)
+VALUES ($1, $2, $3, $4, now(), now())
 `
 
 type CreateBreachDataSubjectParams struct {
@@ -160,7 +152,8 @@ func (q *Queries) CreateBreachDataSubject(ctx context.Context, arg CreateBreachD
 
 const createBreachPotentialHarm = `-- name: CreateBreachPotentialHarm :one
 INSERT INTO breach_potential_harms (breach_id, harm_id, submitted_by_first_name, submitted_by_last_name, created_at)
-VALUES ($1, $2, $3, $4, now()) RETURNING id, breach_id, harm_id, created_at, submitted_by_first_name, submitted_by_last_name
+VALUES ($1, $2, $3, $4, now())
+RETURNING id, breach_id, harm_id, created_at, submitted_by_first_name, submitted_by_last_name
 `
 
 type CreateBreachPotentialHarmParams struct {
@@ -190,7 +183,9 @@ func (q *Queries) CreateBreachPotentialHarm(ctx context.Context, arg CreateBreac
 }
 
 const deleteBreachConsequence = `-- name: DeleteBreachConsequence :exec
-DELETE FROM breach_consequences WHERE breach_id = $1
+DELETE
+FROM breach_consequences
+WHERE breach_id = $1
 `
 
 func (q *Queries) DeleteBreachConsequence(ctx context.Context, breachID uuid.UUID) error {
@@ -199,7 +194,8 @@ func (q *Queries) DeleteBreachConsequence(ctx context.Context, breachID uuid.UUI
 }
 
 const deleteBreachDataCollectionsByBreachID = `-- name: DeleteBreachDataCollectionsByBreachID :exec
-DELETE FROM breach_data_collections
+DELETE
+FROM breach_data_collections
 WHERE breach_id = $1
 `
 
@@ -209,7 +205,8 @@ func (q *Queries) DeleteBreachDataCollectionsByBreachID(ctx context.Context, bre
 }
 
 const deleteBreachDataSubjectsByBreachID = `-- name: DeleteBreachDataSubjectsByBreachID :exec
-DELETE FROM breach_data_subjects
+DELETE
+FROM breach_data_subjects
 WHERE breach_id = $1
 `
 
@@ -219,7 +216,9 @@ func (q *Queries) DeleteBreachDataSubjectsByBreachID(ctx context.Context, breach
 }
 
 const deleteBreachPotentialHarm = `-- name: DeleteBreachPotentialHarm :exec
-    DELETE FROM breach_potential_harms WHERE breach_id = $1
+DELETE
+FROM breach_potential_harms
+WHERE breach_id = $1
 `
 
 func (q *Queries) DeleteBreachPotentialHarm(ctx context.Context, breachID uuid.UUID) error {
@@ -230,10 +229,10 @@ func (q *Queries) DeleteBreachPotentialHarm(ctx context.Context, breachID uuid.U
 const getBreachAttachmentsByBreachID = `-- name: GetBreachAttachmentsByBreachID :many
 SELECT id,
        breach_id,
-    key,
-    file_name,
-    created_at,
-    updated_at
+       key,
+       file_name,
+       created_at,
+       updated_at
 FROM breach_attachments
 WHERE breach_id = $1
 ORDER BY created_at ASC
@@ -267,27 +266,18 @@ func (q *Queries) GetBreachAttachmentsByBreachID(ctx context.Context, breachID u
 }
 
 const getBreachByApplicationID = `-- name: GetBreachByApplicationID :one
-SELECT
-    b.id,
-    a.tracking_number,
-    a.status as application_status,
-    b.application_id,
-    b.registry_id,
-    r.name AS registry_name,
-    r.email AS registry_email,
-    r.street_address AS registry_address,
-    r.phone AS registry_phone,
-    b.first_name,
-    b.last_name,
-    b.email_address,
-    b.phone_number,
-    b.organization_name,
-    b.organization_email,
-    b.organization_address,
-    b.organization_phone,
-    b.village_id,
-    b.created_at,
-    b.updated_at
+SELECT b.id,
+       a.tracking_number,
+       a.status as application_status,
+       b.application_id,
+       b.registry_id,
+       r.name,
+       r.email,
+       r.street_address,
+       r.phone,
+       r.village_id,
+       b.created_at,
+       b.updated_at
 FROM breaches b
          JOIN applications a ON b.application_id = a.id
          LEFT JOIN registry r ON b.registry_id = r.id
@@ -295,26 +285,18 @@ WHERE b.application_id = $1
 `
 
 type GetBreachByApplicationIDRow struct {
-	ID                  uuid.UUID      `json:"id"`
-	TrackingNumber      string         `json:"trackingNumber"`
-	ApplicationStatus   string         `json:"applicationStatus"`
-	ApplicationID       uuid.UUID      `json:"applicationId"`
-	RegistryID          uuid.NullUUID  `json:"registryId"`
-	RegistryName        sql.NullString `json:"registryName"`
-	RegistryEmail       sql.NullString `json:"registryEmail"`
-	RegistryAddress     sql.NullString `json:"registryAddress"`
-	RegistryPhone       sql.NullString `json:"registryPhone"`
-	FirstName           string         `json:"firstName"`
-	LastName            string         `json:"lastName"`
-	EmailAddress        string         `json:"emailAddress"`
-	PhoneNumber         string         `json:"phoneNumber"`
-	OrganizationName    string         `json:"organizationName"`
-	OrganizationEmail   string         `json:"organizationEmail"`
-	OrganizationAddress string         `json:"organizationAddress"`
-	OrganizationPhone   sql.NullString `json:"organizationPhone"`
-	VillageID           uuid.UUID      `json:"villageId"`
-	CreatedAt           time.Time      `json:"createdAt"`
-	UpdatedAt           time.Time      `json:"updatedAt"`
+	ID                uuid.UUID      `json:"id"`
+	TrackingNumber    string         `json:"trackingNumber"`
+	ApplicationStatus string         `json:"applicationStatus"`
+	ApplicationID     uuid.UUID      `json:"applicationId"`
+	RegistryID        uuid.UUID      `json:"registryId"`
+	Name              sql.NullString `json:"name"`
+	Email             sql.NullString `json:"email"`
+	StreetAddress     sql.NullString `json:"streetAddress"`
+	Phone             sql.NullString `json:"phone"`
+	VillageID         uuid.NullUUID  `json:"villageId"`
+	CreatedAt         time.Time      `json:"createdAt"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
 }
 
 func (q *Queries) GetBreachByApplicationID(ctx context.Context, applicationID uuid.UUID) (GetBreachByApplicationIDRow, error) {
@@ -326,18 +308,10 @@ func (q *Queries) GetBreachByApplicationID(ctx context.Context, applicationID uu
 		&i.ApplicationStatus,
 		&i.ApplicationID,
 		&i.RegistryID,
-		&i.RegistryName,
-		&i.RegistryEmail,
-		&i.RegistryAddress,
-		&i.RegistryPhone,
-		&i.FirstName,
-		&i.LastName,
-		&i.EmailAddress,
-		&i.PhoneNumber,
-		&i.OrganizationName,
-		&i.OrganizationEmail,
-		&i.OrganizationAddress,
-		&i.OrganizationPhone,
+		&i.Name,
+		&i.Email,
+		&i.StreetAddress,
+		&i.Phone,
 		&i.VillageID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -346,54 +320,37 @@ func (q *Queries) GetBreachByApplicationID(ctx context.Context, applicationID uu
 }
 
 const getBreachByTrackingNumber = `-- name: GetBreachByTrackingNumber :one
-SELECT
-    b.id,
-    a.tracking_number,
-    a.status as application_status,
-    b.application_id,
-    b.registry_id,
-    r.name AS registry_name,
-    r.email AS registry_email,
-    r.street_address AS registry_address,
-    r.phone AS registry_phone,
-    b.first_name,
-    b.last_name,
-    b.email_address,
-    b.phone_number,
-    b.organization_name,
-    b.organization_email,
-    b.organization_address,
-    b.organization_phone,
-    b.village_id,
-    b.created_at,
-    b.updated_at
+SELECT b.id,
+       a.tracking_number,
+       a.status as application_status,
+       b.application_id,
+       b.registry_id,
+       r.name,
+       r.email,
+       r.street_address,
+       r.phone,
+       r.village_id,
+       b.created_at,
+       b.updated_at
 FROM breaches b
          JOIN applications a ON b.application_id = a.id
-         LEFT JOIN registry r ON b.registry_id = r.id
+         JOIN registry r ON b.registry_id = r.id
 WHERE a.tracking_number = $1
 `
 
 type GetBreachByTrackingNumberRow struct {
-	ID                  uuid.UUID      `json:"id"`
-	TrackingNumber      string         `json:"trackingNumber"`
-	ApplicationStatus   string         `json:"applicationStatus"`
-	ApplicationID       uuid.UUID      `json:"applicationId"`
-	RegistryID          uuid.NullUUID  `json:"registryId"`
-	RegistryName        sql.NullString `json:"registryName"`
-	RegistryEmail       sql.NullString `json:"registryEmail"`
-	RegistryAddress     sql.NullString `json:"registryAddress"`
-	RegistryPhone       sql.NullString `json:"registryPhone"`
-	FirstName           string         `json:"firstName"`
-	LastName            string         `json:"lastName"`
-	EmailAddress        string         `json:"emailAddress"`
-	PhoneNumber         string         `json:"phoneNumber"`
-	OrganizationName    string         `json:"organizationName"`
-	OrganizationEmail   string         `json:"organizationEmail"`
-	OrganizationAddress string         `json:"organizationAddress"`
-	OrganizationPhone   sql.NullString `json:"organizationPhone"`
-	VillageID           uuid.UUID      `json:"villageId"`
-	CreatedAt           time.Time      `json:"createdAt"`
-	UpdatedAt           time.Time      `json:"updatedAt"`
+	ID                uuid.UUID `json:"id"`
+	TrackingNumber    string    `json:"trackingNumber"`
+	ApplicationStatus string    `json:"applicationStatus"`
+	ApplicationID     uuid.UUID `json:"applicationId"`
+	RegistryID        uuid.UUID `json:"registryId"`
+	Name              string    `json:"name"`
+	Email             string    `json:"email"`
+	StreetAddress     string    `json:"streetAddress"`
+	Phone             string    `json:"phone"`
+	VillageID         uuid.UUID `json:"villageId"`
+	CreatedAt         time.Time `json:"createdAt"`
+	UpdatedAt         time.Time `json:"updatedAt"`
 }
 
 func (q *Queries) GetBreachByTrackingNumber(ctx context.Context, trackingNumber string) (GetBreachByTrackingNumberRow, error) {
@@ -405,18 +362,10 @@ func (q *Queries) GetBreachByTrackingNumber(ctx context.Context, trackingNumber 
 		&i.ApplicationStatus,
 		&i.ApplicationID,
 		&i.RegistryID,
-		&i.RegistryName,
-		&i.RegistryEmail,
-		&i.RegistryAddress,
-		&i.RegistryPhone,
-		&i.FirstName,
-		&i.LastName,
-		&i.EmailAddress,
-		&i.PhoneNumber,
-		&i.OrganizationName,
-		&i.OrganizationEmail,
-		&i.OrganizationAddress,
-		&i.OrganizationPhone,
+		&i.Name,
+		&i.Email,
+		&i.StreetAddress,
+		&i.Phone,
 		&i.VillageID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -425,11 +374,10 @@ func (q *Queries) GetBreachByTrackingNumber(ctx context.Context, trackingNumber 
 }
 
 const getBreachConsequenceTypes = `-- name: GetBreachConsequenceTypes :many
-SELECT
-    id,
-    name,
-    description,
-    created_at
+SELECT id,
+       name,
+       description,
+       created_at
 FROM breach_consequence_types
 ORDER BY created_at ASC
 `
@@ -460,24 +408,23 @@ func (q *Queries) GetBreachConsequenceTypes(ctx context.Context) ([]BreachConseq
 }
 
 const getBreachConsequencesByTrackingNumber = `-- name: GetBreachConsequencesByTrackingNumber :many
-SELECT
-    bc.id,
-    bc.breach_id,
-    bc.consequence_type_id,
-    ctype.name AS consequence_type_name,
-    ctype.description AS consequence_type_description,
-    bc.scale_id,
-    cscale.value AS scale_value,
-    cscale.name AS scale_name,
-    cscale.description AS scale_description,
-    bc.notes,
-    bc.created_at,
-    bc.updated_at
+SELECT bc.id,
+       bc.breach_id,
+       bc.consequence_type_id,
+       ctype.name         AS consequence_type_name,
+       ctype.description  AS consequence_type_description,
+       bc.scale_id,
+       cscale.value       AS scale_value,
+       cscale.name        AS scale_name,
+       cscale.description AS scale_description,
+       bc.notes,
+       bc.created_at,
+       bc.updated_at
 FROM breach_consequences bc
          JOIN breach_consequence_types ctype ON bc.consequence_type_id = ctype.id
          JOIN breach_consequence_scales cscale ON bc.scale_id = cscale.id
          JOIN breaches br ON br.id = bc.breach_id
-        JOIN applications a ON a.id = br.application_id
+         JOIN applications a ON a.id = br.application_id
 WHERE a.tracking_number = $1
 ORDER BY bc.created_at
 `
@@ -531,14 +478,13 @@ func (q *Queries) GetBreachConsequencesByTrackingNumber(ctx context.Context, tra
 }
 
 const getBreachDataCollectionsByBreachID = `-- name: GetBreachDataCollectionsByBreachID :many
-SELECT
-    id,
-    breach_id,
-    data_collection_id,
-    name,
-    options,
-    created_at,
-    updated_at
+SELECT id,
+       breach_id,
+       data_collection_id,
+       name,
+       options,
+       created_at,
+       updated_at
 FROM breach_data_collections
 WHERE breach_id = $1
 ORDER BY created_at ASC
@@ -573,14 +519,13 @@ func (q *Queries) GetBreachDataCollectionsByBreachID(ctx context.Context, breach
 }
 
 const getBreachDataSubjectsByBreachID = `-- name: GetBreachDataSubjectsByBreachID :many
-SELECT
-    id,
-    breach_id,
-    data_collection_id,
-    name,
-    options,
-    created_at,
-    updated_at
+SELECT id,
+       breach_id,
+       data_collection_id,
+       name,
+       options,
+       created_at,
+       updated_at
 FROM breach_data_subjects
 WHERE breach_id = $1
 ORDER BY created_at ASC
@@ -615,21 +560,20 @@ func (q *Queries) GetBreachDataSubjectsByBreachID(ctx context.Context, breachID 
 }
 
 const getBreachDetailsForTrackingNumber = `-- name: GetBreachDetailsForTrackingNumber :one
-SELECT
-    id,
-    breach_id,
-    breach_date,
-    details,
-    likely_causes,
-    affected_data_subjects_count,
-    individuals_aware,
-    awareness_method,
-    awareness_details,
-    individuals_complained,
-    complaint_details,
-    reported_to_authorities,
-    created_at,
-    updated_at
+SELECT id,
+       breach_id,
+       breach_date,
+       details,
+       likely_causes,
+       affected_data_subjects_count,
+       individuals_aware,
+       awareness_method,
+       awareness_details,
+       individuals_complained,
+       complaint_details,
+       reported_to_authorities,
+       created_at,
+       updated_at
 FROM breach_details
 WHERE breach_id = $1
 `
@@ -657,13 +601,12 @@ func (q *Queries) GetBreachDetailsForTrackingNumber(ctx context.Context, breachI
 }
 
 const getBreachPotentialHarmsByTrackingNumber = `-- name: GetBreachPotentialHarmsByTrackingNumber :many
-SELECT
-    bph.harm_id,
-    ph.name AS harm_name,
-    ph.description AS harm_description,
-    bph.submitted_by_first_name,
-    bph.submitted_by_last_name,
-    bph.created_at
+SELECT bph.harm_id,
+       ph.name        AS harm_name,
+       ph.description AS harm_description,
+       bph.submitted_by_first_name,
+       bph.submitted_by_last_name,
+       bph.created_at
 FROM breach_potential_harms bph
          JOIN potential_harms ph ON ph.id = bph.harm_id
          JOIN breaches b ON bph.breach_id = b.id
@@ -708,13 +651,12 @@ func (q *Queries) GetBreachPotentialHarmsByTrackingNumber(ctx context.Context, t
 }
 
 const getBreachPotentialHarmsWithDetailsByBreachID = `-- name: GetBreachPotentialHarmsWithDetailsByBreachID :many
-SELECT
-    bph.harm_id,
-    ph.name AS harm_name,
-    ph.description AS harm_description,
-    bph.submitted_by_first_name,
-    bph.submitted_by_last_name,
-    bph.created_at
+SELECT bph.harm_id,
+       ph.name        AS harm_name,
+       ph.description AS harm_description,
+       bph.submitted_by_first_name,
+       bph.submitted_by_last_name,
+       bph.created_at
 FROM breach_potential_harms bph
          JOIN potential_harms ph ON ph.id = bph.harm_id
 WHERE bph.breach_id = $1
@@ -758,12 +700,11 @@ func (q *Queries) GetBreachPotentialHarmsWithDetailsByBreachID(ctx context.Conte
 }
 
 const getConsequenceScales = `-- name: GetConsequenceScales :many
-SELECT
-    id,
-    value,
-    name,
-    description,
-    created_at
+SELECT id,
+       value,
+       name,
+       description,
+       created_at
 FROM breach_consequence_scales
 ORDER BY value ASC
 `
@@ -820,10 +761,10 @@ func (q *Queries) GetContainmentRecoveryByBreachID(ctx context.Context, breachID
 }
 
 const getContainmentRecoveryByTrackingNumber = `-- name: GetContainmentRecoveryByTrackingNumber :one
-SELECT cr.id, breach_id, measures_before_breach, preventive_measures, remedial_actions, minimized_effect_taken, minimized_effect_details, data_recovered, data_recovery_details, cr.created_at, cr.updated_at, b.id, application_id, registry_id, first_name, last_name, email_address, phone_number, organization_name, organization_email, organization_address, organization_phone, village_id, b.created_at, b.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
+SELECT cr.id, breach_id, measures_before_breach, preventive_measures, remedial_actions, minimized_effect_taken, minimized_effect_details, data_recovered, data_recovery_details, cr.created_at, cr.updated_at, b.id, application_id, registry_id, b.created_at, b.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
 FROM containment_recovery cr
-JOIN breaches b ON cr.breach_id = b.id
-JOIN applications a ON b.application_id = a.id
+         JOIN breaches b ON cr.breach_id = b.id
+         JOIN applications a ON b.application_id = a.id
 WHERE a.tracking_number = $1
 `
 
@@ -841,16 +782,7 @@ type GetContainmentRecoveryByTrackingNumberRow struct {
 	UpdatedAt              time.Time      `json:"updatedAt"`
 	ID_2                   uuid.UUID      `json:"id2"`
 	ApplicationID          uuid.UUID      `json:"applicationId"`
-	RegistryID             uuid.NullUUID  `json:"registryId"`
-	FirstName              string         `json:"firstName"`
-	LastName               string         `json:"lastName"`
-	EmailAddress           string         `json:"emailAddress"`
-	PhoneNumber            string         `json:"phoneNumber"`
-	OrganizationName       string         `json:"organizationName"`
-	OrganizationEmail      string         `json:"organizationEmail"`
-	OrganizationAddress    string         `json:"organizationAddress"`
-	OrganizationPhone      sql.NullString `json:"organizationPhone"`
-	VillageID              uuid.UUID      `json:"villageId"`
+	RegistryID             uuid.UUID      `json:"registryId"`
 	CreatedAt_2            time.Time      `json:"createdAt2"`
 	UpdatedAt_2            time.Time      `json:"updatedAt2"`
 	ID_3                   uuid.UUID      `json:"id3"`
@@ -880,15 +812,6 @@ func (q *Queries) GetContainmentRecoveryByTrackingNumber(ctx context.Context, tr
 		&i.ID_2,
 		&i.ApplicationID,
 		&i.RegistryID,
-		&i.FirstName,
-		&i.LastName,
-		&i.EmailAddress,
-		&i.PhoneNumber,
-		&i.OrganizationName,
-		&i.OrganizationEmail,
-		&i.OrganizationAddress,
-		&i.OrganizationPhone,
-		&i.VillageID,
 		&i.CreatedAt_2,
 		&i.UpdatedAt_2,
 		&i.ID_3,
@@ -903,11 +826,10 @@ func (q *Queries) GetContainmentRecoveryByTrackingNumber(ctx context.Context, tr
 }
 
 const getPotentialHarms = `-- name: GetPotentialHarms :many
-SELECT
-    id,
-    name,
-    description,
-    created_at
+SELECT id,
+       name,
+       description,
+       created_at
 FROM potential_harms
 ORDER BY created_at ASC
 `
@@ -938,7 +860,12 @@ func (q *Queries) GetPotentialHarms(ctx context.Context) ([]PotentialHarm, error
 }
 
 const listBreaches = `-- name: ListBreaches :many
-SELECT b.id, b.application_id, b.registry_id, b.first_name, b.last_name, b.email_address, b.phone_number, b.organization_name, b.organization_email, b.organization_address, b.organization_phone, b.village_id, b.created_at, b.updated_at,
+SELECT b.id, b.application_id, b.registry_id, b.created_at, b.updated_at,
+       r.name,
+       r.email,
+       r.street_address,
+       r.phone,
+       r.village_id,
        a.id         AS application_id,
        a.tracking_number,
        a.status     AS application_status,
@@ -946,31 +873,28 @@ SELECT b.id, b.application_id, b.registry_id, b.first_name, b.last_name, b.email
        a.updated_at AS application_updated_at
 FROM breaches b
          JOIN applications a ON a.id = b.application_id
+         JOIN registry r ON b.registry_id = r.id
 WHERE (NOT COALESCE($3::boolean, false)
     OR CONCAT_WS(
                ' ',
                a.tracking_number,
-               b.phone_number,b.email_address,b.organization_address, b.organization_email,b.organization_name,b.organization_phone
+               r.name, r.email, r.street_address, r.phone
        ) ILIKE '%' || $4::text || '%'
     )
-  AND (NOT COALESCE($5::boolean, false)
-    OR (
-           a.type = $6
-           ))
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         a.status = $6
+         ))
+    )
   AND (
     (NOT COALESCE($7::boolean, false)
         OR (
-         a.status = $8
+         a.user_id = $8
          ))
     )
-  AND (
-    (NOT COALESCE($9::boolean, false)
-        OR (
-         a.user_id = $10
-         ))
-    )
-  AND ($11::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $11::timestamp)
-  AND ($12::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $12::timestamp)
+  AND ($9::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $9::timestamp)
+  AND ($10::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $10::timestamp)
 ORDER BY a.created_at DESC
 LIMIT $1 OFFSET $2
 `
@@ -980,8 +904,6 @@ type ListBreachesParams struct {
 	Offset    int32         `json:"offset"`
 	HasSearch bool          `json:"hasSearch"`
 	Search    string        `json:"search"`
-	HasType   bool          `json:"hasType"`
-	Type      string        `json:"type"`
 	HasStatus bool          `json:"hasStatus"`
 	Status    string        `json:"status"`
 	HasUserID bool          `json:"hasUserId"`
@@ -991,25 +913,21 @@ type ListBreachesParams struct {
 }
 
 type ListBreachesRow struct {
-	ID                   uuid.UUID      `json:"id"`
-	ApplicationID        uuid.UUID      `json:"applicationId"`
-	RegistryID           uuid.NullUUID  `json:"registryId"`
-	FirstName            string         `json:"firstName"`
-	LastName             string         `json:"lastName"`
-	EmailAddress         string         `json:"emailAddress"`
-	PhoneNumber          string         `json:"phoneNumber"`
-	OrganizationName     string         `json:"organizationName"`
-	OrganizationEmail    string         `json:"organizationEmail"`
-	OrganizationAddress  string         `json:"organizationAddress"`
-	OrganizationPhone    sql.NullString `json:"organizationPhone"`
-	VillageID            uuid.UUID      `json:"villageId"`
-	CreatedAt            time.Time      `json:"createdAt"`
-	UpdatedAt            time.Time      `json:"updatedAt"`
-	ApplicationID_2      uuid.UUID      `json:"applicationId2"`
-	TrackingNumber       string         `json:"trackingNumber"`
-	ApplicationStatus    string         `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time      `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time      `json:"applicationUpdatedAt"`
+	ID                   uuid.UUID `json:"id"`
+	ApplicationID        uuid.UUID `json:"applicationId"`
+	RegistryID           uuid.UUID `json:"registryId"`
+	CreatedAt            time.Time `json:"createdAt"`
+	UpdatedAt            time.Time `json:"updatedAt"`
+	Name                 string    `json:"name"`
+	Email                string    `json:"email"`
+	StreetAddress        string    `json:"streetAddress"`
+	Phone                string    `json:"phone"`
+	VillageID            uuid.UUID `json:"villageId"`
+	ApplicationID_2      uuid.UUID `json:"applicationId2"`
+	TrackingNumber       string    `json:"trackingNumber"`
+	ApplicationStatus    string    `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) ListBreaches(ctx context.Context, arg ListBreachesParams) ([]ListBreachesRow, error) {
@@ -1018,8 +936,6 @@ func (q *Queries) ListBreaches(ctx context.Context, arg ListBreachesParams) ([]L
 		arg.Offset,
 		arg.HasSearch,
 		arg.Search,
-		arg.HasType,
-		arg.Type,
 		arg.HasStatus,
 		arg.Status,
 		arg.HasUserID,
@@ -1038,17 +954,13 @@ func (q *Queries) ListBreaches(ctx context.Context, arg ListBreachesParams) ([]L
 			&i.ID,
 			&i.ApplicationID,
 			&i.RegistryID,
-			&i.FirstName,
-			&i.LastName,
-			&i.EmailAddress,
-			&i.PhoneNumber,
-			&i.OrganizationName,
-			&i.OrganizationEmail,
-			&i.OrganizationAddress,
-			&i.OrganizationPhone,
-			&i.VillageID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Name,
+			&i.Email,
+			&i.StreetAddress,
+			&i.Phone,
+			&i.VillageID,
 			&i.ApplicationID_2,
 			&i.TrackingNumber,
 			&i.ApplicationStatus,
@@ -1066,84 +978,29 @@ func (q *Queries) ListBreaches(ctx context.Context, arg ListBreachesParams) ([]L
 }
 
 const upsertBreach = `-- name: UpsertBreach :one
-INSERT INTO breaches (
-    application_id,
-    registry_id,
-    first_name,
-    last_name,
-    email_address,
-    phone_number,
-    organization_name,
-    organization_email,
-    organization_address,
-    organization_phone,
-    village_id,
-    created_at,
-    updated_at
-)
-VALUES (
-           $1, $2, $3, $4, $5, $6,
-           $7, $8, $9, $10, $11,
-           now(), now()
-       )
-    ON CONFLICT (application_id)
-DO UPDATE SET
-    registry_id = EXCLUDED.registry_id,
-           first_name = EXCLUDED.first_name,
-           last_name = EXCLUDED.last_name,
-           email_address = EXCLUDED.email_address,
-           phone_number = EXCLUDED.phone_number,
-           organization_name = EXCLUDED.organization_name,
-           organization_email = EXCLUDED.organization_email,
-           organization_address = EXCLUDED.organization_address,
-           organization_phone = EXCLUDED.organization_phone,
-           village_id = EXCLUDED.village_id,
-           updated_at = now()
-           RETURNING id, application_id, registry_id, first_name, last_name, email_address, phone_number, organization_name, organization_email, organization_address, organization_phone, village_id, created_at, updated_at
+INSERT INTO breaches (application_id,
+                      registry_id,
+                      created_at,
+                      updated_at)
+VALUES ($1, $2,
+        now(), now())
+ON CONFLICT (application_id)
+    DO UPDATE SET updated_at = now()
+RETURNING id, application_id, registry_id, created_at, updated_at
 `
 
 type UpsertBreachParams struct {
-	ApplicationID       uuid.UUID      `json:"applicationId"`
-	RegistryID          uuid.NullUUID  `json:"registryId"`
-	FirstName           string         `json:"firstName"`
-	LastName            string         `json:"lastName"`
-	EmailAddress        string         `json:"emailAddress"`
-	PhoneNumber         string         `json:"phoneNumber"`
-	OrganizationName    string         `json:"organizationName"`
-	OrganizationEmail   string         `json:"organizationEmail"`
-	OrganizationAddress string         `json:"organizationAddress"`
-	OrganizationPhone   sql.NullString `json:"organizationPhone"`
-	VillageID           uuid.UUID      `json:"villageId"`
+	ApplicationID uuid.UUID `json:"applicationId"`
+	RegistryID    uuid.UUID `json:"registryId"`
 }
 
 func (q *Queries) UpsertBreach(ctx context.Context, arg UpsertBreachParams) (Breach, error) {
-	row := q.db.QueryRow(ctx, upsertBreach,
-		arg.ApplicationID,
-		arg.RegistryID,
-		arg.FirstName,
-		arg.LastName,
-		arg.EmailAddress,
-		arg.PhoneNumber,
-		arg.OrganizationName,
-		arg.OrganizationEmail,
-		arg.OrganizationAddress,
-		arg.OrganizationPhone,
-		arg.VillageID,
-	)
+	row := q.db.QueryRow(ctx, upsertBreach, arg.ApplicationID, arg.RegistryID)
 	var i Breach
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
 		&i.RegistryID,
-		&i.FirstName,
-		&i.LastName,
-		&i.EmailAddress,
-		&i.PhoneNumber,
-		&i.OrganizationName,
-		&i.OrganizationEmail,
-		&i.OrganizationAddress,
-		&i.OrganizationPhone,
-		&i.VillageID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -1153,9 +1010,9 @@ func (q *Queries) UpsertBreach(ctx context.Context, arg UpsertBreachParams) (Bre
 const upsertBreachAttachment = `-- name: UpsertBreachAttachment :exec
 INSERT INTO breach_attachments (breach_id, key, file_name)
 VALUES ($1, $2, $3)
-    ON CONFLICT (breach_id, key) DO UPDATE
-                                        SET file_name = EXCLUDED.file_name,
-                                        updated_at = NOW()
+ON CONFLICT (breach_id, key) DO UPDATE
+    SET file_name  = EXCLUDED.file_name,
+        updated_at = NOW()
 `
 
 type UpsertBreachAttachmentParams struct {
@@ -1170,36 +1027,32 @@ func (q *Queries) UpsertBreachAttachment(ctx context.Context, arg UpsertBreachAt
 }
 
 const upsertBreachDetails = `-- name: UpsertBreachDetails :exec
-INSERT INTO breach_details (
-    breach_id,
-    breach_date,
-    details,
-    likely_causes,
-    affected_data_subjects_count,
-    individuals_aware,
-    awareness_method,
-    awareness_details,
-    individuals_complained,
-    complaint_details,
-    reported_to_authorities,
-    created_at,
-    updated_at
-) VALUES (
-             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now(), now()
-         )
-    ON CONFLICT (breach_id)
-DO UPDATE SET
-    breach_date = EXCLUDED.breach_date,
-           details = EXCLUDED.details,
-           likely_causes = EXCLUDED.likely_causes,
-           affected_data_subjects_count = EXCLUDED.affected_data_subjects_count,
-           individuals_aware = EXCLUDED.individuals_aware,
-           awareness_method = EXCLUDED.awareness_method,
-           awareness_details = EXCLUDED.awareness_details,
-           individuals_complained = EXCLUDED.individuals_complained,
-           complaint_details = EXCLUDED.complaint_details,
-           reported_to_authorities = EXCLUDED.reported_to_authorities,
-           updated_at = now()
+INSERT INTO breach_details (breach_id,
+                            breach_date,
+                            details,
+                            likely_causes,
+                            affected_data_subjects_count,
+                            individuals_aware,
+                            awareness_method,
+                            awareness_details,
+                            individuals_complained,
+                            complaint_details,
+                            reported_to_authorities,
+                            created_at,
+                            updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now(), now())
+ON CONFLICT (breach_id)
+    DO UPDATE SET breach_date                  = EXCLUDED.breach_date,
+                  details                      = EXCLUDED.details,
+                  likely_causes                = EXCLUDED.likely_causes,
+                  affected_data_subjects_count = EXCLUDED.affected_data_subjects_count,
+                  individuals_aware            = EXCLUDED.individuals_aware,
+                  awareness_method             = EXCLUDED.awareness_method,
+                  awareness_details            = EXCLUDED.awareness_details,
+                  individuals_complained       = EXCLUDED.individuals_complained,
+                  complaint_details            = EXCLUDED.complaint_details,
+                  reported_to_authorities      = EXCLUDED.reported_to_authorities,
+                  updated_at                   = now()
 `
 
 type UpsertBreachDetailsParams struct {
@@ -1234,30 +1087,26 @@ func (q *Queries) UpsertBreachDetails(ctx context.Context, arg UpsertBreachDetai
 }
 
 const upsertContainmentRecovery = `-- name: UpsertContainmentRecovery :exec
-INSERT INTO containment_recovery (
-    breach_id,
-    measures_before_breach,
-    preventive_measures,
-    remedial_actions,
-    minimized_effect_taken,
-    minimized_effect_details,
-    data_recovered,
-    data_recovery_details,
-    created_at,
-    updated_at
-) VALUES (
-             $1, $2, $3, $4, $5, $6, $7, $8, now(), now()
-         )
-    ON CONFLICT (breach_id) DO UPDATE
-                                   SET
-                                       measures_before_breach   = EXCLUDED.measures_before_breach,
-                                   preventive_measures      = EXCLUDED.preventive_measures,
-                                   remedial_actions         = EXCLUDED.remedial_actions,
-                                   minimized_effect_taken   = EXCLUDED.minimized_effect_taken,
-                                   minimized_effect_details = EXCLUDED.minimized_effect_details,
-                                   data_recovered           = EXCLUDED.data_recovered,
-                                   data_recovery_details    = EXCLUDED.data_recovery_details,
-                                   updated_at               = now()
+INSERT INTO containment_recovery (breach_id,
+                                  measures_before_breach,
+                                  preventive_measures,
+                                  remedial_actions,
+                                  minimized_effect_taken,
+                                  minimized_effect_details,
+                                  data_recovered,
+                                  data_recovery_details,
+                                  created_at,
+                                  updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now(), now())
+ON CONFLICT (breach_id) DO UPDATE
+    SET measures_before_breach   = EXCLUDED.measures_before_breach,
+        preventive_measures      = EXCLUDED.preventive_measures,
+        remedial_actions         = EXCLUDED.remedial_actions,
+        minimized_effect_taken   = EXCLUDED.minimized_effect_taken,
+        minimized_effect_details = EXCLUDED.minimized_effect_details,
+        data_recovered           = EXCLUDED.data_recovered,
+        data_recovery_details    = EXCLUDED.data_recovery_details,
+        updated_at               = now()
 `
 
 type UpsertContainmentRecoveryParams struct {

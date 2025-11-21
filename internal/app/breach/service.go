@@ -24,7 +24,6 @@ import (
 )
 
 type BreachServiceImpl interface {
-	createApplication(ctx context.Context, appType, prefix string) (db.Application, error)
 	CreateBreach(ctx context.Context, request CreateBreachRequest) (string, pkgError.Error)
 	GetBreachByTrackingNumber(ctx context.Context, req httpRequests.PagedRequest) (BreachResponse, pkgError.Error)
 	SaveBreachDetailsAndSubjects(ctx context.Context, req BreachDetailsAndSubjectsRequest) (string, pkgError.Error)
@@ -62,26 +61,6 @@ type service struct {
 	notificationClient external.NotificationClient
 }
 
-func (s service) createApplication(ctx context.Context, appType, prefix string) (db.Application, error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil {
-		return db.Application{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
-	}
-
-	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
-		Prefix: prefix,
-		Type:   appType,
-		Status: utils.ApplicationStatusDraft,
-		UserID: utils.NullUUID(user.ID()),
-	})
-
-	if err != nil {
-		return db.Application{}, pkgError.SQLError[any](err, nil)
-	}
-
-	return app, nil
-}
-
 func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetBreachByTrackingNumberRow, error) {
 
 	breach, err := s.db.GetBreachByTrackingNumber(ctx, trackingNumber)
@@ -99,15 +78,12 @@ func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetBr
 }
 
 func (s service) CreateBreach(ctx context.Context, request CreateBreachRequest) (string, pkgError.Error) {
-	err := request.Validate()
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-
-	villageID := utils.StringToUUID(request.VillageID)
-
 	var appID uuid.UUID
 	var trackingNumber string
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
 
 	if request.TrackingNumber != "" {
 		app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
@@ -115,39 +91,27 @@ func (s service) CreateBreach(ctx context.Context, request CreateBreachRequest) 
 			return "", pkgError.ValidationError[CreateBreachRequest](fmt.Errorf("invalid tracking number"), request)
 		}
 		appID = app.ID
-		trackingNumber = app.TrackingNumber
 	} else {
-		app, err := s.createApplication(ctx, utils.ApplicationTypeBreach, "BR")
+		app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
+			Prefix: "BR",
+			Type:   utils.ApplicationTypeBreach,
+			Status: utils.ApplicationStatusDraft,
+			UserID: utils.NullUUID(user.ID()),
+		})
 		if err != nil {
 			return "", pkgError.SQLError[CreateBreachRequest](err, request)
 		}
 		appID = app.ID
-		trackingNumber = app.TrackingNumber
 	}
 
-	if request.RegistryID != "" {
-		dbRegistry, err := s.db.GetRegistryEntityById(ctx, utils.StringToUUID(request.RegistryID))
-		if err != nil {
-			return "", pkgError.SQLError[CreateBreachRequest](err, request)
-		}
-		request.OrganizationName = dbRegistry.Name
-		request.OrganizationPhone = dbRegistry.Phone
-		request.OrganizationEmail = dbRegistry.Email
+	registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+	if err != nil {
+		return "", pkgError.SQLError[CreateBreachRequest](err, request)
 	}
-
 	// Upsert breach
 	_, err = s.db.UpsertBreach(ctx, db.UpsertBreachParams{
-		ApplicationID:       appID,
-		RegistryID:          utils.NullUUID(utils.StringToUUID(request.RegistryID)),
-		FirstName:           request.FirstName,
-		LastName:            request.LastName,
-		EmailAddress:        request.EmailAddress,
-		PhoneNumber:         request.PhoneNumber,
-		OrganizationName:    request.OrganizationName,
-		OrganizationEmail:   request.OrganizationEmail,
-		OrganizationAddress: request.OrganizationAddress,
-		OrganizationPhone:   utils.StringToNullString(request.OrganizationPhone),
-		VillageID:           villageID,
+		ApplicationID: appID,
+		RegistryID:    registry.ID,
 	})
 	if err != nil {
 		return "", pkgError.SQLError[CreateBreachRequest](err, request)
@@ -173,22 +137,18 @@ func (s service) GetBreachByTrackingNumber(ctx context.Context, req httpRequests
 	}
 
 	return BreachResponse{
-		ID:                  item.ID,
-		TrackingNumber:      item.TrackingNumber,
-		ApplicationID:       item.ApplicationID,
-		ApplicationStatus:   item.ApplicationStatus,
-		RegistryID:          item.RegistryID.UUID,
-		FirstName:           item.FirstName,
-		LastName:            item.LastName,
-		EmailAddress:        item.EmailAddress,
-		PhoneNumber:         item.PhoneNumber,
-		OrganizationName:    item.OrganizationName,
-		OrganizationEmail:   item.OrganizationEmail,
-		OrganizationAddress: item.OrganizationAddress,
-		OrganizationPhone:   utils.SQLNullStringToString(item.OrganizationPhone),
-		VillageID:           item.VillageID,
-		CreatedAt:           item.CreatedAt.Format(time.DateTime),
-		UpdatedAt:           item.UpdatedAt.Format(time.DateTime),
+		ID:                item.ID,
+		TrackingNumber:    item.TrackingNumber,
+		ApplicationID:     item.ApplicationID,
+		ApplicationStatus: item.ApplicationStatus,
+		RegistryID:        item.RegistryID,
+		Name:              item.Name,
+		Email:             item.Email,
+		Phone:             item.Phone,
+		Address:           item.StreetAddress,
+		VillageID:         item.VillageID,
+		CreatedAt:         item.CreatedAt.Format(time.DateTime),
+		UpdatedAt:         item.UpdatedAt.Format(time.DateTime),
 	}, nil
 }
 
@@ -864,22 +824,18 @@ func (s service) GetBreaches(ctx context.Context, request httpRequests.PagedRequ
 
 	for _, item := range data {
 		res = append(res, BreachResponse{
-			ID:                  item.ID,
-			TrackingNumber:      item.TrackingNumber,
-			ApplicationID:       item.ApplicationID,
-			ApplicationStatus:   item.ApplicationStatus,
-			RegistryID:          item.RegistryID.UUID,
-			FirstName:           item.FirstName,
-			LastName:            item.LastName,
-			EmailAddress:        item.EmailAddress,
-			PhoneNumber:         item.PhoneNumber,
-			OrganizationName:    item.OrganizationName,
-			OrganizationEmail:   item.OrganizationEmail,
-			OrganizationAddress: item.OrganizationAddress,
-			OrganizationPhone:   utils.SQLNullStringToString(item.OrganizationPhone),
-			VillageID:           item.VillageID,
-			CreatedAt:           item.ApplicationCreatedAt.Format(time.DateTime),
-			UpdatedAt:           item.ApplicationUpdatedAt.Format(time.DateTime),
+			ID:                item.ID,
+			TrackingNumber:    item.TrackingNumber,
+			ApplicationID:     item.ApplicationID,
+			ApplicationStatus: item.ApplicationStatus,
+			RegistryID:        item.RegistryID,
+			Name:              item.Name,
+			Email:             item.Email,
+			Phone:             item.Phone,
+			Address:           item.StreetAddress,
+			VillageID:         item.VillageID,
+			CreatedAt:         item.ApplicationCreatedAt.Format(time.DateTime),
+			UpdatedAt:         item.ApplicationUpdatedAt.Format(time.DateTime),
 		})
 	}
 
@@ -955,22 +911,18 @@ func (s service) GetUserBreaches(ctx context.Context, request httpRequests.Paged
 
 	for _, item := range data {
 		res = append(res, BreachResponse{
-			ID:                  item.ID,
-			TrackingNumber:      item.TrackingNumber,
-			ApplicationID:       item.ApplicationID,
-			ApplicationStatus:   item.ApplicationStatus,
-			RegistryID:          item.RegistryID.UUID,
-			FirstName:           item.FirstName,
-			LastName:            item.LastName,
-			EmailAddress:        item.EmailAddress,
-			PhoneNumber:         item.PhoneNumber,
-			OrganizationName:    item.OrganizationName,
-			OrganizationEmail:   item.OrganizationEmail,
-			OrganizationAddress: item.OrganizationAddress,
-			OrganizationPhone:   utils.SQLNullStringToString(item.OrganizationPhone),
-			VillageID:           item.VillageID,
-			CreatedAt:           item.ApplicationCreatedAt.Format(time.DateTime),
-			UpdatedAt:           item.ApplicationUpdatedAt.Format(time.DateTime),
+			ID:                item.ID,
+			TrackingNumber:    item.TrackingNumber,
+			ApplicationID:     item.ApplicationID,
+			ApplicationStatus: item.ApplicationStatus,
+			RegistryID:        item.RegistryID,
+			Name:              item.Name,
+			Email:             item.Email,
+			Phone:             item.Phone,
+			Address:           item.StreetAddress,
+			VillageID:         item.VillageID,
+			CreatedAt:         item.ApplicationCreatedAt.Format(time.DateTime),
+			UpdatedAt:         item.ApplicationUpdatedAt.Format(time.DateTime),
 		})
 	}
 
@@ -1184,7 +1136,7 @@ func (s service) ApproveBreach(ctx context.Context, request ApproveBreachRequest
 		return "", pkgError.SQLError[any](errors.New("complaint not found"), request)
 	}
 
-	registry, err := s.db.GetRegistryEntityById(ctx, breach.RegistryID.UUID)
+	registry, err := s.db.GetRegistryEntityById(ctx, breach.RegistryID)
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("registry not found"), request)
 	}
@@ -1195,9 +1147,9 @@ func (s service) ApproveBreach(ctx context.Context, request ApproveBreachRequest
 		map[string]any{
 			"ApprovedAt": approvedAt.Format(time.RFC1123),
 			"Organization": map[string]any{
-				"Name":               breach.OrganizationName,
-				"Phone":              breach.OrganizationPhone,
-				"Email":              breach.OrganizationEmail,
+				"Name":               breach.Name,
+				"Phone":              breach.Phone,
+				"Email":              breach.Email,
 				"Type":               registry.Name,
 				"RegulatorName":      registry.Name,
 				"RegistrationNumber": registry.PdpoRegistrationNumber,
@@ -1229,12 +1181,12 @@ func (s service) ApproveBreach(ctx context.Context, request ApproveBreachRequest
 	_ = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateComplaintApproved,
 		Recipients: []external.Recipient{{
-			Name:  fmt.Sprintf("%s %s", breach.FirstName, breach.LastName),
-			Email: breach.EmailAddress,
-			Phone: utils.FormatUgandanNumber(breach.PhoneNumber),
+			Name:  utils.SQLNullStringToString(breach.Name),
+			Email: utils.SQLNullStringToString(breach.Email),
+			Phone: utils.FormatUgandanNumber(utils.SQLNullStringToString(breach.Phone)),
 		}},
 		Data: map[string]any{
-			"name": fmt.Sprintf("%s %s", breach.FirstName, breach.LastName),
+			"name": utils.SQLNullStringToString(breach.Name),
 		},
 		Attachments: []string{
 			fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, fileName),

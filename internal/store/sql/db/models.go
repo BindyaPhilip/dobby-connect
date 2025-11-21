@@ -474,20 +474,11 @@ type AuthRealm struct {
 }
 
 type Breach struct {
-	ID                  uuid.UUID      `json:"id"`
-	ApplicationID       uuid.UUID      `json:"applicationId"`
-	RegistryID          uuid.NullUUID  `json:"registryId"`
-	FirstName           string         `json:"firstName"`
-	LastName            string         `json:"lastName"`
-	EmailAddress        string         `json:"emailAddress"`
-	PhoneNumber         string         `json:"phoneNumber"`
-	OrganizationName    string         `json:"organizationName"`
-	OrganizationEmail   string         `json:"organizationEmail"`
-	OrganizationAddress string         `json:"organizationAddress"`
-	OrganizationPhone   sql.NullString `json:"organizationPhone"`
-	VillageID           uuid.UUID      `json:"villageId"`
-	CreatedAt           time.Time      `json:"createdAt"`
-	UpdatedAt           time.Time      `json:"updatedAt"`
+	ID            uuid.UUID `json:"id"`
+	ApplicationID uuid.UUID `json:"applicationId"`
+	RegistryID    uuid.UUID `json:"registryId"`
+	CreatedAt     time.Time `json:"createdAt"`
+	UpdatedAt     time.Time `json:"updatedAt"`
 }
 
 type BreachAttachment struct {

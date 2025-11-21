@@ -3,6 +3,7 @@ package complaints
 import (
 	"fmt"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
+	"strings"
 )
 
 type CreateComplaintRequest struct {
@@ -17,6 +18,10 @@ type CreateComplaintRequest struct {
 	PreviousContactLastName    string `json:"PreviousContactLastName"`
 	PreviousContactEmail       string `json:"PreviousContactEmail"`
 	PreviousContactPhone       string `json:"previousContactPhone"`
+	OrganizationName           string `json:"organizationName"`
+	OrganizationEmail          string `json:"organizationEmail"`
+	OrganizationPhone          string `json:"organizationPhone"`
+	OrganizationAddress        string `json:"organizationAddress"`
 }
 
 func (r CreateComplaintRequest) Validate() error {
@@ -32,6 +37,21 @@ func (r CreateComplaintRequest) Validate() error {
 		}
 		if r.PreviousContactFirstName == "" || r.PreviousContactLastName == "" {
 			return fmt.Errorf("previous contact first and last name are required")
+		}
+	}
+
+	if r.OrganizationID == "" {
+		if strings.TrimSpace(r.OrganizationName) == "" {
+			return fmt.Errorf("organization_name is required when registry_id is not provided")
+		}
+		if strings.TrimSpace(r.OrganizationEmail) == "" {
+			return fmt.Errorf("organization_email is required when registry_id is not provided")
+		}
+		if strings.TrimSpace(r.OrganizationAddress) == "" {
+			return fmt.Errorf("organization_address is required when registry_id is not provided")
+		}
+		if strings.TrimSpace(r.OrganizationPhone) == "" {
+			return fmt.Errorf("organization_phone is required when registry_id is not provided")
 		}
 	}
 	return nil
