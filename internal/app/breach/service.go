@@ -281,7 +281,7 @@ func (s service) SaveBreachDetailsAndSubjects(ctx context.Context, req BreachDet
 		if err != nil {
 			return "", pkgError.ValidationError[any](err, req)
 		}
-		if dataCollection.Scope != utils.DataCollectionScopePersonalData {
+		if dataCollection.Scope != utils.DataCollectionScopeBreaches {
 			return "", pkgError.ValidationError[any](fmt.Errorf("invalid data collection scope: %s", dataCollection.Scope), req)
 		}
 		err = qtx.CreateBreachDataSubject(ctx, db.CreateBreachDataSubjectParams{

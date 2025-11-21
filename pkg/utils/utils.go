@@ -202,6 +202,7 @@ const (
 	ApplicationTypeComplaint          string = "COMPLAINT"
 	ApplicationTypeBreach             string = "BREACH"
 
+	DataCollectionScopeBreaches         string = "BREACHES"
 	DataCollectionScopePersonalData     string = "PERSONAL"
 	DataCollectionScopeChildren         string = "CHILDREN"
 	DataCollectionScopeSecurityMeasures string = "SECURITY_MEASURES"
