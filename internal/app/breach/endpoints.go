@@ -16,7 +16,7 @@ func InitializeRoutes(router *mux.Router, svc BreachServiceImpl, _transport http
 	_transport.Post(group, "/consequences", authorize(httpEncoders.EndpointHandler(svc.SaveBreachConsequence)))
 	_transport.Post(group, "/harm", authorize(httpEncoders.EndpointHandler(svc.SaveBreachPotentialHarms)))
 	_transport.Post(group, "/attachments", authorize(httpEncoders.EndpointHandler(svc.CreateBreachAttachment)))
-	_transport.Post(group, "/submit", authorize(httpEncoders.EndpointHandler(svc.CreateBreachAttachment)))
+	_transport.Post(group, "/submit", authorize(httpEncoders.EndpointHandler(svc.Submit)))
 
 	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetBreachByTrackingNumber)))
 	_transport.GetWithQuery(group, "/list", authorize(httpEncoders.EndpointHandler(svc.GetBreaches)))
