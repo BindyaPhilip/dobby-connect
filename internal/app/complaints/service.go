@@ -3,7 +3,9 @@ package complaints
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
+	"github.com/jackc/pgx/v4"
 	"math"
 	"time"
 
@@ -17,21 +19,19 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/jackc/pgtype"
-	"github.com/pkg/errors"
 )
 
 type ComplaintsServiceImpl interface {
 	CreateComplaint(ctx context.Context, request CreateComplaintRequest) (string, pkgError.Error)
-
 	GetComplaint(ctx context.Context, request httpRequests.PagedRequest) (ComplaintResponse, pkgError.Error)
-	CreatePersonMakingComplaint(ctx context.Context, req CreatePersonMakingComplaintRequest) (string, pkgError.Error)
+	CreatePersonMakingComplaint(ctx context.Context, req PersonMakingComplaintRequest) (string, pkgError.Error)
 	GetPersonMakingComplaint(ctx context.Context, request httpRequests.PagedRequest) (PersonMakingComplaintResponse, pkgError.Error)
-	SavePersonalDataAffected(ctx context.Context, req PersonalDataAffectedRequest) (string, pkgError.Error)
+	SavePersonalDataAffected(ctx context.Context, request PersonalDataAffectedRequest) (string, pkgError.Error)
 	GetPersonalDataAffected(ctx context.Context, request httpRequests.PagedRequest) ([]utils.SingleDataCategoryResponse, pkgError.Error)
-	CreateComplaintAttachment(ctx context.Context, req CreateComplaintAttachmentRequest) (string, pkgError.Error)
+	CreateComplaintAttachment(ctx context.Context, req ComplaintAttachmentRequest) (string, pkgError.Error)
 	GetComplaintAttachments(ctx context.Context, request httpRequests.PagedRequest) (ComplaintAttachmentsResponse, pkgError.Error)
 	GenerateComplaintLetter(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
-	Submit(ctx context.Context, request UpdateApplicationStatusRequest) (string, pkgError.Error)
+	Submit(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error)
 	ListComplaints(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	ApproveComplaint(ctx context.Context, request ApproveComplaintRequest) (string, pkgError.Error)
 }
@@ -75,11 +75,11 @@ func (s service) createApplication(ctx context.Context, appType, prefix string) 
 }
 
 func (s service) CreateComplaint(ctx context.Context, request CreateComplaintRequest) (string, pkgError.Error) {
-	if request.ComplaintTypeID == "" {
-		return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("complaint_type_id is required"), request)
+	err := request.Validate()
+	if err != nil {
+		return "", pkgError.ValidationError[CreateComplaintRequest](err, request)
 	}
 	complaintTypeID := utils.StringToUUID(request.ComplaintTypeID)
-
 	if _, err := s.db.GetComplaintTypeByID(ctx, complaintTypeID); err != nil {
 		return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("invalid complaint type"), request)
 	}
@@ -99,18 +99,6 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 		orgPhone = sql.NullString{String: reg.Phone, Valid: reg.Phone != ""}
 	} else {
 		orgID = uuid.NullUUID{Valid: false}
-	}
-
-	if request.ComplainedBefore {
-		if request.PreviousTrackingNumber == "" {
-			return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("previous_tracking_number is required"), request)
-		}
-		if request.PreviousCommunicationModel == "" {
-			return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("previous_communication_model is required"), request)
-		}
-		if request.PreviousContactFirstName == "" || request.PreviousContactLastName == "" {
-			return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("previous contact first and last name are required"), request)
-		}
 	}
 
 	var appID uuid.UUID
@@ -133,7 +121,7 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 	}
 
 	// Upsert complaint
-	_, err := s.db.UpsertComplaint(ctx, db.UpsertComplaintParams{
+	_, err = s.db.UpsertComplaint(ctx, db.UpsertComplaintParams{
 		ApplicationID:              appID,
 		ComplaintTypeID:            complaintTypeID,
 		OrganizationID:             orgID,
@@ -181,7 +169,7 @@ func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedReq
 		ComplaintTypeName:          utils.SQLNullStringToString(complaint.ComplaintTypeName),
 		OrganizationID:             complaint.OrganizationID.UUID,
 		OrganizationName:           complaint.OrganizationName,
-		Status:                     complaint.Status,
+		Status:                     complaint.ApplicationStatus,
 		OrganizationEmail:          utils.SQLNullStringToString(complaint.OrganizationEmail),
 		OrganizationAddress:        utils.SQLNullStringToString(complaint.OrganizationAddress),
 		OrganizationPhone:          utils.SQLNullStringToString(complaint.OrganizationPhone),
@@ -198,62 +186,15 @@ func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedReq
 	}, nil
 }
 
-func (s service) CreatePersonMakingComplaint(ctx context.Context, req CreatePersonMakingComplaintRequest) (string, pkgError.Error) {
-	if req.TrackingNumber == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("trackingNumber is required"), req.TrackingNumber)
-	}
-	if req.FirstName == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("firstName is required"), req.FirstName)
-	}
-	if req.LastName == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("lastName is required"), req.LastName)
-	}
-	if req.EmailAddress == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("emailAddress is required"), req.EmailAddress)
-	}
-	if req.PhoneNumber == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("phoneNumber is required"), req.PhoneNumber)
-	}
-	if req.AgeBracket == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("ageBracket is required"), req.AgeBracket)
-	}
-	if req.Gender == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("gender is required"), req.Gender)
-	}
-	if req.VillageID == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("villageId is required"), req.VillageID)
-	}
-	if req.Street == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("street is required"), req.Street)
-	}
-
-	validSubmissionTypes := map[string]bool{
-		"On my own behalf":    true,
-		"As an attorney":      true,
-		"As a guardian":       true,
-		"As a representative": true,
-	}
-	if !validSubmissionTypes[req.SubmissionType] {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("invalid submissionType"), req.SubmissionType)
+func (s service) CreatePersonMakingComplaint(ctx context.Context, req PersonMakingComplaintRequest) (string, pkgError.Error) {
+	err := req.Validate()
+	if err != nil {
+		return "", pkgError.ValidationError[PersonMakingComplaintRequest](err, req)
 	}
 
 	//Get complaint by tracking number
-	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, req.TrackingNumber)
+	complaint, err := s.canUpdate(ctx, req.TrackingNumber)
 	if err != nil {
-		if err == sql.ErrNoRows {
-			return "", pkgError.NotFoundError[string](
-				fmt.Errorf("complaint not found"), req.TrackingNumber)
-		}
 		return "", pkgError.SQLError[string](err, req.TrackingNumber)
 	}
 
@@ -271,7 +212,7 @@ func (s service) CreatePersonMakingComplaint(ctx context.Context, req CreatePers
 		SubmissionType: req.SubmissionType,
 	})
 	if err != nil {
-		return "", pkgError.SQLError[CreatePersonMakingComplaintRequest](err, req)
+		return "", pkgError.SQLError[PersonMakingComplaintRequest](err, req)
 	}
 
 	return "", nil
@@ -319,22 +260,34 @@ func (s service) GetPersonMakingComplaint(ctx context.Context, request httpReque
 	}, nil
 }
 
-func (s service) SavePersonalDataAffected(ctx context.Context, req PersonalDataAffectedRequest) (string, pkgError.Error) {
-	if req.TrackingNumber == "" {
-		return "", pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), req)
-	}
+func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetComplaintByTrackingNumberRow, error) {
 
-	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, req.TrackingNumber)
+	registration, err := s.db.GetComplaintByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", pkgError.NotFoundError[any](fmt.Errorf("complaint not found"), req.TrackingNumber)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return db.GetComplaintByTrackingNumberRow{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", trackingNumber)), nil)
 		}
-		return "", pkgError.SQLError[any](err, req.TrackingNumber)
 	}
 
+	if registration.ApplicationStatus != utils.ApplicationStatusDraft && registration.ApplicationStatus != utils.ApplicationStatusQueried {
+		return db.GetComplaintByTrackingNumberRow{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update while the status is: %s", registration.ApplicationStatus)), nil)
+	}
+
+	return registration, nil
+}
+
+func (s service) SavePersonalDataAffected(ctx context.Context, request PersonalDataAffectedRequest) (string, pkgError.Error) {
+	err := request.Validate()
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	complaint, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[string](err, request.TrackingNumber)
+	}
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), req)
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
 	}
 	defer func() {
 		if r := recover(); r != nil {
@@ -347,19 +300,19 @@ func (s service) SavePersonalDataAffected(ctx context.Context, req PersonalDataA
 	qtx := s.db.WithTx(tx)
 
 	// Delete existing personal data affected for this complaint
-	if err := qtx.DeleteComplaintDataCollectionsByComplaintID(ctx, complaint.ID); err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("unable to delete existing data: %w", err), req)
+	if err := qtx.DeletePersonalDataAffectedByComplaintID(ctx, complaint.ID); err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to delete existing data: %w", err), request)
 	}
 
 	// Insert each data category
-	for _, item := range req.PersonalDataAffected {
+	for _, item := range request.DataCategories {
 		dataCollection, err := s.validateDataOption(ctx, item)
 		if err != nil {
-			return "", pkgError.ValidationError[any](err, req)
+			return "", pkgError.ValidationError[any](err, request)
 		}
 
 		if dataCollection.Scope != utils.DataCollectionScopePersonalData {
-			return "", pkgError.ValidationError[any](fmt.Errorf("invalid data collection scope: %s", dataCollection.Scope), req)
+			return "", pkgError.ValidationError[any](fmt.Errorf("invalid data collection scope: %s", dataCollection.Scope), request)
 		}
 
 		_, err = qtx.CreateComplaintDataCollection(ctx, db.CreateComplaintDataCollectionParams{
@@ -369,15 +322,15 @@ func (s service) SavePersonalDataAffected(ctx context.Context, req PersonalDataA
 			Options:          utils.StringSliceToJsonB(item.Options),
 		})
 		if err != nil {
-			return "", pkgError.SQLError[any](fmt.Errorf("unable to save data collection point: %s", dataCollection.Name), req)
+			return "", pkgError.SQLError[any](fmt.Errorf("unable to save data collection point: %s", dataCollection.Name), request)
 		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("unable to commit transaction: %w", err), req)
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to commit transaction: %w", err), request)
 	}
 
-	return req.TrackingNumber, nil
+	return request.TrackingNumber, nil
 }
 
 func (s service) GetPersonalDataAffected(ctx context.Context, request httpRequests.PagedRequest) ([]utils.SingleDataCategoryResponse, pkgError.Error) {
@@ -386,25 +339,14 @@ func (s service) GetPersonalDataAffected(ctx context.Context, request httpReques
 		return []utils.SingleDataCategoryResponse{}, pkgError.ValidationError[any](
 			errors.New("Tracking number is required!"), nil)
 	}
-
-	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, trackingNumber)
+	dbDataCategories, err := s.db.GetPersonalDataAffectedByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return []utils.SingleDataCategoryResponse{}, pkgError.ValidationError[any](
-				errors.New("Invalid tracking number"), trackingNumber)
+				errors.New("Data categories not submitted for this tracking number!"), request)
 		}
 		return []utils.SingleDataCategoryResponse{}, pkgError.SQLError[any](
-			errors.New(err.Error()), trackingNumber)
-	}
-
-	dbDataCategories, err := s.db.GetComplaintDataCollectionsByComplaintID(ctx, complaint.ID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return []utils.SingleDataCategoryResponse{}, pkgError.ValidationError[any](
-				errors.New("Data categories not submitted for this tracking number!"), complaint.ID)
-		}
-		return []utils.SingleDataCategoryResponse{}, pkgError.SQLError[any](
-			errors.New(err.Error()), complaint.ID)
+			err, request)
 	}
 
 	dataCategories := make([]utils.SingleDataCategoryResponse, 0)
@@ -425,39 +367,24 @@ func (s service) GetPersonalDataAffected(ctx context.Context, request httpReques
 	return dataCategories, nil
 }
 
-func (s service) CreateComplaintAttachment(ctx context.Context, req CreateComplaintAttachmentRequest) (string, pkgError.Error) {
-
-	if req.TrackingNumber == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("trackingNumber is required"), req.TrackingNumber)
-	}
-	if req.Key == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("key is required"), req.Key)
-	}
-	if req.FileName == "" {
-		return "", pkgError.ValidationError[string](
-			fmt.Errorf("fileName is required"), req.FileName)
-	}
-
-	// Get complaint by tracking number
-	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, req.TrackingNumber)
+func (s service) CreateComplaintAttachment(ctx context.Context, request ComplaintAttachmentRequest) (string, pkgError.Error) {
+	err := request.Validate()
 	if err != nil {
-		if err == sql.ErrNoRows {
-			return "", pkgError.NotFoundError[string](
-				fmt.Errorf("complaint not found"), req.TrackingNumber)
-		}
-		return "", pkgError.SQLError[string](err, req.TrackingNumber)
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	complaint, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[string](err, request.TrackingNumber)
 	}
 
 	// Insert or update attachment
 	_, err = s.db.UpsertComplaintAttachment(ctx, db.UpsertComplaintAttachmentParams{
 		ComplaintID: complaint.ID,
-		Key:         req.Key,
-		FileName:    req.FileName,
+		Key:         request.Key,
+		FileName:    request.FileName,
 	})
 	if err != nil {
-		return "", pkgError.SQLError[CreateComplaintAttachmentRequest](err, req)
+		return "", pkgError.SQLError[ComplaintAttachmentRequest](err, request)
 	}
 
 	return complaint.TrackingNumber, nil
@@ -534,7 +461,7 @@ func (s service) GenerateComplaintLetter(ctx context.Context, request httpReques
 		return "", pkgError.SQLError[string](err, trackingNumber)
 	}
 
-	dataCollections, err := s.db.GetComplaintDataCollectionsByComplaintID(ctx, complaint.ID)
+	dataCollections, err := s.db.GetPersonalDataAffectedByComplaintID(ctx, complaint.ID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return "", pkgError.SQLError[string](err, trackingNumber)
 	}
@@ -580,36 +507,21 @@ func (s service) GenerateComplaintLetter(ctx context.Context, request httpReques
 	return fileName, nil
 }
 
-func (s service) Submit(ctx context.Context, request UpdateApplicationStatusRequest) (string, pkgError.Error) {
+func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error) {
 	if request.TrackingNumber == "" {
-		return "", pkgError.ValidationError[UpdateApplicationStatusRequest](errors.New(
+		return "", pkgError.ValidationError[SubmitComplaintRequest](errors.New(
 			"tracking number is required"), request)
 	}
 
-	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	complaint, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", pkgError.NotFoundError[string](errors.New(
-				"Application not found"), request.TrackingNumber)
-		}
-		return "", pkgError.SQLError[UpdateApplicationStatusRequest](err, request)
-	}
-
-	_, err = s.db.GetComplaintByApplicationID(ctx, app.ID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "",
-				pkgError.ValidationError[UpdateApplicationStatusRequest](errors.New(
-					"Application is not associated with a complaint"), request)
-		}
-		return "",
-			pkgError.SQLError[UpdateApplicationStatusRequest](err, request)
+		return "", pkgError.SQLError[string](err, request.TrackingNumber)
 	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "",
-			pkgError.SQLError[UpdateApplicationStatusRequest](
+			pkgError.SQLError[SubmitComplaintRequest](
 				errors.New("unable to start transaction"), request)
 	}
 
@@ -626,29 +538,29 @@ func (s service) Submit(ctx context.Context, request UpdateApplicationStatusRequ
 
 	// Update status
 	updatedApp, err := qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     app.ID,
+		ID:     complaint.ApplicationID,
 		Status: utils.ApplicationStatusSubmitted,
 	})
 	if err != nil {
 		return "",
-			pkgError.SQLError[UpdateApplicationStatusRequest](err, request)
+			pkgError.SQLError[SubmitComplaintRequest](err, request)
 	}
 
 	//create pending actions
 	_, err = qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
-		ApplicationID: app.ID,
+		ApplicationID: complaint.ApplicationID,
 		UserType:      "COMPLIANCE",
 		ApprovalLevel: 1,
 	})
 	if err != nil {
 		return "",
-			pkgError.SQLError[UpdateApplicationStatusRequest](err, request)
+			pkgError.SQLError[SubmitComplaintRequest](err, request)
 	}
 
 	err = tx.Commit(ctx)
 	if err != nil {
 		return "",
-			pkgError.SQLError[UpdateApplicationStatusRequest](
+			pkgError.SQLError[SubmitComplaintRequest](
 				errors.New("unable to commit transaction"), request)
 	}
 
@@ -950,19 +862,21 @@ func (s service) ApproveComplaint(ctx context.Context, request ApproveComplaintR
 	return app.TrackingNumber, nil
 }
 
-func (s service) validateDataOption(ctx context.Context, category utils.SingleDataCategoryRequest) (db.DataCollection, error) {
-	dataCollection, err := s.db.GetDataCollectionByID(ctx, utils.StringToUUID(category.ItemId))
+func (s service) validateDataOption(ctx context.Context, categories utils.SingleDataCategoryRequest) (db.DataCollection, error) {
+	item, err := s.db.GetDataCollectionByID(ctx, utils.StringToUUID(categories.ItemId))
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return db.DataCollection{}, fmt.Errorf("invalid item ID: %s", category.ItemId)
+
+		if errors.Is(err, pgx.ErrNoRows) {
+			return db.DataCollection{}, pkgError.ValidationError[any](errors.New("Invalid item ID "), err)
 		}
-		return db.DataCollection{}, err
+
+		return db.DataCollection{}, pkgError.SQLError[any](err, nil)
 	}
 
-	valid, missing := utils.CheckIfElementsExists(category.Options, dataCollection.Options)
-	if !valid {
-		return db.DataCollection{}, fmt.Errorf("invalid option(s) '%s' for %s", missing, dataCollection.Name)
+	check, missingItems := utils.CheckIfElementsExists(categories.Options, item.Options)
+	if !check {
+		return db.DataCollection{}, errors.New(fmt.Sprintf("Invalid item(s) '%s' selected for %s", missingItems, item.Name))
 	}
 
-	return dataCollection, nil
+	return item, nil
 }
