@@ -212,6 +212,7 @@ SELECT bc.id,
        bc.consequence_type_id,
        ctype.name         AS consequence_type_name,
        ctype.description  AS consequence_type_description,
+       ARRAY_AGG(DISTINCT ac.name) FILTER (WHERE ac.name IS NOT NULL) AS handlers,
        bc.scale_id,
        cscale.value       AS scale_value,
        cscale.name        AS scale_name,
@@ -224,6 +225,8 @@ FROM breach_consequences bc
          JOIN breach_consequence_scales cscale ON bc.scale_id = cscale.id
          JOIN breaches br ON br.id = bc.breach_id
          JOIN applications a ON a.id = br.application_id
+         LEFT JOIN application_task_queue atq ON atq.application_id = br.application_id
+         LEFT JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
 WHERE a.tracking_number = $1
 ORDER BY bc.created_at;
 

@@ -168,6 +168,7 @@ LIMIT 1;
 SELECT c.id              AS complaint_id,
        a.id              AS application_id,
        a.tracking_number,
+       ARRAY_AGG(DISTINCT ac.name) FILTER (WHERE ac.name IS NOT NULL) AS handlers,
        a.status          AS application_status,
        ct.code           AS complaint_type_code,
        ct.label          AS complaint_type_label,
@@ -184,6 +185,8 @@ FROM complaints c
          JOIN applications a ON a.id = c.application_id
          JOIN complaint_types ct ON ct.id = c.complaint_type_id
          JOIN person_making_complaint pmc ON pmc.complaint_id = c.id
+         LEFT JOIN application_task_queue atq ON atq.application_id = c.application_id
+         LEFT JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
 
 WHERE (NOT COALESCE(@has_search::boolean, false)
     OR CONCAT_WS(

@@ -419,11 +419,11 @@ type AuthUserProfile struct {
 }
 
 type Breach struct {
-	ID            uuid.UUID     `json:"id"`
-	ApplicationID uuid.UUID     `json:"applicationId"`
-	RegistryID    uuid.NullUUID `json:"registryId"`
-	CreatedAt     time.Time     `json:"createdAt"`
-	UpdatedAt     time.Time     `json:"updatedAt"`
+	ID            uuid.UUID `json:"id"`
+	ApplicationID uuid.UUID `json:"applicationId"`
+	RegistryID    uuid.UUID `json:"registryId"`
+	CreatedAt     time.Time `json:"createdAt"`
+	UpdatedAt     time.Time `json:"updatedAt"`
 }
 
 type BreachAttachment struct {
