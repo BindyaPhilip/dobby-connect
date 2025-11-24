@@ -80,7 +80,12 @@ SELECT r.id         AS id,
            WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
            WHEN r.type = 'ENTITY' THEN e.organisation_name
            END      AS name,
-       ARRAY_AGG(DISTINCT ac.name) FILTER (WHERE ac.name IS NOT NULL) AS handlers,
+       (SELECT JSON_AGG(
+                       JSON_BUILD_OBJECT('name', ac.name, 'status', atq.status)
+               )
+        FROM application_task_queue atq
+                 JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
+        WHERE atq.application_id = a.id) AS handlers,
        r.email,
        r.type,
        r.phone,
@@ -101,9 +106,6 @@ FROM registrations r
          JOIN applications a ON a.id = r.application_id
          LEFT JOIN entity_basic_details e ON e.registration_id = r.id AND r.type = 'ENTITY'
          LEFT JOIN individual_basic_details i ON i.registration_id = r.id AND r.type = 'INDIVIDUAL'
-         LEFT JOIN application_task_queue atq ON atq.application_id = r.application_id
-         LEFT JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
-
 WHERE (NOT COALESCE(@has_search::boolean, false)
     OR CONCAT_WS(
                ' ',
@@ -138,30 +140,6 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
     )
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR r.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp)
-GROUP BY
-    r.id,
-    a.id,
-    a.tracking_number,
-    a.type,
-    a.status,
-    a.created_at,
-    a.updated_at,
-    r.email,
-    r.type,
-    r.phone,
-    r.classification_id,
-    r.primary_regulator_id,
-    r.is_banking,
-    r.village_id,
-    r.street_address,
-    r.category,
-    r.nature_of_business_id,
-    r.updated_at,
-    -- Handle the conditional name column
-    CASE
-        WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
-        WHEN r.type = 'ENTITY' THEN e.organisation_name
-        END
 ORDER BY a.created_at DESC
 LIMIT $1 OFFSET $2;
 
@@ -198,31 +176,8 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          ))
     )
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR r.created_at >= @start_date::timestamp)
-  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp)
-GROUP BY
-    r.id,
-    a.id,
-    a.tracking_number,
-    a.type,
-    a.status,
-    a.created_at,
-    a.updated_at,
-    r.email,
-    r.type,
-    r.phone,
-    r.classification_id,
-    r.primary_regulator_id,
-    r.is_banking,
-    r.village_id,
-    r.street_address,
-    r.category,
-    r.nature_of_business_id,
-    r.updated_at,
-    -- Handle the conditional name column
-    CASE
-        WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
-        WHEN r.type = 'ENTITY' THEN e.organisation_name
-        END;
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp);
+
 -- name: GetRegistrationByTrackingNumber :one
 SELECT r.id           AS id,
        a.id           AS application_id,
