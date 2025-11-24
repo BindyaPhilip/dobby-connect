@@ -40,6 +40,20 @@ WHERE (NOT COALESCE($1::boolean, false)
     )
   AND ($7::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $7::timestamp)
   AND ($8::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $8::timestamp)
+GROUP BY
+    b.id,  -- Include primary key from breaches table
+    r.id,
+    r.name,
+    r.email,
+    r.street_address,
+    r.phone,
+    r.village_id,
+    r.created_at,
+    a.id,
+    a.tracking_number,
+    a.status,
+    a.created_at,
+    a.updated_at
 `
 
 type CountBreachesParams struct {
@@ -898,7 +912,20 @@ WHERE (NOT COALESCE($3::boolean, false)
     )
   AND ($9::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $9::timestamp)
   AND ($10::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $10::timestamp)
-GROUP BY  r.id, a.id,r.created_at
+GROUP BY
+    b.id,  -- Include primary key from breaches table
+    r.id,
+    r.name,
+    r.email,
+    r.street_address,
+    r.phone,
+    r.village_id,
+    r.created_at,
+    a.id,
+    a.tracking_number,
+    a.status,
+    a.created_at,
+    a.updated_at
 ORDER BY r.created_at DESC
 LIMIT $1 OFFSET $2
 `

@@ -338,7 +338,20 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
     )
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR b.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR b.created_at <= @end_date::timestamp)
-GROUP BY  r.id, a.id,r.created_at
+GROUP BY
+    b.id,  -- Include primary key from breaches table
+    r.id,
+    r.name,
+    r.email,
+    r.street_address,
+    r.phone,
+    r.village_id,
+    r.created_at,
+    a.id,
+    a.tracking_number,
+    a.status,
+    a.created_at,
+    a.updated_at
 ORDER BY r.created_at DESC
 LIMIT $1 OFFSET $2;
 
@@ -367,4 +380,18 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          ))
     )
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR b.created_at >= @start_date::timestamp)
-  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR b.created_at <= @end_date::timestamp);
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR b.created_at <= @end_date::timestamp)
+GROUP BY
+    b.id,  -- Include primary key from breaches table
+    r.id,
+    r.name,
+    r.email,
+    r.street_address,
+    r.phone,
+    r.village_id,
+    r.created_at,
+    a.id,
+    a.tracking_number,
+    a.status,
+    a.created_at,
+    a.updated_at;
