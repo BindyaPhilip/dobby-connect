@@ -7,19 +7,6 @@ CREATE TABLE breaches (
 
     registry_id UUID NOT NULL REFERENCES registry (id),
 
-
-    first_name VARCHAR(100) NOT NULL,
-    last_name VARCHAR(100) NOT NULL,
-    email_address VARCHAR(255) NOT NULL,
-    phone_number VARCHAR(20) NOT NULL,
-
-    organization_name VARCHAR(255) NOT NULL,
-    organization_email VARCHAR(255) NOT NULL,
-    organization_address VARCHAR(255) NOT NULL,
-    organization_phone VARCHAR(50),
-
-    village_id UUID NOT NULL,
-
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
 
@@ -29,7 +16,6 @@ CREATE TABLE breaches (
 
 CREATE INDEX idx_breaches_registry_id ON breaches (registry_id);
 CREATE INDEX idx_breaches_application_id ON breaches (application_id);
-CREATE INDEX idx_breaches_village_id ON breaches (village_id);
 -- +goose StatementEnd
 
 -- +goose Down

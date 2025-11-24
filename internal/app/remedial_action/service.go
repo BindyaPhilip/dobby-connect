@@ -266,19 +266,21 @@ func (s service) QueryRemedialActionPlan(ctx context.Context, request QueryRemed
 func (s service) ApproveRemedialActionPlan(ctx context.Context, request ApproveRemedialActionPlanRequest) (string, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		return "", pkgError.InternalError[any](fmt.Errorf("user not autenticated"), nil)
+		return "", pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
 	}
+
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
 	}
 
 	// Use a named return value for proper rollback handling
+	var resultErr pkgError.Error
 	defer func() {
 		if p := recover(); p != nil {
 			_ = tx.Rollback(ctx)
 			panic(p) // re-throw panic after rollback
-		} else if err != nil {
+		} else if resultErr != nil {
 			_ = tx.Rollback(ctx)
 		}
 	}()
@@ -287,48 +289,52 @@ func (s service) ApproveRemedialActionPlan(ctx context.Context, request ApproveR
 
 	task, err := qtx.FindApplicationTaskQueueByID(ctx, utils.StringToUUID(request.TaskID))
 	if err != nil {
-
-		return "", pkgError.SQLError[any](errors.New("Find application task queue by id"), request)
+		resultErr = pkgError.SQLError[any](fmt.Errorf("find application task queue by id: %w", err), request)
+		return "", resultErr
 	}
+
 	if task.ToUserID.UUID != user.ID() {
-		return "", pkgError.ValidationError[any](fmt.Errorf("task task does not belong to user"), nil)
+		resultErr = pkgError.ValidationError[any](fmt.Errorf("task does not belong to user"), nil)
+		return "", resultErr
 	}
 
 	exists, err := qtx.ExistsApplicationTaskQueueByTaskID(ctx, db.ExistsApplicationTaskQueueByTaskIDParams{
 		ID:     task.ID,
 		Status: db.ApplicationTaskQueueStatusAPPROVED,
 	})
-
 	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
 	}
 	if exists {
-		return "", pkgError.ValidationError[any](fmt.Errorf("task already approved"), request)
+		resultErr = pkgError.ValidationError[any](fmt.Errorf("task already approved"), request)
+		return "", resultErr
 	}
+
 	app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
 	if err != nil {
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
+	}
 
-		return "", pkgError.SQLError[any](err, request)
-	}
-	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     app.ID,
-		Status: utils.ApplicationStatusUnderReview,
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to update application status to under review"), request)
-	}
+	// Update task status first
 	err = qtx.UpdateTaskAndRelease(ctx, db.UpdateTaskAndReleaseParams{
 		ID:     task.ID,
 		Status: db.ApplicationTaskQueueStatusAPPROVED,
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("Failed to update tasks to Approved"), request)
+		resultErr = pkgError.SQLError[any](fmt.Errorf("failed to update task to approved: %w", err), request)
+		return "", resultErr
 	}
+
 	var data pgtype.JSONB
 	err = data.Set(nil)
 	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
+		resultErr = pkgError.ValidationError[any](err, request)
+		return "", resultErr
 	}
+
+	// Create application status
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: app.ID,
 		Status:        utils.ApplicationStatusApproved,
@@ -338,10 +344,21 @@ func (s service) ApproveRemedialActionPlan(ctx context.Context, request ApproveR
 		Description:   utils.StringToNullString(request.Comment),
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("Unable to update task status "), request)
+		resultErr = pkgError.SQLError[any](fmt.Errorf("unable to create application status: %w", err), request)
+		return "", resultErr
 	}
 
 	if task.Type != db.ApplicationTaskQueueTypeDIRECTOR {
+		// For non-director approvals
+		_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+			ID:     app.ID,
+			Status: utils.ApplicationStatusUnderReview,
+		})
+		if err != nil {
+			resultErr = pkgError.SQLError[any](fmt.Errorf("failed to update application status to under review: %w", err), request)
+			return "", resultErr
+		}
+
 		if task.ApprovalLevel == 1 {
 			_, err := qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
 				ApplicationID: task.ApplicationID,
@@ -349,18 +366,22 @@ func (s service) ApproveRemedialActionPlan(ctx context.Context, request ApproveR
 				UserType:      string(task.Type),
 			})
 			if err != nil {
-				return "", pkgError.SQLError[any](fmt.Errorf("failed to create director pending action"), request)
+				resultErr = pkgError.SQLError[any](fmt.Errorf("failed to create pending action: %w", err), request)
+				return "", resultErr
 			}
 		}
+
 		// Check if we need to create director pending action
 		hasTasks, err := qtx.ExistsUnApprovedTasksForApplication(ctx, app.ID)
 		if err != nil {
-			return "", pkgError.SQLError[any](fmt.Errorf("failed to check director tasks: %w", err), request)
+			resultErr = pkgError.SQLError[any](fmt.Errorf("failed to check unapproved tasks: %w", err), request)
+			return "", resultErr
 		}
 
 		hasPendingActions, err := qtx.ExistsPendingActionsForApplication(ctx, app.ID)
 		if err != nil {
-			return "", pkgError.SQLError[any](fmt.Errorf("failed to check director pending actions: %w", err), request)
+			resultErr = pkgError.SQLError[any](fmt.Errorf("failed to check pending actions: %w", err), request)
+			return "", resultErr
 		}
 
 		// Only create director pending action if no existing tasks or pending actions
@@ -371,78 +392,46 @@ func (s service) ApproveRemedialActionPlan(ctx context.Context, request ApproveR
 				UserType:      string(db.ApplicationTaskQueueTypeDIRECTOR),
 			})
 			if err != nil {
-				return "", pkgError.SQLError[any](fmt.Errorf("failed to create director task %w", err), request)
+				resultErr = pkgError.SQLError[any](fmt.Errorf("failed to create director pending action: %w", err), request)
+				return "", resultErr
 			}
 		}
 
 	} else {
-		// Get registration first and check for errors
+		// For director approval - final approval
 		rap, err := s.db.GetRemedialActionPlanByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return "", pkgError.ValidationError[any](errors.New("application not found"), app.TrackingNumber)
+				resultErr = pkgError.ValidationError[any](errors.New("remedial action plan not found"), app.TrackingNumber)
+				return "", resultErr
 			}
-			return "", pkgError.SQLError[any](err, request)
-		}
-
-		tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
-		if err != nil {
-			return "", pkgError.SQLError[any](errors.New("unable to start transaction"), request)
-		}
-
-		// Use a named return variable for proper error handling in defer
-		var resultErr pkgError.Error
-		defer func() {
-			if r := recover(); r != nil {
-				_ = tx.Rollback(ctx)
-				fmt.Printf("Recovered from panic in ApproveRemedialActionPlan: %v\n", r)
-				resultErr = pkgError.InternalError[any](fmt.Errorf("panic occurred: %v", r), nil)
-			} else if resultErr != nil {
-				fmt.Printf("Rolling back transaction due to error: %v\n", resultErr)
-				_ = tx.Rollback(ctx)
-			}
-		}()
-
-		var data pgtype.JSONB
-		err = data.Set(nil)
-		if err != nil {
-			resultErr = pkgError.ValidationError[any](err, request)
+			resultErr = pkgError.SQLError[any](fmt.Errorf("failed to get remedial action plan: %w", err), request)
 			return "", resultErr
 		}
 
-		qtx := s.db.WithTx(tx)
-
-		// Create director task
-		_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-			ApplicationID: rap.ApplicationID,
-			Type:          "DIRECTOR",
-			Data:          data,
-			Status:        utils.ApplicationStatusApproved,
-			UserID:        user.ID(),
-		})
-
-		if err != nil {
-			resultErr = pkgError.SQLError[any](err, request)
-			return "", resultErr
-		}
-
+		// Update application status to reviewed (final approval)
 		_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-			ID:     rap.ApplicationID,
+			ID:     app.ID,
 			Status: utils.ApplicationStatusReviewed,
 		})
 		if err != nil {
-			resultErr = pkgError.SQLError[any](errors.New("unable to update application status"), request)
+			resultErr = pkgError.SQLError[any](fmt.Errorf("unable to update application status to reviewed: %w", err), request)
 			return "", resultErr
 		}
-		compliance, err := s.db.GetComplainceByID(ctx, rap.ComplianceID)
+
+		compliance, err := qtx.GetComplainceByID(ctx, rap.ComplianceID)
 		if err != nil {
-			return "", pkgError.ValidationError[any](err, request)
+			resultErr = pkgError.SQLError[any](fmt.Errorf("failed to get compliance: %w", err), request)
+			return "", resultErr
 		}
+
+		// Commit the transaction before sending notification
 		if err := tx.Commit(ctx); err != nil {
 			resultErr = pkgError.SQLError[any](fmt.Errorf("unable to commit transaction: %w", err), request)
 			return "", resultErr
 		}
 
+		// Send notification outside of transaction
 		err = s.notificationClient.Send(ctx, external.NotificationPayload{
 			Template: external.TemplateRemedialActionPlanApproved,
 			Recipients: []external.Recipient{{
@@ -455,11 +444,19 @@ func (s service) ApproveRemedialActionPlan(ctx context.Context, request ApproveR
 			},
 		})
 		if err != nil {
-			resultErr = pkgError.SQLError[any](err, request)
-			return "", resultErr
+			// Log but don't fail the approval if notification fails
+			fmt.Printf("Failed to send notification: %v\n", err)
 		}
 
+		return app.TrackingNumber, nil
 	}
+
+	// Commit transaction for non-director approvals
+	if err := tx.Commit(ctx); err != nil {
+		resultErr = pkgError.SQLError[any](fmt.Errorf("unable to commit transaction: %w", err), request)
+		return "", resultErr
+	}
+
 	return app.TrackingNumber, nil
 }
 

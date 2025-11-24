@@ -2,6 +2,7 @@ package registry
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -26,6 +27,7 @@ type RegistryServiceImpl interface {
 	GetEntityCurrentLicense(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error)
 	RenewLicense(ctx context.Context, request RenewLicenseRequest) (RenewLicenseResponse, pkgError.Error)
 	GetUserRegistry(ctx context.Context, request httpRequests.PagedRequest) (RegistryResponse, pkgError.Error)
+	GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) (utils.ChangesMade, pkgError.Error)
 }
 
 func NewRegistryServiceImpl(db *internalSql.SqlDB, config *config.Config, logger *zap.Logger) RegistryServiceImpl {
@@ -372,5 +374,32 @@ func (s service) GetUserRegistry(ctx context.Context, request httpRequests.Paged
 		CreatedAt:          item.CreatedAt.Format(time.DateOnly),
 		UpdatedAt:          item.UpdatedAt.Format(time.DateOnly),
 		Type:               string(item.Type),
+	}, nil
+}
+
+func (s service) GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) (utils.ChangesMade, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
+		return utils.ChangesMade{}, pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
+	}
+	registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+	if err != nil {
+		return utils.ChangesMade{}, pkgError.SQLError[any](err, nil)
+	}
+	changes, err := s.db.GetChangesMadeByRegistryID(ctx, registry.ID)
+	if err != nil {
+		return utils.ChangesMade{}, pkgError.SQLError[any](err, nil)
+	}
+	data := make([]utils.ChangeMade, 0)
+	for _, change := range changes {
+		var changeMade utils.ChangeMade
+		err := json.Unmarshal(change.Changes.Bytes, &changeMade)
+		if err != nil {
+			return utils.ChangesMade{}, nil
+		}
+		data = append(data, changeMade)
+	}
+	return utils.ChangesMade{
+		Changes: data,
 	}, nil
 }
