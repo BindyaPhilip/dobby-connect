@@ -413,7 +413,6 @@ SELECT bc.id,
        bc.consequence_type_id,
        ctype.name         AS consequence_type_name,
        ctype.description  AS consequence_type_description,
-       ARRAY_AGG(DISTINCT ac.name) FILTER (WHERE ac.name IS NOT NULL) AS handlers,
        bc.scale_id,
        cscale.value       AS scale_value,
        cscale.name        AS scale_name,
@@ -426,8 +425,6 @@ FROM breach_consequences bc
          JOIN breach_consequence_scales cscale ON bc.scale_id = cscale.id
          JOIN breaches br ON br.id = bc.breach_id
          JOIN applications a ON a.id = br.application_id
-         LEFT JOIN application_task_queue atq ON atq.application_id = br.application_id
-         LEFT JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
 WHERE a.tracking_number = $1
 ORDER BY bc.created_at
 `
@@ -438,7 +435,6 @@ type GetBreachConsequencesByTrackingNumberRow struct {
 	ConsequenceTypeID          uuid.UUID      `json:"consequenceTypeId"`
 	ConsequenceTypeName        string         `json:"consequenceTypeName"`
 	ConsequenceTypeDescription sql.NullString `json:"consequenceTypeDescription"`
-	Handlers                   interface{}    `json:"handlers"`
 	ScaleID                    uuid.NullUUID  `json:"scaleId"`
 	ScaleValue                 int32          `json:"scaleValue"`
 	ScaleName                  string         `json:"scaleName"`
@@ -463,7 +459,6 @@ func (q *Queries) GetBreachConsequencesByTrackingNumber(ctx context.Context, tra
 			&i.ConsequenceTypeID,
 			&i.ConsequenceTypeName,
 			&i.ConsequenceTypeDescription,
-			&i.Handlers,
 			&i.ScaleID,
 			&i.ScaleValue,
 			&i.ScaleName,
@@ -872,6 +867,7 @@ SELECT b.id, b.application_id, b.registry_id, b.created_at, b.updated_at,
        r.phone,
        r.village_id,
        a.id         AS application_id,
+       ARRAY_AGG(DISTINCT ac.name) FILTER (WHERE ac.name IS NOT NULL) AS handlers,
        a.tracking_number,
        a.status     AS application_status,
        a.created_at AS application_created_at,
@@ -879,6 +875,8 @@ SELECT b.id, b.application_id, b.registry_id, b.created_at, b.updated_at,
 FROM breaches b
          JOIN applications a ON a.id = b.application_id
          JOIN registry r ON b.registry_id = r.id
+         LEFT JOIN application_task_queue atq ON atq.application_id = br.application_id
+         LEFT JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
 WHERE (NOT COALESCE($3::boolean, false)
     OR CONCAT_WS(
                ' ',
@@ -900,7 +898,8 @@ WHERE (NOT COALESCE($3::boolean, false)
     )
   AND ($9::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $9::timestamp)
   AND ($10::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $10::timestamp)
-ORDER BY a.created_at DESC
+GROUP BY  r.id, a.id,r.created_at
+ORDER BY r.created_at DESC
 LIMIT $1 OFFSET $2
 `
 
@@ -918,21 +917,22 @@ type ListBreachesParams struct {
 }
 
 type ListBreachesRow struct {
-	ID                   uuid.UUID `json:"id"`
-	ApplicationID        uuid.UUID `json:"applicationId"`
-	RegistryID           uuid.UUID `json:"registryId"`
-	CreatedAt            time.Time `json:"createdAt"`
-	UpdatedAt            time.Time `json:"updatedAt"`
-	Name                 string    `json:"name"`
-	Email                string    `json:"email"`
-	StreetAddress        string    `json:"streetAddress"`
-	Phone                string    `json:"phone"`
-	VillageID            uuid.UUID `json:"villageId"`
-	ApplicationID_2      uuid.UUID `json:"applicationId2"`
-	TrackingNumber       string    `json:"trackingNumber"`
-	ApplicationStatus    string    `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time `json:"applicationUpdatedAt"`
+	ID                   uuid.UUID   `json:"id"`
+	ApplicationID        uuid.UUID   `json:"applicationId"`
+	RegistryID           uuid.UUID   `json:"registryId"`
+	CreatedAt            time.Time   `json:"createdAt"`
+	UpdatedAt            time.Time   `json:"updatedAt"`
+	Name                 string      `json:"name"`
+	Email                string      `json:"email"`
+	StreetAddress        string      `json:"streetAddress"`
+	Phone                string      `json:"phone"`
+	VillageID            uuid.UUID   `json:"villageId"`
+	ApplicationID_2      uuid.UUID   `json:"applicationId2"`
+	Handlers             interface{} `json:"handlers"`
+	TrackingNumber       string      `json:"trackingNumber"`
+	ApplicationStatus    string      `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time   `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time   `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) ListBreaches(ctx context.Context, arg ListBreachesParams) ([]ListBreachesRow, error) {
@@ -967,6 +967,7 @@ func (q *Queries) ListBreaches(ctx context.Context, arg ListBreachesParams) ([]L
 			&i.Phone,
 			&i.VillageID,
 			&i.ApplicationID_2,
+			&i.Handlers,
 			&i.TrackingNumber,
 			&i.ApplicationStatus,
 			&i.ApplicationCreatedAt,
