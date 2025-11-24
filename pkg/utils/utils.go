@@ -25,6 +25,7 @@ const (
 const (
 	ApplicationStatusDraft                   string = "DRAFT"
 	ApplicationStatusSubmitted               string = "SUBMITTED"
+	ApplicationStatusSentToOrganization      string = "SENT_TO_ORGANIZATION"
 	StatusActive                             string = "ACTIVE"
 	StatusInActive                           string = "INACTIVE"
 	ApplicationStatusApproved                string = "APPROVED"

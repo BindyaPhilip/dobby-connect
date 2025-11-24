@@ -35,6 +35,7 @@ type ComplaintsServiceImpl interface {
 	Submit(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error)
 	ListComplaints(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	ApproveComplaint(ctx context.Context, request ApproveComplaintRequest) (string, pkgError.Error)
+	EscalateComplaint(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 }
 
 func NewComplaintsServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplaintsServiceImpl {
@@ -262,18 +263,18 @@ func (s service) GetPersonMakingComplaint(ctx context.Context, request httpReque
 
 func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetComplaintByTrackingNumberRow, error) {
 
-	registration, err := s.db.GetComplaintByTrackingNumber(ctx, trackingNumber)
+	compliant, err := s.db.GetComplaintByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return db.GetComplaintByTrackingNumberRow{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", trackingNumber)), nil)
 		}
 	}
 
-	if registration.ApplicationStatus != utils.ApplicationStatusDraft && registration.ApplicationStatus != utils.ApplicationStatusQueried {
-		return db.GetComplaintByTrackingNumberRow{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update while the status is: %s", registration.ApplicationStatus)), nil)
+	if compliant.ApplicationStatus != utils.ApplicationStatusDraft && compliant.ApplicationStatus != utils.ApplicationStatusQueried {
+		return db.GetComplaintByTrackingNumberRow{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update while the status is: %s", compliant.ApplicationStatus)), nil)
 	}
 
-	return registration, nil
+	return compliant, nil
 }
 
 func (s service) SavePersonalDataAffected(ctx context.Context, request PersonalDataAffectedRequest) (string, pkgError.Error) {
@@ -539,18 +540,7 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 	// Update status
 	updatedApp, err := qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     complaint.ApplicationID,
-		Status: utils.ApplicationStatusSubmitted,
-	})
-	if err != nil {
-		return "",
-			pkgError.SQLError[SubmitComplaintRequest](err, request)
-	}
-
-	//create pending actions
-	_, err = qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
-		ApplicationID: complaint.ApplicationID,
-		UserType:      "COMPLIANCE",
-		ApprovalLevel: 1,
+		Status: utils.ApplicationStatusSentToOrganization,
 	})
 	if err != nil {
 		return "",
@@ -891,4 +881,65 @@ func (s service) validateDataOption(ctx context.Context, categories utils.Single
 	}
 
 	return item, nil
+}
+
+func (s service) EscalateComplaint(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
+	if request.TrackingNumber == "" {
+		return "", pkgError.ValidationError[SubmitComplaintRequest](errors.New(
+			"tracking number is required"), request)
+	}
+
+	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[string](err, request.TrackingNumber)
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "",
+			pkgError.SQLError[SubmitComplaintRequest](
+				errors.New("unable to start transaction"), request)
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+
+	// Update status
+	updatedApp, err := qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     complaint.ApplicationID,
+		Status: utils.ApplicationStatusSubmitted,
+	})
+	if err != nil {
+		return "",
+			pkgError.SQLError[SubmitComplaintRequest](err, request)
+	}
+
+	//create pending actions
+	_, err = qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
+		ApplicationID: complaint.ApplicationID,
+		UserType:      "COMPLIANCE",
+		ApprovalLevel: 1,
+	})
+	if err != nil {
+		return "",
+			pkgError.SQLError[SubmitComplaintRequest](err, request)
+	}
+
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "",
+			pkgError.SQLError[SubmitComplaintRequest](
+				errors.New("unable to commit transaction"), request)
+	}
+
+	return updatedApp.TrackingNumber, nil
+
 }
