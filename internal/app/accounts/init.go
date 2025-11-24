@@ -2,6 +2,7 @@ package accounts
 
 import (
 	"context"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
@@ -22,7 +23,7 @@ func initBusinessAccount(dbx *db.Queries, ctx context.Context) (err error) {
 	if BUSINESS_ACCOUNT_ID != uuid.Nil {
 		return
 	} else if ids, err = dbx.FindAuthAccountID(ctx, db.FindAuthAccountIDParams{
-		Realm: BUSINESS_ACCOUNT_REALM, Entity: BUSINESS_ACCOUNT_ENTITY, Name: BUSINESS_ACCOUNT_NAME,
+		Realm: BUSINESS_ACCOUNT_REALM, Entity: utils.StringToNullString(BUSINESS_ACCOUNT_ENTITY), Name: BUSINESS_ACCOUNT_NAME,
 	}); err != nil || len(ids) == 0 {
 		return errors.Wrapf(err, "failed to fetch business auth account")
 	} else if len(ids) > 1 {

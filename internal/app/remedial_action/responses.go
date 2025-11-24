@@ -10,6 +10,7 @@ type RemedialActionPlanResponse struct {
 	ComplianceId             uuid.UUID   `json:"complianceId"`
 	Name                     string      `json:"name,omitempty"`
 	Email                    string      `json:"email,omitempty"`
+	Description              string      `json:"description"`
 	Handlers                 interface{} `json:"handlers,omitempty"`
 	Phone                    string      `json:"phone,omitempty"`
 	TrackingNumber           string      `json:"trackingNumber"`
