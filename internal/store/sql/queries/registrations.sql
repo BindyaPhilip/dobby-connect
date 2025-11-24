@@ -80,6 +80,7 @@ SELECT r.id         AS id,
            WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
            WHEN r.type = 'ENTITY' THEN e.organisation_name
            END      AS name,
+       ARRAY_AGG(DISTINCT ac.name) FILTER (WHERE ac.name IS NOT NULL) AS handlers,
        r.email,
        r.type,
        r.phone,
@@ -100,6 +101,9 @@ FROM registrations r
          JOIN applications a ON a.id = r.application_id
          LEFT JOIN entity_basic_details e ON e.registration_id = r.id AND r.type = 'ENTITY'
          LEFT JOIN individual_basic_details i ON i.registration_id = r.id AND r.type = 'INDIVIDUAL'
+         LEFT JOIN application_task_queue atq ON atq.application_id = r.application_id
+         LEFT JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
+
 WHERE (NOT COALESCE(@has_search::boolean, false)
     OR CONCAT_WS(
                ' ',

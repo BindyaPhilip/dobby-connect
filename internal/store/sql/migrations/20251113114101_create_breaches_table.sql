@@ -5,7 +5,7 @@ CREATE TABLE breaches (
     application_id UUID NOT NULL REFERENCES applications (id)
         ON DELETE CASCADE ON UPDATE CASCADE,
 
-    registry_id UUID REFERENCES registry (id),
+    registry_id UUID NOT NULL REFERENCES registry (id),
 
 
     first_name VARCHAR(100) NOT NULL,
