@@ -560,7 +560,9 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 			Phone: utils.FormatUgandanNumber(complaintPerson.PhoneNumber),
 		}},
 		Data: map[string]any{
-			"trackingNo": complaint.TrackingNumber,
+			"trackingNumber":   complaint.TrackingNumber,
+			"organizationName": complaint.OrganizationName,
+			"complainantName":  fmt.Sprintf("%s %s", complaintPerson.FirstName, complaintPerson.LastName),
 		},
 		Attachments: []string{
 			fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, complaint.FileName.String),
@@ -576,7 +578,8 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 			Email: utils.SQLNullStringToString(complaint.OrganizationEmail),
 		}},
 		Data: map[string]any{
-			"trackingNo": complaint.TrackingNumber,
+			"organizationName": complaint.OrganizationName,
+			"trackingNumber":   complaint.TrackingNumber,
 		},
 		Attachments: []string{
 			fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, complaint.FileName.String),
