@@ -298,3 +298,14 @@ func CheckIfElementsExists(optionsA []string, data pgtype.JSONB) (allExist bool,
 
 	return len(missing) == 0, missing
 }
+
+type ChangeMade struct {
+	Section   string      `json:"section"`
+	FieldName string      `json:"fieldName"`
+	OldValue  interface{} `json:"oldValue"`
+	NewValue  interface{} `json:"newValue"`
+}
+
+type ChangesMade struct {
+	Changes []ChangeMade `json:"changes"`
+}
