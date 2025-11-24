@@ -841,6 +841,7 @@ func (s service) GetBreaches(ctx context.Context, request httpRequests.PagedRequ
 			ApplicationID:     item.ApplicationID,
 			ApplicationStatus: item.ApplicationStatus,
 			RegistryID:        item.RegistryID,
+			Handlers:          item.Handlers,
 			Name:              item.Name,
 			Email:             item.Email,
 			Phone:             item.Phone,
