@@ -144,7 +144,27 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
     )
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR r.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp)
-GROUP BY c.id, r.id, a.id,r.created_at  -- Group by all non-aggregated columns
+GROUP BY
+    c.id,
+    c.application_id,
+    c.report_month,
+    c.report_year,
+    c.overview,
+    c.conclusion_text,
+    c.filename,
+    c.approved_at,
+    r.id,
+    r.name,
+    r.email,
+    r.phone,
+    r.updated_at,
+    r.created_at,
+    a.id,
+    a.tracking_number,
+    a.type,
+    a.status,
+    a.created_at,
+    a.updated_at -- Group by all non-aggregated columns
 ORDER BY r.created_at DESC
 LIMIT $1 OFFSET $2;
 
@@ -178,7 +198,28 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          ))
     )
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR r.created_at >= @start_date::timestamp)
-  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp);
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp)
+GROUP BY
+    c.id,
+    c.application_id,
+    c.report_month,
+    c.report_year,
+    c.overview,
+    c.conclusion_text,
+    c.filename,
+    c.approved_at,
+    r.id,
+    r.name,
+    r.email,
+    r.phone,
+    r.updated_at,
+    r.created_at,
+    a.id,
+    a.tracking_number,
+    a.type,
+    a.status,
+    a.created_at,
+    a.updated_at; -- Group by all non-aggregated columns
 
 -- name: UpdateComplianceFileName :one
 UPDATE complaince

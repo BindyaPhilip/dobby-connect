@@ -27,7 +27,7 @@ WHERE (NOT COALESCE($1::boolean, false)
                a.tracking_number,
                a.type,
                a.status,
-               pmc.first_name,pmc.last_name, pmc.email_address,pmc.phone_number, ct.code, ct.label
+               pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number, ct.code, ct.label
        ) ILIKE '%' || $2::text || '%'
     )
   AND (
@@ -38,6 +38,24 @@ WHERE (NOT COALESCE($1::boolean, false)
     )
   AND ($5::timestamp = '0001-01-01 00:00:00' OR c.created_at >= $5::timestamp)
   AND ($6::timestamp = '0001-01-01 00:00:00' OR c.created_at <= $6::timestamp)
+GROUP BY c.id,
+         c.created_at,
+         c.updated_at,
+         c.organization_name,
+         c.organization_email,
+         a.id,
+         a.tracking_number,
+         a.status,
+         a.created_at,
+         ct.id,
+         ct.code,
+         ct.label,
+         pmc.id,
+         pmc.first_name,
+         pmc.last_name,
+         pmc.email_address,
+         pmc.phone_number,
+         pmc.submission_type
 `
 
 type CountComplaintsParams struct {
@@ -188,7 +206,7 @@ func (q *Queries) GetComplaintByApplicationID(ctx context.Context, applicationID
 const getComplaintByTrackingNumber = `-- name: GetComplaintByTrackingNumber :one
 SELECT c.id, c.application_id, c.complaint_type_id, c.organization_id, c.organization_name, c.organization_email, c.organization_address, c.organization_phone, c.is_customer, c.complained_before, c.created_at, c.updated_at, c.previous_tracking_number, c.previous_communication_model, c.previous_contact_first_name, c.previous_contact_last_name, c.previous_contact_email, c.previous_contact_phone, c.file_name, c.decision_filename,
        a.tracking_number,
-       ct.code AS complaint_type_name,
+       ct.code  AS complaint_type_name,
        a.status AS application_status
 FROM complaints c
          JOIN applications a ON c.application_id = a.id
@@ -567,21 +585,21 @@ func (q *Queries) ListComplaintTypes(ctx context.Context) ([]ComplaintType, erro
 }
 
 const listComplaints = `-- name: ListComplaints :many
-SELECT c.id              AS complaint_id,
-       a.id              AS application_id,
+SELECT c.id                                                           AS complaint_id,
+       a.id                                                           AS application_id,
        a.tracking_number,
        ARRAY_AGG(DISTINCT ac.name) FILTER (WHERE ac.name IS NOT NULL) AS handlers,
-       a.status          AS application_status,
-       ct.code           AS complaint_type_code,
-       ct.label          AS complaint_type_label,
-       c.created_at      AS complaint_created_at,
-       c.updated_at      AS complaint_updated_at,
+       a.status                                                       AS application_status,
+       ct.code                                                        AS complaint_type_code,
+       ct.label                                                       AS complaint_type_label,
+       c.created_at                                                   AS complaint_created_at,
+       c.updated_at                                                   AS complaint_updated_at,
        c.organization_name,
        c.organization_email,
        pmc.first_name,
        pmc.last_name,
-       pmc.email_address AS person_email,
-       pmc.phone_number  AS person_phone,
+       pmc.email_address                                              AS person_email,
+       pmc.phone_number                                               AS person_phone,
        pmc.submission_type
 FROM complaints c
          JOIN applications a ON a.id = c.application_id
@@ -596,7 +614,7 @@ WHERE (NOT COALESCE($3::boolean, false)
                a.tracking_number,
                a.type,
                a.status,
-                pmc.first_name,pmc.last_name, pmc.email_address,pmc.phone_number, ct.code, ct.label
+               pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number, ct.code, ct.label
        ) ILIKE '%' || $4::text || '%'
     )
   AND (
@@ -607,7 +625,24 @@ WHERE (NOT COALESCE($3::boolean, false)
     )
   AND ($7::timestamp = '0001-01-01 00:00:00' OR c.created_at >= $7::timestamp)
   AND ($8::timestamp = '0001-01-01 00:00:00' OR c.created_at <= $8::timestamp)
-GROUP BY  c.id, a.id,a.created_at
+GROUP BY c.id,
+         c.created_at,
+         c.updated_at,
+         c.organization_name,
+         c.organization_email,
+         a.id,
+         a.tracking_number,
+         a.status,
+         a.created_at,
+         ct.id,
+         ct.code,
+         ct.label,
+         pmc.id,
+         pmc.first_name,
+         pmc.last_name,
+         pmc.email_address,
+         pmc.phone_number,
+         pmc.submission_type
 ORDER BY a.created_at DESC
 LIMIT $1 OFFSET $2
 `

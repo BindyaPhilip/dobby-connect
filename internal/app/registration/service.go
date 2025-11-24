@@ -706,6 +706,7 @@ func (s service) GetRegistrations(ctx context.Context, request httpRequests.Page
 			Name:               item.Name.(string),
 			Phone:              item.Phone,
 			Category:           categories,
+			Handlers:           item.Handlers,
 			Type:               item.ApplicationType,
 			Status:             item.ApplicationStatus,
 			StreetAddress:      item.StreetAddress,
