@@ -450,63 +450,7 @@ func (s service) GenerateComplaintLetter(ctx context.Context, request httpReques
 		return "", pkgError.SQLError[string](err, trackingNumber)
 	}
 
-	if complaint.FileName.Valid && complaint.FileName.String != "" {
-		return complaint.FileName.String, nil
-	}
-
-	person, err := s.db.GetPersonMakingComplaintByComplaintID(ctx, complaint.ID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", pkgError.NotFoundError[string](errors.New("Person making complaint not found"), trackingNumber)
-		}
-		return "", pkgError.SQLError[string](err, trackingNumber)
-	}
-
-	dataCollections, err := s.db.GetPersonalDataAffectedByComplaintID(ctx, complaint.ID)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return "", pkgError.SQLError[string](err, trackingNumber)
-	}
-
-	affectedData := make([]string, 0)
-	for _, dc := range dataCollections {
-		affectedData = append(affectedData, dc.Name)
-	}
-
-	// Construct the JSON body
-	body := map[string]interface{}{
-		"Date": time.Now().Format("2nd January 2006"),
-		"Complainant": map[string]interface{}{
-			"Reason":         "HANDLING OF MY PERSONAL DATA IN YOUR POSSESSION",
-			"Name":           fmt.Sprintf("%s %s", person.FirstName, person.LastName),
-			"Address":        person.Street,
-			"TrackingNumber": complaint.TrackingNumber,
-			"Occupation": func() string {
-				if complaint.IsCustomer {
-					return "Customer"
-				} else {
-					return "Representative"
-				}
-			}(),
-			"Phone": person.PhoneNumber,
-		},
-		"AffectedData": affectedData,
-	}
-
-	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "COMPLAINT_LETTER", trackingNumber, body)
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-
-	// Update complaint with file name
-	updateArg := db.UpdateComplaintFileNameParams{
-		ID:       complaint.ID,
-		FileName: utils.StringToNullString(fileName),
-	}
-	err = s.db.UpdateComplaintFileName(ctx, updateArg)
-	if err != nil {
-		return "", pkgError.SQLError[string](err, trackingNumber)
-	}
-	return fileName, nil
+	return complaint.FileName.String, nil
 }
 
 func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error) {
@@ -553,6 +497,64 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 		return "",
 			pkgError.SQLError[SubmitComplaintRequest](err, request)
 	}
+
+	if complaint.FileName.Valid && complaint.FileName.String != "" {
+		return complaint.FileName.String, nil
+	}
+
+	person, err := qtx.GetPersonMakingComplaintByComplaintID(ctx, complaint.ID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", pkgError.NotFoundError[string](errors.New("person making complaint not found"), request)
+		}
+		return "", pkgError.SQLError[string](err, request)
+	}
+
+	dataCollections, err := qtx.GetPersonalDataAffectedByComplaintID(ctx, complaint.ID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return "", pkgError.SQLError[string](err, request)
+	}
+
+	affectedData := make([]string, 0)
+	for _, dc := range dataCollections {
+		affectedData = append(affectedData, dc.Name)
+	}
+
+	// Construct the JSON body
+	body := map[string]interface{}{
+		"Date": time.Now().Format("2nd January 2006"),
+		"Complainant": map[string]interface{}{
+			"Reason":         "HANDLING OF MY PERSONAL DATA IN YOUR POSSESSION",
+			"Name":           fmt.Sprintf("%s %s", person.FirstName, person.LastName),
+			"Address":        person.Street,
+			"TrackingNumber": complaint.TrackingNumber,
+			"Occupation": func() string {
+				if complaint.IsCustomer {
+					return "Customer"
+				} else {
+					return "Representative"
+				}
+			}(),
+			"Phone": person.PhoneNumber,
+		},
+		"AffectedData": affectedData,
+	}
+
+	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "COMPLAINT_LETTER", request.TrackingNumber, body)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	// Update complaint with file name
+	updateArg := db.UpdateComplaintFileNameParams{
+		ID:       complaint.ID,
+		FileName: utils.StringToNullString(fileName),
+	}
+	err = qtx.UpdateComplaintFileName(ctx, updateArg)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateComplaintSubmittedCustomer,
 		Recipients: []external.Recipient{{
