@@ -103,8 +103,12 @@ SELECT c.id             AS id,
        c.overview,
        c.conclusion_text,
        c.filename,
-       -- Get all handlers who ever worked on this application
-       ARRAY_AGG(DISTINCT ac.name) FILTER (WHERE ac.name IS NOT NULL) AS handlers,
+       (SELECT JSON_AGG(
+                       JSON_BUILD_OBJECT('name', ac.name, 'status', atq.status)
+               )
+        FROM application_task_queue atq
+                 JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
+        WHERE atq.application_id = a.id) AS handlers,
        r.name,
        r.email,
        r.phone,
@@ -117,8 +121,6 @@ SELECT c.id             AS id,
        c.approved_at    AS approved_at
 FROM complaince c
          JOIN applications a ON a.id = c.application_id
-         LEFT JOIN application_task_queue atq ON atq.application_id = c.application_id
-         LEFT JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
          JOIN registry r ON r.id = c.registry_id
 WHERE (NOT COALESCE(@has_search::boolean, false)
     OR CONCAT_WS(
@@ -144,27 +146,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
     )
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR r.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp)
-GROUP BY
-    c.id,
-    c.application_id,
-    c.report_month,
-    c.report_year,
-    c.overview,
-    c.conclusion_text,
-    c.filename,
-    c.approved_at,
-    r.id,
-    r.name,
-    r.email,
-    r.phone,
-    r.updated_at,
-    r.created_at,
-    a.id,
-    a.tracking_number,
-    a.type,
-    a.status,
-    a.created_at,
-    a.updated_at -- Group by all non-aggregated columns
+GROUP BY c.id, r.id, a.id,r.created_at  -- Group by all non-aggregated columns
 ORDER BY r.created_at DESC
 LIMIT $1 OFFSET $2;
 
@@ -198,28 +180,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          ))
     )
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR r.created_at >= @start_date::timestamp)
-  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp)
-GROUP BY
-    c.id,
-    c.application_id,
-    c.report_month,
-    c.report_year,
-    c.overview,
-    c.conclusion_text,
-    c.filename,
-    c.approved_at,
-    r.id,
-    r.name,
-    r.email,
-    r.phone,
-    r.updated_at,
-    r.created_at,
-    a.id,
-    a.tracking_number,
-    a.type,
-    a.status,
-    a.created_at,
-    a.updated_at; -- Group by all non-aggregated columns
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp);
 
 -- name: UpdateComplianceFileName :one
 UPDATE complaince

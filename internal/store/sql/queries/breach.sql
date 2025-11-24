@@ -307,7 +307,12 @@ SELECT b.*,
        r.phone,
        r.village_id,
        a.id         AS application_id,
-       ARRAY_AGG(DISTINCT ac.name) FILTER (WHERE ac.name IS NOT NULL) AS handlers,
+       (SELECT JSON_AGG(
+                       JSON_BUILD_OBJECT('name', ac.name, 'status', atq.status)
+               )
+        FROM application_task_queue atq
+                 JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
+        WHERE atq.application_id = a.id) AS handlers,
        a.tracking_number,
        a.status     AS application_status,
        a.created_at AS application_created_at,
@@ -315,8 +320,6 @@ SELECT b.*,
 FROM breaches b
          JOIN applications a ON a.id = b.application_id
          JOIN registry r ON b.registry_id = r.id
-         LEFT JOIN application_task_queue atq ON atq.application_id = br.application_id
-         LEFT JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
 WHERE (NOT COALESCE(@has_search::boolean, false)
     OR CONCAT_WS(
                ' ',
@@ -338,21 +341,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
     )
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR b.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR b.created_at <= @end_date::timestamp)
-GROUP BY
-    b.id,  -- Include primary key from breaches table
-    r.id,
-    r.name,
-    r.email,
-    r.street_address,
-    r.phone,
-    r.village_id,
-    r.created_at,
-    a.id,
-    a.tracking_number,
-    a.status,
-    a.created_at,
-    a.updated_at
-ORDER BY r.created_at DESC
+ORDER BY a.created_at DESC
 LIMIT $1 OFFSET $2;
 
 -- name: CountBreaches :one
@@ -380,18 +369,4 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          ))
     )
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR b.created_at >= @start_date::timestamp)
-  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR b.created_at <= @end_date::timestamp)
-GROUP BY
-    b.id,  -- Include primary key from breaches table
-    r.id,
-    r.name,
-    r.email,
-    r.street_address,
-    r.phone,
-    r.village_id,
-    r.created_at,
-    a.id,
-    a.tracking_number,
-    a.status,
-    a.created_at,
-    a.updated_at;
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR b.created_at <= @end_date::timestamp);

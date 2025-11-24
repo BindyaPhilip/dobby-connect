@@ -568,6 +568,7 @@ func (s service) GetRemedialActionPlans(ctx context.Context, request httpRequest
 			Phone:          item.Phone,
 			Filename:       item.FileName,
 			Status:         item.ApplicationStatus,
+			Handlers:       item.Handlers,
 			CreatedAt:      item.ApplicationCreatedAt.Format(time.DateTime),
 			UpdatedAt:      item.ApplicationUpdatedAt.Format(time.DateTime),
 		})

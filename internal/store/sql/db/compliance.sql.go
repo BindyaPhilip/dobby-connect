@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 )
 
 const getComplainceByApplicationID = `-- name: GetComplainceByApplicationID :one
@@ -240,8 +241,12 @@ SELECT c.id             AS id,
        c.overview,
        c.conclusion_text,
        c.filename,
-       -- Get all handlers who ever worked on this application
-       ARRAY_AGG(DISTINCT ac.name) FILTER (WHERE ac.name IS NOT NULL) AS handlers,
+       (SELECT JSON_AGG(
+                       JSON_BUILD_OBJECT('name', ac.name, 'status', atq.status)
+               )
+        FROM application_task_queue atq
+                 JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
+        WHERE atq.application_id = a.id) AS handlers,
        r.name,
        r.email,
        r.phone,
@@ -254,8 +259,6 @@ SELECT c.id             AS id,
        c.approved_at    AS approved_at
 FROM complaince c
          JOIN applications a ON a.id = c.application_id
-         LEFT JOIN application_task_queue atq ON atq.application_id = c.application_id
-         LEFT JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
          JOIN registry r ON r.id = c.registry_id
 WHERE (NOT COALESCE($3::boolean, false)
     OR CONCAT_WS(
@@ -281,27 +284,7 @@ WHERE (NOT COALESCE($3::boolean, false)
     )
   AND ($9::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $9::timestamp)
   AND ($10::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $10::timestamp)
-GROUP BY
-    c.id,
-    c.application_id,
-    c.report_month,
-    c.report_year,
-    c.overview,
-    c.conclusion_text,
-    c.filename,
-    c.approved_at,
-    r.id,
-    r.name,
-    r.email,
-    r.phone,
-    r.updated_at,
-    r.created_at,
-    a.id,
-    a.tracking_number,
-    a.type,
-    a.status,
-    a.created_at,
-    a.updated_at -- Group by all non-aggregated columns
+GROUP BY c.id, r.id, a.id,r.created_at  -- Group by all non-aggregated columns
 ORDER BY r.created_at DESC
 LIMIT $1 OFFSET $2
 `
@@ -327,7 +310,7 @@ type ListCompliancesRow struct {
 	Overview             string         `json:"overview"`
 	ConclusionText       sql.NullString `json:"conclusionText"`
 	Filename             sql.NullString `json:"filename"`
-	Handlers             interface{}    `json:"handlers"`
+	Handlers             pgtype.JSON    `json:"handlers"`
 	Name                 string         `json:"name"`
 	Email                string         `json:"email"`
 	Phone                string         `json:"phone"`
@@ -421,27 +404,6 @@ WHERE (NOT COALESCE($1::boolean, false)
     )
   AND ($7::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $7::timestamp)
   AND ($8::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $8::timestamp)
-GROUP BY
-    c.id,
-    c.application_id,
-    c.report_month,
-    c.report_year,
-    c.overview,
-    c.conclusion_text,
-    c.filename,
-    c.approved_at,
-    r.id,
-    r.name,
-    r.email,
-    r.phone,
-    r.updated_at,
-    r.created_at,
-    a.id,
-    a.tracking_number,
-    a.type,
-    a.status,
-    a.created_at,
-    a.updated_at
 `
 
 type ListCompliancesCountParams struct {
@@ -488,7 +450,6 @@ func (q *Queries) UpdateComplainceConclusion(ctx context.Context, arg UpdateComp
 }
 
 const updateComplianceFileName = `-- name: UpdateComplianceFileName :one
-
 UPDATE complaince
 SET filename   = $2,
     updated_at = now()
@@ -501,7 +462,6 @@ type UpdateComplianceFileNameParams struct {
 	Filename sql.NullString `json:"filename"`
 }
 
-// Group by all non-aggregated columns
 func (q *Queries) UpdateComplianceFileName(ctx context.Context, arg UpdateComplianceFileNameParams) (Complaince, error) {
 	row := q.db.QueryRow(ctx, updateComplianceFileName, arg.ID, arg.Filename)
 	var i Complaince

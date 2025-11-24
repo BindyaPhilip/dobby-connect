@@ -11,7 +11,7 @@ RETURNING *;
 
 
 -- name: GetRemedialActionPlanByTrackingNumber :one
-SELECT rap.id               AS id,
+SELECT rap.id             AS id,
        rap.application_id,
        rap.compliance_id,
        rap.file_name,
@@ -44,7 +44,7 @@ WHERE c.application_id = $1::uuid;
 
 
 -- name: ListRemedialActionPlans :many
-SELECT c.id         AS id,
+SELECT c.id                              AS id,
        c.application_id,
        r.name,
        r.email,
@@ -52,11 +52,17 @@ SELECT c.id         AS id,
        c.file_name,
        c.description,
        c.compliance_id,
+       (SELECT JSON_AGG(
+                       JSON_BUILD_OBJECT('name', ac.name, 'status', atq.status)
+               )
+        FROM application_task_queue atq
+                 JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
+        WHERE atq.application_id = a.id) AS handlers,
        a.tracking_number,
-       a.type       AS application_type,
-       a.status     AS application_status,
-       a.created_at AS application_created_at,
-       a.updated_at AS application_updated_at
+       a.type                            AS application_type,
+       a.status                          AS application_status,
+       a.created_at                      AS application_created_at,
+       a.updated_at                      AS application_updated_at
 FROM remedial_action_plan c
          JOIN applications a ON a.id = c.application_id
          JOIN registry r ON r.id = c.registry_id

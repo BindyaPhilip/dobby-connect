@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 )
 
 const getRemedialActionPlanByApplicationID = `-- name: GetRemedialActionPlanByApplicationID :one
@@ -57,7 +58,7 @@ func (q *Queries) GetRemedialActionPlanByApplicationID(ctx context.Context, doll
 }
 
 const getRemedialActionPlanByTrackingNumber = `-- name: GetRemedialActionPlanByTrackingNumber :one
-SELECT rap.id               AS id,
+SELECT rap.id             AS id,
        rap.application_id,
        rap.compliance_id,
        rap.file_name,
@@ -109,7 +110,7 @@ func (q *Queries) GetRemedialActionPlanByTrackingNumber(ctx context.Context, dol
 }
 
 const listRemedialActionPlans = `-- name: ListRemedialActionPlans :many
-SELECT c.id         AS id,
+SELECT c.id                              AS id,
        c.application_id,
        r.name,
        r.email,
@@ -117,11 +118,17 @@ SELECT c.id         AS id,
        c.file_name,
        c.description,
        c.compliance_id,
+       (SELECT JSON_AGG(
+                       JSON_BUILD_OBJECT('name', ac.name, 'status', atq.status)
+               )
+        FROM application_task_queue atq
+                 JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
+        WHERE atq.application_id = a.id) AS handlers,
        a.tracking_number,
-       a.type       AS application_type,
-       a.status     AS application_status,
-       a.created_at AS application_created_at,
-       a.updated_at AS application_updated_at
+       a.type                            AS application_type,
+       a.status                          AS application_status,
+       a.created_at                      AS application_created_at,
+       a.updated_at                      AS application_updated_at
 FROM remedial_action_plan c
          JOIN applications a ON a.id = c.application_id
          JOIN registry r ON r.id = c.registry_id
@@ -159,19 +166,20 @@ type ListRemedialActionPlansParams struct {
 }
 
 type ListRemedialActionPlansRow struct {
-	ID                   uuid.UUID `json:"id"`
-	ApplicationID        uuid.UUID `json:"applicationId"`
-	Name                 string    `json:"name"`
-	Email                string    `json:"email"`
-	Phone                string    `json:"phone"`
-	FileName             string    `json:"fileName"`
-	Description          string    `json:"description"`
-	ComplianceID         uuid.UUID `json:"complianceId"`
-	TrackingNumber       string    `json:"trackingNumber"`
-	ApplicationType      string    `json:"applicationType"`
-	ApplicationStatus    string    `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time `json:"applicationUpdatedAt"`
+	ID                   uuid.UUID   `json:"id"`
+	ApplicationID        uuid.UUID   `json:"applicationId"`
+	Name                 string      `json:"name"`
+	Email                string      `json:"email"`
+	Phone                string      `json:"phone"`
+	FileName             string      `json:"fileName"`
+	Description          string      `json:"description"`
+	ComplianceID         uuid.UUID   `json:"complianceId"`
+	Handlers             pgtype.JSON `json:"handlers"`
+	TrackingNumber       string      `json:"trackingNumber"`
+	ApplicationType      string      `json:"applicationType"`
+	ApplicationStatus    string      `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time   `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time   `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) ListRemedialActionPlans(ctx context.Context, arg ListRemedialActionPlansParams) ([]ListRemedialActionPlansRow, error) {
@@ -201,6 +209,7 @@ func (q *Queries) ListRemedialActionPlans(ctx context.Context, arg ListRemedialA
 			&i.FileName,
 			&i.Description,
 			&i.ComplianceID,
+			&i.Handlers,
 			&i.TrackingNumber,
 			&i.ApplicationType,
 			&i.ApplicationStatus,
