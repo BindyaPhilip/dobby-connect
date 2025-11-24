@@ -607,6 +607,7 @@ WHERE (NOT COALESCE($3::boolean, false)
     )
   AND ($7::timestamp = '0001-01-01 00:00:00' OR c.created_at >= $7::timestamp)
   AND ($8::timestamp = '0001-01-01 00:00:00' OR c.created_at <= $8::timestamp)
+GROUP BY  c.id, a.id,a.created_at
 ORDER BY a.created_at DESC
 LIMIT $1 OFFSET $2
 `

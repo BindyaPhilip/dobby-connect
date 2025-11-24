@@ -205,6 +205,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
     )
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR c.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR c.created_at <= @end_date::timestamp)
+GROUP BY  c.id, a.id,a.created_at
 ORDER BY a.created_at DESC
 LIMIT $1 OFFSET $2;
 
