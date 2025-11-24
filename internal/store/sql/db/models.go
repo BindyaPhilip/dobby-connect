@@ -404,6 +404,23 @@ type ApplicationsTrackingMetum struct {
 	LastResetMonth string `json:"lastResetMonth"`
 }
 
+type AuthAccount struct {
+	ID              uuid.UUID      `json:"id"`
+	Name            string         `json:"name"`
+	Entity          sql.NullString `json:"entity"`
+	Realm           string         `json:"realm"`
+	ParentID        uuid.NullUUID  `json:"parentId"`
+	CountryID       uuid.NullUUID  `json:"countryId"`
+	PartyID         uuid.NullUUID  `json:"partyId"`
+	Access          pgtype.JSONB   `json:"access"`
+	CreatedBy       uuid.NullUUID  `json:"createdBy"`
+	CreatedAt       time.Time      `json:"createdAt"`
+	UpdatedAt       time.Time      `json:"updatedAt"`
+	DisabledAt      sql.NullTime   `json:"disabledAt"`
+	DisabledUntil   sql.NullTime   `json:"disabledUntil"`
+	DisabledMessage sql.NullString `json:"disabledMessage"`
+}
+
 type AuthUserProfile struct {
 	ID         uuid.UUID      `json:"id"`
 	UserID     uuid.UUID      `json:"userId"`
@@ -913,13 +930,13 @@ type Payment struct {
 	Msisdn           string         `json:"msisdn"`
 	Prn              string         `json:"prn"`
 	Amount           pgtype.Numeric `json:"amount"`
+	PaymentMethod    string         `json:"paymentMethod"`
+	Reason           sql.NullString `json:"reason"`
 	TransactionID    string         `json:"transactionId"`
 	MnoTransactionID sql.NullString `json:"mnoTransactionId"`
 	Status           string         `json:"status"`
 	CreatedAt        time.Time      `json:"createdAt"`
 	UpdatedAt        time.Time      `json:"updatedAt"`
-	Reason           sql.NullString `json:"reason"`
-	PaymentMethod    string         `json:"paymentMethod"`
 	TrackingNumber   string         `json:"trackingNumber"`
 }
 
@@ -1057,14 +1074,6 @@ type RegistrationDataCollectionPurpose struct {
 	RetentionPeriod        int64        `json:"retentionPeriod"`
 	CreatedAt              sql.NullTime `json:"createdAt"`
 	UpdatedAt              sql.NullTime `json:"updatedAt"`
-}
-
-type RegistrationRenewal struct {
-	ID            uuid.UUID `json:"id"`
-	RegistryID    uuid.UUID `json:"registryId"`
-	ApplicationID uuid.UUID `json:"applicationId"`
-	CreatedAt     time.Time `json:"createdAt"`
-	UpdatedAt     time.Time `json:"updatedAt"`
 }
 
 type RegistrationSecurityMeasure struct {

@@ -1,6 +1,5 @@
 -- +goose Up
 -- +goose StatementBegin
-DROP TABLE IF EXISTS tracking_numbers;
 -- 1. Create sequence for tracking number counter
 CREATE SEQUENCE IF NOT EXISTS license_tracking_seq;
 
