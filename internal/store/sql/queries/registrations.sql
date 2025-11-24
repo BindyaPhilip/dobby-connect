@@ -74,14 +74,18 @@ SET data_sources     = $2,
 WHERE id = $1;
 
 -- name: ListRegistrations :many
-SELECT r.id         AS id,
-       a.id         AS application_id,
+SELECT r.id                              AS id,
+       a.id                              AS application_id,
        CASE
            WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
            WHEN r.type = 'ENTITY' THEN e.organisation_name
-           END      AS name,
+           END                           AS name,
        (SELECT JSON_AGG(
-                       JSON_BUILD_OBJECT('name', ac.name, 'status', atq.status)
+                       JSON_BUILD_OBJECT('name', ac.name,
+                                         'status', atq.status,
+                                         'approval_level', atq.approval_level,
+                                         'type', atq.type
+                       )
                )
         FROM application_task_queue atq
                  JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
@@ -96,12 +100,12 @@ SELECT r.id         AS id,
        r.street_address,
        r.category,
        r.nature_of_business_id,
-       r.updated_at AS business_updated_at,
+       r.updated_at                      AS business_updated_at,
        a.tracking_number,
-       a.type       AS application_type,
-       a.status     AS application_status,
-       a.created_at AS application_created_at,
-       a.updated_at AS application_updated_at
+       a.type                            AS application_type,
+       a.status                          AS application_status,
+       a.created_at                      AS application_created_at,
+       a.updated_at                      AS application_updated_at
 FROM registrations r
          JOIN applications a ON a.id = r.application_id
          LEFT JOIN entity_basic_details e ON e.registration_id = r.id AND r.type = 'ENTITY'

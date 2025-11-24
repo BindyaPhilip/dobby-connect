@@ -571,7 +571,11 @@ SELECT c.id              AS complaint_id,
        a.id              AS application_id,
        a.tracking_number,
        (SELECT JSON_AGG(
-                       JSON_BUILD_OBJECT('name', ac.name, 'status', atq.status)
+                       JSON_BUILD_OBJECT('name', ac.name,
+                                         'status', atq.status,
+                                         'approval_level', atq.approval_level,
+                                         'type',atq.type
+                       )
                )
         FROM application_task_queue atq
                  JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id

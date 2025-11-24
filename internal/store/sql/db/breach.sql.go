@@ -866,17 +866,21 @@ SELECT b.id, b.application_id, b.registry_id, b.created_at, b.updated_at,
        r.street_address,
        r.phone,
        r.village_id,
-       a.id         AS application_id,
+       a.id                              AS application_id,
        (SELECT JSON_AGG(
-                       JSON_BUILD_OBJECT('name', ac.name, 'status', atq.status)
+                       JSON_BUILD_OBJECT('name', ac.name,
+                                         'status', atq.status,
+                                         'approval_level', atq.approval_level,
+                                         'type', atq.type
+                       )
                )
         FROM application_task_queue atq
                  JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
         WHERE atq.application_id = a.id) AS handlers,
        a.tracking_number,
-       a.status     AS application_status,
-       a.created_at AS application_created_at,
-       a.updated_at AS application_updated_at
+       a.status                          AS application_status,
+       a.created_at                      AS application_created_at,
+       a.updated_at                      AS application_updated_at
 FROM breaches b
          JOIN applications a ON a.id = b.application_id
          JOIN registry r ON b.registry_id = r.id
