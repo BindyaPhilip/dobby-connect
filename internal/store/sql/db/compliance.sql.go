@@ -255,7 +255,7 @@ SELECT c.id             AS id,
 FROM complaince c
          JOIN applications a ON a.id = c.application_id
          LEFT JOIN application_task_queue atq ON atq.application_id = c.application_id
-         LEFT JOIN auth.accounts ac ON ac.id = atq.to_user_id
+         LEFT JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
          JOIN registry r ON r.id = c.registry_id
 WHERE (NOT COALESCE($3::boolean, false)
     OR CONCAT_WS(

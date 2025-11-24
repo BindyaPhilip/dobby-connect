@@ -153,49 +153,6 @@ func (ns NullAuditCategoryTypeEnum) Value() (driver.Value, error) {
 	return string(ns.AuditCategoryTypeEnum), nil
 }
 
-type AuthTokenType string
-
-const (
-	AuthTokenTypeVerification AuthTokenType = "verification"
-	AuthTokenTypeRecovery     AuthTokenType = "recovery"
-	AuthTokenTypeInvitation   AuthTokenType = "invitation"
-)
-
-func (e *AuthTokenType) Scan(src interface{}) error {
-	switch s := src.(type) {
-	case []byte:
-		*e = AuthTokenType(s)
-	case string:
-		*e = AuthTokenType(s)
-	default:
-		return fmt.Errorf("unsupported scan type for AuthTokenType: %T", src)
-	}
-	return nil
-}
-
-type NullAuthTokenType struct {
-	AuthTokenType AuthTokenType `json:"authTokenType"`
-	Valid         bool          `json:"valid"` // Valid is true if AuthTokenType is not NULL
-}
-
-// Scan implements the Scanner interface.
-func (ns *NullAuthTokenType) Scan(value interface{}) error {
-	if value == nil {
-		ns.AuthTokenType, ns.Valid = "", false
-		return nil
-	}
-	ns.Valid = true
-	return ns.AuthTokenType.Scan(value)
-}
-
-// Value implements the driver Valuer interface.
-func (ns NullAuthTokenType) Value() (driver.Value, error) {
-	if !ns.Valid {
-		return nil, nil
-	}
-	return string(ns.AuthTokenType), nil
-}
-
 type InformationCenterResourceType string
 
 const (
@@ -447,38 +404,26 @@ type ApplicationsTrackingMetum struct {
 	LastResetMonth string `json:"lastResetMonth"`
 }
 
-type AuthAccount struct {
-	ID              uuid.UUID      `json:"id"`
-	Name            string         `json:"name"`
-	Entity          string         `json:"entity"`
-	Realm           string         `json:"realm"`
-	ParentID        uuid.NullUUID  `json:"parentId"`
-	CountryID       uuid.UUID      `json:"countryId"`
-	PartyID         uuid.NullUUID  `json:"partyId"`
-	Access          pgtype.JSONB   `json:"access"`
-	CreatedBy       uuid.NullUUID  `json:"createdBy"`
-	CreatedAt       time.Time      `json:"createdAt"`
-	UpdatedAt       time.Time      `json:"updatedAt"`
-	DisabledAt      sql.NullTime   `json:"disabledAt"`
-	DisabledUntil   sql.NullTime   `json:"disabledUntil"`
-	DisabledMessage sql.NullString `json:"disabledMessage"`
-}
-
-type AuthRealm struct {
-	ID          string         `json:"id"`
-	Description sql.NullString `json:"description"`
-	Encryption  sql.NullString `json:"encryption"`
-	SigningKey  []byte         `json:"signingKey"`
-	CreatedAt   time.Time      `json:"createdAt"`
-	DisabledAt  sql.NullTime   `json:"disabledAt"`
+type AuthUserProfile struct {
+	ID         uuid.UUID      `json:"id"`
+	UserID     uuid.UUID      `json:"userId"`
+	PersonID   uuid.NullUUID  `json:"personId"`
+	Name       string         `json:"name"`
+	Nickname   sql.NullString `json:"nickname"`
+	Gender     sql.NullString `json:"gender"`
+	AvatarUrl  sql.NullString `json:"avatarUrl"`
+	Bio        sql.NullString `json:"bio"`
+	VerifiedAt sql.NullTime   `json:"verifiedAt"`
+	CreatedAt  time.Time      `json:"createdAt"`
+	UpdatedAt  time.Time      `json:"updatedAt"`
 }
 
 type Breach struct {
-	ID            uuid.UUID `json:"id"`
-	ApplicationID uuid.UUID `json:"applicationId"`
-	RegistryID    uuid.UUID `json:"registryId"`
-	CreatedAt     time.Time `json:"createdAt"`
-	UpdatedAt     time.Time `json:"updatedAt"`
+	ID            uuid.UUID     `json:"id"`
+	ApplicationID uuid.UUID     `json:"applicationId"`
+	RegistryID    uuid.NullUUID `json:"registryId"`
+	CreatedAt     time.Time     `json:"createdAt"`
+	UpdatedAt     time.Time     `json:"updatedAt"`
 }
 
 type BreachAttachment struct {

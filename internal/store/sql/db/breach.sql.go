@@ -289,7 +289,7 @@ type GetBreachByApplicationIDRow struct {
 	TrackingNumber    string         `json:"trackingNumber"`
 	ApplicationStatus string         `json:"applicationStatus"`
 	ApplicationID     uuid.UUID      `json:"applicationId"`
-	RegistryID        uuid.UUID      `json:"registryId"`
+	RegistryID        uuid.NullUUID  `json:"registryId"`
 	Name              sql.NullString `json:"name"`
 	Email             sql.NullString `json:"email"`
 	StreetAddress     sql.NullString `json:"streetAddress"`
@@ -339,18 +339,18 @@ WHERE a.tracking_number = $1
 `
 
 type GetBreachByTrackingNumberRow struct {
-	ID                uuid.UUID `json:"id"`
-	TrackingNumber    string    `json:"trackingNumber"`
-	ApplicationStatus string    `json:"applicationStatus"`
-	ApplicationID     uuid.UUID `json:"applicationId"`
-	RegistryID        uuid.UUID `json:"registryId"`
-	Name              string    `json:"name"`
-	Email             string    `json:"email"`
-	StreetAddress     string    `json:"streetAddress"`
-	Phone             string    `json:"phone"`
-	VillageID         uuid.UUID `json:"villageId"`
-	CreatedAt         time.Time `json:"createdAt"`
-	UpdatedAt         time.Time `json:"updatedAt"`
+	ID                uuid.UUID     `json:"id"`
+	TrackingNumber    string        `json:"trackingNumber"`
+	ApplicationStatus string        `json:"applicationStatus"`
+	ApplicationID     uuid.UUID     `json:"applicationId"`
+	RegistryID        uuid.NullUUID `json:"registryId"`
+	Name              string        `json:"name"`
+	Email             string        `json:"email"`
+	StreetAddress     string        `json:"streetAddress"`
+	Phone             string        `json:"phone"`
+	VillageID         uuid.UUID     `json:"villageId"`
+	CreatedAt         time.Time     `json:"createdAt"`
+	UpdatedAt         time.Time     `json:"updatedAt"`
 }
 
 func (q *Queries) GetBreachByTrackingNumber(ctx context.Context, trackingNumber string) (GetBreachByTrackingNumberRow, error) {
@@ -782,7 +782,7 @@ type GetContainmentRecoveryByTrackingNumberRow struct {
 	UpdatedAt              time.Time      `json:"updatedAt"`
 	ID_2                   uuid.UUID      `json:"id2"`
 	ApplicationID          uuid.UUID      `json:"applicationId"`
-	RegistryID             uuid.UUID      `json:"registryId"`
+	RegistryID             uuid.NullUUID  `json:"registryId"`
 	CreatedAt_2            time.Time      `json:"createdAt2"`
 	UpdatedAt_2            time.Time      `json:"updatedAt2"`
 	ID_3                   uuid.UUID      `json:"id3"`
@@ -913,21 +913,21 @@ type ListBreachesParams struct {
 }
 
 type ListBreachesRow struct {
-	ID                   uuid.UUID `json:"id"`
-	ApplicationID        uuid.UUID `json:"applicationId"`
-	RegistryID           uuid.UUID `json:"registryId"`
-	CreatedAt            time.Time `json:"createdAt"`
-	UpdatedAt            time.Time `json:"updatedAt"`
-	Name                 string    `json:"name"`
-	Email                string    `json:"email"`
-	StreetAddress        string    `json:"streetAddress"`
-	Phone                string    `json:"phone"`
-	VillageID            uuid.UUID `json:"villageId"`
-	ApplicationID_2      uuid.UUID `json:"applicationId2"`
-	TrackingNumber       string    `json:"trackingNumber"`
-	ApplicationStatus    string    `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time `json:"applicationUpdatedAt"`
+	ID                   uuid.UUID     `json:"id"`
+	ApplicationID        uuid.UUID     `json:"applicationId"`
+	RegistryID           uuid.NullUUID `json:"registryId"`
+	CreatedAt            time.Time     `json:"createdAt"`
+	UpdatedAt            time.Time     `json:"updatedAt"`
+	Name                 string        `json:"name"`
+	Email                string        `json:"email"`
+	StreetAddress        string        `json:"streetAddress"`
+	Phone                string        `json:"phone"`
+	VillageID            uuid.UUID     `json:"villageId"`
+	ApplicationID_2      uuid.UUID     `json:"applicationId2"`
+	TrackingNumber       string        `json:"trackingNumber"`
+	ApplicationStatus    string        `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time     `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time     `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) ListBreaches(ctx context.Context, arg ListBreachesParams) ([]ListBreachesRow, error) {
@@ -990,8 +990,8 @@ RETURNING id, application_id, registry_id, created_at, updated_at
 `
 
 type UpsertBreachParams struct {
-	ApplicationID uuid.UUID `json:"applicationId"`
-	RegistryID    uuid.UUID `json:"registryId"`
+	ApplicationID uuid.UUID     `json:"applicationId"`
+	RegistryID    uuid.NullUUID `json:"registryId"`
 }
 
 func (q *Queries) UpsertBreach(ctx context.Context, arg UpsertBreachParams) (Breach, error) {

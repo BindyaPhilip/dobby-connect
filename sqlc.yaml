@@ -3,7 +3,6 @@ sql:
   - engine: "postgresql"
     schema:
       - "internal/store/sql/migrations"
-      - "internal/store/sql/auth_migrations"
     queries: "internal/store/sql/queries"
     gen:
      go:
