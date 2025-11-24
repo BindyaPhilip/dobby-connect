@@ -476,9 +476,10 @@ func (s service) GenerateComplaintLetter(ctx context.Context, request httpReques
 	body := map[string]interface{}{
 		"Date": time.Now().Format("2nd January 2006"),
 		"Complainant": map[string]interface{}{
-			"Reason":  "HANDLING OF MY PERSONAL DATA IN YOUR POSSESSION",
-			"Name":    fmt.Sprintf("%s %s", person.FirstName, person.LastName),
-			"Address": person.Street,
+			"Reason":         "HANDLING OF MY PERSONAL DATA IN YOUR POSSESSION",
+			"Name":           fmt.Sprintf("%s %s", person.FirstName, person.LastName),
+			"Address":        person.Street,
+			"TrackingNumber": complaint.TrackingNumber,
 			"Occupation": func() string {
 				if complaint.IsCustomer {
 					return "Customer"
@@ -545,6 +546,44 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 	if err != nil {
 		return "",
 			pkgError.SQLError[SubmitComplaintRequest](err, request)
+	}
+
+	complaintPerson, err := qtx.GetPersonMakingComplaintByComplaintID(ctx, complaint.ID)
+	if err != nil {
+		return "",
+			pkgError.SQLError[SubmitComplaintRequest](err, request)
+	}
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
+		Template: external.TemplateComplaintSubmittedCustomer,
+		Recipients: []external.Recipient{{
+			Email: complaintPerson.EmailAddress,
+			Phone: utils.FormatUgandanNumber(complaintPerson.PhoneNumber),
+		}},
+		Data: map[string]any{
+			"trackingNo": complaint.TrackingNumber,
+		},
+		Attachments: []string{
+			fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, complaint.FileName.String),
+		},
+	})
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, "Failed to send notification")
+	}
+
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
+		Template: external.TemplateComplaintSubmittedOrganization,
+		Recipients: []external.Recipient{{
+			Email: utils.SQLNullStringToString(complaint.OrganizationEmail),
+		}},
+		Data: map[string]any{
+			"trackingNo": complaint.TrackingNumber,
+		},
+		Attachments: []string{
+			fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, complaint.FileName.String),
+		},
+	})
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, "Failed to send notification")
 	}
 
 	err = tx.Commit(ctx)
