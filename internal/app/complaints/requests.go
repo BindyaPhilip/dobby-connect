@@ -30,9 +30,6 @@ func (r CreateComplaintRequest) Validate() error {
 		return fmt.Errorf("complaint type id is required")
 	}
 	if r.ComplainedBefore {
-		if r.PreviousTrackingNumber == "" {
-			return fmt.Errorf("previous_tracking_number is required")
-		}
 		if r.PreviousCommunicationModel == "" {
 			return fmt.Errorf("previous_communication_model is required")
 		}
