@@ -534,9 +534,9 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 			"TrackingNumber": complaint.TrackingNumber,
 			"Occupation": func() string {
 				if complaint.IsCustomer {
-					return "Customer"
+					return "customer"
 				} else {
-					return "Representative"
+					return "not a customer"
 				}
 			}(),
 			"Phone": person.PhoneNumber,
@@ -558,11 +558,6 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
-	fmt.Println(fileName)
-	fmt.Println(fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName))
-	fmt.Println([]string{
-		fmt.Sprintf("%s/%s", s.config.Storage.Bucket),
-	})
 
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateComplaintSubmittedCustomer,
