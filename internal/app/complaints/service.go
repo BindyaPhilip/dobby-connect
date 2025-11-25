@@ -515,9 +515,13 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 		return "", pkgError.SQLError[string](err, request)
 	}
 
-	affectedData := make([]string, 0)
+	affectedData := make([]map[string]any, 0)
 	for _, dc := range dataCollections {
-		affectedData = append(affectedData, dc.Name)
+		options, err := utils.JSONBToStringSlice(dc.Options)
+		if err != nil {
+			return "", pkgError.InternalError[string](err, request)
+		}
+		affectedData = append(affectedData, map[string]any{"Name": dc.Name, "Options": options})
 	}
 
 	// Construct the JSON body

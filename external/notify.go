@@ -81,6 +81,7 @@ func (c *notificationClient) Send(ctx context.Context, payload NotificationPaylo
 	if err != nil {
 		return err
 	}
+	fmt.Println(string(marshaledBody))
 	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewReader(marshaledBody))
 	if err != nil {
 		return err
