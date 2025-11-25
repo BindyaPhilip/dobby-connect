@@ -178,7 +178,7 @@ type StorageConfig struct {
 		AccessKey string `yaml:"accessKey"`
 		SecretKey string `yaml:"secretKey"`
 		URI       string `yaml:"uri"`
-		Bucket    string `yaml:"buket"`
+		Bucket    string `yaml:"bucket"`
 	}
 }
 

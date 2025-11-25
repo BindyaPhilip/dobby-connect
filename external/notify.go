@@ -81,7 +81,6 @@ func (c *notificationClient) Send(ctx context.Context, payload NotificationPaylo
 	if err != nil {
 		return err
 	}
-	fmt.Println(string(marshaledBody))
 	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewReader(marshaledBody))
 	if err != nil {
 		return err
@@ -92,7 +91,12 @@ func (c *notificationClient) Send(ctx context.Context, payload NotificationPaylo
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func(Body io.ReadCloser) {
+		err := Body.Close()
+		if err != nil {
+
+		}
+	}(resp.Body)
 
 	if resp.StatusCode != http.StatusOK {
 		bodyBytes, err := io.ReadAll(resp.Body)
