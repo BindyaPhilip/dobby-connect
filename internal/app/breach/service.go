@@ -1202,7 +1202,7 @@ func (s service) ApproveBreach(ctx context.Context, request ApproveBreachRequest
 			"name": utils.SQLNullStringToString(breach.Name),
 		},
 		Attachments: []string{
-			fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, fileName),
+			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),
 		},
 	})
 
