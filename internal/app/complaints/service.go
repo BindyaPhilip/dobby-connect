@@ -35,7 +35,7 @@ type ComplaintsServiceImpl interface {
 	Submit(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error)
 	ListComplaints(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	ApproveComplaint(ctx context.Context, request ApproveComplaintRequest) (string, pkgError.Error)
-	EscalateComplaint(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
+	EscalateComplaint(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error)
 }
 
 func NewComplaintsServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplaintsServiceImpl {
@@ -931,7 +931,7 @@ func (s service) validateDataOption(ctx context.Context, categories utils.Single
 	return item, nil
 }
 
-func (s service) EscalateComplaint(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
+func (s service) EscalateComplaint(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error) {
 	if request.TrackingNumber == "" {
 		return "", pkgError.ValidationError[SubmitComplaintRequest](errors.New(
 			"tracking number is required"), request)
