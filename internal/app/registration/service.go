@@ -1963,7 +1963,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			Data: map[string]any{
 				"name": name,
 			},
-			Attachments: []string{fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, fileName)},
+			Attachments: []string{fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName)},
 		})
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)

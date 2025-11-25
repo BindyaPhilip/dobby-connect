@@ -559,9 +559,9 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 		return "", pkgError.SQLError[any](err, request)
 	}
 	fmt.Println(fileName)
-	fmt.Println(fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, fileName))
+	fmt.Println(fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName))
 	fmt.Println([]string{
-		fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket),
+		fmt.Sprintf("%s/%s", s.config.Storage.Bucket),
 	})
 
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
@@ -571,12 +571,12 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 			Phone: utils.FormatUgandanNumber(complaintPerson.PhoneNumber),
 		}},
 		Data: map[string]any{
-			"trackingNumber":   complaint.TrackingNumber,
+			"trackingNo":       complaint.TrackingNumber,
 			"organizationName": complaint.OrganizationName,
 			"complainantName":  fmt.Sprintf("%s %s", complaintPerson.FirstName, complaintPerson.LastName),
 		},
 		Attachments: []string{
-			fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, fileName),
+			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),
 		},
 	})
 	if err != nil {
@@ -590,10 +590,10 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 		}},
 		Data: map[string]any{
 			"organizationName": complaint.OrganizationName,
-			"trackingNumber":   complaint.TrackingNumber,
+			"trackingNo":       complaint.TrackingNumber,
 		},
 		Attachments: []string{
-			fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, fileName),
+			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),
 		},
 	})
 	if err != nil {
@@ -910,7 +910,7 @@ func (s service) ApproveComplaint(ctx context.Context, request ApproveComplaintR
 			"name": fmt.Sprintf("%s %s", person.FirstName, person.LastName),
 		},
 		Attachments: []string{
-			fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, fileName),
+			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),
 		},
 	})
 

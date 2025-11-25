@@ -1873,7 +1873,7 @@ func (s service) ApproveCompliance(ctx context.Context, request ApproveComplianc
 				Data: map[string]any{
 					"name": compliance.Name,
 				},
-				Attachments: []string{fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, fileName)},
+				Attachments: []string{fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName)},
 			})
 			if notificationErr != nil {
 				fmt.Printf("Failed to send notification: %v\n", notificationErr)

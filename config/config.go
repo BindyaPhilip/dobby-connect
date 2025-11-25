@@ -85,6 +85,7 @@ var (
 		DSN:    "host=127.0.0.1 user=postgres password=password dbname=xyz port=5432 sslmode=disable",
 		Schema: "",
 		Driver: "postgres",
+		Bucket: "govnet-labs-nitau-pdpo",
 	}
 
 	docsConfig = DocumentationConfig{
@@ -174,12 +175,7 @@ type StorageConfig struct {
 	DSN    string `yaml:"dsn"`
 	Schema string `yaml:"schema"`
 	Driver string `yaml:"driver"`
-	Minio  struct {
-		AccessKey string `yaml:"accessKey"`
-		SecretKey string `yaml:"secretKey"`
-		URI       string `yaml:"uri"`
-		Bucket    string `yaml:"bucket"`
-	}
+	Bucket string `yaml:"bucket"`
 }
 
 type LoggingConfig struct {
