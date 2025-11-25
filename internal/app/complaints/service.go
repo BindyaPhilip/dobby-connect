@@ -558,6 +558,11 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
+	fmt.Println(fileName)
+	fmt.Println(fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, fileName))
+	fmt.Println([]string{
+		fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket),
+	})
 
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateComplaintSubmittedCustomer,
@@ -571,7 +576,7 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 			"complainantName":  fmt.Sprintf("%s %s", complaintPerson.FirstName, complaintPerson.LastName),
 		},
 		Attachments: []string{
-			fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, complaint.FileName.String),
+			fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, fileName),
 		},
 	})
 	if err != nil {
@@ -588,7 +593,7 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 			"trackingNumber":   complaint.TrackingNumber,
 		},
 		Attachments: []string{
-			fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, complaint.FileName.String),
+			fmt.Sprintf("%s/%s", s.config.Storage.Minio.Bucket, fileName),
 		},
 	})
 	if err != nil {
