@@ -1084,8 +1084,8 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 			return RegistrationResponse{}, pkgError.ValidationError[any](err, request)
 		}
 		classifications = append(classifications, ClassificationResponse{
-			ID:   dbClassification.ID,
-			Name: dbClassification.Description,
+			ID:          dbClassification.ID,
+			Description: dbClassification.Description,
 		})
 		if !dbClassification.ParentID.Valid {
 			break
