@@ -80,17 +80,7 @@ SELECT r.id                              AS id,
            WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
            WHEN r.type = 'ENTITY' THEN e.organisation_name
            END                           AS name,
-       (SELECT JSON_AGG(
-                       JSON_BUILD_OBJECT('name', ac.name,
-                                         'status', atq.status,
-                                         'approvalLevel', atq.approval_level,
-                                         'type', atq.type,
-                                         'createdAt', atq.created_at
-                       )
-               )
-        FROM application_task_queue atq
-                 JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
-        WHERE atq.application_id = a.id ORDER BY atq.created_at DESC) AS handlers,
+       get_application_handlers(a.id) AS handlers,
        r.email,
        r.type,
        r.phone,

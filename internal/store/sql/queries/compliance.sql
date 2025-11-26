@@ -103,17 +103,7 @@ SELECT c.id                              AS id,
        c.overview,
        c.conclusion_text,
        c.filename,
-       (SELECT JSON_AGG(
-                       JSON_BUILD_OBJECT('name', ac.name,
-                                         'status', atq.status,
-                                         'approvalLevel', atq.approval_level,
-                                         'type', atq.type,
-                                         'createdAt', atq.created_at
-                       )
-               )
-        FROM application_task_queue atq
-                 JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
-        WHERE atq.application_id = a.id ORDER BY atq.created_at DESC) AS handlers,
+       get_application_handlers(a.id) AS handlers,
        r.name,
        r.email,
        r.phone,
