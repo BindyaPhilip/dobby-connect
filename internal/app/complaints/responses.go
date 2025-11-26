@@ -7,6 +7,7 @@ import (
 
 type ComplaintResponse struct {
 	ID                         uuid.UUID `json:"id"`
+	ApplicationID              uuid.UUID `json:"applicationId"`
 	TrackingNumber             string    `json:"trackingNumber"`
 	ComplaintTypeID            uuid.UUID `json:"complaintTypeId"`
 	ComplaintTypeName          string    `json:"complaintTypeName"`
@@ -63,7 +64,7 @@ type ComplaintAttachmentsResponse struct {
 }
 
 type ListComplaintsResponse struct {
-	ComplaintID          uuid.UUID `json:"complaintId"`
+	ID                   uuid.UUID `json:"id"`
 	ApplicationID        uuid.UUID `json:"applicationId"`
 	TrackingNumber       string    `json:"trackingNumber"`
 	ApplicationStatus    string    `json:"applicationStatus"`
