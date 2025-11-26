@@ -570,16 +570,7 @@ const listComplaints = `-- name: ListComplaints :many
 SELECT c.id              AS complaint_id,
        a.id              AS application_id,
        a.tracking_number,
-       (SELECT JSON_AGG(
-                       JSON_BUILD_OBJECT('name', ac.name,
-                                         'status', atq.status,
-                                         'approvalLevel', atq.approval_level,
-                                         'type',atq.type
-                       )
-               )
-        FROM application_task_queue atq
-                 JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
-        WHERE atq.application_id = a.id) AS handlers,
+       get_application_handlers(a.id) AS handlers,
        a.status          AS application_status,
        ct.code           AS complaint_type_code,
        ct.label          AS complaint_type_label,
@@ -633,7 +624,7 @@ type ListComplaintsRow struct {
 	ComplaintID        uuid.UUID      `json:"complaintId"`
 	ApplicationID      uuid.UUID      `json:"applicationId"`
 	TrackingNumber     string         `json:"trackingNumber"`
-	Handlers           pgtype.JSON    `json:"handlers"`
+	Handlers           pgtype.JSONB   `json:"handlers"`
 	ApplicationStatus  string         `json:"applicationStatus"`
 	ComplaintTypeCode  string         `json:"complaintTypeCode"`
 	ComplaintTypeLabel string         `json:"complaintTypeLabel"`

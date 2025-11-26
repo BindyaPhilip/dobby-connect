@@ -867,16 +867,7 @@ SELECT b.id, b.application_id, b.registry_id, b.created_at, b.updated_at,
        r.phone,
        r.village_id,
        a.id                              AS application_id,
-       (SELECT JSON_AGG(
-                       JSON_BUILD_OBJECT('name', ac.name,
-                                         'status', atq.status,
-                                         'approvalLevel', atq.approval_level,
-                                         'type', atq.type
-                       )
-               )
-        FROM application_task_queue atq
-                 JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
-        WHERE atq.application_id = a.id) AS handlers,
+       get_application_handlers(a.id) AS handlers,
        a.tracking_number,
        a.status                          AS application_status,
        a.created_at                      AS application_created_at,
@@ -923,22 +914,22 @@ type ListBreachesParams struct {
 }
 
 type ListBreachesRow struct {
-	ID                   uuid.UUID   `json:"id"`
-	ApplicationID        uuid.UUID   `json:"applicationId"`
-	RegistryID           uuid.UUID   `json:"registryId"`
-	CreatedAt            time.Time   `json:"createdAt"`
-	UpdatedAt            time.Time   `json:"updatedAt"`
-	Name                 string      `json:"name"`
-	Email                string      `json:"email"`
-	StreetAddress        string      `json:"streetAddress"`
-	Phone                string      `json:"phone"`
-	VillageID            uuid.UUID   `json:"villageId"`
-	ApplicationID_2      uuid.UUID   `json:"applicationId2"`
-	Handlers             pgtype.JSON `json:"handlers"`
-	TrackingNumber       string      `json:"trackingNumber"`
-	ApplicationStatus    string      `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time   `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time   `json:"applicationUpdatedAt"`
+	ID                   uuid.UUID    `json:"id"`
+	ApplicationID        uuid.UUID    `json:"applicationId"`
+	RegistryID           uuid.UUID    `json:"registryId"`
+	CreatedAt            time.Time    `json:"createdAt"`
+	UpdatedAt            time.Time    `json:"updatedAt"`
+	Name                 string       `json:"name"`
+	Email                string       `json:"email"`
+	StreetAddress        string       `json:"streetAddress"`
+	Phone                string       `json:"phone"`
+	VillageID            uuid.UUID    `json:"villageId"`
+	ApplicationID_2      uuid.UUID    `json:"applicationId2"`
+	Handlers             pgtype.JSONB `json:"handlers"`
+	TrackingNumber       string       `json:"trackingNumber"`
+	ApplicationStatus    string       `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time    `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time    `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) ListBreaches(ctx context.Context, arg ListBreachesParams) ([]ListBreachesRow, error) {
