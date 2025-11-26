@@ -5,11 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"math"
-	"time"
-
-	"github.com/jackc/pgx/v4"
-
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/auth"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -20,6 +15,9 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/jackc/pgtype"
+	"github.com/jackc/pgx/v4"
+	"math"
+	"time"
 )
 
 type ComplaintsServiceImpl interface {
@@ -163,9 +161,9 @@ func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedReq
 	}
 
 	return ComplaintResponse{
-		ID:             complaint.ID,
-		TrackingNumber: complaint.TrackingNumber,
-
+		ID:                         complaint.ID,
+		ApplicationID:              complaint.ApplicationID,
+		TrackingNumber:             complaint.TrackingNumber,
 		ComplaintTypeID:            complaint.ComplaintTypeID,
 		ComplaintTypeName:          utils.SQLNullStringToString(complaint.ComplaintTypeName),
 		OrganizationID:             complaint.OrganizationID.UUID,
@@ -665,7 +663,7 @@ func (s service) ListComplaints(ctx context.Context, request httpRequests.PagedR
 
 	for _, c := range data {
 		res = append(res, ListComplaintsResponse{
-			ComplaintID:          c.ComplaintID,
+			ID:                   c.ComplaintID,
 			ApplicationID:        c.ApplicationID,
 			TrackingNumber:       c.TrackingNumber,
 			ApplicationStatus:    c.ApplicationStatus,

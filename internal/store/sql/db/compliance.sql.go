@@ -244,7 +244,7 @@ SELECT c.id             AS id,
        (SELECT JSON_AGG(
                        JSON_BUILD_OBJECT('name', ac.name,
                                          'status', atq.status,
-                                         'approval_level', atq.approval_level,
+                                         'approvalLevel', atq.approval_level,
                                          'type', atq.type
                        )
                )

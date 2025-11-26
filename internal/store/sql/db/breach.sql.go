@@ -870,7 +870,7 @@ SELECT b.id, b.application_id, b.registry_id, b.created_at, b.updated_at,
        (SELECT JSON_AGG(
                        JSON_BUILD_OBJECT('name', ac.name,
                                          'status', atq.status,
-                                         'approval_level', atq.approval_level,
+                                         'approvalLevel', atq.approval_level,
                                          'type', atq.type
                        )
                )
