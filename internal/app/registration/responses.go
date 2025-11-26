@@ -12,6 +12,34 @@ type ApiResponse struct {
 }
 
 type RegistrationResponse struct {
+	ID                 uuid.UUID `json:"id"`
+	ApplicationId      uuid.UUID `json:"applicationId"`
+	TrackingNumber     string    `json:"trackingNumber"`
+	RegistrationNumber string    `json:"registrationNumber,omitempty"`
+	EntityType         string    `json:"entityType,omitempty"`
+	OrganizationName   string    `json:"organizationName,omitempty"`
+	IdNumber           string    `json:"idNumber,omitempty"`
+	IdType             string    `json:"idType,omitempty"`
+	FirstName          string    `json:"firstName,omitempty"`
+	LastName           string    `json:"lastName,omitempty"`
+	Status             string    `json:"status"`
+	Email              string    `json:"email"`
+	Phone              string    `json:"phone"`
+	ClassificationId   uuid.UUID `json:"classificationId"`
+	PrimaryRegulatorId uuid.UUID `json:"primaryRegulatorId"`
+	PrimaryRegulator   string    `json:"primaryRegulator"`
+	IsBanking          bool      `json:"isBanking"`
+	VillageId          uuid.UUID `json:"villageId"`
+	StreetAddress      string    `json:"streetAddress"`
+	Category           []string  `json:"category"`
+	NatureOfBusinessId uuid.UUID `json:"natureOfBusinessId"`
+	NatureOfBusiness   string    `json:"natureOfBusiness"`
+	Type               string    `json:"type"`
+	CreatedAt          string    `json:"createdAt"`
+	UpdatedAt          string    `json:"updatedAt"`
+}
+
+type RegistrationRowResponse struct {
 	ID                 uuid.UUID   `json:"id"`
 	ApplicationId      uuid.UUID   `json:"applicationId"`
 	Name               string      `json:"name"`

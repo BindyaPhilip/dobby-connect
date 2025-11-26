@@ -151,22 +151,30 @@ WHERE (NOT COALESCE($3::boolean, false)
          a.status = $6
          ))
     )
+  AND (
+    (NOT COALESCE($7::boolean, false)
+        OR (
+         a.user_id = $8
+         ))
+    )
 
-  AND ($7::timestamp = '0001-01-01 00:00:00' OR c.created_at >= $7::timestamp)
-  AND ($8::timestamp = '0001-01-01 00:00:00' OR c.created_at <= $8::timestamp)
+  AND ($9::timestamp = '0001-01-01 00:00:00' OR c.created_at >= $9::timestamp)
+  AND ($10::timestamp = '0001-01-01 00:00:00' OR c.created_at <= $10::timestamp)
 ORDER BY c.created_at DESC
 LIMIT $1 OFFSET $2
 `
 
 type ListRemedialActionPlansParams struct {
-	Limit     int32     `json:"limit"`
-	Offset    int32     `json:"offset"`
-	HasSearch bool      `json:"hasSearch"`
-	Search    string    `json:"search"`
-	HasStatus bool      `json:"hasStatus"`
-	Status    string    `json:"status"`
-	StartDate time.Time `json:"startDate"`
-	EndDate   time.Time `json:"endDate"`
+	Limit     int32         `json:"limit"`
+	Offset    int32         `json:"offset"`
+	HasSearch bool          `json:"hasSearch"`
+	Search    string        `json:"search"`
+	HasStatus bool          `json:"hasStatus"`
+	Status    string        `json:"status"`
+	HasUserID bool          `json:"hasUserId"`
+	UserID    uuid.NullUUID `json:"userId"`
+	StartDate time.Time     `json:"startDate"`
+	EndDate   time.Time     `json:"endDate"`
 }
 
 type ListRemedialActionPlansRow struct {
@@ -194,6 +202,8 @@ func (q *Queries) ListRemedialActionPlans(ctx context.Context, arg ListRemedialA
 		arg.Search,
 		arg.HasStatus,
 		arg.Status,
+		arg.HasUserID,
+		arg.UserID,
 		arg.StartDate,
 		arg.EndDate,
 	)
@@ -250,17 +260,25 @@ WHERE (NOT COALESCE($1::boolean, false)
          a.status = $4
          ))
     )
-  AND ($5::timestamp = '0001-01-01 00:00:00' OR c.created_at >= $5::timestamp)
-  AND ($6::timestamp = '0001-01-01 00:00:00' OR c.created_at <= $6::timestamp)
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         a.user_id = $6
+         ))
+    )
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR c.created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR c.created_at <= $8::timestamp)
 `
 
 type ListRemedialActionPlansCountParams struct {
-	HasSearch bool      `json:"hasSearch"`
-	Search    string    `json:"search"`
-	HasStatus bool      `json:"hasStatus"`
-	Status    string    `json:"status"`
-	StartDate time.Time `json:"startDate"`
-	EndDate   time.Time `json:"endDate"`
+	HasSearch bool          `json:"hasSearch"`
+	Search    string        `json:"search"`
+	HasStatus bool          `json:"hasStatus"`
+	Status    string        `json:"status"`
+	HasUserID bool          `json:"hasUserId"`
+	UserID    uuid.NullUUID `json:"userId"`
+	StartDate time.Time     `json:"startDate"`
+	EndDate   time.Time     `json:"endDate"`
 }
 
 func (q *Queries) ListRemedialActionPlansCount(ctx context.Context, arg ListRemedialActionPlansCountParams) (int64, error) {
@@ -269,6 +287,8 @@ func (q *Queries) ListRemedialActionPlansCount(ctx context.Context, arg ListReme
 		arg.Search,
 		arg.HasStatus,
 		arg.Status,
+		arg.HasUserID,
+		arg.UserID,
 		arg.StartDate,
 		arg.EndDate,
 	)

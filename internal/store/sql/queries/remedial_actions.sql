@@ -85,6 +85,12 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          a.status = @status
          ))
     )
+  AND (
+    (NOT COALESCE(@has_user_id::boolean, false)
+        OR (
+         a.user_id = @user_id
+         ))
+    )
 
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR c.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR c.created_at <= @end_date::timestamp)
@@ -109,6 +115,12 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
     (NOT COALESCE(@has_status::boolean, false)
         OR (
          a.status = @status
+         ))
+    )
+  AND (
+    (NOT COALESCE(@has_user_id::boolean, false)
+        OR (
+         a.user_id = @user_id
          ))
     )
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR c.created_at >= @start_date::timestamp)
