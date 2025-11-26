@@ -618,6 +618,7 @@ func (s service) FilterRegistrations(ctx context.Context, userId string, request
 			ClassificationId:   item.ClassificationID,
 			NatureOfBusinessId: item.NatureOfBusinessID,
 			PrimaryRegulatorId: item.PrimaryRegulatorID.UUID,
+			Handlers:           item.Handlers,
 			VillageId:          item.VillageID,
 			IsBanking:          item.IsBanking,
 			TrackingNumber:     item.TrackingNumber,
@@ -877,12 +878,11 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 			return "", pkgError.ValidationError[any](fmt.Errorf("Purpose with id %s doesn't exist", disclosureBody.PurposeID), request)
 		}
 
-		dataDisclosure, err := qtx.CreateDataDisclosureBodyAndPurpose(ctx, db.CreateDataDisclosureBodyAndPurposeParams{
+		_, err = qtx.CreateDataDisclosureBodyAndPurpose(ctx, db.CreateDataDisclosureBodyAndPurposeParams{
 			RegistrationID:      reg.ID,
 			DisclosureBodyID:    utils.StringToUUID(disclosureBody.BodyID),
 			DisclosurePurposeID: utils.StringToUUID(disclosureBody.PurposeID),
 		})
-		fmt.Println(dataDisclosure)
 
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save data disclosure body and purpose at position: %d", i)), request)
@@ -895,7 +895,10 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 	}
 
 	for i, disclosureCountry := range request.Countries {
-		s.processVillageId(ctx, utils.StringToUUID(disclosureCountry.CountryID))
+		_, err := s.processVillageId(ctx, utils.StringToUUID(disclosureCountry.CountryID))
+		if err != nil {
+			return "", nil
+		}
 		_, err = qtx.CreateDataDisclosureCountryPurposeDescription(ctx, db.CreateDataDisclosureCountryPurposeDescriptionParams{
 			RegistrationID: reg.ID,
 			CountryID:      utils.StringToUUID(disclosureCountry.CountryID),
@@ -1072,6 +1075,24 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		res.FirstName = individual.FirstName
 		res.LastName = individual.LastName
 	}
+
+	classificationId := item.ClassificationID
+	classifications := make([]ClassificationResponse, 0)
+	for {
+		dbClassification, err := s.db.GetClassificationById(ctx, classificationId)
+		if err != nil {
+			return RegistrationResponse{}, pkgError.ValidationError[any](err, request)
+		}
+		classifications = append(classifications, ClassificationResponse{
+			ID:   dbClassification.ID,
+			Name: dbClassification.Description,
+		})
+		if !dbClassification.ParentID.Valid {
+			break
+		}
+		classificationId = dbClassification.ParentID.UUID
+	}
+	res.Classifications = classifications
 
 	return res, nil
 }
