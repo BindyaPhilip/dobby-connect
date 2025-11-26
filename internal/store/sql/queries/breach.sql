@@ -311,12 +311,13 @@ SELECT b.*,
                        JSON_BUILD_OBJECT('name', ac.name,
                                          'status', atq.status,
                                          'approvalLevel', atq.approval_level,
-                                         'type', atq.type
+                                         'type', atq.type,
+                                         'createdAt', atq.created_at
                        )
                )
         FROM application_task_queue atq
                  JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
-        WHERE atq.application_id = a.id) AS handlers,
+        WHERE atq.application_id = a.id ORDER BY atq.created_at DESC) AS handlers,
        a.tracking_number,
        a.status                          AS application_status,
        a.created_at                      AS application_created_at,

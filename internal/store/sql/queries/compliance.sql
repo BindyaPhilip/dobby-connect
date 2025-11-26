@@ -96,7 +96,7 @@ SET conclusion_text = $2
 WHERE id = $1;
 
 -- name: ListCompliances :many
-SELECT c.id             AS id,
+SELECT c.id                              AS id,
        c.application_id,
        c.report_month,
        c.report_year,
@@ -107,22 +107,23 @@ SELECT c.id             AS id,
                        JSON_BUILD_OBJECT('name', ac.name,
                                          'status', atq.status,
                                          'approvalLevel', atq.approval_level,
-                                         'type', atq.type
+                                         'type', atq.type,
+                                         'createdAt', atq.created_at
                        )
                )
         FROM application_task_queue atq
                  JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
-        WHERE atq.application_id = a.id) AS handlers,
+        WHERE atq.application_id = a.id ORDER BY atq.created_at DESC) AS handlers,
        r.name,
        r.email,
        r.phone,
-       r.updated_at     AS business_updated_at,
+       r.updated_at                      AS business_updated_at,
        a.tracking_number,
-       a.type           AS application_type,
-       a.status         AS application_status,
-       a.created_at     AS application_created_at,
-       a.updated_at     AS application_updated_at,
-       c.approved_at    AS approved_at
+       a.type                            AS application_type,
+       a.status                          AS application_status,
+       a.created_at                      AS application_created_at,
+       a.updated_at                      AS application_updated_at,
+       c.approved_at                     AS approved_at
 FROM complaince c
          JOIN applications a ON a.id = c.application_id
          JOIN registry r ON r.id = c.registry_id
@@ -150,7 +151,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
     )
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR r.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp)
-GROUP BY c.id, r.id, a.id,r.created_at  -- Group by all non-aggregated columns
+GROUP BY c.id, r.id, a.id, r.created_at -- Group by all non-aggregated columns
 ORDER BY r.created_at DESC
 LIMIT $1 OFFSET $2;
 
