@@ -533,6 +533,10 @@ func (s service) GetUserRegistrations(ctx context.Context, request httpRequests.
 	if err := user.ContextLoad(ctx); err != nil {
 		return httpRequests.Pagination{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
+	return s.FilterRegistrations(ctx, user.ID().String(), request)
+}
+func (s service) FilterRegistrations(ctx context.Context, userId string, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+
 	pagination := httpRequests.Pagination{}
 
 	limit := request.Limit
@@ -567,8 +571,8 @@ func (s service) GetUserRegistrations(ctx context.Context, request httpRequests.
 		Type:      request.Type,
 		HasStatus: request.Status != "",
 		Status:    request.Status,
-		HasUserID: true,
-		UserID:    utils.NullUUID(user.ID()),
+		HasUserID: userId != "",
+		UserID:    utils.NullUUID(utils.StringToUUID(userId)),
 		StartDate: startDate,
 		EndDate:   endDate,
 	})
@@ -583,8 +587,8 @@ func (s service) GetUserRegistrations(ctx context.Context, request httpRequests.
 		Type:      request.Type,
 		HasStatus: request.Status != "",
 		Status:    request.Status,
-		HasUserID: true,
-		UserID:    utils.NullUUID(user.ID()),
+		HasUserID: userId != "",
+		UserID:    utils.NullUUID(utils.StringToUUID(userId)),
 		StartDate: startDate,
 		EndDate:   endDate,
 		Limit:     limit,
@@ -595,14 +599,14 @@ func (s service) GetUserRegistrations(ctx context.Context, request httpRequests.
 		return pagination, pkgError.SQLError[any](err, nil)
 	}
 
-	res := make([]RegistrationResponse, 0)
+	res := make([]RegistrationRowResponse, 0)
 
 	for _, item := range data {
 		categories, err := utils.JSONBToStringSlice(item.Category)
 		if err != nil {
 			return pagination, pkgError.ValidationError[any](err, nil)
 		}
-		res = append(res, RegistrationResponse{
+		res = append(res, RegistrationRowResponse{
 			ID:                 item.ID,
 			Email:              item.Email,
 			Name:               item.Name.(string),
@@ -629,101 +633,7 @@ func (s service) GetUserRegistrations(ctx context.Context, request httpRequests.
 }
 
 func (s service) GetRegistrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
-
-	pagination := httpRequests.Pagination{}
-
-	limit := request.Limit
-	page := request.Page
-	if page < 1 {
-		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
-	}
-
-	if limit < 1 {
-		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
-	}
-
-	pagination.Page = int(page)
-	pagination.Limit = int(limit)
-
-	startDate_ := request.StartDate
-	endDate_ := request.EndDate
-
-	var startDate, endDate time.Time
-	if startDate_ != "" {
-		startDate = utils.StringToTime(startDate_)
-	}
-
-	if endDate_ != "" {
-		endDate = utils.StringToTime(endDate_)
-	}
-
-	count, err := s.db.ListRegistrationsCount(ctx, db.ListRegistrationsCountParams{
-		HasSearch: request.Search != "",
-		Search:    request.Search,
-		HasType:   request.Type != "",
-		Type:      request.Type,
-		HasStatus: request.Status != "",
-		Status:    request.Status,
-		HasUserID: request.UserId != "",
-		UserID:    utils.NullUUID(utils.StringToUUID(request.UserId)),
-		StartDate: startDate,
-		EndDate:   endDate,
-	})
-
-	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
-	pagination.TotalRows = count
-
-	data, err := s.db.ListRegistrations(ctx, db.ListRegistrationsParams{
-		HasSearch: request.Search != "",
-		Search:    request.Search,
-		HasType:   request.Type != "",
-		Type:      request.Type,
-		HasStatus: request.Status != "",
-		Status:    request.Status,
-		HasUserID: request.UserId != "",
-		UserID:    utils.NullUUID(utils.StringToUUID(request.UserId)),
-		StartDate: startDate,
-		EndDate:   endDate,
-		Limit:     limit,
-		Offset:    (page - 1) * limit,
-	})
-
-	if err != nil {
-		return pagination, pkgError.SQLError[any](err, nil)
-	}
-
-	res := make([]RegistrationResponse, 0)
-
-	for _, item := range data {
-		categories, err := utils.JSONBToStringSlice(item.Category)
-		if err != nil {
-			return pagination, pkgError.ValidationError[any](err, nil)
-		}
-		res = append(res, RegistrationResponse{
-			ID:                 item.ID,
-			Email:              item.Email,
-			Name:               item.Name.(string),
-			Phone:              item.Phone,
-			Category:           categories,
-			Handlers:           item.Handlers,
-			Type:               item.ApplicationType,
-			Status:             item.ApplicationStatus,
-			StreetAddress:      item.StreetAddress,
-			ClassificationId:   item.ClassificationID,
-			NatureOfBusinessId: item.NatureOfBusinessID,
-			PrimaryRegulatorId: item.PrimaryRegulatorID.UUID,
-			VillageId:          item.VillageID,
-			IsBanking:          item.IsBanking,
-			TrackingNumber:     item.TrackingNumber,
-			ApplicationId:      item.ApplicationID,
-			CreatedAt:          item.ApplicationCreatedAt.Format(time.DateTime),
-			UpdatedAt:          item.ApplicationUpdatedAt.Format(time.DateTime),
-		})
-	}
-
-	pagination.Rows = res
-
-	return pagination, nil
+	return s.FilterRegistrations(ctx, "", request)
 }
 
 func (s service) SaveEntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, pkgError.Error) {
@@ -1122,24 +1032,19 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 
 		return RegistrationResponse{}, pkgError.ValidationError[any](err, request)
 	}
-
 	categories, err := utils.JSONBToStringSlice(item.Category)
-
 	res := RegistrationResponse{
 		ID:                 item.ID,
 		ApplicationId:      item.ApplicationID,
-		Name:               item.Name.(string),
 		TrackingNumber:     item.TrackingNumber,
 		Status:             item.ApplicationStatus,
 		Email:              item.Email,
 		Phone:              item.Phone,
 		ClassificationId:   item.ClassificationID,
-		Classification:     item.Classification,
 		PrimaryRegulatorId: item.PrimaryRegulatorID.UUID,
 		PrimaryRegulator:   item.PrimaryRegulatorName,
 		IsBanking:          item.IsBanking,
 		VillageId:          item.VillageID,
-		Village:            item.Village,
 		StreetAddress:      item.StreetAddress,
 		Category:           categories,
 		NatureOfBusinessId: item.NatureOfBusinessID,
@@ -1147,6 +1052,25 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		Type:               string(item.Type),
 		CreatedAt:          item.ApplicationCreatedAt.Format(time.DateTime),
 		UpdatedAt:          item.ApplicationUpdatedAt.Format(time.DateTime),
+	}
+	if item.Type == db.RegistrationTypeENTITY {
+		entity, err := s.db.FindEntityBasicDetailByRegistrationId(ctx, item.ID)
+		if err != nil {
+			return RegistrationResponse{}, pkgError.ValidationError[any](err, request)
+		}
+		res.OrganizationName = entity.OrganisationName
+		res.EntityType = entity.EntityType
+		res.RegistrationNumber = entity.RegistrationNumber
+
+	} else {
+		individual, err := s.db.FindIndividualByRegistrationId(ctx, item.ID)
+		if err != nil {
+			return RegistrationResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		}
+		res.IdType = individual.IDType
+		res.IdNumber = individual.IDNumber
+		res.FirstName = individual.FirstName
+		res.LastName = individual.LastName
 	}
 
 	return res, nil

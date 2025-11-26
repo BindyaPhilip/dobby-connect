@@ -493,11 +493,13 @@ func (s service) GetUserRemedialActionPlans(ctx context.Context, request httpReq
 	if err := user.ContextLoad(ctx); err != nil {
 		return httpRequests.Pagination{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
-	request.UserId = user.ID().String()
-	return s.GetRemedialActionPlans(ctx, request)
+	return s.FilterRemedialAction(ctx, user.ID().String(), request)
 }
 
 func (s service) GetRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	return s.FilterRemedialAction(ctx, "", request)
+}
+func (s service) FilterRemedialAction(ctx context.Context, userId string, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 
 	pagination := httpRequests.Pagination{}
 
@@ -531,6 +533,8 @@ func (s service) GetRemedialActionPlans(ctx context.Context, request httpRequest
 		Search:    request.Search,
 		HasStatus: request.Status != "",
 		Status:    request.Status,
+		HasUserID: userId != "",
+		UserID:    utils.NullUUID(utils.StringToUUID(userId)),
 		StartDate: startDate,
 		EndDate:   endDate,
 	})
@@ -544,6 +548,8 @@ func (s service) GetRemedialActionPlans(ctx context.Context, request httpRequest
 		HasStatus: request.Status != "",
 		Status:    request.Status,
 		StartDate: startDate,
+		HasUserID: userId != "",
+		UserID:    utils.NullUUID(utils.StringToUUID(userId)),
 		EndDate:   endDate,
 		Limit:     limit,
 		Offset:    (page - 1) * limit,
