@@ -19,6 +19,9 @@ FROM classifications
 WHERE (NOT COALESCE(@has_parent_id::boolean, false)
     OR parent_id = @parent_id
           )
+AND (NOT COALESCE(@has_status::boolean, false)
+    OR status = @status
+    )
 ORDER BY description;
 
 -- name: GetClassificationById :one

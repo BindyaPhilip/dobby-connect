@@ -993,6 +993,8 @@ func (s service) Classifications(ctx context.Context, request httpRequests.Paged
 	data, err := s.db.ListClassifications(ctx, db.ListClassificationsParams{
 		HasParentID: request.ParentId != "",
 		ParentID:    utils.NullUUID(utils.StringToUUID(request.ParentId)),
+		HasStatus:   request.Status != "",
+		Status:      request.Status,
 	})
 
 	if err != nil {
