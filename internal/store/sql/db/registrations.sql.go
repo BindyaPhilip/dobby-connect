@@ -269,7 +269,7 @@ type GetRegistrationByTrackingNumberRow struct {
 	DataSources          pgtype.JSONB     `json:"dataSources"`
 	OtherDescription     sql.NullString   `json:"otherDescription"`
 	ClassificationID     uuid.UUID        `json:"classificationId"`
-	NationalityID        uuid.NullUUID    `json:"nationalityId"`
+	NationalityID        uuid.UUID        `json:"nationalityId"`
 	Classification       string           `json:"classification"`
 	PrimaryRegulatorID   uuid.NullUUID    `json:"primaryRegulatorId"`
 	PrimaryRegulatorName string           `json:"primaryRegulatorName"`
@@ -419,7 +419,7 @@ type ListRegistrationsRow struct {
 	VillageID            uuid.UUID        `json:"villageId"`
 	StreetAddress        string           `json:"streetAddress"`
 	Category             pgtype.JSONB     `json:"category"`
-	NationalityID        uuid.NullUUID    `json:"nationalityId"`
+	NationalityID        uuid.UUID        `json:"nationalityId"`
 	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
 	BusinessUpdatedAt    time.Time        `json:"businessUpdatedAt"`
 	TrackingNumber       string           `json:"trackingNumber"`
@@ -610,7 +610,7 @@ type UpsertRegistrationParams struct {
 	VillageID          uuid.UUID        `json:"villageId"`
 	StreetAddress      string           `json:"streetAddress"`
 	Category           pgtype.JSONB     `json:"category"`
-	NationalityID      uuid.NullUUID    `json:"nationalityId"`
+	NationalityID      uuid.UUID        `json:"nationalityId"`
 	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
 }
 

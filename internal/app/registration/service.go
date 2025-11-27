@@ -501,7 +501,7 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		NatureOfBusinessID: natureOfBusinessId,
 		VillageID:          villageId,
 		IsBanking:          request.IsBanking,
-		NationalityID:      utils.NullUUID(nationalityID),
+		NationalityID:      nationalityID,
 		StreetAddress:      request.StreetAddress,
 		Category:           utils.StringSliceToJsonB(request.Category),
 		Type:               db.RegistrationTypeINDIVIDUAL,
@@ -692,7 +692,7 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 		Phone:              request.Phone,
 		ClassificationID:   classificationId,
 		NatureOfBusinessID: natureOfBusinessId,
-		NationalityID:      utils.NullUUID(nationalityID),
+		NationalityID:      nationalityID,
 		VillageID:          villageId,
 		IsBanking:          request.IsBanking,
 		StreetAddress:      request.StreetAddress,
@@ -1003,7 +1003,7 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		StreetAddress:      item.StreetAddress,
 		Category:           categories,
 		NatureOfBusinessId: item.NatureOfBusinessID,
-		NationalityId:      item.NationalityID.UUID,
+		NationalityId:      item.NationalityID,
 		NatureOfBusiness:   item.NatureOfBusiness,
 		Type:               string(item.Type),
 		CreatedAt:          item.ApplicationCreatedAt.Format(time.DateTime),
@@ -1092,6 +1092,7 @@ func (s service) GetDataDisclosure(ctx context.Context, request httpRequests.Pag
 		countries = append(countries, DisclosureCountryAndPurposeResponse{
 			ID:          country.ID,
 			CountryID:   country.CountryID,
+			CountryName: country.CountryName,
 			Description: country.Description.String,
 			Purpose:     country.Purpose,
 		})
@@ -1100,7 +1101,7 @@ func (s service) GetDataDisclosure(ctx context.Context, request httpRequests.Pag
 	return DataDisclosureTransferResponse{
 		TrackingNumber:      registration.TrackingNumber,
 		Bodies:              bodies,
-		TransferDataOutside: len(countries) > 1,
+		TransferDataOutside: len(countries) > 0,
 		Countries:           countries,
 	}, nil
 }
@@ -1910,6 +1911,41 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	return app.TrackingNumber, nil
 }
 
+func (s service) GetAddressFromVillageID(ctx context.Context, villageID uuid.UUID) (map[string]string, pkgError.Error) {
+	vID := villageID
+	address := make(map[string]string, 0)
+
+	for {
+		au, err := s.db.GetAdminUnitByID(ctx, vID)
+		if err != nil {
+			return map[string]string{}, pkgError.ValidationError[any](err, nil)
+		}
+		if au.Type == "VILLAGE" {
+			address["Village"] = au.Name
+		}
+		if au.Type == "PARISH" {
+			address["Parish"] = au.Name
+		}
+		if au.Type == "SUB-COUNTY" {
+			address["SubCounty"] = au.Name
+		}
+		if au.Type == "COUNTY" {
+			address["County"] = au.Name
+		}
+		if au.Type == "DISTRICT" {
+			address["District"] = au.Name
+		}
+		if au.Type == "COUNTRY" {
+			address["Country"] = au.Name
+		}
+		if !au.ParentID.Valid {
+			break
+		}
+		vID = au.ParentID.UUID
+	}
+	return address, nil
+}
+
 func (s service) GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
 	// Generate certificate with dynamic data
 
@@ -2028,6 +2064,21 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		}
 		classificationId = classification.ParentID.UUID
 	}
+	address, err := s.GetAddressFromVillageID(ctx, registration.VillageID)
+	if err != nil {
+		return "", pkgError.ValidationError[any](errors.New(err.Error()), request)
+	}
+	address["Street"] = registration.StreetAddress
+
+	dpoAddress, err := s.GetAddressFromVillageID(ctx, dpo.VillageID)
+	if err != nil {
+		return "", pkgError.ValidationError[any](errors.New(err.Error()), request)
+	}
+
+	nationality, err := s.db.GetAdminUnitByID(ctx, registration.NationalityID)
+	if err != nil {
+		return "", pkgError.ValidationError[any](errors.New(err.Error()), request)
+	}
 
 	dataSources, err := utils.JSONBToStringSlice(registration.DataSources)
 	if err != nil {
@@ -2049,32 +2100,17 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 			"MainSector":             classifications[2],
 			"SubSector":              classifications[1],
 			"Activity":               classifications[0],
-			"CountryOfIncorporation": "Uganda",
+			"CountryOfIncorporation": nationality.Name,
 			"Nature":                 registration.NatureOfBusiness,
 			"PrimaryRegulator":       registration.PrimaryRegulatorName,
 		},
-		"Address": map[string]interface{}{
-			"Country":   "Uganda",
-			"District":  "Kampala",
-			"County":    "Central",
-			"SubCounty": "Kampala Central",
-			"Parish":    "Kampala Parish",
-			"Village":   "Nakasero",
-			"Street":    "Plot 123, Lumumba Avenue",
-		},
+		"Address": address,
 		"DPO": map[string]interface{}{
-			"FirstName": dpo.FirstName,
-			"LastName":  dpo.LastName,
-			"Email":     dpo.Email,
-			"Phone":     dpo.Phone,
-			"Address": map[string]interface{}{
-				"Country":   "Uganda",
-				"District":  "Kampala",
-				"County":    "Central",
-				"SubCounty": "Kampala Central",
-				"Parish":    "Kampala Parish",
-				"Village":   "Nakasero",
-			},
+			"FirstName":         dpo.FirstName,
+			"LastName":          dpo.LastName,
+			"Email":             dpo.Email,
+			"Phone":             dpo.Phone,
+			"Address":           dpoAddress,
 			"ProfessionalTitle": dpo.TitleName,
 			"OtherTitles":       strings.Join(dpo.OtherTitles, " / "),
 			"DPOType":           dpo.Type,

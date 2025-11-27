@@ -8,10 +8,7 @@ VALUES ($1, $2, $3, $4, $5)
 RETURNING *;
 
 -- name: GetAdminUnitByID :one
-SELECT id,
-       name,
-       type,
-       data
+SELECT *
 FROM admin_units
 WHERE id = $1;
 
