@@ -98,17 +98,18 @@ type IdName struct {
 }
 
 type DpoDetailsResponse struct {
-	TrackingNumber    string    `json:"trackingNumber"`
-	Email             string    `json:"email"`
-	Phone             string    `json:"phone"`
-	Type              string    `json:"type"`
-	FirstName         string    `json:"firstName"`
-	LastName          string    `json:"lastName"`
-	YearsOfExperience int       `json:"yearsOfExperience"`
-	OtherTitles       []string  `json:"otherTitles"`
-	VillageID         uuid.UUID `json:"villageId"`
-	TitleID           uuid.UUID `json:"titleId"`
-	TitleName         string    `json:"titleName"`
+	TrackingNumber    string            `json:"trackingNumber"`
+	Email             string            `json:"email"`
+	Phone             string            `json:"phone"`
+	Type              string            `json:"type"`
+	FirstName         string            `json:"firstName"`
+	LastName          string            `json:"lastName"`
+	YearsOfExperience int               `json:"yearsOfExperience"`
+	OtherTitles       []string          `json:"otherTitles"`
+	VillageID         uuid.UUID         `json:"villageId"`
+	Address           map[string]string `json:"address"`
+	TitleID           uuid.UUID         `json:"titleId"`
+	TitleName         string            `json:"titleName"`
 	// Relationships
 	Memberships    []IdName `json:"memberships"`
 	Certifications []IdName `json:"certifications"`

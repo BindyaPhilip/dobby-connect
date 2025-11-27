@@ -1285,6 +1285,10 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 	if err != nil {
 		otherTitles = []string{}
 	}
+	address, err := s.GetAddressFromVillageID(ctx, dpoDetails.VillageID)
+	if err != nil {
+		return DpoDetailsResponse{}, pkgError.SQLError[any](errors.New("Error fetching DPO address"), request)
+	}
 
 	return DpoDetailsResponse{
 		TrackingNumber:    trackingNumber,
@@ -1296,6 +1300,7 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 		YearsOfExperience: int(dpoDetails.YearsOfExperience.Int32),
 		OtherTitles:       otherTitles,
 		VillageID:         dpoDetails.VillageID,
+		Address:           address,
 		TitleID:           dpoDetails.TitleID,
 		TitleName:         dpoDetails.TitleName,
 		Memberships:       memberships,
