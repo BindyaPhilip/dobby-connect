@@ -83,8 +83,8 @@ SELECT id, description, status, parent_id, created_at, updated_at, code
 FROM classifications
 WHERE (NOT COALESCE($1::boolean, false)
     OR parent_id = $2
-          )
-AND (NOT COALESCE($3::boolean, false)
+    )
+  AND (NOT COALESCE($3::boolean, false)
     OR status = $4
     )
 ORDER BY description
