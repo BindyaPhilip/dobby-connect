@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 	"math"
 	"time"
 
@@ -28,20 +29,46 @@ type RegistryServiceImpl interface {
 	RenewLicense(ctx context.Context, request RenewLicenseRequest) (RenewLicenseResponse, pkgError.Error)
 	GetUserRegistry(ctx context.Context, request httpRequests.PagedRequest) (RegistryResponse, pkgError.Error)
 	GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) (utils.ChangesMade, pkgError.Error)
+	LicenseChangeOfParticulars(ctx context.Context, request RenewLicenseRequest) (RenewLicenseResponse, pkgError.Error)
 }
 
-func NewRegistryServiceImpl(db *internalSql.SqlDB, config *config.Config, logger *zap.Logger) RegistryServiceImpl {
+func NewRegistryServiceImpl(db *internalSql.SqlDB, config *config.Config, logger *zap.Logger,
+	applicationService application.ApplicationServiceImpl) RegistryServiceImpl {
 	return &service{
-		db:     db,
-		config: config,
-		logger: logger,
+		db:                 db,
+		config:             config,
+		logger:             logger,
+		applicationService: applicationService,
 	}
 }
 
 type service struct {
-	db     *internalSql.SqlDB
-	config *config.Config
-	logger *zap.Logger
+	db                 *internalSql.SqlDB
+	applicationService application.ApplicationServiceImpl
+	config             *config.Config
+	logger             *zap.Logger
+}
+
+func (s service) LicenseChangeOfParticulars(ctx context.Context, request RenewLicenseRequest) (RenewLicenseResponse, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return RenewLicenseResponse{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+	licenseID := utils.StringToUUID(request.LicenseID)
+
+	license, err := s.db.GetLicenseByID(ctx, licenseID)
+	if err != nil {
+		return RenewLicenseResponse{}, pkgError.NotFoundError[any](err, request)
+	}
+
+	app, err := s.applicationService.CreateApplication(ctx, user, utils.ApplicationTypeChangeOfParticulars, "COP")
+	if err != nil {
+		return RenewLicenseResponse{}, pkgError.InternalError[any](fmt.Errorf("application creation error: %w", err), nil)
+	}
+	return RenewLicenseResponse{
+		TrackingNumber:    app.TrackingNumber,
+		OldTrackingNumber: license.Trackingnumber,
+	}, nil
 }
 
 func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
@@ -308,32 +335,12 @@ func (s service) RenewLicense(ctx context.Context, request RenewLicenseRequest) 
 	//		request,
 	//	)
 	//}
-
-	app, err := s.db.GetApplicationByUserIdStatusAndType(ctx,
-		db.GetApplicationByUserIdStatusAndTypeParams{
-			UserID: utils.NullUUID(user.ID()),
-			Status: utils.ApplicationStatusDraft,
-			Type:   utils.ApplicationTypeRenewal,
-		},
-	)
-	TrackingNumber := ""
+	app, err := s.applicationService.CreateApplication(ctx, user, utils.ApplicationTypeRenewal, "RN")
 	if err != nil {
-		app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
-			Prefix: "RN",
-			Type:   utils.ApplicationTypeRenewal,
-			Status: utils.ApplicationStatusDraft,
-			UserID: utils.NullUUID(user.ID()),
-		})
-		if err != nil {
-			return RenewLicenseResponse{}, pkgError.SQLError[any](err, nil)
-		}
-		TrackingNumber = app.TrackingNumber
-	} else {
-		TrackingNumber = app.TrackingNumber
+		return RenewLicenseResponse{}, pkgError.InternalError[any](fmt.Errorf("application creation error: %w", err), nil)
 	}
-
 	return RenewLicenseResponse{
-		TrackingNumber:    TrackingNumber,
+		TrackingNumber:    app.TrackingNumber,
 		OldTrackingNumber: license.Trackingnumber,
 	}, nil
 }

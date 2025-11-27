@@ -38,8 +38,9 @@ INSERT INTO registrations (application_id,
                            village_id,
                            street_address,
                            category,
+                           nationality_id,
                            nature_of_business_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 ON CONFLICT (application_id) DO UPDATE
     SET type                  = EXCLUDED.type,
         email                 = EXCLUDED.email,
@@ -50,22 +51,10 @@ ON CONFLICT (application_id) DO UPDATE
         village_id            = EXCLUDED.village_id,
         street_address        = EXCLUDED.street_address,
         category              = EXCLUDED.category,
+        nationality_id              = EXCLUDED.nationality_id,
         nature_of_business_id = EXCLUDED.nature_of_business_id,
         updated_at            = now()
-RETURNING
-    id,
-    application_id,
-    type,
-    email,
-    phone,
-    classification_id,
-    primary_regulator_id,
-    is_banking,
-    village_id,
-    street_address,
-    category,
-    nature_of_business_id,
-    updated_at;
+RETURNING *;
 
 -- name: UpdateRegistrationDataSources :exec
 UPDATE registrations
@@ -90,6 +79,7 @@ SELECT r.id                              AS id,
        r.village_id,
        r.street_address,
        r.category,
+       r.nationality_id,
        r.nature_of_business_id,
        r.updated_at                      AS business_updated_at,
        a.tracking_number,
@@ -190,6 +180,7 @@ SELECT r.id           AS id,
        r.data_sources,
        r.other_description,
        r.classification_id,
+       r.nationality_id,
        cl.description as classification,
        r.primary_regulator_id,
        rg.name        as primary_regulator_name,

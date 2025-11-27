@@ -39,7 +39,6 @@ var (
 		App:              appDefaultConfig,
 		Storage:          storageConfig,
 		Docs:             docsConfig,
-		AdminUnits:       AdminUnits,
 		Logging:          loggingConfig,
 		ExternalServices: externalServiceConfig,
 	}
@@ -118,7 +117,6 @@ type Config struct {
 	App              AppConfig             `yaml:"app"`
 	Storage          StorageConfig         `yaml:"storage"`
 	Logging          LoggingConfig         `yaml:"logging"`
-	AdminUnits       AdminUnitClientConfig `yaml:"adminUnits"`
 	Docs             DocumentationConfig   `yaml:"documentation"`
 	ExternalServices ExternalServiceConfig `yaml:"externalServiceConfig"`
 	Env              string                `yaml:"env"`
@@ -164,9 +162,10 @@ type AppConfig struct {
 	Docfy struct {
 		BaseUrl string `yaml:"baseUrl"`
 	}
-	AsymmetricKey         []byte `yaml:"asymmetricKey"`
-	GeneralAuthPrivateKey string `yaml:"general_auth_private_key"`
-	AdminAuthPrivateKey   string `yaml:"admin_auth_private_key"`
+	AdminUnits            AdminUnitClientConfig `yaml:"adminUnits"`
+	AsymmetricKey         []byte                `yaml:"asymmetricKey"`
+	GeneralAuthPrivateKey string                `yaml:"general_auth_private_key"`
+	AdminAuthPrivateKey   string                `yaml:"admin_auth_private_key"`
 	PublicPestoPubliKey   []byte
 	PrivatePestoPublicKey []byte
 }
@@ -189,8 +188,8 @@ type DocumentationConfig struct {
 }
 
 type AdminUnitClientConfig struct {
-	BaseUrl string
-	ApiKey  string
+	BaseUrl string `yaml:"baseUrl"`
+	ApiKey  string `yaml:"apiKey"`
 }
 
 type ExternalServiceConfig struct {

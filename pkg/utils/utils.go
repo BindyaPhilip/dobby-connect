@@ -196,12 +196,13 @@ func CleanEmail(email string) string {
 }
 
 const (
-	ApplicationTypeRegistration       string = "REGISTRATION"
-	ApplicationTypeRenewal            string = "RENEWAL"
-	ApplicationTypeCompliance         string = "COMPLIANCE"
-	ApplicationTypeRemedialActionPlan string = "REMEDIAL_ACTION_PLAN"
-	ApplicationTypeComplaint          string = "COMPLAINT"
-	ApplicationTypeBreach             string = "BREACH"
+	ApplicationTypeRegistration        string = "REGISTRATION"
+	ApplicationTypeRenewal             string = "RENEWAL"
+	ApplicationTypeChangeOfParticulars string = "CHANGE_OF_PARTICULARS"
+	ApplicationTypeCompliance          string = "COMPLIANCE"
+	ApplicationTypeRemedialActionPlan  string = "REMEDIAL_ACTION_PLAN"
+	ApplicationTypeComplaint           string = "COMPLAINT"
+	ApplicationTypeBreach              string = "BREACH"
 
 	DataCollectionScopeBreaches         string = "BREACHES"
 	DataCollectionScopePersonalData     string = "PERSONAL"

@@ -1023,6 +1023,7 @@ type Registration struct {
 	Category           pgtype.JSONB     `json:"category"`
 	DataSources        pgtype.JSONB     `json:"dataSources"`
 	OtherDescription   sql.NullString   `json:"otherDescription"`
+	NationalityID      uuid.NullUUID    `json:"nationalityId"`
 }
 
 type RegistrationBodiesAndPurposeOfDisclosure struct {
@@ -1108,6 +1109,7 @@ type Registry struct {
 	UserID                 uuid.NullUUID    `json:"userId"`
 	PdpoRegistrationNumber string           `json:"pdpoRegistrationNumber"`
 	Category               pgtype.JSONB     `json:"category"`
+	NationalityID          uuid.NullUUID    `json:"nationalityId"`
 }
 
 type RegistryPolicy struct {

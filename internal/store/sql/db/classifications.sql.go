@@ -78,23 +78,16 @@ func (q *Queries) GetClassificationById(ctx context.Context, id uuid.UUID) (Clas
 }
 
 const listClassifications = `-- name: ListClassifications :many
-SELECT id,
-       description,
-       status,
-       parent_id,
-       created_at,
-       updated_at,code
+SELECT id, description, status, parent_id, created_at, updated_at, code
 FROM classifications
-WHERE (
-          $1::uuid = '00000000-0000-0000-0000-000000000000' -- no filter, get all
-              OR parent_id = $1
-          )
+WHERE
+    parent_id IS NOT DISTINCT FROM $1
 ORDER BY description
 `
 
 // Get all classifications, optionally filtered by parent_id
-func (q *Queries) ListClassifications(ctx context.Context, dollar_1 uuid.UUID) ([]Classification, error) {
-	rows, err := q.db.Query(ctx, listClassifications, dollar_1)
+func (q *Queries) ListClassifications(ctx context.Context, parentID uuid.NullUUID) ([]Classification, error) {
+	rows, err := q.db.Query(ctx, listClassifications, parentID)
 	if err != nil {
 		return nil, err
 	}

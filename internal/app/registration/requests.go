@@ -7,7 +7,6 @@ import (
 )
 
 type EntityRegistrationRequest struct {
-	//For all
 	TrackingNumber     string   `json:"trackingNumber"`
 	Email              string   `json:"email" validate:"required|email"`
 	Phone              string   `json:"phone" validate:"required"`
@@ -15,13 +14,13 @@ type EntityRegistrationRequest struct {
 	PrimaryRegulatorId string   `json:"primaryRegulatorId" validate:"required"`
 	IsBanking          bool     `json:"isBanking"`
 	VillageId          string   `json:"villageId" validate:"required"`
+	NationalityId      string   `json:"nationalityId" validate:"required"`
 	StreetAddress      string   `json:"streetAddress" validate:"required"`
 	Category           []string `json:"category" validate:"required"`
 	NatureOfBusinessId string   `json:"natureOfBusinessId" validate:"required"`
-
-	RegistrationNumber string `json:"registrationNumber" validate:"required"`
-	EntityType         string `json:"entityType" validate:"required"`
-	OrganizationName   string `json:"organizationName" validate:"required"`
+	RegistrationNumber string   `json:"registrationNumber" validate:"required"`
+	EntityType         string   `json:"entityType" validate:"required"`
+	OrganizationName   string   `json:"organizationName" validate:"required"`
 }
 
 type IndividualRegistrationRequest struct {
@@ -37,10 +36,11 @@ type IndividualRegistrationRequest struct {
 	Category           []string `json:"category" validate:"required"`
 	NatureOfBusinessId string   `json:"natureOfBusinessId" validate:"required"`
 
-	IdNumber  string `json:"idNumber" validate:"required"`
-	IdType    string `json:"idType" validate:"required"`
-	FirstName string `json:"firstName" validate:"required"`
-	LastName  string `json:"lastName" validate:"required"`
+	IdNumber      string `json:"idNumber" validate:"required"`
+	IdType        string `json:"idType" validate:"required"`
+	FirstName     string `json:"firstName" validate:"required"`
+	LastName      string `json:"lastName" validate:"required"`
+	NationalityId string `json:"nationalityId" validate:"required"`
 }
 
 type DpoDetailsRequest struct {

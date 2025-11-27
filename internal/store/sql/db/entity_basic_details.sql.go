@@ -11,48 +11,6 @@ import (
 	"github.com/google/uuid"
 )
 
-const createEntityBasicDetail = `-- name: CreateEntityBasicDetail :one
-INSERT INTO entity_basic_details (
-    registration_number,
-    entity_type,
-    organisation_name,
-    registration_id
-) VALUES (
-             $1, $2, $3, $4
-         )
-RETURNING
-    id,
-    registration_number,
-    entity_type,
-    organisation_name,
-    registration_id
-`
-
-type CreateEntityBasicDetailParams struct {
-	RegistrationNumber string    `json:"registrationNumber"`
-	EntityType         string    `json:"entityType"`
-	OrganisationName   string    `json:"organisationName"`
-	RegistrationID     uuid.UUID `json:"registrationId"`
-}
-
-func (q *Queries) CreateEntityBasicDetail(ctx context.Context, arg CreateEntityBasicDetailParams) (EntityBasicDetail, error) {
-	row := q.db.QueryRow(ctx, createEntityBasicDetail,
-		arg.RegistrationNumber,
-		arg.EntityType,
-		arg.OrganisationName,
-		arg.RegistrationID,
-	)
-	var i EntityBasicDetail
-	err := row.Scan(
-		&i.ID,
-		&i.RegistrationNumber,
-		&i.EntityType,
-		&i.OrganisationName,
-		&i.RegistrationID,
-	)
-	return i, err
-}
-
 const findEntityBasicDetailByRegistrationId = `-- name: FindEntityBasicDetailByRegistrationId :one
 SELECT
     id,
@@ -129,6 +87,48 @@ func (q *Queries) UpdateEntityBasicDetails(ctx context.Context, arg UpdateEntity
 		arg.RegistrationNumber,
 		arg.EntityType,
 		arg.OrganisationName,
+	)
+	var i EntityBasicDetail
+	err := row.Scan(
+		&i.ID,
+		&i.RegistrationNumber,
+		&i.EntityType,
+		&i.OrganisationName,
+		&i.RegistrationID,
+	)
+	return i, err
+}
+
+const upsertEntityBasicDetail = `-- name: UpsertEntityBasicDetail :one
+INSERT INTO entity_basic_details (
+    registration_number,
+    entity_type,
+    organisation_name,
+    registration_id
+) VALUES (
+             $1, $2, $3, $4
+         )
+ON CONFLICT (registration_id) DO UPDATE
+    SET
+        registration_number = EXCLUDED.registration_number,
+        entity_type = EXCLUDED.entity_type,
+        organisation_name = EXCLUDED.organisation_name
+RETURNING id, registration_number, entity_type, organisation_name, registration_id
+`
+
+type UpsertEntityBasicDetailParams struct {
+	RegistrationNumber string    `json:"registrationNumber"`
+	EntityType         string    `json:"entityType"`
+	OrganisationName   string    `json:"organisationName"`
+	RegistrationID     uuid.UUID `json:"registrationId"`
+}
+
+func (q *Queries) UpsertEntityBasicDetail(ctx context.Context, arg UpsertEntityBasicDetailParams) (EntityBasicDetail, error) {
+	row := q.db.QueryRow(ctx, upsertEntityBasicDetail,
+		arg.RegistrationNumber,
+		arg.EntityType,
+		arg.OrganisationName,
+		arg.RegistrationID,
 	)
 	var i EntityBasicDetail
 	err := row.Scan(

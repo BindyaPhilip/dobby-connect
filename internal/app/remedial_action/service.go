@@ -433,13 +433,14 @@ func (s service) ApproveRemedialActionPlan(ctx context.Context, request ApproveR
 
 		// Send notification outside of transaction
 		err = s.notificationClient.Send(ctx, external.NotificationPayload{
-			Template: external.TemplateRemedialActionPlanApproved,
+			Template: external.TemplateRemedialActionPlanReviewed,
 			Recipients: []external.Recipient{{
 				Name:  compliance.Name,
 				Email: compliance.Email,
 				Phone: utils.FormatUgandanNumber(compliance.Phone),
 			}},
 			Data: map[string]any{
+				"name":           compliance.Name,
 				"trackingNumber": app.TrackingNumber,
 			},
 		})

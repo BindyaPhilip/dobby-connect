@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/adminunitcache"
 	"math"
 	"path/filepath"
 	"strings"
@@ -375,6 +376,12 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 		return "", pkgError.ValidationError[any](err, request)
 	}
 
+	villageId := utils.StringToUUID(request.VillageID)
+	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId)
+	if err != nil {
+		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
+	}
+
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 
 	if err != nil {
@@ -393,11 +400,6 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 
 	qtx := s.db.WithTx(tx)
 
-	villageId, err := s.processVillageId(ctx, utils.StringToUUID(request.VillageID))
-	if err != nil {
-		return "", pkgError.ValidationError[any](errors.New("Unable to handle selected village "), request)
-	}
-
 	dpo, err := qtx.CreateDPODetail(ctx, db.CreateDPODetailParams{
 		Email:             request.Email,
 		Phone:             request.Phone,
@@ -415,6 +417,10 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 		return "", pkgError.SQLError[any](errors.New("Unable to save dpo detail "), request)
 	}
 
+	err = qtx.DeleteDPOMembership(ctx, dpo.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to save dpo detail "), request)
+	}
 	for _, memberShipId := range request.Memberships {
 		_, err := qtx.CreateDPOMembership(ctx, db.CreateDPOMembershipParams{
 			DpoDetailID:              dpo.ID,
@@ -424,7 +430,10 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 			return "", pkgError.SQLError[any](errors.New("Unable to save dpo membership "), request)
 		}
 	}
-
+	err = qtx.DeleteDPOCertification(ctx, dpo.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to save dpo detail "), request)
+	}
 	for _, certificationId := range request.Certifications {
 		_, err := qtx.InsertDPOCertification(ctx, db.InsertDPOCertificationParams{
 			DpoDetailID:                 dpo.ID,
@@ -434,7 +443,10 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 			return "", pkgError.SQLError[any](errors.New("Unable to save dpo certificate "), request)
 		}
 	}
-
+	err = qtx.DeleteDPOCertification(ctx, dpo.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to save dpo detail "), request)
+	}
 	for _, qualificationId := range request.Qualifications {
 		_, err := qtx.CreateDPOQualification(ctx, db.CreateDPOQualificationParams{
 			DpoDetailID:                 dpo.ID,
@@ -454,9 +466,9 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 
 func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRegistrationRequest) (string, pkgError.Error) {
 	villageId := utils.StringToUUID(request.VillageId)
-	villageId_, err := s.processVillageId(ctx, villageId)
+	err := adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId)
 	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
+		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
 	}
 
 	classificationId := utils.StringToUUID(request.ClassificationId)
@@ -475,6 +487,11 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		applicationID = application.ID
 		trackingNumber = application.TrackingNumber
 	}
+	nationalityID := utils.StringToUUID(request.NationalityId)
+	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, nationalityID)
+	if err != nil {
+		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
+	}
 
 	registration, err := s.db.UpsertRegistration(ctx, db.UpsertRegistrationParams{
 		ApplicationID:      applicationID,
@@ -482,8 +499,9 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		Phone:              request.Phone,
 		ClassificationID:   classificationId,
 		NatureOfBusinessID: natureOfBusinessId,
-		VillageID:          villageId_,
+		VillageID:          villageId,
 		IsBanking:          request.IsBanking,
+		NationalityID:      utils.NullUUID(nationalityID),
 		StreetAddress:      request.StreetAddress,
 		Category:           utils.StringSliceToJsonB(request.Category),
 		Type:               db.RegistrationTypeINDIVIDUAL,
@@ -639,9 +657,9 @@ func (s service) GetRegistrations(ctx context.Context, request httpRequests.Page
 
 func (s service) SaveEntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, pkgError.Error) {
 	villageId := utils.StringToUUID(request.VillageId)
-	villageId_, err := s.processVillageId(ctx, villageId)
+	err := adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId)
 	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
+		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
 	}
 
 	classificationId := utils.StringToUUID(request.ClassificationId)
@@ -662,13 +680,20 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 		trackingNumber = application.TrackingNumber
 	}
 
+	nationalityID := utils.StringToUUID(request.NationalityId)
+	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, nationalityID)
+	if err != nil {
+		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
+	}
+
 	registration, err := s.db.UpsertRegistration(ctx, db.UpsertRegistrationParams{
 		ApplicationID:      applicationID,
 		Email:              request.Email,
 		Phone:              request.Phone,
 		ClassificationID:   classificationId,
 		NatureOfBusinessID: natureOfBusinessId,
-		VillageID:          villageId_,
+		NationalityID:      utils.NullUUID(nationalityID),
+		VillageID:          villageId,
 		IsBanking:          request.IsBanking,
 		StreetAddress:      request.StreetAddress,
 		Category:           utils.StringSliceToJsonB(request.Category),
@@ -680,76 +705,16 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 		return "", pkgError.SQLError[any](err, request)
 	}
 
-	//FIXME: We could not pass here because we couldn't create another entity details for renewal
-
-	//byRegNumber, err := s.db.FindEntityBasicDetailByRegistrationNumber(ctx, request.RegistrationNumber)
-	//if err != nil {
-	//	if !errors.Is(err, pgx.ErrNoRows) {
-	//		return "", pkgError.SQLError[any](err, request)
-	//	}
-	//}
-	//
-	//if byRegNumber.ID != uuid.Nil && registration.ID != byRegNumber.RegistrationID {
-	//	return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Registration number %s already submitted", request.RegistrationNumber)), request)
-	//}
-
-	byRegId, err := s.db.FindEntityBasicDetailByRegistrationId(ctx, registration.ID)
-	if err != nil {
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.SQLError[any](err, nil)
-		}
-		err := s.createEntityBasicDetails(ctx, registration.ID, request)
-		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
-		}
-	} else {
-		_, err = s.db.UpdateEntityBasicDetails(ctx, db.UpdateEntityBasicDetailsParams{
-			ID:                 byRegId.ID,
-			EntityType:         request.EntityType,
-			RegistrationNumber: request.RegistrationNumber,
-			OrganisationName:   request.OrganizationName,
-		})
-	}
-
-	return trackingNumber, nil
-}
-
-func (s service) createApplication(ctx context.Context, appType, prefix string) (db.Application, error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil {
-		return db.Application{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
-	}
-
-	app, err := s.db.GetApplicationByUserIdStatusAndType(ctx, db.GetApplicationByUserIdStatusAndTypeParams{
-		UserID: utils.NullUUID(user.ID()),
-		Status: utils.ApplicationStatusDraft,
-		Type:   appType,
+	_, err = s.db.UpsertEntityBasicDetail(ctx, db.UpsertEntityBasicDetailParams{
+		EntityType:         request.EntityType,
+		RegistrationNumber: request.RegistrationNumber,
+		OrganisationName:   request.OrganizationName,
+		RegistrationID:     registration.ID,
 	})
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			app, err = s.db.CreateApplication(ctx, db.CreateApplicationParams{
-				Prefix: prefix,
-				Type:   appType,
-				Status: utils.ApplicationStatusDraft,
-				UserID: utils.NullUUID(user.ID()),
-			})
-			if err != nil {
-				return db.Application{}, pkgError.SQLError[any](err, nil)
-			}
-		}
+		return "", pkgError.ValidationError[any](err, request)
 	}
-	return app, nil
-}
-
-func (s service) processVillageId(ctx context.Context, villageId uuid.UUID) (uuid.UUID, error) {
-	data, err := s.db.GetAdminUnitByID(ctx, villageId)
-	if err != nil {
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return villageId, nil
-		}
-		return s.createAdminUnit(ctx, villageId)
-	}
-	return data.ID, nil
+	return trackingNumber, nil
 }
 
 func (s service) createAdminUnit(ctx context.Context, villageId uuid.UUID) (uuid.UUID, error) {
@@ -770,18 +735,6 @@ func (s service) createAdminUnit(ctx context.Context, villageId uuid.UUID) (uuid
 	}
 
 	return data.ID, nil
-}
-
-func (s service) createEntityBasicDetails(ctx context.Context, registrationId uuid.UUID, request EntityRegistrationRequest) error {
-
-	_, err := s.db.CreateEntityBasicDetail(ctx, db.CreateEntityBasicDetailParams{
-		EntityType:         request.EntityType,
-		RegistrationNumber: request.RegistrationNumber,
-		OrganisationName:   request.OrganizationName,
-		RegistrationID:     registrationId,
-	})
-
-	return err
 }
 
 func (s service) createIndividualBasicDetails(ctx context.Context, registrationId uuid.UUID, request IndividualRegistrationRequest) error {
@@ -895,13 +848,15 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 	}
 
 	for i, disclosureCountry := range request.Countries {
-		_, err := s.processVillageId(ctx, utils.StringToUUID(disclosureCountry.CountryID))
+		countryId := utils.StringToUUID(disclosureCountry.CountryID)
+		err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId)
 		if err != nil {
-			return "", nil
+			return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
 		}
+
 		_, err = qtx.CreateDataDisclosureCountryPurposeDescription(ctx, db.CreateDataDisclosureCountryPurposeDescriptionParams{
 			RegistrationID: reg.ID,
-			CountryID:      utils.StringToUUID(disclosureCountry.CountryID),
+			CountryID:      countryId,
 			Description:    utils.StringToNullString(disclosureCountry.Description),
 			Purpose:        disclosureCountry.Purpose,
 		})
@@ -1051,6 +1006,7 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		StreetAddress:      item.StreetAddress,
 		Category:           categories,
 		NatureOfBusinessId: item.NatureOfBusinessID,
+		NationalityId:      item.NationalityID.UUID,
 		NatureOfBusiness:   item.NatureOfBusiness,
 		Type:               string(item.Type),
 		CreatedAt:          item.ApplicationCreatedAt.Format(time.DateTime),
@@ -1084,8 +1040,8 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 			return RegistrationResponse{}, pkgError.ValidationError[any](err, request)
 		}
 		classifications = append(classifications, ClassificationResponse{
-			ID:   dbClassification.ID,
-			Name: dbClassification.Description,
+			ID:          dbClassification.ID,
+			Description: dbClassification.Description,
 		})
 		if !dbClassification.ParentID.Valid {
 			break
@@ -1671,12 +1627,13 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		startDate := time.Now()
 
 		var (
-			registryID    uuid.UUID
-			userID        uuid.NullUUID
-			LicenseNumber string
+			registryID         uuid.UUID
+			userID             uuid.NullUUID
+			RegistrationNumber string
 		)
 		name := registration.Name.(string)
 		regNo := registration.RegistrationNumber.(string)
+		notificationTemplate := external.TemplateRegistrationApproved
 
 		if app.Type == utils.ApplicationTypeRegistration {
 			account, err := qtx.GetAccountByApplicationID(ctx, registration.ApplicationID)
@@ -1704,19 +1661,18 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			})
 			registryID = registry.ID
 			userID = registry.UserID
-			LicenseNumber = registry.PdpoRegistrationNumber
+			RegistrationNumber = registry.PdpoRegistrationNumber
 
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
 			}
 
-		} else {
+		} else if app.Type == utils.ApplicationTypeChangeOfParticulars {
+			notificationTemplate = external.TemplateChangeOfParticularsApproved
 
-			currenctLicense, err := qtx.GetLastLicenseByUserID(ctx, app.UserID)
-			if err != nil {
-				return "", pkgError.SQLError[any](errors.New("Failed to get current license by user"), request)
-			}
-			dbRegistry, err := qtx.GetRegistryEntityById(ctx, currenctLicense.RegistryID)
+		} else {
+			notificationTemplate = external.TemplateRenewalApproved
+			dbRegistry, err := qtx.GetRegistryEntityByUserId(ctx, app.UserID)
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
 			}
@@ -1738,74 +1694,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 			})
 			registryID = registry.ID
 			userID = registry.UserID
-			LicenseNumber = registry.PdpoRegistrationNumber
-
-			changesMade := make([]utils.ChangeMade, 0)
-			organizationSection := "Organization Details"
-			if dbRegistry.Name != registration.Name {
-				changesMade = append(changesMade, utils.ChangeMade{
-					Section:   organizationSection,
-					FieldName: "name",
-					OldValue:  dbRegistry.Name,
-					NewValue:  registration.Name.(string),
-				})
-			}
-			if dbRegistry.Email != registration.Email {
-				changesMade = append(changesMade, utils.ChangeMade{
-					Section:   organizationSection,
-					FieldName: "email",
-					OldValue:  dbRegistry.Email,
-					NewValue:  registration.Email,
-				})
-			}
-			if dbRegistry.StreetAddress != registration.StreetAddress {
-				changesMade = append(changesMade, utils.ChangeMade{
-					Section:   organizationSection,
-					FieldName: "streetAddress",
-					OldValue:  dbRegistry.StreetAddress,
-					NewValue:  registration.StreetAddress,
-				})
-			}
-			if dbRegistry.Phone != registration.Phone {
-				changesMade = append(changesMade, utils.ChangeMade{
-					Section:   organizationSection,
-					FieldName: "phone",
-					OldValue:  dbRegistry.Phone,
-					NewValue:  registration.Phone,
-				})
-			}
-			if dbRegistry.RegistrationNumber != registration.RegistrationNumber {
-				changesMade = append(changesMade, utils.ChangeMade{
-					Section:   organizationSection,
-					FieldName: "registrationNumber",
-					OldValue:  dbRegistry.RegistrationNumber,
-					NewValue:  registration.RegistrationNumber,
-				})
-			}
-			if dbRegistry.PrimaryRegulatorID != registration.PrimaryRegulatorID {
-				changesMade = append(changesMade, utils.ChangeMade{
-					Section:   organizationSection,
-					FieldName: "primaryRegulatorName",
-					OldValue:  dbRegistry.PrimaryRegulatorID,
-					NewValue:  registration.PrimaryRegulatorID,
-				})
-			}
-			if len(changesMade) > 0 {
-				savedChanges, err := json.Marshal(changesMade)
-
-				if err != nil {
-					return "", pkgError.SQLError[any](err, request)
-				}
-
-				_, err = qtx.CreateChangeMade(ctx, db.CreateChangeMadeParams{
-					RegistryID:    dbRegistry.ID,
-					ApplicationID: app.ID,
-					Changes:       utils.ByteArrayToJsonB(savedChanges),
-				})
-				if err != nil {
-					return "", pkgError.SQLError[any](err, request)
-				}
-			}
+			RegistrationNumber = registry.PdpoRegistrationNumber
 
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
@@ -1829,7 +1718,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		license, err := qtx.CreateLicense(ctx, db.CreateLicenseParams{
 			ApplicationID: app.ID,
 			UserID:        userID,
-			LicenseNumber: utils.StringToNullString(LicenseNumber),
+			LicenseNumber: utils.StringToNullString(RegistrationNumber),
 			RegistryID:    registryID,
 			IssueDate:     startDate,
 			ExpiryDate:    startDate.AddDate(1, 0, 0),
@@ -1855,7 +1744,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 					"ordinal": getDayOrdinal(startDate.Day()),
 					"year":    fmt.Sprintf("%d", startDate.Year()),
 				},
-				"registrationNumber": LicenseNumber,
+				"registrationNumber": RegistrationNumber,
 				"registrationType":   strings.Join(categories, " / "),
 				"signatoryTitle":     "National Personal Data Protection Director",
 				"validityPeriod":     "twelve months",
@@ -1899,14 +1788,15 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 		}
 
 		err = s.notificationClient.Send(ctx, external.NotificationPayload{
-			Template: external.TemplateLicenseApproved,
+			Template: notificationTemplate,
 			Recipients: []external.Recipient{{
 				Name:  name,
 				Email: registration.Email,
 				Phone: utils.FormatUgandanNumber(registration.Phone),
 			}},
 			Data: map[string]any{
-				"name": name,
+				"name":               name,
+				"registrationNumber": RegistrationNumber,
 			},
 			Attachments: []string{fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName)},
 		})

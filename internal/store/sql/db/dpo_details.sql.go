@@ -156,16 +156,11 @@ func (q *Queries) CreateDPOQualification(ctx context.Context, arg CreateDPOQuali
 
 const deleteDPOCertification = `-- name: DeleteDPOCertification :exec
 DELETE FROM dpo_detail_certifications
-WHERE dpo_detail_id = $1 AND professional_certification_id = $2
+WHERE dpo_detail_id = $1
 `
 
-type DeleteDPOCertificationParams struct {
-	DpoDetailID                 uuid.UUID `json:"dpoDetailId"`
-	ProfessionalCertificationID uuid.UUID `json:"professionalCertificationId"`
-}
-
-func (q *Queries) DeleteDPOCertification(ctx context.Context, arg DeleteDPOCertificationParams) error {
-	_, err := q.db.Exec(ctx, deleteDPOCertification, arg.DpoDetailID, arg.ProfessionalCertificationID)
+func (q *Queries) DeleteDPOCertification(ctx context.Context, dpoDetailID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteDPOCertification, dpoDetailID)
 	return err
 }
 
@@ -181,31 +176,21 @@ func (q *Queries) DeleteDPODetail(ctx context.Context, id uuid.UUID) error {
 
 const deleteDPOMembership = `-- name: DeleteDPOMembership :exec
 DELETE FROM dpo_detail_memberships
-WHERE dpo_detail_id = $1 AND professional_membership_id = $2
+WHERE dpo_detail_id = $1
 `
 
-type DeleteDPOMembershipParams struct {
-	DpoDetailID              uuid.UUID `json:"dpoDetailId"`
-	ProfessionalMembershipID uuid.UUID `json:"professionalMembershipId"`
-}
-
-func (q *Queries) DeleteDPOMembership(ctx context.Context, arg DeleteDPOMembershipParams) error {
-	_, err := q.db.Exec(ctx, deleteDPOMembership, arg.DpoDetailID, arg.ProfessionalMembershipID)
+func (q *Queries) DeleteDPOMembership(ctx context.Context, dpoDetailID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteDPOMembership, dpoDetailID)
 	return err
 }
 
 const deleteDPOQualification = `-- name: DeleteDPOQualification :exec
 DELETE FROM dpo_detail_qualifications
-WHERE dpo_detail_id = $1 AND professional_qualification_id = $2
+WHERE dpo_detail_id = $1
 `
 
-type DeleteDPOQualificationParams struct {
-	DpoDetailID                 uuid.UUID `json:"dpoDetailId"`
-	ProfessionalQualificationID uuid.UUID `json:"professionalQualificationId"`
-}
-
-func (q *Queries) DeleteDPOQualification(ctx context.Context, arg DeleteDPOQualificationParams) error {
-	_, err := q.db.Exec(ctx, deleteDPOQualification, arg.DpoDetailID, arg.ProfessionalQualificationID)
+func (q *Queries) DeleteDPOQualification(ctx context.Context, dpoDetailID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteDPOQualification, dpoDetailID)
 	return err
 }
 
