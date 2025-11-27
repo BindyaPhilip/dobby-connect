@@ -8,6 +8,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/adminunitcache"
 	"math"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -1946,6 +1947,26 @@ func (s service) GetAddressFromVillageID(ctx context.Context, villageID uuid.UUI
 	return address, nil
 }
 
+func (s service) getAddressStringFromVillageID(ctx context.Context, villageID uuid.UUID) (string, pkgError.Error) {
+	vID := villageID
+	address := make([]string, 0)
+
+	for {
+		au, err := s.db.GetAdminUnitByID(ctx, vID)
+		if err != nil {
+			return "", pkgError.ValidationError[any](err, nil)
+		}
+		address = append(address, au.Name)
+
+		if !au.ParentID.Valid {
+			break
+		}
+		vID = au.ParentID.UUID
+	}
+	_ = sort.Reverse(sort.StringSlice(address))
+	return strings.Join(address, ", "), nil
+}
+
 func (s service) GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
 	// Generate certificate with dynamic data
 
@@ -2168,10 +2189,14 @@ func (s service) GetForm3(ctx context.Context, request httpRequests.PagedRequest
 	}
 
 	today := time.Now()
+	address, err := s.getAddressStringFromVillageID(ctx, registration.VillageID)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
 
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "FORM_3", request.TrackingNumber, map[string]interface{}{
 		"data": map[string]string{
-			"applicantAddress": registration.StreetAddress,
+			"applicantAddress": address + ", " + registration.StreetAddress,
 			"applicantName":    registration.Name.(string),
 			"day":              fmt.Sprintf("%d%s", today.Day(), getDayOrdinal(today.Day())),
 			"month":            today.Month().String(),
