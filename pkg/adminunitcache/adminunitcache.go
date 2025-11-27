@@ -31,7 +31,7 @@ func FullAdminUnitResponseFromRemote(remotePhysicalAddress external.AdminUnitHtt
 			ParishID = child.ID
 			Parish = child.Name
 		}
-		if child.Type == "SUB_COUNTY" {
+		if child.Type == "SUB-COUNTY" {
 			SubcountyID = child.ID
 			Subcounty = child.Name
 		}
