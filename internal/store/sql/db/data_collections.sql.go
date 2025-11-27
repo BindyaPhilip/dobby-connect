@@ -27,7 +27,7 @@ VALUES (UPPER($1),
         $2,
         (SELECT jsonb_agg(UPPER(value))
          FROM jsonb_array_elements_text($3::jsonb) AS value),
-        $4,
+        COALESCE($4, 'ACTIVE'),
         $5,
         $6,
         $7,
@@ -40,7 +40,7 @@ type CreateDataCollectionParams struct {
 	Upper         interface{}    `json:"upper"`
 	Description   sql.NullString `json:"description"`
 	Column3       pgtype.JSONB   `json:"column3"`
-	Status        string         `json:"status"`
+	Column4       interface{}    `json:"column4"`
 	Position      int64          `json:"position"`
 	Scope         string         `json:"scope"`
 	SelectionType string         `json:"selectionType"`
@@ -51,7 +51,7 @@ func (q *Queries) CreateDataCollection(ctx context.Context, arg CreateDataCollec
 		arg.Upper,
 		arg.Description,
 		arg.Column3,
-		arg.Status,
+		arg.Column4,
 		arg.Position,
 		arg.Scope,
 		arg.SelectionType,
@@ -179,7 +179,7 @@ SET name          = UPPER($2),
     description   = $3,
     options       = (SELECT jsonb_agg(UPPER(value))
                      FROM jsonb_array_elements_text($4::jsonb) AS value),
-    status=$5,
+    status=COALESCE($5, 'ACTIVE'),
     position=$6,
     scope=$7,
     selection_type=$8

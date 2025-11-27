@@ -35,7 +35,7 @@ VALUES (UPPER($1),
         $2,
         (SELECT jsonb_agg(UPPER(value))
          FROM jsonb_array_elements_text($3::jsonb) AS value),
-        $4,
+        COALESCE($4, 'ACTIVE'),
         $5,
         $6,
         $7,
@@ -49,7 +49,7 @@ SET name          = UPPER($2),
     description   = $3,
     options       = (SELECT jsonb_agg(UPPER(value))
                      FROM jsonb_array_elements_text($4::jsonb) AS value),
-    status=$5,
+    status=COALESCE($5, 'ACTIVE'),
     position=$6,
     scope=$7,
     selection_type=$8

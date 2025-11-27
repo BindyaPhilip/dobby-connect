@@ -1,11 +1,12 @@
 -- name: CreateRegulator :one
 INSERT INTO regulators (name, status)
-VALUES ($1, $2)
+VALUES ($1, COALESCE($2, 'ACTIVE'))
 RETURNING *;
 
 -- name: UpdateRegulator :one
 UPDATE regulators
-SET name = $2, status = $3
+SET name = $2,
+    status = COALESCE($3, 'ACTIVE')
 WHERE id = $1
 RETURNING *;
 
