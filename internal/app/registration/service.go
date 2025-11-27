@@ -2044,7 +2044,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 
 	countries := make([]map[string]string, 0)
 	for _, cty := range disclosure.Countries {
-		countries = append(countries, map[string]string{"CountryName": cty.CountryID.String(), "PurposeName": cty.Purpose})
+		countries = append(countries, map[string]string{"CountryName": cty.CountryName, "PurposeName": cty.Purpose})
 	}
 
 	dataCollectionPurpose, err := s.GetDataCollectionPurpose(ctx, request)
