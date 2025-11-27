@@ -36,6 +36,7 @@ type RegistrationResponse struct {
 	PrimaryRegulator   string                   `json:"primaryRegulator"`
 	IsBanking          bool                     `json:"isBanking"`
 	VillageId          uuid.UUID                `json:"villageId"`
+	Address            map[string]string        `json:"address"`
 	NationalityId      uuid.UUID                `json:"nationalityId"`
 	StreetAddress      string                   `json:"streetAddress"`
 	Category           []string                 `json:"category"`

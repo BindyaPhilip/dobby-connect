@@ -1047,7 +1047,7 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		classificationId = dbClassification.ParentID.UUID
 	}
 	res.Classifications = classifications
-
+	res.Address, _ = s.GetAddressFromVillageID(ctx, item.VillageID)
 	return res, nil
 }
 
