@@ -1854,7 +1854,7 @@ func (s service) ApproveCompliance(ctx context.Context, request ApproveComplianc
 		// Final approval status update
 		_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 			ID:     compliance.ApplicationID,
-			Status: utils.ApplicationStatusApproved,
+			Status: utils.ApplicationStatusReviewed,
 		})
 		if err != nil {
 			resultErr = pkgError.SQLError[any](fmt.Errorf("unable to update application status: %w", err), request)
@@ -1864,7 +1864,7 @@ func (s service) ApproveCompliance(ctx context.Context, request ApproveComplianc
 		// Send notification (outside transaction for better performance)
 		go func() {
 			notificationErr := s.notificationClient.Send(context.Background(), external.NotificationPayload{
-				Template: external.TemplateComplianceApproved,
+				Template: external.TemplateComplianceReviewed,
 				Recipients: []external.Recipient{{
 					Name:  compliance.Name,
 					Email: compliance.Email,
@@ -1887,7 +1887,8 @@ func (s service) ApproveCompliance(ctx context.Context, request ApproveComplianc
 
 func (s service) GetQueryResponse(ctx context.Context, request httpRequests.PagedRequest) ([]QueryResponse, pkgError.Error) {
 	data, err := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
-		utils.StringToUUID(request.Query.(string)), utils.ApplicationStatusQueried,
+		ApplicationID: utils.StringToUUID(request.Query.(string)),
+		Status:        utils.ApplicationStatusQueried,
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

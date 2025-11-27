@@ -1,4 +1,4 @@
--- name: CreateEntityBasicDetail :one
+-- name: UpsertEntityBasicDetail :one
 INSERT INTO entity_basic_details (
     registration_number,
     entity_type,
@@ -7,12 +7,12 @@ INSERT INTO entity_basic_details (
 ) VALUES (
              $1, $2, $3, $4
          )
-RETURNING
-    id,
-    registration_number,
-    entity_type,
-    organisation_name,
-    registration_id;
+ON CONFLICT (registration_id) DO UPDATE
+    SET
+        registration_number = EXCLUDED.registration_number,
+        entity_type = EXCLUDED.entity_type,
+        organisation_name = EXCLUDED.organisation_name
+RETURNING *;
 
 -- name: FindEntityBasicDetailByRegistrationNumber :one
 SELECT

@@ -12,7 +12,7 @@ RETURNING dpo_detail_id, professional_membership_id, assigned_at;
 
 -- name: DeleteDPOMembership :exec
 DELETE FROM dpo_detail_memberships
-WHERE dpo_detail_id = $1 AND professional_membership_id = $2;
+WHERE dpo_detail_id = $1;
 
 -- name: CreateDPOQualification :one
 INSERT INTO dpo_detail_qualifications (
@@ -28,7 +28,7 @@ RETURNING dpo_detail_id, professional_qualification_id, assigned_at;
 
 -- name: DeleteDPOQualification :exec
 DELETE FROM dpo_detail_qualifications
-WHERE dpo_detail_id = $1 AND professional_qualification_id = $2;
+WHERE dpo_detail_id = $1;
 
 -- name: ListDPOQualificationsByDPO :many
 SELECT
@@ -83,7 +83,7 @@ ORDER BY ddc.assigned_at DESC;
 
 -- name: DeleteDPOCertification :exec
 DELETE FROM dpo_detail_certifications
-WHERE dpo_detail_id = $1 AND professional_certification_id = $2;
+WHERE dpo_detail_id = $1;
 
 -- name: CreateDPODetail :one
 INSERT INTO dpo_details (

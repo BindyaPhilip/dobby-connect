@@ -13,15 +13,12 @@ import (
 )
 
 const createAdminUnit = `-- name: CreateAdminUnit :one
-INSERT INTO admin_units (
-    id,
-    name,
-    type,
+INSERT INTO admin_units (id,
+                         name,
+                         type,
                          parent_id,
-    data
-) VALUES (
-             $1, $2, $3,$4, $5
-         )
+                         data)
+VALUES ($1, $2, $3, $4, $5)
 RETURNING id, name, type, data, parent_id
 `
 
@@ -64,11 +61,10 @@ func (q *Queries) ExistsAdminUnitById(ctx context.Context, id uuid.UUID) (bool, 
 }
 
 const getAdminUnitByID = `-- name: GetAdminUnitByID :one
-SELECT
-    id,
-    name,
-    type,
-    data
+SELECT id,
+       name,
+       type,
+       data
 FROM admin_units
 WHERE id = $1
 `

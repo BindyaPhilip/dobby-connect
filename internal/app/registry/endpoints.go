@@ -20,6 +20,7 @@ func InitializeRoutes(router *mux.Router, svc RegistryServiceImpl, _transport ht
 	_transport.GetWithQuery(group, "/licenses/id/{query}", authorize(httpEncoders.EndpointHandler(svc.GetEntityLicenseByID)))
 	_transport.GetWithQuery(group, "/licenses/current", authorize(httpEncoders.EndpointHandler(svc.GetEntityCurrentLicense)))
 	_transport.Post(group, "/licenses/renew", authorize(httpEncoders.EndpointHandler(svc.RenewLicense)))
+	_transport.Post(group, "/licenses/change-of-particulars", authorize(httpEncoders.EndpointHandler(svc.LicenseChangeOfParticulars)))
 
 	return group
 }

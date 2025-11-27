@@ -16,9 +16,10 @@ type (
 		Name     string                  `json:"name"`
 		ID       uuid.UUID               `json:"id"`
 		Type     string                  `json:"type"`
+		ParentID string                  `json:"parentId"`
 		Children []AdminUnitHttpResponse `json:"children"`
 	}
-	AdminUnitHttpSucessResponse struct {
+	AdminUnitHttpSuccessResponse struct {
 		Data    AdminUnitHttpResponse `json:"data"`
 		Message string                `json:"message"`
 	}
@@ -47,7 +48,7 @@ func (c httpAdminUnitHttpClient) GetVillageById(id uuid.UUID) (AdminUnitHttpResp
 	url := fmt.Sprintf("%s/admin-units/%s?childrenLevels=5", c.config.BaseUrl, id)
 
 	req, err := http.NewRequest("GET", url, nil)
-	req.Header.Set("token", c.config.ApiKey)
+	req.Header.Set("Authorization", fmt.Sprintf("Bearere %s", c.config.ApiKey))
 	if err != nil {
 		return AdminUnitHttpResponse{}, err
 	}
@@ -62,7 +63,7 @@ func (c httpAdminUnitHttpClient) GetVillageById(id uuid.UUID) (AdminUnitHttpResp
 		return AdminUnitHttpResponse{}, fmt.Errorf("unexpected status code %d", resp.StatusCode)
 	}
 
-	var response AdminUnitHttpSucessResponse
+	var response AdminUnitHttpSuccessResponse
 
 	err = json.NewDecoder(resp.Body).Decode(&response)
 	if err != nil {
@@ -112,7 +113,7 @@ func (c httpAdminUnitHttpClient) GetAdminUnitById(id uuid.UUID, unitType string)
 		return AdminUnitHttpResponse{}, fmt.Errorf("unexpected status code %d", resp.StatusCode)
 	}
 
-	var response AdminUnitHttpSucessResponse
+	var response AdminUnitHttpSuccessResponse
 
 	err = json.NewDecoder(resp.Body).Decode(&response)
 	if err != nil {

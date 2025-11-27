@@ -10,12 +10,103 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 	"github.com/jackc/pgx/v4"
 )
 
 var (
 	ErrBatchAlreadyClosed = errors.New("batch already closed")
 )
+
+const createAdminUnitBatch = `-- name: CreateAdminUnitBatch :batchmany
+INSERT INTO admin_units (
+    id,
+    name,
+    type,
+    parent_id,
+    data
+)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE
+    SET
+        name = EXCLUDED.name,
+        type = EXCLUDED.type,
+        parent_id = EXCLUDED.parent_id,
+        data = EXCLUDED.data
+RETURNING id, name, type, data, parent_id
+`
+
+type CreateAdminUnitBatchBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type CreateAdminUnitBatchParams struct {
+	ID       uuid.UUID     `json:"id"`
+	Name     string        `json:"name"`
+	Type     string        `json:"type"`
+	ParentID uuid.NullUUID `json:"parentId"`
+	Data     pgtype.JSONB  `json:"data"`
+}
+
+func (q *Queries) CreateAdminUnitBatch(ctx context.Context, arg []CreateAdminUnitBatchParams) *CreateAdminUnitBatchBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.Name,
+			a.Type,
+			a.ParentID,
+			a.Data,
+		}
+		batch.Queue(createAdminUnitBatch, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &CreateAdminUnitBatchBatchResults{br, len(arg), false}
+}
+
+func (b *CreateAdminUnitBatchBatchResults) Query(f func(int, []AdminUnit, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		var items []AdminUnit
+		if b.closed {
+			if f != nil {
+				f(t, items, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		err := func() error {
+			rows, err := b.br.Query()
+			if err != nil {
+				return err
+			}
+			defer rows.Close()
+			for rows.Next() {
+				var i AdminUnit
+				if err := rows.Scan(
+					&i.ID,
+					&i.Name,
+					&i.Type,
+					&i.Data,
+					&i.ParentID,
+				); err != nil {
+					return err
+				}
+				items = append(items, i)
+			}
+			return rows.Err()
+		}()
+		if f != nil {
+			f(t, items, err)
+		}
+	}
+}
+
+func (b *CreateAdminUnitBatchBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
 
 const createPendingActionsBatch = `-- name: CreatePendingActionsBatch :batchmany
 INSERT INTO pending_actions (application_id, approval_level, user_type)
