@@ -8,7 +8,6 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/adminunitcache"
 	"math"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
@@ -1047,7 +1046,7 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		classificationId = dbClassification.ParentID.UUID
 	}
 	res.Classifications = classifications
-
+	res.Address, _ = s.GetAddressFromVillageID(ctx, item.VillageID)
 	return res, nil
 }
 
@@ -1963,7 +1962,6 @@ func (s service) getAddressStringFromVillageID(ctx context.Context, villageID uu
 		}
 		vID = au.ParentID.UUID
 	}
-	_ = sort.Reverse(sort.StringSlice(address))
 	return strings.Join(address, ", "), nil
 }
 
@@ -2196,7 +2194,7 @@ func (s service) GetForm3(ctx context.Context, request httpRequests.PagedRequest
 
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "FORM_3", request.TrackingNumber, map[string]interface{}{
 		"data": map[string]string{
-			"applicantAddress": address + ", " + registration.StreetAddress,
+			"applicantAddress": registration.StreetAddress + ", " + address,
 			"applicantName":    registration.Name.(string),
 			"day":              fmt.Sprintf("%d%s", today.Day(), getDayOrdinal(today.Day())),
 			"month":            today.Month().String(),
