@@ -16,9 +16,8 @@ RETURNING *;
 -- name: ListClassifications :many
 SELECT *
 FROM classifications
-WHERE (
-          @has_parent_id::boolean
-              AND parent_id = @parent_id
+WHERE (NOT COALESCE(@has_parent_id::boolean, false)
+    OR parent_id = @parent_id
           )
 ORDER BY description;
 

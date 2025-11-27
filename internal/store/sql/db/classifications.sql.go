@@ -81,9 +81,8 @@ func (q *Queries) GetClassificationById(ctx context.Context, id uuid.UUID) (Clas
 const listClassifications = `-- name: ListClassifications :many
 SELECT id, description, status, parent_id, created_at, updated_at, code
 FROM classifications
-WHERE (
-          $1::boolean
-              AND parent_id = $2
+WHERE (NOT COALESCE($1::boolean, false)
+    OR parent_id = $2
           )
 ORDER BY description
 `
