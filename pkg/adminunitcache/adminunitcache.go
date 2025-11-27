@@ -13,6 +13,52 @@ import (
 	"github.com/jackc/pgx/v4"
 )
 
+func FullAdminUnitResponseFromRemote(remotePhysicalAddress external.AdminUnitHttpResponse) []db.CreateAdminUnitBatchParams {
+
+	ParishID := uuid.Nil
+	Parish := ""
+	SubcountyID := uuid.Nil
+	Subcounty := ""
+	CountyID := uuid.Nil
+	County := ""
+	DistrictID := uuid.Nil
+	District := ""
+	CountryID := uuid.Nil
+	Country := ""
+
+	for _, child := range remotePhysicalAddress.Children {
+		if child.Type == "PARISH" {
+			ParishID = child.ID
+			Parish = child.Name
+		}
+		if child.Type == "SUB_COUNTY" {
+			SubcountyID = child.ID
+			Subcounty = child.Name
+		}
+		if child.Type == "COUNTY" {
+			CountyID = child.ID
+			County = child.Name
+		}
+		if child.Type == "DISTRICT" {
+			DistrictID = child.ID
+			District = child.Name
+		}
+		if child.Type == "COUNTRY" {
+			CountryID = child.ID
+			Country = child.Name
+		}
+	}
+	return []db.CreateAdminUnitBatchParams{
+		{ID: CountryID, Name: Country, Type: "COUNTRY"},
+		{ID: DistrictID, Name: District, Type: "DISTRICT", ParentID: utils.NullUUID(CountryID)},
+		{ID: CountyID, Name: County, Type: "COUNTY", ParentID: utils.NullUUID(DistrictID)},
+		{ID: SubcountyID, Name: Subcounty, Type: "SUB-COUNTY", ParentID: utils.NullUUID(CountyID)},
+		{ID: ParishID, Name: Parish, Type: "PARISH", ParentID: utils.NullUUID(SubcountyID)},
+		{ID: remotePhysicalAddress.ID, Name: remotePhysicalAddress.Name, Type: "VILLAGE", ParentID: utils.NullUUID(ParishID)},
+	}
+
+}
+
 func CacheAdminUnit(ctx context.Context, store *sql.SqlDB, cfg *config.Config, adminUnitId uuid.UUID) error {
 	adminUnitsHttpClient := external.NewAdminUnitRemoteClient(cfg.App.AdminUnits)
 	physicalAddressExists, err := store.ExistsAdminUnitById(ctx, adminUnitId)
@@ -25,23 +71,7 @@ func CacheAdminUnit(ctx context.Context, store *sql.SqlDB, cfg *config.Config, a
 		if err != nil {
 			return err
 		}
-		fmt.Println(remotePhysicalAddress)
-		batch := []db.CreateAdminUnitBatchParams{
-			{ID: remotePhysicalAddress.ID,
-				Name:     remotePhysicalAddress.Name,
-				Type:     remotePhysicalAddress.Type,
-				ParentID: utils.NullUUID(utils.StringToUUID(remotePhysicalAddress.ParentID))},
-		}
-		for _, child := range remotePhysicalAddress.Children {
-			batch = append(batch, db.CreateAdminUnitBatchParams{ID: child.ID,
-				Name:     child.Name,
-				Type:     child.Type,
-				ParentID: utils.NullUUID(utils.StringToUUID(child.ParentID))})
-
-		}
-		if err != nil {
-			return err
-		}
+		batch := FullAdminUnitResponseFromRemote(remotePhysicalAddress)
 
 		// Check for errors during batch execution
 		batchResults := store.CreateAdminUnitBatch(ctx, batch)
