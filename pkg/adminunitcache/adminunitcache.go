@@ -48,8 +48,9 @@ func FullAdminUnitResponseFromRemote(remotePhysicalAddress external.AdminUnitHtt
 			Country = child.Name
 		}
 	}
+
 	return []db.CreateAdminUnitBatchParams{
-		{ID: CountryID, Name: Country, Type: "COUNTRY"},
+		{ID: CountryID, Name: Country, Type: "COUNTRY", ParentID: utils.NullUUID(uuid.Nil)},
 		{ID: DistrictID, Name: District, Type: "DISTRICT", ParentID: utils.NullUUID(CountryID)},
 		{ID: CountyID, Name: County, Type: "COUNTY", ParentID: utils.NullUUID(DistrictID)},
 		{ID: SubcountyID, Name: Subcounty, Type: "SUB-COUNTY", ParentID: utils.NullUUID(CountyID)},

@@ -23,14 +23,12 @@ INSERT INTO admin_units (
     id,
     name,
     type,
-    parent_id,
-    data
+    parent_id
 )
-VALUES ($1, $2, $3, $4, $5)
+VALUES ($1, $2, $3, $4)
 ON CONFLICT (id) DO UPDATE
     SET
         name = EXCLUDED.name,
         type = EXCLUDED.type,
-        parent_id = EXCLUDED.parent_id,
-        data = EXCLUDED.data
+        parent_id = EXCLUDED.parent_id
 RETURNING *;
