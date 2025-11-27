@@ -66,8 +66,8 @@ func (q *Queries) GetDataDisclosureBodyAndPurposeByRegistrationID(ctx context.Co
 const listDataDisclosureBodyAndPurposesByRegistrationID = `-- name: ListDataDisclosureBodyAndPurposesByRegistrationID :many
 SELECT rbapod.id,rbapod.disclosure_body_id,ddpb.name as disclosure_body_name,rbapod.disclosure_purpose_id,ddp.name as disclosure_purpose_name
 FROM registration_bodies_and_purpose_of_disclosure rbapod
-JOIN public.data_disclosure_person_body ddpb on ddpb.id = registration_bodies_and_purpose_of_disclosure.disclosure_body_id
-JOIN public.data_disclosure_purpose ddp on rbapod.disclosure_purpose_id = ddp.id
+JOIN public.data_disclosure_person_body ddpb on ddpb.id = rbapod.disclosure_body_id
+JOIN public.data_disclosure_purpose ddp on ddp.id=rbapod.disclosure_purpose_id
 WHERE registration_id = $1
 ORDER BY rbapod.created_at DESC
 `
