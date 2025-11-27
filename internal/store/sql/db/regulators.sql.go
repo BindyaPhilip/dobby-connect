@@ -13,17 +13,17 @@ import (
 
 const createRegulator = `-- name: CreateRegulator :one
 INSERT INTO regulators (name, status)
-VALUES ($1, $2)
+VALUES ($1, COALESCE($2, 'ACTIVE'))
 RETURNING id, name, status, created_at, updated_at
 `
 
 type CreateRegulatorParams struct {
-	Name   string `json:"name"`
-	Status string `json:"status"`
+	Name    string      `json:"name"`
+	Column2 interface{} `json:"column2"`
 }
 
 func (q *Queries) CreateRegulator(ctx context.Context, arg CreateRegulatorParams) (Regulator, error) {
-	row := q.db.QueryRow(ctx, createRegulator, arg.Name, arg.Status)
+	row := q.db.QueryRow(ctx, createRegulator, arg.Name, arg.Column2)
 	var i Regulator
 	err := row.Scan(
 		&i.ID,
@@ -106,7 +106,8 @@ func (q *Queries) ListRegulators(ctx context.Context) ([]Regulator, error) {
 
 const updateRegulator = `-- name: UpdateRegulator :one
 UPDATE regulators
-SET name = $2, status = $3
+SET name = $2,
+    status = COALESCE($3, 'ACTIVE')
 WHERE id = $1
 RETURNING id, name, status, created_at, updated_at
 `

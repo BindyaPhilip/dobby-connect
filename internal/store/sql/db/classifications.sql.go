@@ -14,14 +14,14 @@ import (
 
 const createClassification = `-- name: CreateClassification :one
 INSERT INTO classifications (code, description, status, parent_id)
-VALUES ($1, $2, $3, $4)
+VALUES ($1, $2, COALESCE($3, 'ACTIVE'), $4)
 RETURNING id, description, status, parent_id, created_at, updated_at, code
 `
 
 type CreateClassificationParams struct {
 	Code        sql.NullString `json:"code"`
 	Description string         `json:"description"`
-	Status      string         `json:"status"`
+	Column3     interface{}    `json:"column3"`
 	ParentID    uuid.NullUUID  `json:"parentId"`
 }
 
@@ -29,7 +29,7 @@ func (q *Queries) CreateClassification(ctx context.Context, arg CreateClassifica
 	row := q.db.QueryRow(ctx, createClassification,
 		arg.Code,
 		arg.Description,
-		arg.Status,
+		arg.Column3,
 		arg.ParentID,
 	)
 	var i Classification
@@ -134,7 +134,7 @@ const updateClassification = `-- name: UpdateClassification :one
 UPDATE classifications
 SET code        = $2,
     description = $3,
-    status      = $4,
+    status = COALESCE($4, 'ACTIVE'),
     parent_id   = $5
 WHERE id = $1
 RETURNING id, description, status, parent_id, created_at, updated_at, code

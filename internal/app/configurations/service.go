@@ -558,8 +558,8 @@ func (s service) AddRegulators(ctx context.Context, request RegulatorRequest) (R
 	var err error
 	if request.Id == "" {
 		regulator, err = s.db.CreateRegulator(ctx, db.CreateRegulatorParams{
-			Name:   request.Name,
-			Status: utils.StatusActive,
+			Name:    request.Name,
+			Column2: utils.StatusActive,
 		})
 	} else {
 		regulator, err = s.db.UpdateRegulator(ctx, db.UpdateRegulatorParams{
@@ -573,7 +573,7 @@ func (s service) AddRegulators(ctx context.Context, request RegulatorRequest) (R
 	return RegulatorResponse{
 		Id:     regulator.ID,
 		Name:   regulator.Name,
-		Status: utils.StatusActive,
+		Status: regulator.Status,
 	}, nil
 }
 
@@ -718,7 +718,7 @@ func (s service) AddDataCollections(ctx context.Context, request DataToBeCollect
 			Upper:         request.Name,
 			Description:   utils.StringToNullString(request.Description),
 			Column3:       utils.StringSliceToJsonB(request.Options),
-			Status:        "ACTIVE",
+			Column4:       utils.StatusActive,
 			SelectionType: request.SelectionType,
 			Position:      request.Position,
 			Scope:         request.Scope,
@@ -729,7 +729,7 @@ func (s service) AddDataCollections(ctx context.Context, request DataToBeCollect
 			Upper:         request.Name,
 			Description:   utils.StringToNullString(request.Description),
 			Column4:       utils.StringSliceToJsonB(request.Options),
-			Status:        "ACTIVE",
+			Status:        utils.StatusActive,
 			SelectionType: request.SelectionType,
 			Position:      request.Position,
 			Scope:         request.Scope,
@@ -991,6 +991,7 @@ func (s service) DpoTitles(ctx context.Context, request httpRequests.PagedReques
 
 func (s service) Classifications(ctx context.Context, request httpRequests.PagedRequest) ([]ClassificationResponse, pkgErrors.Error) {
 	hasParent := true
+
 	parentId, err := uuid.Parse(request.ParentId)
 	if err != nil {
 		hasParent = false
