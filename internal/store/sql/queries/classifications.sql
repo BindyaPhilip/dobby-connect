@@ -16,18 +16,13 @@ RETURNING *;
 -- name: ListClassifications :many
 SELECT *
 FROM classifications
-ORDER BY description;
-
--- name: FilterClassificationsByParentId :many
-SELECT *
-FROM classifications
 WHERE (
           @has_parent_id::boolean
               AND parent_id = @parent_id
           )
 ORDER BY description;
+
 -- name: GetClassificationById :one
--- Get a classification by its ID
 SELECT *
 FROM classifications
 WHERE id = $1

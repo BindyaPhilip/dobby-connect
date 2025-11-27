@@ -56,49 +56,6 @@ func (q *Queries) DeleteClassificationById(ctx context.Context, id uuid.UUID) er
 	return err
 }
 
-const filterClassificationsByParentId = `-- name: FilterClassificationsByParentId :many
-SELECT id, description, status, parent_id, created_at, updated_at, code
-FROM classifications
-WHERE (
-          $1::boolean
-              AND parent_id = $2
-          )
-ORDER BY description
-`
-
-type FilterClassificationsByParentIdParams struct {
-	HasParentID bool          `json:"hasParentId"`
-	ParentID    uuid.NullUUID `json:"parentId"`
-}
-
-func (q *Queries) FilterClassificationsByParentId(ctx context.Context, arg FilterClassificationsByParentIdParams) ([]Classification, error) {
-	rows, err := q.db.Query(ctx, filterClassificationsByParentId, arg.HasParentID, arg.ParentID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Classification
-	for rows.Next() {
-		var i Classification
-		if err := rows.Scan(
-			&i.ID,
-			&i.Description,
-			&i.Status,
-			&i.ParentID,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.Code,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getClassificationById = `-- name: GetClassificationById :one
 SELECT id, description, status, parent_id, created_at, updated_at, code
 FROM classifications
@@ -106,7 +63,6 @@ WHERE id = $1
 LIMIT 1
 `
 
-// Get a classification by its ID
 func (q *Queries) GetClassificationById(ctx context.Context, id uuid.UUID) (Classification, error) {
 	row := q.db.QueryRow(ctx, getClassificationById, id)
 	var i Classification
@@ -125,11 +81,20 @@ func (q *Queries) GetClassificationById(ctx context.Context, id uuid.UUID) (Clas
 const listClassifications = `-- name: ListClassifications :many
 SELECT id, description, status, parent_id, created_at, updated_at, code
 FROM classifications
+WHERE (
+          $1::boolean
+              AND parent_id = $2
+          )
 ORDER BY description
 `
 
-func (q *Queries) ListClassifications(ctx context.Context) ([]Classification, error) {
-	rows, err := q.db.Query(ctx, listClassifications)
+type ListClassificationsParams struct {
+	HasParentID bool          `json:"hasParentId"`
+	ParentID    uuid.NullUUID `json:"parentId"`
+}
+
+func (q *Queries) ListClassifications(ctx context.Context, arg ListClassificationsParams) ([]Classification, error) {
+	rows, err := q.db.Query(ctx, listClassifications, arg.HasParentID, arg.ParentID)
 	if err != nil {
 		return nil, err
 	}

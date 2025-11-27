@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"math/rand"
 	"slices"
 	"strconv"
 	"strings"
@@ -141,18 +140,6 @@ func ToTitle(name string) string {
 		return name
 	}
 	return strings.TrimSuffix(name, "Id") + "ID"
-}
-
-func GenerateOTP() int32 {
-	rand.Seed(time.Now().UnixNano())
-
-	min := 1000
-	max := 5000
-
-	// Generate a random number between min (inclusive) and max (inclusive)
-	randomNumber := rand.Intn(max-min+1) + min
-
-	return int32(randomNumber)
 }
 
 func NumericToFloat64(n pgtype.Numeric) (float64, error) {
