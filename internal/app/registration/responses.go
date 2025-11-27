@@ -163,6 +163,7 @@ type DisclosureBodyAndPurposeResponse struct {
 type DisclosureCountryAndPurposeResponse struct {
 	ID          uuid.UUID `json:"id"`
 	CountryID   uuid.UUID `json:"countryId"`
+	CountryName string    `json:"countryName"`
 	Description string    `json:"description"`
 	Purpose     string    `json:"purpose"`
 }

@@ -61,29 +61,20 @@ func (q *Queries) ExistsAdminUnitById(ctx context.Context, id uuid.UUID) (bool, 
 }
 
 const getAdminUnitByID = `-- name: GetAdminUnitByID :one
-SELECT id,
-       name,
-       type,
-       data
+SELECT id, name, type, data, parent_id
 FROM admin_units
 WHERE id = $1
 `
 
-type GetAdminUnitByIDRow struct {
-	ID   uuid.UUID    `json:"id"`
-	Name string       `json:"name"`
-	Type string       `json:"type"`
-	Data pgtype.JSONB `json:"data"`
-}
-
-func (q *Queries) GetAdminUnitByID(ctx context.Context, id uuid.UUID) (GetAdminUnitByIDRow, error) {
+func (q *Queries) GetAdminUnitByID(ctx context.Context, id uuid.UUID) (AdminUnit, error) {
 	row := q.db.QueryRow(ctx, getAdminUnitByID, id)
-	var i GetAdminUnitByIDRow
+	var i AdminUnit
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.Type,
 		&i.Data,
+		&i.ParentID,
 	)
 	return i, err
 }

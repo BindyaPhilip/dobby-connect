@@ -76,21 +76,33 @@ func (q *Queries) GetDataDisclosureCountryPurposeDescriptionByRegistrationID(ctx
 }
 
 const listDataDisclosureCountryPurposeDescriptionByRegistrationID = `-- name: ListDataDisclosureCountryPurposeDescriptionByRegistrationID :many
-SELECT id, registration_id, country_id, purpose, description, created_at, updated_at
-FROM registration_countries_and_purpose_of_disclosure
+SELECT rcapod.id, rcapod.registration_id, rcapod.country_id, rcapod.purpose, rcapod.description, rcapod.created_at, rcapod.updated_at,au.name as country_name
+FROM registration_countries_and_purpose_of_disclosure rcapod
+JOIN admin_units au ON rcapod.country_id = au.id
 WHERE registration_id = $1
 ORDER BY created_at DESC
 `
 
-func (q *Queries) ListDataDisclosureCountryPurposeDescriptionByRegistrationID(ctx context.Context, registrationID uuid.UUID) ([]RegistrationCountriesAndPurposeOfDisclosure, error) {
+type ListDataDisclosureCountryPurposeDescriptionByRegistrationIDRow struct {
+	ID             uuid.UUID      `json:"id"`
+	RegistrationID uuid.UUID      `json:"registrationId"`
+	CountryID      uuid.UUID      `json:"countryId"`
+	Purpose        string         `json:"purpose"`
+	Description    sql.NullString `json:"description"`
+	CreatedAt      sql.NullTime   `json:"createdAt"`
+	UpdatedAt      sql.NullTime   `json:"updatedAt"`
+	CountryName    string         `json:"countryName"`
+}
+
+func (q *Queries) ListDataDisclosureCountryPurposeDescriptionByRegistrationID(ctx context.Context, registrationID uuid.UUID) ([]ListDataDisclosureCountryPurposeDescriptionByRegistrationIDRow, error) {
 	rows, err := q.db.Query(ctx, listDataDisclosureCountryPurposeDescriptionByRegistrationID, registrationID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []RegistrationCountriesAndPurposeOfDisclosure
+	var items []ListDataDisclosureCountryPurposeDescriptionByRegistrationIDRow
 	for rows.Next() {
-		var i RegistrationCountriesAndPurposeOfDisclosure
+		var i ListDataDisclosureCountryPurposeDescriptionByRegistrationIDRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.RegistrationID,
@@ -99,6 +111,7 @@ func (q *Queries) ListDataDisclosureCountryPurposeDescriptionByRegistrationID(ct
 			&i.Description,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.CountryName,
 		); err != nil {
 			return nil, err
 		}

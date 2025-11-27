@@ -44,7 +44,7 @@ type CreateRegistryParams struct {
 	Name               string           `json:"name"`
 	Email              string           `json:"email"`
 	Phone              string           `json:"phone"`
-	NationalityID      uuid.NullUUID    `json:"nationalityId"`
+	NationalityID      uuid.UUID        `json:"nationalityId"`
 	ClassificationID   uuid.UUID        `json:"classificationId"`
 	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
 	IsBanking          bool             `json:"isBanking"`
@@ -172,7 +172,7 @@ type GetRegistryEntityByIdRow struct {
 	UserID                 uuid.NullUUID    `json:"userId"`
 	PdpoRegistrationNumber string           `json:"pdpoRegistrationNumber"`
 	Category               pgtype.JSONB     `json:"category"`
-	NationalityID          uuid.NullUUID    `json:"nationalityId"`
+	NationalityID          uuid.UUID        `json:"nationalityId"`
 	ID_2                   uuid.UUID        `json:"id2"`
 	TrackingNumber         string           `json:"trackingNumber"`
 	Type_2                 string           `json:"type2"`
@@ -311,7 +311,7 @@ type ListRegistryRow struct {
 	UserID                 uuid.NullUUID    `json:"userId"`
 	PdpoRegistrationNumber string           `json:"pdpoRegistrationNumber"`
 	Category               pgtype.JSONB     `json:"category"`
-	NationalityID          uuid.NullUUID    `json:"nationalityId"`
+	NationalityID          uuid.UUID        `json:"nationalityId"`
 	TrackingNumber         string           `json:"trackingNumber"`
 }
 
@@ -441,7 +441,7 @@ type UpdateRegistryByRegistrationNumberParams struct {
 	NatureOfBusinessID uuid.UUID      `json:"natureOfBusinessId"`
 	ApplicationID      uuid.UUID      `json:"applicationId"`
 	Status             RegistryStatus `json:"status"`
-	NationalityID      uuid.NullUUID  `json:"nationalityId"`
+	NationalityID      uuid.UUID      `json:"nationalityId"`
 }
 
 func (q *Queries) UpdateRegistryByRegistrationNumber(ctx context.Context, arg UpdateRegistryByRegistrationNumberParams) (Registry, error) {
