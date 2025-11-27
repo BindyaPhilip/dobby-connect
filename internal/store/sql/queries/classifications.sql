@@ -16,18 +16,16 @@ RETURNING *;
 -- name: ListClassifications :many
 SELECT *
 FROM classifications
-WHERE
-    (
-        NOT @has_parent_id::boolean
-            AND parent_id IS NULL
-        )
-   OR
-    (
-        @has_parent_id::boolean
-            AND parent_id = @parent_id
-        )
 ORDER BY description;
 
+-- name: FilterClassificationsByParentId :many
+SELECT *
+FROM classifications
+WHERE (
+          @has_parent_id::boolean
+              AND parent_id = @parent_id
+          )
+ORDER BY description;
 -- name: GetClassificationById :one
 -- Get a classification by its ID
 SELECT *
@@ -36,4 +34,6 @@ WHERE id = $1
 LIMIT 1;
 
 -- name: DeleteClassificationById :exec
-DELETE FROM classifications WHERE id = $1;
+DELETE
+FROM classifications
+WHERE id = $1;
