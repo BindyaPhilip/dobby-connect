@@ -443,7 +443,7 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 			return "", pkgError.SQLError[any](errors.New("Unable to save dpo certificate "), request)
 		}
 	}
-	err = qtx.DeleteDPOCertification(ctx, dpo.ID)
+	err = qtx.DeleteDPOQualification(ctx, dpo.ID)
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to save dpo detail "), request)
 	}
@@ -819,13 +819,10 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 	}
 
 	for i, disclosureBody := range request.Bodies {
-		fmt.Println(disclosureBody.BodyID)
 		exists, err := qtx.ExistsDataDisclosurePersonBodyById(ctx, utils.StringToUUID(disclosureBody.BodyID))
 		if !exists {
 			return "", pkgError.ValidationError[any](fmt.Errorf("Body with id %s doesn't exist", disclosureBody.BodyID), request)
 		}
-		fmt.Println("Check purpose exists")
-		fmt.Println(disclosureBody.PurposeID)
 		exists, err = qtx.ExistsDataDisclosurePurposeById(ctx, utils.StringToUUID(disclosureBody.PurposeID))
 		if !exists {
 			return "", pkgError.ValidationError[any](fmt.Errorf("Purpose with id %s doesn't exist", disclosureBody.PurposeID), request)

@@ -11,6 +11,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/external"
 	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/adminunitcache"
 	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
@@ -197,6 +198,11 @@ func (s service) CreatePersonMakingComplaint(ctx context.Context, req PersonMaki
 		return "", pkgError.SQLError[string](err, req.TrackingNumber)
 	}
 
+	villageId := utils.StringToUUID(req.VillageID)
+	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId)
+	if err != nil {
+		return "", pkgError.ValidationError[PersonMakingComplaintRequest](err, req)
+	}
 	// Upsert person_making_complaint
 	_, err = s.db.UpsertPersonMakingComplaint(ctx, db.UpsertPersonMakingComplaintParams{
 		ComplaintID:    complaint.ID,
@@ -206,7 +212,7 @@ func (s service) CreatePersonMakingComplaint(ctx context.Context, req PersonMaki
 		PhoneNumber:    req.PhoneNumber,
 		AgeBracket:     req.AgeBracket,
 		Gender:         req.Gender,
-		VillageID:      utils.StringToUUID(req.VillageID),
+		VillageID:      villageId,
 		Street:         req.Street,
 		SubmissionType: req.SubmissionType,
 	})
