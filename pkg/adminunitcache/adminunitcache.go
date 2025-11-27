@@ -25,6 +25,7 @@ func CacheAdminUnit(ctx context.Context, store *sql.SqlDB, cfg *config.Config, a
 		if err != nil {
 			return err
 		}
+		fmt.Println(remotePhysicalAddress)
 		batch := []db.CreateAdminUnitBatchParams{
 			{ID: remotePhysicalAddress.ID,
 				Name:     remotePhysicalAddress.Name,
