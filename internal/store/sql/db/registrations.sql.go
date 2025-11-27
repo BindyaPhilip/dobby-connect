@@ -126,9 +126,9 @@ SELECT r.id           AS id,
        cl.description as classification,
        r.primary_regulator_id,
        rg.name        as primary_regulator_name,
+       r.nationality_id,
        r.is_banking,
        r.village_id,
-       au.name        as village,
        r.street_address,
        r.category,
        r.nature_of_business_id,
@@ -164,9 +164,9 @@ type GetRegistrationByApplicationIDRow struct {
 	Classification       string           `json:"classification"`
 	PrimaryRegulatorID   uuid.NullUUID    `json:"primaryRegulatorId"`
 	PrimaryRegulatorName string           `json:"primaryRegulatorName"`
+	NationalityID        uuid.UUID        `json:"nationalityId"`
 	IsBanking            bool             `json:"isBanking"`
 	VillageID            uuid.UUID        `json:"villageId"`
-	Village              string           `json:"village"`
 	StreetAddress        string           `json:"streetAddress"`
 	Category             pgtype.JSONB     `json:"category"`
 	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
@@ -196,9 +196,9 @@ func (q *Queries) GetRegistrationByApplicationID(ctx context.Context, id uuid.UU
 		&i.Classification,
 		&i.PrimaryRegulatorID,
 		&i.PrimaryRegulatorName,
+		&i.NationalityID,
 		&i.IsBanking,
 		&i.VillageID,
-		&i.Village,
 		&i.StreetAddress,
 		&i.Category,
 		&i.NatureOfBusinessID,

@@ -1653,6 +1653,7 @@ func (s service) ApproveApplication(ctx context.Context, request ApproveApplicat
 				Phone:              utils.FormatUgandanNumber(registration.Phone),
 				ClassificationID:   registration.ClassificationID,
 				PrimaryRegulatorID: registration.PrimaryRegulatorID,
+				NationalityID:      registration.NationalityID,
 				IsBanking:          registration.IsBanking,
 				VillageID:          registration.VillageID,
 				StreetAddress:      registration.StreetAddress,
