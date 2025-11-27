@@ -1070,7 +1070,6 @@ func (s service) GetDataDisclosure(ctx context.Context, request httpRequests.Pag
 			return DataDisclosureTransferResponse{}, pkgError.ValidationError[any](errors.New("Purpose for data collection not submitted for this tracking number! "), registration.ID)
 		}
 	}
-	fmt.Println(dbBodies)
 
 	bodies := make([]DisclosureBodyAndPurposeResponse, 0)
 	for _, disclosureBody := range dbBodies {
@@ -1087,12 +1086,12 @@ func (s service) GetDataDisclosure(ctx context.Context, request httpRequests.Pag
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return DataDisclosureTransferResponse{}, pkgError.ValidationError[any](errors.New("Purpose for data collection not submitted for this tracking number! "), registration.ID)
 	}
-	fmt.Println(dbCountries)
 
 	countries := make([]DisclosureCountryAndPurposeResponse, 0)
 	for _, country := range dbCountries {
 		countries = append(countries, DisclosureCountryAndPurposeResponse{
 			ID:          country.ID,
+			CountryID:   country.CountryID,
 			Description: country.Description.String,
 			Purpose:     country.Purpose,
 		})
