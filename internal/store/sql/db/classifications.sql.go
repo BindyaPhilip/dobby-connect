@@ -81,13 +81,25 @@ const listClassifications = `-- name: ListClassifications :many
 SELECT id, description, status, parent_id, created_at, updated_at, code
 FROM classifications
 WHERE
-    parent_id IS NOT DISTINCT FROM $1
+    (
+        NOT $1::boolean
+            AND parent_id IS NULL
+        )
+   OR
+    (
+        $1::boolean
+            AND parent_id = $2
+        )
 ORDER BY description
 `
 
-// Get all classifications, optionally filtered by parent_id
-func (q *Queries) ListClassifications(ctx context.Context, parentID uuid.NullUUID) ([]Classification, error) {
-	rows, err := q.db.Query(ctx, listClassifications, parentID)
+type ListClassificationsParams struct {
+	HasParentID bool          `json:"hasParentId"`
+	ParentID    uuid.NullUUID `json:"parentId"`
+}
+
+func (q *Queries) ListClassifications(ctx context.Context, arg ListClassificationsParams) ([]Classification, error) {
+	rows, err := q.db.Query(ctx, listClassifications, arg.HasParentID, arg.ParentID)
 	if err != nil {
 		return nil, err
 	}

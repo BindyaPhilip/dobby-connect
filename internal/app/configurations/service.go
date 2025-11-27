@@ -990,7 +990,10 @@ func (s service) DpoTitles(ctx context.Context, request httpRequests.PagedReques
 }
 
 func (s service) Classifications(ctx context.Context, request httpRequests.PagedRequest) ([]ClassificationResponse, pkgErrors.Error) {
-	data, err := s.db.ListClassifications(ctx, utils.NullUUID(utils.StringToUUID(request.ParentId)))
+	data, err := s.db.ListClassifications(ctx, db.ListClassificationsParams{
+		HasParentID: request.ParentId != "",
+		ParentID:    utils.NullUUID(utils.StringToUUID(request.ParentId)),
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return make([]ClassificationResponse, 0), nil

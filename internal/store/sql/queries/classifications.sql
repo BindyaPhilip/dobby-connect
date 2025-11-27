@@ -14,11 +14,18 @@ WHERE id = $1
 RETURNING *;
 
 -- name: ListClassifications :many
--- Get all classifications, optionally filtered by parent_id
 SELECT *
 FROM classifications
 WHERE
-    parent_id IS NOT DISTINCT FROM @parent_id
+    (
+        NOT @has_parent_id::boolean
+            AND parent_id IS NULL
+        )
+   OR
+    (
+        @has_parent_id::boolean
+            AND parent_id = @parent_id
+        )
 ORDER BY description;
 
 -- name: GetClassificationById :one
