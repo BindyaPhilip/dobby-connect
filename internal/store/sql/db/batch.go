@@ -10,7 +10,6 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgtype"
 	"github.com/jackc/pgx/v4"
 )
 
@@ -23,16 +22,14 @@ INSERT INTO admin_units (
     id,
     name,
     type,
-    parent_id,
-    data
+    parent_id
 )
-VALUES ($1, $2, $3, $4, $5)
+VALUES ($1, $2, $3, $4)
 ON CONFLICT (id) DO UPDATE
     SET
         name = EXCLUDED.name,
         type = EXCLUDED.type,
-        parent_id = EXCLUDED.parent_id,
-        data = EXCLUDED.data
+        parent_id = EXCLUDED.parent_id
 RETURNING id, name, type, data, parent_id
 `
 
@@ -47,7 +44,6 @@ type CreateAdminUnitBatchParams struct {
 	Name     string        `json:"name"`
 	Type     string        `json:"type"`
 	ParentID uuid.NullUUID `json:"parentId"`
-	Data     pgtype.JSONB  `json:"data"`
 }
 
 func (q *Queries) CreateAdminUnitBatch(ctx context.Context, arg []CreateAdminUnitBatchParams) *CreateAdminUnitBatchBatchResults {
@@ -58,7 +54,6 @@ func (q *Queries) CreateAdminUnitBatch(ctx context.Context, arg []CreateAdminUni
 			a.Name,
 			a.Type,
 			a.ParentID,
-			a.Data,
 		}
 		batch.Queue(createAdminUnitBatch, vals...)
 	}
