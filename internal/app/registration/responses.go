@@ -154,15 +154,15 @@ type AttachmentUploadResponse struct {
 
 type DisclosureBodyAndPurposeResponse struct {
 	ID          uuid.UUID `json:"id"`
-	BodyID      uuid.UUID `json:"bodyID"`
+	BodyID      uuid.UUID `json:"bodyId"`
 	BodyName    string    `json:"bodyName"`
-	PurposeID   uuid.UUID `json:"purposeID"`
+	PurposeID   uuid.UUID `json:"purposeId"`
 	PurposeName string    `json:"purposeName"`
 }
 
 type DisclosureCountryAndPurposeResponse struct {
 	ID          uuid.UUID `json:"id"`
-	CountryID   uuid.UUID `json:"countryID"`
+	CountryID   uuid.UUID `json:"countryId"`
 	Description string    `json:"description"`
 	Purpose     string    `json:"purpose"`
 }
