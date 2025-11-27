@@ -83,17 +83,27 @@ SELECT id, description, status, parent_id, created_at, updated_at, code
 FROM classifications
 WHERE (NOT COALESCE($1::boolean, false)
     OR parent_id = $2
-          )
+    )
+  AND (NOT COALESCE($3::boolean, false)
+    OR status = $4
+    )
 ORDER BY description
 `
 
 type ListClassificationsParams struct {
 	HasParentID bool          `json:"hasParentId"`
 	ParentID    uuid.NullUUID `json:"parentId"`
+	HasStatus   bool          `json:"hasStatus"`
+	Status      string        `json:"status"`
 }
 
 func (q *Queries) ListClassifications(ctx context.Context, arg ListClassificationsParams) ([]Classification, error) {
-	rows, err := q.db.Query(ctx, listClassifications, arg.HasParentID, arg.ParentID)
+	rows, err := q.db.Query(ctx, listClassifications,
+		arg.HasParentID,
+		arg.ParentID,
+		arg.HasStatus,
+		arg.Status,
+	)
 	if err != nil {
 		return nil, err
 	}
