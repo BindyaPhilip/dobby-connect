@@ -36,7 +36,7 @@ type RegistrationResponse struct {
 	PrimaryRegulator   string                   `json:"primaryRegulator"`
 	IsBanking          bool                     `json:"isBanking"`
 	VillageId          uuid.UUID                `json:"villageId"`
-	Address            map[string]string        `json:"address"`
+	Address            AddressResponse          `json:"address"`
 	NationalityId      uuid.UUID                `json:"nationalityId"`
 	StreetAddress      string                   `json:"streetAddress"`
 	Category           []string                 `json:"category"`
@@ -97,19 +97,34 @@ type IdName struct {
 	Name string    `json:"name"`
 }
 
+type AddressResponse struct {
+	VillageId   uuid.UUID `json:"villageId"`
+	Village     string    `json:"village"`
+	ParishId    uuid.UUID `json:"parishId"`
+	Parish      string    `json:"parish"`
+	SubCountyId uuid.UUID `json:"subCountyId"`
+	SubCounty   string    `json:"subCounty"`
+	County      string    `json:"county"`
+	CountyId    uuid.UUID `json:"countyId"`
+	District    string    `json:"district"`
+	DistrictId  uuid.UUID `json:"districtId"`
+	CountryId   uuid.UUID `json:"countryId"`
+	Country     string    `json:"country"`
+}
+
 type DpoDetailsResponse struct {
-	TrackingNumber    string            `json:"trackingNumber"`
-	Email             string            `json:"email"`
-	Phone             string            `json:"phone"`
-	Type              string            `json:"type"`
-	FirstName         string            `json:"firstName"`
-	LastName          string            `json:"lastName"`
-	YearsOfExperience int               `json:"yearsOfExperience"`
-	OtherTitles       []string          `json:"otherTitles"`
-	VillageID         uuid.UUID         `json:"villageId"`
-	Address           map[string]string `json:"address"`
-	TitleID           uuid.UUID         `json:"titleId"`
-	TitleName         string            `json:"titleName"`
+	TrackingNumber    string          `json:"trackingNumber"`
+	Email             string          `json:"email"`
+	Phone             string          `json:"phone"`
+	Type              string          `json:"type"`
+	FirstName         string          `json:"firstName"`
+	LastName          string          `json:"lastName"`
+	YearsOfExperience int             `json:"yearsOfExperience"`
+	OtherTitles       []string        `json:"otherTitles"`
+	VillageID         uuid.UUID       `json:"villageId"`
+	Address           AddressResponse `json:"address"`
+	TitleID           uuid.UUID       `json:"titleId"`
+	TitleName         string          `json:"titleName"`
 	// Relationships
 	Memberships    []IdName `json:"memberships"`
 	Certifications []IdName `json:"certifications"`

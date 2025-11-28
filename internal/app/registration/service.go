@@ -1918,32 +1918,38 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	return app.TrackingNumber, nil
 }
 
-func (s service) GetAddressFromVillageID(ctx context.Context, villageID uuid.UUID) (map[string]string, pkgError.Error) {
+func (s service) GetAddressFromVillageID(ctx context.Context, villageID uuid.UUID) (AddressResponse, pkgError.Error) {
 	vID := villageID
-	address := make(map[string]string, 0)
+	address := AddressResponse{}
 
 	for {
 		au, err := s.db.GetAdminUnitByID(ctx, vID)
 		if err != nil {
-			return map[string]string{}, pkgError.ValidationError[any](err, nil)
+			return AddressResponse{}, pkgError.ValidationError[any](err, nil)
 		}
 		if au.Type == "VILLAGE" {
-			address["Village"] = au.Name
+			address.VillageId = au.ID
+			address.Village = au.Name
 		}
 		if au.Type == "PARISH" {
-			address["Parish"] = au.Name
+			address.ParishId = au.ID
+			address.Parish = au.Name
 		}
 		if au.Type == "SUB-COUNTY" {
-			address["SubCounty"] = au.Name
+			address.SubCountyId = au.ID
+			address.SubCounty = au.Name
 		}
 		if au.Type == "COUNTY" {
-			address["County"] = au.Name
+			address.CountyId = au.ID
+			address.County = au.Name
 		}
 		if au.Type == "DISTRICT" {
-			address["District"] = au.Name
+			address.DistrictId = au.ID
+			address.District = au.Name
 		}
 		if au.Type == "COUNTRY" {
-			address["Country"] = au.Name
+			address.CountryId = au.ID
+			address.Country = au.Name
 		}
 		if !au.ParentID.Valid {
 			break
@@ -2094,7 +2100,6 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 	if err != nil {
 		return "", pkgError.ValidationError[any](errors.New(err.Error()), request)
 	}
-	address["Street"] = registration.StreetAddress
 
 	dpoAddress, err := s.GetAddressFromVillageID(ctx, dpo.VillageID)
 	if err != nil {
@@ -2130,13 +2135,28 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 			"Nature":                 registration.NatureOfBusiness,
 			"PrimaryRegulator":       registration.PrimaryRegulatorName,
 		},
-		"Address": address,
+		"Address": map[string]string{
+			"Country":   address.Country,
+			"District":  address.District,
+			"County":    address.County,
+			"SubCounty": address.SubCounty,
+			"Parish":    address.Parish,
+			"Village":   address.Village,
+			"Street":    registration.StreetAddress,
+		},
 		"DPO": map[string]interface{}{
-			"FirstName":         dpo.FirstName,
-			"LastName":          dpo.LastName,
-			"Email":             dpo.Email,
-			"Phone":             dpo.Phone,
-			"Address":           dpoAddress,
+			"FirstName": dpo.FirstName,
+			"LastName":  dpo.LastName,
+			"Email":     dpo.Email,
+			"Phone":     dpo.Phone,
+			"Address": map[string]string{
+				"Country":   dpoAddress.Country,
+				"District":  dpoAddress.District,
+				"County":    dpoAddress.County,
+				"SubCounty": dpoAddress.SubCounty,
+				"Parish":    dpoAddress.Parish,
+				"Village":   dpoAddress.Village,
+			},
 			"ProfessionalTitle": dpo.TitleName,
 			"OtherTitles":       strings.Join(dpo.OtherTitles, " / "),
 			"DPOType":           dpo.Type,
