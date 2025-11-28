@@ -26,10 +26,8 @@ type RegistryServiceImpl interface {
 	GetLicenses(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetEntityLicenseByID(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error)
 	GetEntityCurrentLicense(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error)
-	RenewLicense(ctx context.Context, request RenewLicenseRequest) (RenewLicenseResponse, pkgError.Error)
 	GetUserRegistry(ctx context.Context, request httpRequests.PagedRequest) (RegistryResponse, pkgError.Error)
-	GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) (utils.ChangesMade, pkgError.Error)
-	LicenseChangeOfParticulars(ctx context.Context, request RenewLicenseRequest) (RenewLicenseResponse, pkgError.Error)
+	GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) (utils.SectionsChangesMade, pkgError.Error)
 }
 
 func NewRegistryServiceImpl(db *internalSql.SqlDB, config *config.Config, logger *zap.Logger,
@@ -313,38 +311,6 @@ func (s service) GetEntityCurrentLicense(ctx context.Context, request httpReques
 	}, nil
 }
 
-func (s service) RenewLicense(ctx context.Context, request RenewLicenseRequest) (RenewLicenseResponse, pkgError.Error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil {
-		return RenewLicenseResponse{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
-	}
-	licenseID := utils.StringToUUID(request.LicenseID)
-
-	license, err := s.db.GetLicenseByID(ctx, licenseID)
-	if err != nil {
-		return RenewLicenseResponse{}, pkgError.NotFoundError[any](err, request)
-	}
-
-	//now := time.Now()
-	// Check if the license was issued at least 12 months ago
-	//renewalThreshold := license.IssueDate.AddDate(1, 0, 0) // 1 year after issue date
-	//
-	//if now.Before(renewalThreshold) {
-	//	return RenewLicenseResponse{}, pkgError.ValidationError[any](
-	//		fmt.Errorf("license can only be renewed 12 months after issue date"),
-	//		request,
-	//	)
-	//}
-	app, err := s.applicationService.CreateApplication(ctx, user, utils.ApplicationTypeRenewal, "RN")
-	if err != nil {
-		return RenewLicenseResponse{}, pkgError.InternalError[any](fmt.Errorf("application creation error: %w", err), nil)
-	}
-	return RenewLicenseResponse{
-		TrackingNumber:    app.TrackingNumber,
-		OldTrackingNumber: license.Trackingnumber,
-	}, nil
-}
-
 func (s service) GetUserRegistry(ctx context.Context, request httpRequests.PagedRequest) (RegistryResponse, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil {
@@ -384,29 +350,29 @@ func (s service) GetUserRegistry(ctx context.Context, request httpRequests.Paged
 	}, nil
 }
 
-func (s service) GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) (utils.ChangesMade, pkgError.Error) {
+func (s service) GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) (utils.SectionsChangesMade, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		return utils.ChangesMade{}, pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
+		return utils.SectionsChangesMade{}, pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
 	}
 	registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
 	if err != nil {
-		return utils.ChangesMade{}, pkgError.SQLError[any](err, nil)
+		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
 	}
 	changes, err := s.db.GetChangesMadeByRegistryID(ctx, registry.ID)
 	if err != nil {
-		return utils.ChangesMade{}, pkgError.SQLError[any](err, nil)
+		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
 	}
-	data := make([]utils.ChangeMade, 0)
+	data := make([]utils.SectionChangeMade, 0)
 	for _, change := range changes {
-		var changeMade utils.ChangeMade
+		var changeMade utils.SectionChangeMade
 		err := json.Unmarshal(change.Changes.Bytes, &changeMade)
 		if err != nil {
-			return utils.ChangesMade{}, nil
+			return utils.SectionsChangesMade{}, nil
 		}
 		data = append(data, changeMade)
 	}
-	return utils.ChangesMade{
-		Changes: data,
+	return utils.SectionsChangesMade{
+		Sections: data,
 	}, nil
 }
