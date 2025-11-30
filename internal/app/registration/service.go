@@ -1874,7 +1874,7 @@ func (s service) createRenewal(ctx context.Context, appType, prefix string, requ
 			EntityType:         oldEntity.EntityType,
 			RegistrationNumber: oldEntity.RegistrationNumber,
 			OrganisationName:   oldEntity.OrganisationName,
-			RegistrationID:     oldEntity.RegistrationID,
+			RegistrationID:     newRegistration.ID,
 		})
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
