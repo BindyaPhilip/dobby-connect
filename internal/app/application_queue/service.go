@@ -1123,6 +1123,34 @@ func (s service) approveRemedialActionPlan(ctx context.Context, qtx *db.Queries,
 
 }
 
+func (s service) SaveRecommendations(ctx context.Context, request httpRequests.PagedRequest) ([]Recommendation, pkgError.Error) {
+	// Get registration first and check for errors
+	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return []Recommendation{}, pkgError.ValidationError[any](errors.New("application not found"), request.TrackingNumber)
+		}
+		return []Recommendation{}, pkgError.SQLError[any](err, request)
+	}
+
+	statuses, _ := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
+		ApplicationID: app.ID,
+		Status:        utils.ApplicationStatusApproved,
+	})
+	recommendations := make([]Recommendation, 0)
+	for _, status := range statuses {
+		var recommendation []Recommendation
+		if err := json.Unmarshal(status.Data.Bytes, &recommendation); err != nil {
+			continue
+		}
+		recommendations = append(recommendations, recommendation...)
+	}
+	sort.SliceStable(recommendations, func(i, j int) bool {
+		return recommendations[i].Position < recommendations[j].Position
+	})
+	return recommendations, nil
+}
+
 func (s service) GetRecommendations(ctx context.Context, request httpRequests.PagedRequest) ([]Recommendation, pkgError.Error) {
 	// Get registration first and check for errors
 	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)

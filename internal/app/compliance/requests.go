@@ -30,7 +30,7 @@ func (r *ComplainceInitRequest) Validate() error {
 type ComplaincePdpoRegistration struct {
 	TrackingNumber string         `json:"trackingNumber"`
 	StartDate      string         `json:"startDate"`
-	ExpiryDate     string         `json:"endDate"`
+	ExpiryDate     string         `json:"expiryDate"`
 	ChangesMade    map[string]any `json:"changesMade"`
 }
 
