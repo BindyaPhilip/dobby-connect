@@ -1789,6 +1789,8 @@ func (s service) createRenewal(ctx context.Context, appType, prefix string, requ
 			if err != nil {
 				return "", pkgError.SQLError[any](err, request)
 			}
+		} else {
+			return "", pkgError.SQLError[any](err, request)
 		}
 	}
 
@@ -1979,7 +1981,7 @@ func (s service) createRenewal(ctx context.Context, appType, prefix string, requ
 		return "", pkgError.SQLError[any](err, request)
 	}
 	for _, securityMeasure := range securityMeasures {
-		_, err = qtx.CreateRegistrationChildrenData(ctx, db.CreateRegistrationChildrenDataParams{
+		_, err = qtx.CreateRegistrationSecurityMeasures(ctx, db.CreateRegistrationSecurityMeasuresParams{
 			RegistrationID:   newRegistration.ID,
 			DataCollectionID: securityMeasure.DataCollectionID,
 			Name:             securityMeasure.Name,
