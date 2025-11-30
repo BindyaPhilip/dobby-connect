@@ -573,10 +573,19 @@ func (s service) FilterRegistrations(ctx context.Context, userId string, request
 		if err != nil {
 			return pagination, pkgError.ValidationError[any](err, nil)
 		}
+		var name string
+		if item.Name != nil {
+			if nameStr, ok := item.Name.(string); ok {
+				name = nameStr
+			} else {
+				// Handle case where Name is not a string
+				name = "" // or some default value
+			}
+		}
 		res = append(res, RegistrationRowResponse{
 			ID:                 item.ID,
 			Email:              item.Email,
-			Name:               item.Name.(string),
+			Name:               name,
 			Phone:              item.Phone,
 			Category:           categories,
 			Type:               item.ApplicationType,
