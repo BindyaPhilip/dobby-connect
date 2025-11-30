@@ -98,13 +98,29 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 		Status: utils.ApplicationStatusDraft,
 		UserID: utils.NullUUID(utils.StringToUUID(data.Data.Id)),
 	})
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
 
+	classification, err := s.db.ListClassifications(ctx, db.ListClassificationsParams{
+		Status: utils.StatusActive,
+	})
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	natures, err := s.db.ListNatureOfBusinesses(ctx)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
 	reg, err := s.db.CreateRegistration(ctx, db.CreateRegistrationParams{
-		ApplicationID: application.ID,
-		Type:          request.Type,
-		Email:         request.Email,
-		Phone:         request.Phone,
-		Category:      utils.StringSliceToJsonB([]string{"DATA_PROCESSOR"}),
+		ApplicationID:      application.ID,
+		Type:               request.Type,
+		Email:              request.Email,
+		Phone:              request.Phone,
+		Category:           utils.StringSliceToJsonB([]string{"DATA_PROCESSOR"}),
+		ClassificationID:   classification[0].ID,
+		NatureOfBusinessID: natures[0].ID,
+		StreetAddress:      "",
 	})
 
 	if err != nil {
