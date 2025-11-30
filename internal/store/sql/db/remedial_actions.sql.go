@@ -63,6 +63,8 @@ SELECT rap.id             AS id,
        rap.compliance_id,
        rap.file_name,
        rap.description,
+       r.email,
+       r.phone,
        a.tracking_number,
        a2.tracking_number as compliance_tracking_number,
        a.type             AS application_type,
@@ -71,6 +73,7 @@ SELECT rap.id             AS id,
        a.updated_at       AS application_updated_at
 FROM remedial_action_plan rap
          JOIN complaince comp ON comp.id = rap.compliance_id
+         JOIN registry r ON r.id = comp.registry_id
          JOIN applications a ON a.id = rap.application_id
          JOIN applications a2 ON a2.id = comp.application_id
 WHERE a.tracking_number = $1::text
@@ -82,6 +85,8 @@ type GetRemedialActionPlanByTrackingNumberRow struct {
 	ComplianceID             uuid.UUID `json:"complianceId"`
 	FileName                 string    `json:"fileName"`
 	Description              string    `json:"description"`
+	Email                    string    `json:"email"`
+	Phone                    string    `json:"phone"`
 	TrackingNumber           string    `json:"trackingNumber"`
 	ComplianceTrackingNumber string    `json:"complianceTrackingNumber"`
 	ApplicationType          string    `json:"applicationType"`
@@ -99,6 +104,8 @@ func (q *Queries) GetRemedialActionPlanByTrackingNumber(ctx context.Context, dol
 		&i.ComplianceID,
 		&i.FileName,
 		&i.Description,
+		&i.Email,
+		&i.Phone,
 		&i.TrackingNumber,
 		&i.ComplianceTrackingNumber,
 		&i.ApplicationType,

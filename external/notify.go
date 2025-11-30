@@ -20,8 +20,9 @@ const (
 	TemplateRenewalApproved                = "renewal.approved"
 	TemplateRegistrationApproved           = "registration.approved"
 	TemplateComplianceReviewed             = "compliance.reviewed"
-	TemplateApplicationQueried             = "application.queried"
+	TemplateRegistrationQueried            = "registration.queried"
 	TemplateComplianceQueried              = "compliance.queried"
+	TemplateComplaintQueried               = "complaint.queried"
 	TemplateComplaintSubmittedOrganization = "complaint.submitted.organization"
 	TemplateComplaintSubmittedCustomer     = "complaint.submitted.customer"
 	TemplateRemedialActionPlanQueried      = "remedial_action_plan.queried"
@@ -31,6 +32,7 @@ const (
 	TemplateAccountActivated               = "account-activated"
 	TemplateComplaintReviewed              = "complaint.approve"
 	TemplateBreachReviewed                 = "breach.reviewed"
+	TemplateBreachQueried                  = "breach.queried"
 )
 
 type Medium string

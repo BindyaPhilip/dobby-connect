@@ -304,7 +304,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: app.ID,
-		Status:        utils.ApplicationStatusReviewed,
+		Status:        utils.ApplicationStatusApproved,
 		Type:          string(task.Type),
 		Data:          data,
 		UserID:        user.ID(),
@@ -429,17 +429,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	if task.Status != db.ApplicationTaskQueueStatusASSIGNED {
 		return "", pkgError.ValidationError[any](fmt.Errorf("task is not ASSIGNED"), nil)
 	}
-	exists, err := qtx.ExistsApplicationTaskQueueByTaskID(ctx, db.ExistsApplicationTaskQueueByTaskIDParams{
-		ID:     task.ID,
-		Status: db.ApplicationTaskQueueStatusAPPROVED,
-	})
 
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-	if exists {
-		return "", pkgError.ValidationError[any](fmt.Errorf("task already approved"), request)
-	}
 	app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
@@ -477,22 +467,75 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to update task status "), request)
 	}
-	registration, err := qtx.GetRegistrationByApplicationID(ctx, app.ID)
-
+	var email, phone, notificationTemplate string
+	switch app.Type {
+	case utils.ApplicationTypeRegistration:
+	case utils.ApplicationTypeRenewal:
+	case utils.ApplicationTypeChangeOfParticulars:
+		registration, err := qtx.GetRegistrationByApplicationID(ctx, app.ID)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+		email = registration.Email
+		phone = registration.Phone
+		notificationTemplate = external.TemplateRegistrationQueried
+		break
+	case utils.ApplicationTypeCompliance:
+		compliance, err := qtx.GetComplainceByTrackingNumber(ctx, app.TrackingNumber)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+		notificationTemplate = external.TemplateComplianceQueried
+		email = compliance.Email
+		phone = compliance.Phone
+		break
+	case utils.ApplicationTypeBreach:
+		breach, err := qtx.GetBreachByTrackingNumber(ctx, app.TrackingNumber)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+		notificationTemplate = external.TemplateBreachQueried
+		email = breach.Email
+		phone = breach.Phone
+		break
+	case utils.ApplicationTypeRemedialActionPlan:
+		rap, err := qtx.GetRemedialActionPlanByTrackingNumber(ctx, app.TrackingNumber)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+		notificationTemplate = external.TemplateRemedialActionPlanQueried
+		email = rap.Email
+		phone = rap.Phone
+		break
+	case utils.ApplicationTypeComplaint:
+		complaint, err := qtx.GetComplaintByTrackingNumber(ctx, app.TrackingNumber)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+		person, err := qtx.GetPersonMakingComplaintByComplaintID(ctx, complaint.ID)
+		if err != nil {
+			return "", pkgError.SQLError[any](fmt.Errorf("unable to load complainant details"), request)
+		}
+		notificationTemplate = external.TemplateComplaintQueried
+		email = person.EmailAddress
+		phone = person.PhoneNumber
+		break
+	default:
+		return "", pkgError.ValidationError[any](fmt.Errorf("unknown application type %s", app.Type), request)
+	}
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
-		Template: external.TemplateApplicationQueried,
+		Template: notificationTemplate,
 		Recipients: []external.Recipient{{
-			Email: registration.Email,
-			Phone: utils.FormatUgandanNumber(registration.Phone),
+			Email: email,
+			Phone: utils.FormatUgandanNumber(phone),
 		}},
 		Data: map[string]any{
-			"trackingNo": registration.TrackingNumber,
+			"trackingNo": app.TrackingNumber,
 		},
 	})
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, "Failed to send notification")
 	}
-
 	if err = tx.Commit(ctx); err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("failed to commit transaction: %w", err), request)
 	}
