@@ -1196,7 +1196,7 @@ func (s service) getRequiredManagerApprovalCount(applicationType string) int64 {
 	case utils.ApplicationTypeCompliance:
 		return 3
 	case utils.ApplicationTypeRemedialActionPlan:
-		return 1
+		return 3
 	case utils.ApplicationTypeComplaint:
 		return 1
 	default:
