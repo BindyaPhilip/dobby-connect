@@ -30,13 +30,12 @@ FROM application_task_queue atq
 JOIN applications a ON atq.application_id = a.id
 WHERE a.tracking_number = $1;
 
--- name: ExistsUnApprovedTasksForApplication :one
-SELECT EXISTS(
-    SELECT 1
-    FROM application_task_queue
-    WHERE application_id = $1
-      AND status != 'APPROVED'
-) AS has_unapproved_tasks;
+-- name: CountTasksApprovedAtLevel :one
+SELECT COUNT(DISTINCT(type))
+FROM application_task_queue
+WHERE application_id = $1
+  AND approval_level = $2
+  AND status = 'APPROVED';
 
 -- name: GetUserAssignedApplicationById :one
 SELECT *

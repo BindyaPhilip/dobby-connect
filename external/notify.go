@@ -29,7 +29,8 @@ const (
 	TemplateOtp                            = "otp"
 	TemplatePasswordReset                  = "password-reset"
 	TemplateAccountActivated               = "account-activated"
-	TemplateComplaintApproved              = "complaint.approve"
+	TemplateComplaintReviewed              = "complaint.approve"
+	TemplateBreachReviewed                 = "breach.reviewed"
 )
 
 type Medium string

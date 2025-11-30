@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"github.com/google/uuid"
-	"github.com/govnet-pdpo/pdpo-core-api/auth"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/external"
 	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
@@ -15,7 +14,6 @@ import (
 	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
-	"github.com/jackc/pgtype"
 	"github.com/jackc/pgx/v4"
 	"math"
 	"time"
@@ -33,7 +31,6 @@ type ComplaintsServiceImpl interface {
 	GenerateComplaintLetter(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	Submit(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error)
 	ListComplaints(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
-	ApproveComplaint(ctx context.Context, request ApproveComplaintRequest) (string, pkgError.Error)
 	EscalateComplaint(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error)
 }
 
@@ -690,230 +687,6 @@ func (s service) ListComplaints(ctx context.Context, request httpRequests.PagedR
 	pagination.Rows = res
 
 	return pagination, nil
-}
-
-func (s service) ApproveComplaint(ctx context.Context, request ApproveComplaintRequest) (string, pkgError.Error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		return "", pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
-	}
-
-	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
-	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
-	}
-	defer func() {
-		if p := recover(); p != nil {
-			_ = tx.Rollback(ctx)
-			panic(p)
-		} else if err != nil {
-			_ = tx.Rollback(ctx)
-		}
-	}()
-
-	qtx := s.db.WithTx(tx)
-
-	//fetch task
-	task, err := qtx.FindApplicationTaskQueueByID(ctx, utils.StringToUUID(request.TaskID))
-	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("task not found"), request)
-	}
-	if task.ToUserID.UUID != user.ID() {
-		return "", pkgError.ValidationError[any](fmt.Errorf("task does not belong to user"), nil)
-	}
-
-	//check if already approved
-	exists, err := qtx.ExistsApplicationTaskQueueByTaskID(ctx, db.ExistsApplicationTaskQueueByTaskIDParams{
-		ID:     task.ID,
-		Status: db.ApplicationTaskQueueStatusAPPROVED,
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-	if exists {
-		return "", pkgError.ValidationError[any](fmt.Errorf("task already approved"), request)
-	}
-
-	// fetch application
-	app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-
-	//update status under review
-	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     app.ID,
-		Status: utils.ApplicationStatusUnderReview,
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to update application status"), request)
-	}
-
-	//mark task as approved
-	err = qtx.UpdateTaskAndRelease(ctx, db.UpdateTaskAndReleaseParams{
-		ID:     task.ID,
-		Status: db.ApplicationTaskQueueStatusAPPROVED,
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to update task"), request)
-	}
-
-	var emptyJson pgtype.JSONB
-	_ = emptyJson.Set(nil)
-
-	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-		ApplicationID: app.ID,
-		Status:        utils.ApplicationStatusReviewed,
-		Type:          string(task.Type),
-		Data:          emptyJson,
-		UserID:        user.ID(),
-		Description:   utils.StringToNullString(request.Comment),
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to create status history"), request)
-	}
-
-	if task.Type != db.ApplicationTaskQueueTypeDIRECTOR {
-		if task.ApprovalLevel == 1 {
-			_, err := qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
-				ApplicationID: task.ApplicationID,
-				ApprovalLevel: task.ApprovalLevel + 1,
-				UserType:      string(task.Type),
-			})
-			if err != nil {
-				return "", pkgError.SQLError[any](fmt.Errorf("failed to create director pending action"), request)
-			}
-		}
-		// Check if we need to create director pending action
-		hasTasks, err := qtx.ExistsUnApprovedTasksForApplication(ctx, app.ID)
-		if err != nil {
-			return "", pkgError.SQLError[any](fmt.Errorf("failed to check director tasks: %w", err), request)
-		}
-
-		hasPendingActions, err := qtx.ExistsPendingActionsForApplication(ctx, app.ID)
-		if err != nil {
-			return "", pkgError.SQLError[any](fmt.Errorf("failed to check director pending actions: %w", err), request)
-		}
-
-		// Only create director pending action if no existing tasks or pending actions
-		if !hasTasks && !hasPendingActions {
-			_, err := qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
-				ApplicationID: app.ID,
-				ApprovalLevel: 1,
-				UserType:      string(db.ApplicationTaskQueueTypeDIRECTOR),
-			})
-			if err != nil {
-				return "", pkgError.SQLError[any](fmt.Errorf("failed to create director task %w", err), request)
-			}
-		}
-		err = tx.Commit(ctx)
-		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
-		}
-
-		return app.TrackingNumber, nil
-	}
-
-	// Load signature
-	signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
-	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)
-	}
-
-	// Fetch complaint
-	complaint, err := s.db.GetComplaintByApplicationID(ctx, app.ID)
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("complaint not found"), request)
-	}
-
-	// Fetch person making complaint
-	person, err := qtx.GetPersonMakingComplaintByComplaintID(ctx, complaint.ID)
-	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("unable to load complainant details"), request)
-	}
-
-	approvalTime := time.Now()
-	fileName, err := s.docfyService.GenerateBinaryDocument(ctx,
-		"COMPLAINT_DECISION",
-		app.TrackingNumber,
-		map[string]any{
-			"Cover": map[string]any{
-				"Ref":            app.TrackingNumber,
-				"Date":           approvalTime.Format("2nd January 2006"),
-				"Recipient":      complaint.OrganizationName,
-				"AddressLine1":   complaint.OrganizationAddress,
-				"AddressLine2":   complaint.OrganizationAddress,
-				"Complainant":    fmt.Sprintf("%s %s", person.FirstName, person.LastName),
-				"Respondent":     complaint.OrganizationName,
-				"SignatoryName":  user.FirstName,
-				"SignatoryTitle": "National Director",
-				"CopyTo":         ComplaintCopyToList,
-			},
-			"Decision": map[string]any{
-				"ComplaintNumber":   app.TrackingNumber,
-				"Complainants":      fmt.Sprintf("%s %s", person.FirstName, person.LastName),
-				"ComplainantsCount": "one",
-				"Respondent":        complaint.OrganizationName,
-				"ComplaintDate":     complaint.CreatedAt,
-				"BackgroundFacts":   request.LetterContent.BackgroundFacts,
-				"Issues":            request.LetterContent.Issues,
-				"ResolvedIssues":    request.LetterContent.ResolvedIssues,
-				"Declarations":      request.LetterContent.Declarations,
-				"Orders":            request.LetterContent.Orders,
-				"AppealRights":      ComplaintAppealRights,
-				"DecisionDate":      approvalTime.Format("2"),
-				"DecisionMonth":     approvalTime.Format("January"),
-				"DecisionYear":      approvalTime.Format("2006"),
-				"SignatoryName":     user.FirstName,
-				"SignatoryTitle":    "National Director",
-			},
-			"SignatorySignature": fmt.Sprintf(
-				"%s/storage/preview?fileName=%s",
-				s.config.App.Docfy.BaseUrl,
-				signature.FileName,
-			),
-		},
-	)
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
-
-	err = qtx.UpdateComplaintDecisionFileName(ctx, db.UpdateComplaintDecisionFileNameParams{
-		ID:               complaint.ID,
-		DecisionFilename: utils.StringToNullString(fileName),
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to update complaint decision file"), request)
-	}
-
-	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     app.ID,
-		Status: utils.ApplicationStatusReviewed,
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
-	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("commit failed: %w", err), request)
-	}
-
-	_ = s.notificationClient.Send(ctx, external.NotificationPayload{
-		Template: external.TemplateComplaintApproved,
-		Recipients: []external.Recipient{{
-			Name:  fmt.Sprintf("%s %s", person.FirstName, person.LastName),
-			Email: person.EmailAddress,
-			Phone: utils.FormatUgandanNumber(person.PhoneNumber),
-		}},
-		Data: map[string]any{
-			"name": fmt.Sprintf("%s %s", person.FirstName, person.LastName),
-		},
-		Attachments: []string{
-			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),
-		},
-	})
-
-	return app.TrackingNumber, nil
 }
 
 func (s service) validateDataOption(ctx context.Context, categories utils.SingleDataCategoryRequest) (db.DataCollection, error) {

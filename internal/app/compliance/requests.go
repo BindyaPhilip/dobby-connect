@@ -199,32 +199,6 @@ type ComplianceAuditDetailRequest struct {
 	AuditDocumentPath        string                   `json:"auditDocumentPath"`
 }
 
-type Recommendation struct {
-	Section        string `json:"section"`
-	Recommendation string `json:"recommendation"`
-	Position       int64  `json:"position"`
-}
-
-type ApproveComplianceRequest struct {
-	TaskID          string           `json:"taskId"`
-	Comment         string           `json:"comment"`
-	Recommendations []Recommendation `json:"recommendations"`
-}
-
-type QueryData struct {
-	Sections []struct {
-		Message string   `json:"message"`
-		Section string   `json:"section"`
-		Fields  []string `json:"fields"`
-	} `json:"sections"`
-}
-
-type QueryComplianceRequest struct {
-	TaskId  string    `json:"taskId"`
-	Comment string    `json:"comment"`
-	Data    QueryData `json:"data"`
-}
-
 type DeclarationRequest struct {
 	TrackingNumber        string `json:"trackingNumber"`
 	DeclarantName         string `json:"declarantName"`

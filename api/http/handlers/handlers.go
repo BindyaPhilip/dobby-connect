@@ -60,7 +60,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		NewsService:               news.NewNewsServiceImpl(db, config),
 		AccountService:            accounts.NewAccountServiceImpl(db, config),
 		TrackingService:           tracking.NewTrackingServiceImpl(db, config, logger),
-		ApplicationQueueService:   applicationqueue.NewApplicationQueueServiceServiceImpl(db, config),
+		ApplicationQueueService:   applicationqueue.NewApplicationQueueServiceServiceImpl(db, config, docfy, notify),
 		ComplaintService:          complaints.NewComplaintsServiceImpl(db, config, docfy, notify),
 		BreachService:             breach.NewBreachServiceImpl(db, config, docfy, notify),
 		RemedialActionPlanService: remedial_action.NewRemedialActionPlanServiceImpl(db, config, docfy, notify),

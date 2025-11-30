@@ -21,7 +21,6 @@ func InitializeRoutes(router *mux.Router, svc ComplaintsServiceImpl, _transport 
 	_transport.GetWithQuery(group, "/preview-letter", httpEncoders.EndpointHandler(svc.GenerateComplaintLetter))
 	_transport.Post(group, "/submit", httpEncoders.EndpointHandler(svc.Submit))
 	_transport.GetWithQuery(group, "/list", authorize(httpEncoders.EndpointHandler(svc.ListComplaints)))
-	_transport.Post(group, "/approve", authorize(httpEncoders.EndpointHandler(svc.ApproveComplaint)))
 	_transport.Post(group, "/escalate", httpEncoders.EndpointHandler(svc.EscalateComplaint))
 
 	return group

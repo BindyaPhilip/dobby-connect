@@ -12,6 +12,26 @@ import (
 	"github.com/google/uuid"
 )
 
+const countTasksApprovedAtLevel = `-- name: CountTasksApprovedAtLevel :one
+SELECT COUNT(DISTINCT(type))
+FROM application_task_queue
+WHERE application_id = $1
+  AND approval_level = $2
+  AND status = 'APPROVED'
+`
+
+type CountTasksApprovedAtLevelParams struct {
+	ApplicationID uuid.UUID `json:"applicationId"`
+	ApprovalLevel int64     `json:"approvalLevel"`
+}
+
+func (q *Queries) CountTasksApprovedAtLevel(ctx context.Context, arg CountTasksApprovedAtLevelParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countTasksApprovedAtLevel, arg.ApplicationID, arg.ApprovalLevel)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createApplicationTaskQueue = `-- name: CreateApplicationTaskQueue :one
 INSERT INTO application_task_queue (application_id,
                                     type,
@@ -70,22 +90,6 @@ func (q *Queries) ExistsApplicationTaskQueueByTaskID(ctx context.Context, arg Ex
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
-}
-
-const existsUnApprovedTasksForApplication = `-- name: ExistsUnApprovedTasksForApplication :one
-SELECT EXISTS(
-    SELECT 1
-    FROM application_task_queue
-    WHERE application_id = $1
-      AND status != 'APPROVED'
-) AS has_unapproved_tasks
-`
-
-func (q *Queries) ExistsUnApprovedTasksForApplication(ctx context.Context, applicationID uuid.UUID) (bool, error) {
-	row := q.db.QueryRow(ctx, existsUnApprovedTasksForApplication, applicationID)
-	var has_unapproved_tasks bool
-	err := row.Scan(&has_unapproved_tasks)
-	return has_unapproved_tasks, err
 }
 
 const findApplicationTaskQueueByID = `-- name: FindApplicationTaskQueueByID :one

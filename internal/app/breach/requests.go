@@ -141,8 +141,3 @@ type CreateBreachAttachmentRequest struct {
 type SubmitBreachRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
 }
-
-type ApproveBreachRequest struct {
-	TaskID  string `json:"taskId"`
-	Comment string `json:"comment"`
-}

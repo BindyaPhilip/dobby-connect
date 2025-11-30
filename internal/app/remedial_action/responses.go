@@ -20,13 +20,3 @@ type RemedialActionPlanResponse struct {
 	CreatedAt                string      `json:"createdAt"`
 	UpdatedAt                string      `json:"updatedAt"`
 }
-
-type QueryResponse struct {
-	ID            uuid.UUID `json:"id"`
-	ApplicationID uuid.UUID `json:"applicationId"`
-	Status        string    `json:"status"`
-	UserID        uuid.UUID `json:"userId"`
-	Type          string    `json:"type"`
-	Comment       string    `json:"comment"`
-	CreatedAt     string    `json:"createdAt"`
-}

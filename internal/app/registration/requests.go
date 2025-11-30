@@ -118,27 +118,8 @@ type SubmitApplicationRequest struct {
 	Comment        string `json:"comment"`
 }
 
-type ApproveApplicationRequest struct {
-	TaskID  string `json:"taskId"`
-	Comment string `json:"comment"`
-}
-
 type RetryAccountCreationRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
-}
-
-type QueryData struct {
-	Sections []struct {
-		Message string   `json:"message"`
-		Section string   `json:"section"`
-		Fields  []string `json:"fields"`
-	} `json:"sections"`
-}
-
-type QueryApplicationRequest struct {
-	TaskID  string    `json:"taskId"`
-	Comment string    `json:"comment"`
-	Data    QueryData `json:"data"`
 }
 
 func (r DataDisclosureTransferRequest) validate() error {

@@ -20,9 +20,6 @@ func InitializeRoutes(router *mux.Router, svc RegistrationServiceImpl, _transpor
 	_transport.Post(group, "/security-measures", authorize(httpEncoders.EndpointHandler(svc.SaveSecurityMeasures)))
 	_transport.Post(group, "/attachments", authorize(httpEncoders.EndpointHandler(svc.SaveAttachments)))
 	_transport.Post(group, "/submit", authorize(httpEncoders.EndpointHandler(svc.SubmitApplication)))
-	_transport.Post(group, "/approve", authorize(httpEncoders.EndpointHandler(svc.ApproveApplication)))
-	_transport.Post(group, "/retry-account", authorize(httpEncoders.EndpointHandler(svc.RetryAccountCreation)))
-	_transport.Post(group, "/query", authorize(httpEncoders.EndpointHandler[QueryApplicationRequest, string](svc.QueryApplication)))
 
 	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetRegistrations)))
 	_transport.GetWithQuery(group, "/preview", httpEncoders.EndpointHandler(svc.GetPreview))
@@ -30,8 +27,6 @@ func InitializeRoutes(router *mux.Router, svc RegistrationServiceImpl, _transpor
 	_transport.GetWithQuery(group, "/user", authorize(httpEncoders.EndpointHandler(svc.GetUserRegistrations)))
 	_transport.GetWithQuery(group, "/fees", authorize(httpEncoders.EndpointHandler(svc.GetFees)))
 
-	_transport.GetWithQuery(group, "/queries/{query}", authorize(httpEncoders.EndpointHandler(svc.GetQueryResponse)))
-	_transport.GetWithQuery(group, "/queries/latest/{query}", authorize(httpEncoders.EndpointHandler(svc.GetLatestQueryResponse)))
 	_transport.GetWithQuery(group, "/details", authorize(httpEncoders.EndpointHandler(svc.GetRegistrationResponse)))
 	_transport.GetWithQuery(group, "/entity-details", authorize(httpEncoders.EndpointHandler(svc.GetEntityDetails)))
 	_transport.GetWithQuery(group, "/individual-details", authorize(httpEncoders.EndpointHandler(svc.GetIndividualDetails)))

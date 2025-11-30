@@ -266,6 +266,19 @@ func FormatUgandanNumber(phone string) string {
 	return "+256" + cleaned
 }
 
+func GetDayOrdinal(day int) string {
+	switch day {
+	case 1, 21, 31:
+		return "st"
+	case 2, 22:
+		return "nd"
+	case 3, 23:
+		return "rd"
+	default:
+		return "th"
+	}
+}
+
 func CheckIfElementsExists(optionsA []string, data pgtype.JSONB) (allExist bool, missing []string) {
 
 	optionsB, err := JSONBToStringSlice(data)

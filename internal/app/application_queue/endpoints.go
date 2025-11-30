@@ -12,7 +12,10 @@ func InitializeRoutes(router *mux.Router, svc ApplicationQueueServiceImpl, _tran
 	group := router.PathPrefix("/application-queue").Subrouter()
 	_transport.GetWithQuery(group, "", httpEncoders.EndpointHandler(svc.GetAllTasks))
 	_transport.GetWithQuery(group, "/next", authorize(httpEncoders.EndpointHandler[AutoAssignmentRequest, ApplicationResponse](svc.AutoAssignApplication)))
+	_transport.GetWithQuery(group, "/recommendations", authorize(httpEncoders.EndpointHandler(svc.GetRecommendations)))
 	_transport.Post(group, "/assign", authorize(httpEncoders.EndpointHandler(svc.ManualAssignApplication)))
+	_transport.Post(group, "/approve", authorize(httpEncoders.EndpointHandler(svc.ApproveTask)))
+	_transport.Post(group, "/query", authorize(httpEncoders.EndpointHandler(svc.QueryApplication)))
 
 	return group
 }

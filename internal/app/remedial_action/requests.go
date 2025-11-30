@@ -7,17 +7,6 @@ type RemedialActionPlanRequest struct {
 	Filename       string `json:"fileName"`
 }
 
-type ApproveRemedialActionPlanRequest struct {
-	TaskID  string `json:"taskId"`
-	Comment string `json:"comment"`
-}
-
-type QueryRemedialActionPlanRequest struct {
-	TaskId  string                 `json:"taskId"`
-	Comment string                 `json:"comment"`
-	Data    map[string]interface{} `json:"data"`
-}
-
 type SubmitRemedialActionPlanRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
 }

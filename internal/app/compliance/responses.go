@@ -124,17 +124,6 @@ type ComplianceAuditDetailResponse struct {
 	AuditDocumentPath        string                   `json:"auditDocumentPath"`
 }
 
-type QueryResponse struct {
-	ID            uuid.UUID `json:"id"`
-	ApplicationID uuid.UUID `json:"applicationId"`
-	Status        string    `json:"status"`
-	UserID        uuid.UUID `json:"userId"`
-	Type          string    `json:"type"`
-	Comment       string    `json:"comment"`
-	CreatedAt     string    `json:"createdAt"`
-	Data          QueryData `json:"data"`
-}
-
 type ComplianceResponse struct {
 	ID             uuid.UUID   `json:"id"`
 	ApplicationId  uuid.UUID   `json:"applicationId"`
