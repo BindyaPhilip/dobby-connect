@@ -3,6 +3,7 @@ package accounts
 import (
 	"context"
 	"fmt"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/adminunitcache"
 	"log"
 	"time"
 
@@ -112,6 +113,11 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
+	villageId := utils.StringToUUID("5570b313-3e32-4ee9-b166-1ac55b1bcab7")
+	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
 	reg, err := s.db.CreateRegistration(ctx, db.CreateRegistrationParams{
 		ApplicationID:      application.ID,
 		Type:               request.Type,
@@ -120,6 +126,7 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 		Category:           utils.StringSliceToJsonB([]string{"DATA_PROCESSOR"}),
 		ClassificationID:   classification[0].ID,
 		NatureOfBusinessID: natures[0].ID,
+		VillageID:          villageId,
 		StreetAddress:      "",
 	})
 
