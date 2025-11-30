@@ -1841,6 +1841,7 @@ func (s service) createRenewal(ctx context.Context, appType, prefix string, requ
 
 	if oldRegistration.Type == db.RegistrationTypeINDIVIDUAL {
 		oldIndividual, err := qtx.FindIndividualByRegistrationId(ctx, oldRegistration.ID)
+		fmt.Println(oldIndividual)
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
@@ -1856,6 +1857,7 @@ func (s service) createRenewal(ctx context.Context, appType, prefix string, requ
 		}
 	} else {
 		oldEntity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, oldRegistration.ID)
+		fmt.Println(oldEntity)
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
@@ -1870,6 +1872,7 @@ func (s service) createRenewal(ctx context.Context, appType, prefix string, requ
 		}
 	}
 	oldDpo, err := qtx.GetDPODetailByRegistrationId(ctx, oldRegistration.ID)
+	fmt.Println(oldDpo)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
