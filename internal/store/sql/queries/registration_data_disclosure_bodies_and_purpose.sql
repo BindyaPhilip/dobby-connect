@@ -7,7 +7,7 @@ VALUES ($1,
         $3)
 RETURNING id;
 
--- name: GetDataDisclosureBodyAndPurposeByRegistrationID :one
+-- name: GetDataDisclosureBodyAndPurposeByRegistrationID :many
 SELECT * FROM registration_bodies_and_purpose_of_disclosure WHERE registration_id = $1;
 
 -- name: DeleteDataDisclosureBodiesAndPurposesByRegistrationID :exec

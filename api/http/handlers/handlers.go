@@ -51,8 +51,8 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 	handler := &Handler{
 		ApplicationService:        applicationService,
 		RegistryService:           registry.NewRegistryServiceImpl(db, config, logger, applicationService),
-		ComplainceService:         compliance.NewComplainceServiceImpl(db, config, docfy, notify),
-		RegistrationService:       registration.NewRegistrationServiceImpl(db, config, docfy, notify),
+		ComplainceService:         compliance.NewComplainceServiceImpl(db, config, applicationService, docfy, notify),
+		RegistrationService:       registration.NewRegistrationServiceImpl(db, config, applicationService, docfy, notify),
 		ConfigurationsService:     configurations.NewConfigurationsServiceImpl(db, config),
 		PaymentsService:           payments.NewPaymentServiceImpl(db, config, logger),
 		UserService:               user.NewUserServiceImpl(db, config),
@@ -62,8 +62,8 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		TrackingService:           tracking.NewTrackingServiceImpl(db, config, logger),
 		ApplicationQueueService:   applicationqueue.NewApplicationQueueServiceServiceImpl(db, config, docfy, notify),
 		ComplaintService:          complaints.NewComplaintsServiceImpl(db, config, docfy, notify),
-		BreachService:             breach.NewBreachServiceImpl(db, config, docfy, notify),
-		RemedialActionPlanService: remedial_action.NewRemedialActionPlanServiceImpl(db, config, docfy, notify),
+		BreachService:             breach.NewBreachServiceImpl(db, config, docfy, notify, applicationService),
+		RemedialActionPlanService: remedial_action.NewRemedialActionPlanServiceImpl(db, config, applicationService, docfy, notify),
 	}
 
 	handler._initRoutines(db, logger, config)

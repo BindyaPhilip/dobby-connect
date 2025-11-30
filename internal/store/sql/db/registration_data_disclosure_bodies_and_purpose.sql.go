@@ -45,22 +45,35 @@ func (q *Queries) DeleteDataDisclosureBodiesAndPurposesByRegistrationID(ctx cont
 	return err
 }
 
-const getDataDisclosureBodyAndPurposeByRegistrationID = `-- name: GetDataDisclosureBodyAndPurposeByRegistrationID :one
+const getDataDisclosureBodyAndPurposeByRegistrationID = `-- name: GetDataDisclosureBodyAndPurposeByRegistrationID :many
 SELECT id, registration_id, disclosure_body_id, disclosure_purpose_id, created_at, updated_at FROM registration_bodies_and_purpose_of_disclosure WHERE registration_id = $1
 `
 
-func (q *Queries) GetDataDisclosureBodyAndPurposeByRegistrationID(ctx context.Context, registrationID uuid.UUID) (RegistrationBodiesAndPurposeOfDisclosure, error) {
-	row := q.db.QueryRow(ctx, getDataDisclosureBodyAndPurposeByRegistrationID, registrationID)
-	var i RegistrationBodiesAndPurposeOfDisclosure
-	err := row.Scan(
-		&i.ID,
-		&i.RegistrationID,
-		&i.DisclosureBodyID,
-		&i.DisclosurePurposeID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
+func (q *Queries) GetDataDisclosureBodyAndPurposeByRegistrationID(ctx context.Context, registrationID uuid.UUID) ([]RegistrationBodiesAndPurposeOfDisclosure, error) {
+	rows, err := q.db.Query(ctx, getDataDisclosureBodyAndPurposeByRegistrationID, registrationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RegistrationBodiesAndPurposeOfDisclosure
+	for rows.Next() {
+		var i RegistrationBodiesAndPurposeOfDisclosure
+		if err := rows.Scan(
+			&i.ID,
+			&i.RegistrationID,
+			&i.DisclosureBodyID,
+			&i.DisclosurePurposeID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listDataDisclosureBodyAndPurposesByRegistrationID = `-- name: ListDataDisclosureBodyAndPurposesByRegistrationID :many

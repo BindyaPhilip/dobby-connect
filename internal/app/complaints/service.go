@@ -50,14 +50,6 @@ type service struct {
 	notificationClient external.NotificationClient
 }
 
-const (
-	ComplaintCopyToList = "Attorney General, Minister of ICT and National Guidance, Deputy Attorney General, Solicitor General, Permanent Secretary, Ministry of ICT and National Guidance, Chairperson Board of Directors, NITA–U, Executive Director, NITA–U, Complainants"
-
-	ComplaintAppealRights = `Any party aggrieved by this decision may appeal to the Minister of ICT and National Guidance within thirty (30) days from the date of the notice of this decision, as stipulated in Regulation 46 of the Data Protection and Privacy Regulations.`
-)
-
-type ListComplaintsPagination httpRequests.Pagination
-
 func (s service) createApplication(ctx context.Context, appType, prefix string) (db.Application, error) {
 	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
 		Prefix: prefix,

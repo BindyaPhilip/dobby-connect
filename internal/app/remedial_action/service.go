@@ -3,6 +3,7 @@ package remedial_action
 import (
 	"context"
 	"fmt"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 	"math"
 	"time"
 
@@ -31,12 +32,13 @@ type RemedialActionPlanServiceImpl interface {
 	GetRemedialActionPlan(ctx context.Context, request httpRequests.PagedRequest) (RemedialActionPlanResponse, pkgError.Error)
 }
 
-func NewRemedialActionPlanServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) RemedialActionPlanServiceImpl {
+func NewRemedialActionPlanServiceImpl(db *internalSql.SqlDB, config *config.Config, applicationService application.ApplicationServiceImpl, docfyService external.DocfyService, notificationClient external.NotificationClient) RemedialActionPlanServiceImpl {
 	return &service{
 		db:                 db,
 		config:             config,
 		docfyService:       docfyService,
 		notificationClient: notificationClient,
+		applicationService: applicationService,
 	}
 }
 
@@ -45,36 +47,14 @@ type service struct {
 	config             *config.Config
 	docfyService       external.DocfyService
 	notificationClient external.NotificationClient
-}
-
-func (s service) createApplication(ctx context.Context, appType, prefix string) (db.Application, error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil {
-		return db.Application{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
-	}
-
-	app, err := s.db.GetApplicationByUserIdStatusAndType(ctx, db.GetApplicationByUserIdStatusAndTypeParams{
-		UserID: utils.NullUUID(user.ID()),
-		Status: utils.ApplicationStatusDraft,
-		Type:   appType,
-	})
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			app, err = s.db.CreateApplication(ctx, db.CreateApplicationParams{
-				Prefix: prefix,
-				Type:   appType,
-				Status: utils.ApplicationStatusDraft,
-				UserID: utils.NullUUID(user.ID()),
-			})
-			if err != nil {
-				return db.Application{}, pkgError.SQLError[any](err, nil)
-			}
-		}
-	}
-	return app, nil
+	applicationService application.ApplicationServiceImpl
 }
 
 func (s service) SaveRemedialActionPlan(ctx context.Context, request RemedialActionPlanRequest) (string, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("unable to start transaction"), request)
@@ -102,7 +82,7 @@ func (s service) SaveRemedialActionPlan(ctx context.Context, request RemedialAct
 	qtx := s.db.WithTx(tx)
 
 	if request.TrackingNumber == "" {
-		app, err = s.createApplication(ctx, utils.ApplicationTypeRemedialActionPlan, "RAP")
+		app, err = s.applicationService.CreateApplication(ctx, user, utils.ApplicationTypeRemedialActionPlan, "RAP")
 
 	} else {
 		app, err = qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)

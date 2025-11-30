@@ -56,7 +56,15 @@ FROM registration_children_data rcd
          JOIN registrations r ON rcd.registration_id = r.id
          JOIN applications a ON r.application_id = a.id
 WHERE a.tracking_number = $1
-ORDER BY rcd.created_at DESC;
+ORDER BY rcd.created_at;
+
+
+-- name: GetRegistrationChildrenDataByRegistrationID :many
+SELECT
+    *
+FROM registration_children_data
+WHERE registration_id = $1
+ORDER BY created_at;
 
 -- name: CreateRegistrationChildrenData :one
 INSERT INTO registration_children_data (

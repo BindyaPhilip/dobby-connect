@@ -148,6 +148,42 @@ func (q *Queries) DeleteRegistrationDataCollectionsByRegistrationID(ctx context.
 	return err
 }
 
+const getRegistrationChildrenDataByRegistrationID = `-- name: GetRegistrationChildrenDataByRegistrationID :many
+SELECT
+    id, registration_id, data_collection_id, name, options, created_at, updated_at
+FROM registration_children_data
+WHERE registration_id = $1
+ORDER BY created_at
+`
+
+func (q *Queries) GetRegistrationChildrenDataByRegistrationID(ctx context.Context, registrationID uuid.UUID) ([]RegistrationChildrenDatum, error) {
+	rows, err := q.db.Query(ctx, getRegistrationChildrenDataByRegistrationID, registrationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RegistrationChildrenDatum
+	for rows.Next() {
+		var i RegistrationChildrenDatum
+		if err := rows.Scan(
+			&i.ID,
+			&i.RegistrationID,
+			&i.DataCollectionID,
+			&i.Name,
+			&i.Options,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getRegistrationChildrenDataByTrackingNumber = `-- name: GetRegistrationChildrenDataByTrackingNumber :many
 SELECT
     rcd.id, rcd.registration_id, rcd.data_collection_id, rcd.name, rcd.options, rcd.created_at, rcd.updated_at
@@ -155,7 +191,7 @@ FROM registration_children_data rcd
          JOIN registrations r ON rcd.registration_id = r.id
          JOIN applications a ON r.application_id = a.id
 WHERE a.tracking_number = $1
-ORDER BY rcd.created_at DESC
+ORDER BY rcd.created_at
 `
 
 func (q *Queries) GetRegistrationChildrenDataByTrackingNumber(ctx context.Context, trackingNumber string) ([]RegistrationChildrenDatum, error) {

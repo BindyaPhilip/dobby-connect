@@ -80,6 +80,42 @@ func (q *Queries) DeleteRegistrationSecurityMeasuresByRegistrationID(ctx context
 	return err
 }
 
+const getRegistrationSecurityMeasuresByRegistrationID = `-- name: GetRegistrationSecurityMeasuresByRegistrationID :many
+SELECT
+    id, registration_id, data_collection_id, name, options, created_at, updated_at
+FROM registration_security_measures
+WHERE registration_id = $1
+ORDER BY created_at
+`
+
+func (q *Queries) GetRegistrationSecurityMeasuresByRegistrationID(ctx context.Context, registrationID uuid.UUID) ([]RegistrationSecurityMeasure, error) {
+	rows, err := q.db.Query(ctx, getRegistrationSecurityMeasuresByRegistrationID, registrationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RegistrationSecurityMeasure
+	for rows.Next() {
+		var i RegistrationSecurityMeasure
+		if err := rows.Scan(
+			&i.ID,
+			&i.RegistrationID,
+			&i.DataCollectionID,
+			&i.Name,
+			&i.Options,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getRegistrationSecurityMeasuresByTrackingNumber = `-- name: GetRegistrationSecurityMeasuresByTrackingNumber :many
 SELECT
     rsm.id, rsm.registration_id, rsm.data_collection_id, rsm.name, rsm.options, rsm.created_at, rsm.updated_at
@@ -87,7 +123,7 @@ FROM registration_security_measures rsm
          JOIN registrations r ON rsm.registration_id = r.id
          JOIN applications a ON r.application_id = a.id
 WHERE a.tracking_number = $1
-ORDER BY rsm.created_at DESC
+ORDER BY rsm.created_at
 `
 
 func (q *Queries) GetRegistrationSecurityMeasuresByTrackingNumber(ctx context.Context, trackingNumber string) ([]RegistrationSecurityMeasure, error) {

@@ -9,7 +9,15 @@ FROM registration_security_measures rsm
          JOIN registrations r ON rsm.registration_id = r.id
          JOIN applications a ON r.application_id = a.id
 WHERE a.tracking_number = $1
-ORDER BY rsm.created_at DESC;
+ORDER BY rsm.created_at;
+
+
+-- name: GetRegistrationSecurityMeasuresByRegistrationID :many
+SELECT
+    *
+FROM registration_security_measures
+WHERE registration_id = $1
+ORDER BY created_at;
 
 -- name: CreateRegistrationSecurityMeasures :one
 INSERT INTO registration_security_measures (

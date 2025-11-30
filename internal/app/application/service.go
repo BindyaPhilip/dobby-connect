@@ -14,7 +14,7 @@ import (
 )
 
 type ApplicationServiceImpl interface {
-	CreateApplication(ctx context.Context, user auth.User, appType, prefix string) (db.Application, pkgError.Error)
+	CreateApplication(ctx context.Context, user auth.User, appType, prefix string) (db.Application, error)
 	GetAllStatistics(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationStatisticsResponse, pkgError.Error)
 	GetAllStatusStatistics(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationStatusStatisticsResponse, pkgError.Error)
 }
@@ -62,7 +62,7 @@ func (s *service) GetAllStatusStatistics(ctx context.Context, request httpReques
 	return stats, nil
 }
 
-func (s *service) CreateApplication(ctx context.Context, user auth.User, appType, prefix string) (db.Application, pkgError.Error) {
+func (s *service) CreateApplication(ctx context.Context, user auth.User, appType, prefix string) (db.Application, error) {
 
 	app, err := s.db.GetApplicationByUserIdStatusAndType(ctx, db.GetApplicationByUserIdStatusAndTypeParams{
 		UserID: utils.NullUUID(user.ID()),
@@ -78,7 +78,7 @@ func (s *service) CreateApplication(ctx context.Context, user auth.User, appType
 				UserID: utils.NullUUID(user.ID()),
 			})
 			if err != nil {
-				return db.Application{}, pkgError.SQLError[any](err, nil)
+				return db.Application{}, err
 			}
 		}
 	}

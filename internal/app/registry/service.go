@@ -47,28 +47,6 @@ type service struct {
 	logger             *zap.Logger
 }
 
-func (s service) LicenseChangeOfParticulars(ctx context.Context, request RenewLicenseRequest) (RenewLicenseResponse, pkgError.Error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil {
-		return RenewLicenseResponse{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
-	}
-	licenseID := utils.StringToUUID(request.LicenseID)
-
-	license, err := s.db.GetLicenseByID(ctx, licenseID)
-	if err != nil {
-		return RenewLicenseResponse{}, pkgError.NotFoundError[any](err, request)
-	}
-
-	app, err := s.applicationService.CreateApplication(ctx, user, utils.ApplicationTypeChangeOfParticulars, "COP")
-	if err != nil {
-		return RenewLicenseResponse{}, pkgError.InternalError[any](fmt.Errorf("application creation error: %w", err), nil)
-	}
-	return RenewLicenseResponse{
-		TrackingNumber:    app.TrackingNumber,
-		OldTrackingNumber: license.Trackingnumber,
-	}, nil
-}
-
 func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 	pagination := httpRequests.Pagination{}
 

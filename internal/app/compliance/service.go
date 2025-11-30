@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 	"math"
 	"strconv"
 	"strings"
@@ -57,12 +58,13 @@ type ComplainceServiceImpl interface {
 	GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 }
 
-func NewComplainceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplainceServiceImpl {
+func NewComplainceServiceImpl(db *internalSql.SqlDB, config *config.Config, applicationService application.ApplicationServiceImpl, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplainceServiceImpl {
 	return &service{
 		db:                 db,
 		config:             config,
 		docfyService:       docfyService,
 		notificationClient: notificationClient,
+		applicationService: applicationService,
 	}
 }
 
@@ -71,6 +73,7 @@ type service struct {
 	config             *config.Config
 	docfyService       external.DocfyService
 	notificationClient external.NotificationClient
+	applicationService application.ApplicationServiceImpl
 }
 
 func (s service) GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
@@ -331,33 +334,6 @@ func (s service) canUpdate(ctx context.Context, trackingNumber string) (Complian
 	}, nil
 }
 
-func (s service) createApplication(ctx context.Context, appType, prefix string) (db.Application, error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil {
-		return db.Application{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
-	}
-
-	app, err := s.db.GetApplicationByUserIdStatusAndType(ctx, db.GetApplicationByUserIdStatusAndTypeParams{
-		UserID: utils.NullUUID(user.ID()),
-		Status: utils.ApplicationStatusDraft,
-		Type:   appType,
-	})
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			app, err = s.db.CreateApplication(ctx, db.CreateApplicationParams{
-				Prefix: prefix,
-				Type:   appType,
-				Status: utils.ApplicationStatusDraft,
-				UserID: utils.NullUUID(user.ID()),
-			})
-			if err != nil {
-				return db.Application{}, pkgError.SQLError[any](err, nil)
-			}
-		}
-	}
-	return app, nil
-}
-
 func (s service) SaveComplaince(ctx context.Context, request ComplainceInitRequest) (string, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil {
@@ -368,23 +344,18 @@ func (s service) SaveComplaince(ctx context.Context, request ComplainceInitReque
 		return "", pkgError.ValidationError[any](err, request)
 	}
 
-	var applicationID uuid.UUID
-	var trackingNumber string
+	var app db.Application
 	if request.TrackingNumber == "" {
-		application, err := s.createApplication(ctx, utils.ApplicationTypeCompliance, "CM")
+		app, err = s.applicationService.CreateApplication(ctx, user, utils.ApplicationTypeCompliance, "CM")
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
-		applicationID = application.ID
-		trackingNumber = application.TrackingNumber
 	} else {
-		application, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
-
+		app, err = s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
-		applicationID = application.ID
-		trackingNumber = application.TrackingNumber
+
 	}
 
 	registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
@@ -392,7 +363,7 @@ func (s service) SaveComplaince(ctx context.Context, request ComplainceInitReque
 		return "", pkgError.SQLError[any](err, request)
 	}
 	_, err = s.db.UpsertComplaince(ctx, db.UpsertComplainceParams{
-		ApplicationID: applicationID,
+		ApplicationID: app.ID,
 		RegistryID:    registry.ID,
 		ReportMonth:   request.ReportMonth,
 		ReportYear:    request.ReportYear,
@@ -402,7 +373,7 @@ func (s service) SaveComplaince(ctx context.Context, request ComplainceInitReque
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
-	return trackingNumber, nil
+	return app.TrackingNumber, nil
 }
 
 func (s service) SavePdpoRegistrationDetails(ctx context.Context, request ComplaincePdpoRegistration) (string, pkgError.Error) {
