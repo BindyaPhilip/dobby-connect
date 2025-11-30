@@ -285,7 +285,6 @@ func (s service) SubmitRemedialActionPlan(ctx context.Context, request SubmitRem
 		{ApplicationID: rap.ApplicationID, UserType: "COMPLIANCE", ApprovalLevel: 1},
 		{ApplicationID: rap.ApplicationID, UserType: "TECHNICAL", ApprovalLevel: 1},
 		{ApplicationID: rap.ApplicationID, UserType: "LEGAL", ApprovalLevel: 1},
-		{ApplicationID: rap.ApplicationID, UserType: "DIRECTOR", ApprovalLevel: 1},
 	})
 
 	// Check for errors during batch execution
