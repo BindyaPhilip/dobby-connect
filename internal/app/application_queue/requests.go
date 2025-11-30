@@ -36,7 +36,7 @@ type ResolvedIssue struct {
 	Determination          string `json:"determination"`
 }
 
-type LetterContent struct {
+type Decision struct {
 	BackgroundFacts []string        `json:"backgroundFacts"`
 	Issues          []string        `json:"issues"`
 	ResolvedIssues  []ResolvedIssue `json:"resolvedIssues"`
@@ -45,6 +45,7 @@ type LetterContent struct {
 }
 
 type Recommendation struct {
+	ID             string `json:"id"`
 	Section        string `json:"section"`
 	Recommendation string `json:"recommendation"`
 	Position       int64  `json:"position"`
@@ -53,6 +54,6 @@ type Recommendation struct {
 type ApprovalRequest struct {
 	TaskID          string           `json:"taskId"`
 	Comment         string           `json:"comment"`
-	LetterContent   LetterContent    `json:"letterContent,omitempty"`
+	Decision        Decision         `json:"decision,omitempty"`
 	Recommendations []Recommendation `json:"recommendations,omitempty"`
 }

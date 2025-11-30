@@ -706,6 +706,7 @@ type Complaint struct {
 	PreviousContactPhone       sql.NullString `json:"previousContactPhone"`
 	FileName                   sql.NullString `json:"fileName"`
 	DecisionFilename           sql.NullString `json:"decisionFilename"`
+	Decision                   pgtype.JSONB   `json:"decision"`
 }
 
 type ComplaintDataCollection struct {
@@ -745,6 +746,16 @@ type ComplianceDeclaration struct {
 	DateSubmitted         time.Time    `json:"dateSubmitted"`
 	CreatedAt             sql.NullTime `json:"createdAt"`
 	UpdatedAt             sql.NullTime `json:"updatedAt"`
+}
+
+type ComplianceRecommendation struct {
+	ID             uuid.UUID    `json:"id"`
+	ComplianceID   uuid.UUID    `json:"complianceId"`
+	Section        string       `json:"section"`
+	Recommendation string       `json:"recommendation"`
+	Position       int64        `json:"position"`
+	CreatedAt      sql.NullTime `json:"createdAt"`
+	UpdatedAt      sql.NullTime `json:"updatedAt"`
 }
 
 type ContainmentRecovery struct {

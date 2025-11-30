@@ -9223,7 +9223,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "letterContent": {
-                    "$ref": "#/definitions/internal_app_complaints.LetterContent"
+                    "$ref": "#/definitions/internal_app_complaints.Decision"
                 },
                 "taskId": {
                     "type": "string"
@@ -9398,7 +9398,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaints.LetterContent": {
+        "internal_app_complaints.Decision": {
             "type": "object",
             "properties": {
                 "backgroundFacts": {

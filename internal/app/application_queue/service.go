@@ -36,7 +36,9 @@ type ApplicationQueueServiceImpl interface {
 	QueryApplication(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error)
 	GetAllTasks(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationResponse, pkgError.Error)
 	ApproveTask(ctx context.Context, request ApprovalRequest) (string, pkgError.Error)
+	SaveRecommendations(ctx context.Context, request httpRequests.PagedRequest) ([]Recommendation, pkgError.Error)
 	GetRecommendations(ctx context.Context, request httpRequests.PagedRequest) ([]Recommendation, pkgError.Error)
+	GetDecision(ctx context.Context, request httpRequests.PagedRequest) (Decision, pkgError.Error)
 }
 
 func NewApplicationQueueServiceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) ApplicationQueueServiceImpl {
@@ -53,6 +55,23 @@ type service struct {
 	config             *config.Config
 	docfyService       external.DocfyService
 	notificationClient external.NotificationClient
+}
+
+func (s service) GetDecision(ctx context.Context, request httpRequests.PagedRequest) (Decision, pkgError.Error) {
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return Decision{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+	}
+	complaints, err := s.db.GetComplaintByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		return Decision{}, pkgError.ValidationError[any](err, nil)
+	}
+	var decision Decision
+	err = json.Unmarshal(complaints.Decision.Bytes, &decision)
+	if err != nil {
+		return Decision{}, pkgError.ValidationError[any](err, nil)
+	}
+	return decision, nil
 }
 
 func (s service) GetAllTasks(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationResponse, pkgError.Error) {
@@ -290,12 +309,14 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			return "", pkgError.ValidationError[ApprovalRequest](errors.New("Recommendations are required for compliance approval"), request)
 		}
 	} else if app.Type == utils.ApplicationTypeComplaint {
-		err := data.Set(map[string]interface{}{
-			"BackgroundFacts": request.LetterContent.BackgroundFacts,
-			"Issues":          request.LetterContent.Issues,
-			"ResolvedIssues":  request.LetterContent.ResolvedIssues,
-			"Declarations":    request.LetterContent.Declarations,
-			"Orders":          request.LetterContent.Orders,
+		complaint, err := qtx.GetComplaintByApplicationID(ctx, app.ID)
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New("complaint not found"), request)
+		}
+		decisionData, _ := json.Marshal(request.Decision)
+		err = qtx.UpdateComplaintDecision(ctx, db.UpdateComplaintDecisionParams{
+			ID:       complaint.ID,
+			Decision: utils.ByteArrayToJsonB(decisionData),
 		})
 		if err != nil {
 			return "", pkgError.ValidationError[ApprovalRequest](errors.New("Letter content is required for complaint approval"), request)
@@ -711,11 +732,11 @@ func (s service) approveComplaint(ctx context.Context, qtx *db.Queries, user aut
 				"ComplainantsCount": "one",
 				"Respondent":        complaint.OrganizationName,
 				"ComplaintDate":     complaint.CreatedAt,
-				"BackgroundFacts":   request.LetterContent.BackgroundFacts,
-				"Issues":            request.LetterContent.Issues,
-				"ResolvedIssues":    request.LetterContent.ResolvedIssues,
-				"Declarations":      request.LetterContent.Declarations,
-				"Orders":            request.LetterContent.Orders,
+				"BackgroundFacts":   request.Decision.BackgroundFacts,
+				"Issues":            request.Decision.Issues,
+				"ResolvedIssues":    request.Decision.ResolvedIssues,
+				"Declarations":      request.Decision.Declarations,
+				"Orders":            request.Decision.Orders,
 				"AppealRights":      ComplaintAppealRights,
 				"DecisionDate":      approvalTime.Format("2"),
 				"DecisionMonth":     approvalTime.Format("January"),
@@ -787,35 +808,19 @@ func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user au
 	}
 
 	// Get recommendations from previous approvals
-	statuses, err := qtx.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
-		ApplicationID: compliance.ApplicationID,
-		Status:        utils.ApplicationStatusApproved,
-	})
-	if err != nil {
-		return pkgError.SQLError[any](err, request)
-	}
-
-	if len(statuses) < 1 {
-		return pkgError.ValidationError[any](errors.New("no approval statuses found"), request)
-	}
 
 	recommendations := make([]Recommendation, 0)
-	for _, status := range statuses {
-		// Skip if data is nil or empty
-		if status.Data.Bytes == nil || len(status.Data.Bytes) == 0 {
-			continue
+	for _, recommendation := range request.Recommendations {
+		_, err := qtx.UpsertComplianceRecommendation(ctx, db.UpsertComplianceRecommendationParams{
+			ComplianceID:   compliance.ID,
+			Section:        recommendation.Section,
+			Recommendation: recommendation.Recommendation,
+			Position:       recommendation.Position,
+		})
+		if err != nil {
+			return pkgError.SQLError[any](fmt.Errorf("failed to create recommendation: %w", err), nil)
 		}
-
-		var recommendation []Recommendation
-		if err := json.Unmarshal(status.Data.Bytes, &recommendation); err != nil {
-			return pkgError.SQLError[any](fmt.Errorf("failed to unmarshal recommendation: %w", err), request)
-		}
-		recommendations = append(recommendations, recommendation...)
 	}
-
-	sort.SliceStable(recommendations, func(i, j int) bool {
-		return recommendations[i].Position < recommendations[j].Position
-	})
 
 	// Generate document
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "COMPLIANCE_REPORT", app.TrackingNumber, map[string]interface{}{
@@ -1153,7 +1158,7 @@ func (s service) SaveRecommendations(ctx context.Context, request httpRequests.P
 
 func (s service) GetRecommendations(ctx context.Context, request httpRequests.PagedRequest) ([]Recommendation, pkgError.Error) {
 	// Get registration first and check for errors
-	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	compliance, err := s.db.GetComplainceByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return []Recommendation{}, pkgError.ValidationError[any](errors.New("application not found"), request.TrackingNumber)
@@ -1161,17 +1166,18 @@ func (s service) GetRecommendations(ctx context.Context, request httpRequests.Pa
 		return []Recommendation{}, pkgError.SQLError[any](err, request)
 	}
 
-	statuses, _ := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
-		ApplicationID: app.ID,
-		Status:        utils.ApplicationStatusApproved,
-	})
+	dbRecommendations, err := s.db.ListComplianceRecommendations(ctx, compliance.ID)
+	if err != nil {
+		return []Recommendation{}, pkgError.SQLError[any](err, request)
+	}
 	recommendations := make([]Recommendation, 0)
-	for _, status := range statuses {
-		var recommendation []Recommendation
-		if err := json.Unmarshal(status.Data.Bytes, &recommendation); err != nil {
-			continue
-		}
-		recommendations = append(recommendations, recommendation...)
+	for _, recommendation := range dbRecommendations {
+		recommendations = append(recommendations, Recommendation{
+			ID:             recommendation.ID.String(),
+			Section:        recommendation.Section,
+			Recommendation: recommendation.Recommendation,
+			Position:       recommendation.Position,
+		})
 	}
 	sort.SliceStable(recommendations, func(i, j int) bool {
 		return recommendations[i].Position < recommendations[j].Position

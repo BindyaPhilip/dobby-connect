@@ -236,6 +236,10 @@ UPDATE complaints
 SET decision_filename = $2
 WHERE id = $1;
 
+-- name: UpdateComplaintDecision :exec
+UPDATE complaints
+SET decision = $2
+WHERE id = $1;
 
 
 
