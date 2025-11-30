@@ -1770,17 +1770,17 @@ func (s service) createRenewal(ctx context.Context, appType, prefix string, requ
 	if err := user.ContextLoad(ctx); err != nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
-	app, err := s.db.GetApplicationByUserIdStatusAndType(ctx, db.GetApplicationByUserIdStatusAndTypeParams{
+	newApplication, err := s.db.GetApplicationByUserIdStatusAndType(ctx, db.GetApplicationByUserIdStatusAndTypeParams{
 		UserID: utils.NullUUID(user.ID()),
 		Status: utils.ApplicationStatusDraft,
 		Type:   appType,
 	})
 	if err == nil {
-		return app.TrackingNumber, nil
+		return newApplication.TrackingNumber, nil
 	}
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			app, err = s.db.CreateApplication(ctx, db.CreateApplicationParams{
+			newApplication, err = s.db.CreateApplication(ctx, db.CreateApplicationParams{
 				Prefix: prefix,
 				Type:   appType,
 				Status: utils.ApplicationStatusDraft,
@@ -1790,10 +1790,6 @@ func (s service) createRenewal(ctx context.Context, appType, prefix string, requ
 				return "", pkgError.SQLError[any](err, request)
 			}
 		}
-	}
-	newApplication, err := s.applicationService.CreateApplication(ctx, user, utils.ApplicationTypeRenewal, "RN")
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
 	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
