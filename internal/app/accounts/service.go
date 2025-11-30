@@ -99,6 +99,41 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 		UserID: utils.NullUUID(utils.StringToUUID(data.Data.Id)),
 	})
 
+	reg, err := s.db.CreateRegistration(ctx, db.CreateRegistrationParams{
+		ApplicationID: application.ID,
+		Type:          request.Type,
+		Email:         request.Email,
+		Phone:         request.Phone,
+		Category:      utils.StringSliceToJsonB([]string{"DATA_PROCESSOR"}),
+	})
+
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	if request.Type == db.RegistrationTypeINDIVIDUAL {
+		_, err := s.db.CreateIndividualBasicDetails(ctx, db.CreateIndividualBasicDetailsParams{
+			FirstName:      request.FirstName,
+			LastName:       request.LastName,
+			RegistrationID: reg.ID,
+			IDType:         "",
+			IDNumber:       "",
+		})
+		if err != nil {
+			return "", nil
+		}
+	} else {
+		_, err = s.db.UpsertEntityBasicDetail(ctx, db.UpsertEntityBasicDetailParams{
+			EntityType:         "",
+			RegistrationNumber: "",
+			OrganisationName:   request.Name,
+			RegistrationID:     reg.ID,
+		})
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+	}
+
 	_, err = s.db.CreateAccount(ctx, db.CreateAccountParams{
 		ApplicationID: application.ID,
 		UserID:        utils.StringToUUID(data.Data.Id),
