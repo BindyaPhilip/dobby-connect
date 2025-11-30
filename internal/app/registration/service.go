@@ -1770,30 +1770,6 @@ func (s service) createRenewal(ctx context.Context, appType, prefix string, requ
 	if err := user.ContextLoad(ctx); err != nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
-	newApplication, err := s.db.GetApplicationByUserIdStatusAndType(ctx, db.GetApplicationByUserIdStatusAndTypeParams{
-		UserID: utils.NullUUID(user.ID()),
-		Status: utils.ApplicationStatusDraft,
-		Type:   appType,
-	})
-	if err == nil {
-		return newApplication.TrackingNumber, nil
-	}
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			newApplication, err = s.db.CreateApplication(ctx, db.CreateApplicationParams{
-				Prefix: prefix,
-				Type:   appType,
-				Status: utils.ApplicationStatusDraft,
-				UserID: utils.NullUUID(user.ID()),
-			})
-			if err != nil {
-				return "", pkgError.SQLError[any](err, request)
-			}
-		} else {
-			return "", pkgError.SQLError[any](err, request)
-		}
-	}
-
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 
 	if err != nil {
@@ -1811,6 +1787,29 @@ func (s service) createRenewal(ctx context.Context, appType, prefix string, requ
 	}()
 
 	qtx := s.db.WithTx(tx)
+	newApplication, err := qtx.GetApplicationByUserIdStatusAndType(ctx, db.GetApplicationByUserIdStatusAndTypeParams{
+		UserID: utils.NullUUID(user.ID()),
+		Status: utils.ApplicationStatusDraft,
+		Type:   appType,
+	})
+	if err == nil {
+		return newApplication.TrackingNumber, nil
+	}
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			newApplication, err = qtx.CreateApplication(ctx, db.CreateApplicationParams{
+				Prefix: prefix,
+				Type:   appType,
+				Status: utils.ApplicationStatusDraft,
+				UserID: utils.NullUUID(user.ID()),
+			})
+			if err != nil {
+				return "", pkgError.SQLError[any](err, request)
+			}
+		} else {
+			return "", pkgError.SQLError[any](err, request)
+		}
+	}
 
 	lastLicense, err := qtx.GetLastLicenseByUserID(ctx, utils.NullUUID(user.ID()))
 	if err != nil {
