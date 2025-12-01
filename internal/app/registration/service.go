@@ -9,6 +9,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/adminunitcache"
 	"math"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"time"
 
@@ -158,22 +159,41 @@ func (s service) GetFees(ctx context.Context, request httpRequests.PagedRequest)
 		return FeesResponse{}, pkgError.SQLError[any](err, request)
 	}
 
-	startDate := lastLicense.ExpiryDate
-	today := time.Now()
+	if reg.ApplicationType == utils.ApplicationTypeRenewal {
+		startDate := lastLicense.ExpiryDate
+		today := time.Now()
 
-	// Calculate years since expiry
-	years := calculateYearsSinceExpiry(startDate, today)
+		// Calculate years since expiry
+		years := calculateYearsSinceExpiry(startDate, today)
 
-	// Ensure minimum 1 year
-	if years < 1 {
-		years = 1
+		// Ensure minimum 1 year
+		if years < 1 {
+			years = 1
+		}
+
+		amount := years * 100000
+
+		return FeesResponse{
+			Amount: float64(amount),
+			Years:  years,
+		}, nil
 	}
+	registry, err := s.db.GetRegistryEntityById(ctx, lastLicense.RegistryID)
+	if err != nil {
+		return FeesResponse{}, pkgError.SQLError[any](err, request)
+	}
+	registryCategories, _ := utils.JSONBToStringSlice(registry.Category)
+	regCategories, _ := utils.JSONBToStringSlice(reg.Category)
+	if registry.Name != reg.Name || !reflect.DeepEqual(registryCategories, regCategories) {
+		return FeesResponse{
+			Amount: 100000,
+			Years:  1,
+		}, nil
 
-	amount := years * 100000
-
+	}
 	return FeesResponse{
-		Amount: float64(amount),
-		Years:  years,
+		Amount: 0,
+		Years:  0,
 	}, nil
 }
 
