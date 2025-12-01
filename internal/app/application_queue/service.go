@@ -560,6 +560,10 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	default:
 		return "", pkgError.ValidationError[any](fmt.Errorf("unknown application type %s", app.Type), request)
 	}
+	fmt.Println("CHECK TEMPLATES ")
+	fmt.Println(notificationTemplate)
+	fmt.Println(email)
+	fmt.Println(phone)
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: notificationTemplate,
 		Recipients: []external.Recipient{{
