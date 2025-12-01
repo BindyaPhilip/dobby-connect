@@ -388,46 +388,34 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		return app.TrackingNumber, nil
 	}
 
-	fmt.Println(app.Type)
-	fmt.Println(strings.TrimSpace(strings.ToUpper(app.Type)))
-	fmt.Println(utils.ApplicationTypeRegistration == strings.TrimSpace(strings.ToUpper(app.Type)))
-	switch strings.TrimSpace(strings.ToUpper(app.Type)) {
-	case utils.ApplicationTypeCompliance:
+	if app.Type == utils.ApplicationTypeCompliance {
 		resultErr = s.approveCompliance(ctx, qtx, user, app, request)
 		if resultErr != nil {
 			return "", resultErr
 		}
-		break
-	case utils.ApplicationTypeComplaint:
+	} else if app.Type == utils.ApplicationTypeComplaint {
 		resultErr = s.approveComplaint(ctx, qtx, user, app, request)
 		if resultErr != nil {
 			return "", resultErr
 		}
-		break
-	case utils.ApplicationTypeBreach:
+	} else if app.Type == utils.ApplicationTypeBreach {
 		resultErr = s.approveBreach(ctx, qtx, user, app, request)
 		if resultErr != nil {
 			return "", resultErr
 		}
-		break
-	case utils.ApplicationTypeRegistration:
-	case utils.ApplicationTypeRenewal:
-	case utils.ApplicationTypeChangeOfParticulars:
+	} else if app.Type == utils.ApplicationTypeRegistration || app.Type == utils.ApplicationTypeRenewal || app.Type == utils.ApplicationTypeChangeOfParticulars {
 		fmt.Println("Heading to approve registration")
 		resultErr = s.approveRegistration(ctx, qtx, user, app, request)
 		if resultErr != nil {
 			return "", resultErr
 		}
-		break
-	case utils.ApplicationTypeRemedialActionPlan:
+	} else if app.Type == utils.ApplicationTypeRemedialActionPlan {
 		resultErr = s.approveRemedialActionPlan(ctx, qtx, app, request)
 		if resultErr != nil {
 			return "", resultErr
 		}
-		break
-	default:
+	} else {
 		return "", pkgError.ValidationError[ApprovalRequest](fmt.Errorf("unknown application type %s", app.Type), request)
-
 	}
 	err = tx.Commit(ctx)
 	if err != nil {
@@ -508,23 +496,16 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		return "", pkgError.SQLError[any](errors.New("Unable to update task status "), request)
 	}
 	var email, phone, notificationTemplate string
-	fmt.Println(app.Type)
-	fmt.Println(strings.TrimSpace(strings.ToUpper(app.Type)))
-	fmt.Println(utils.ApplicationTypeRegistration == strings.TrimSpace(strings.ToUpper(app.Type)))
-	switch strings.TrimSpace(strings.ToUpper(app.Type)) {
-	case utils.ApplicationTypeRegistration:
-	case utils.ApplicationTypeRenewal:
-	case utils.ApplicationTypeChangeOfParticulars:
+
+	if app.Type == utils.ApplicationTypeRegistration || app.Type == utils.ApplicationTypeRenewal || app.Type == utils.ApplicationTypeChangeOfParticulars {
 		registration, err := qtx.GetRegistrationByApplicationID(ctx, app.ID)
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
-		fmt.Println("QUERYING INSIDE REGISTRATION")
 		email = registration.Email
 		phone = registration.Phone
 		notificationTemplate = external.TemplateRegistrationQueried
-		break
-	case utils.ApplicationTypeCompliance:
+	} else if app.Type == utils.ApplicationTypeCompliance {
 		compliance, err := qtx.GetComplainceByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
@@ -532,8 +513,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		notificationTemplate = external.TemplateComplianceQueried
 		email = compliance.Email
 		phone = compliance.Phone
-		break
-	case utils.ApplicationTypeBreach:
+	} else if app.Type == utils.ApplicationTypeBreach {
 		breach, err := qtx.GetBreachByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
@@ -541,8 +521,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		notificationTemplate = external.TemplateBreachQueried
 		email = breach.Email
 		phone = breach.Phone
-		break
-	case utils.ApplicationTypeRemedialActionPlan:
+	} else if app.Type == utils.ApplicationTypeRemedialActionPlan {
 		rap, err := qtx.GetRemedialActionPlanByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
@@ -550,8 +529,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		notificationTemplate = external.TemplateRemedialActionPlanQueried
 		email = rap.Email
 		phone = rap.Phone
-		break
-	case utils.ApplicationTypeComplaint:
+	} else if app.Type == utils.ApplicationTypeComplaint {
 		complaint, err := qtx.GetComplaintByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
@@ -563,8 +541,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		notificationTemplate = external.TemplateComplaintQueried
 		email = person.EmailAddress
 		phone = person.PhoneNumber
-		break
-	default:
+	} else {
 		return "", pkgError.ValidationError[any](fmt.Errorf("unknown application type %s", app.Type), request)
 	}
 	fmt.Println("CHECK TEMPLATES ")
