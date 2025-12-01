@@ -992,6 +992,7 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		if err != nil {
 			return RegistrationResponse{}, pkgError.ValidationError[any](err, request)
 		}
+		res.Name = entity.OrganisationName
 		res.OrganizationName = entity.OrganisationName
 		res.EntityType = entity.EntityType
 		res.RegistrationNumber = entity.RegistrationNumber
@@ -1005,6 +1006,7 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		res.IdNumber = individual.IDNumber
 		res.FirstName = individual.FirstName
 		res.LastName = individual.LastName
+		res.Name = fmt.Sprintf("%s %s", individual.FirstName, individual.LastName)
 	}
 
 	if item.ClassificationID.Valid {

@@ -21,6 +21,7 @@ type RegistrationResponse struct {
 	TrackingNumber     string                   `json:"trackingNumber"`
 	RegistrationNumber string                   `json:"registrationNumber,omitempty"`
 	EntityType         string                   `json:"entityType,omitempty"`
+	Name               string                   `json:"name"`
 	OrganizationName   string                   `json:"organizationName,omitempty"`
 	IdNumber           string                   `json:"idNumber,omitempty"`
 	IdType             string                   `json:"idType,omitempty"`
