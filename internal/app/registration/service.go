@@ -103,7 +103,7 @@ func (s service) GetDataCollectionPurpose(ctx context.Context, request httpReque
 	return DataCollectionPurposeResponse{
 		TrackingNumber:         reg.TrackingNumber,
 		Purpose:                purpose.Purpose,
-		LawForDataCollectionId: purpose.LawForDataCollectionID,
+		LawForDataCollectionId: purpose.LawForDataCollectionID.String(),
 		LawForDataCollection:   purpose.LawName,
 		TotalRecords:           purpose.TotalRecords,
 		PercentageAnnualGrowth: purpose.PercentageAnnualGrowth,
@@ -458,11 +458,11 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		ApplicationID:      appID,
 		Email:              request.Email,
 		Phone:              request.Phone,
-		ClassificationID:   classificationId,
-		NatureOfBusinessID: natureOfBusinessId,
-		VillageID:          villageId,
+		ClassificationID:   utils.NullUUID(classificationId),
+		NatureOfBusinessID: utils.NullUUID(natureOfBusinessId),
+		VillageID:          utils.NullUUID(villageId),
 		IsBanking:          request.IsBanking,
-		NationalityID:      nationalityID,
+		NationalityID:      utils.NullUUID(nationalityID),
 		StreetAddress:      request.StreetAddress,
 		Category:           utils.StringSliceToJsonB(request.Category),
 		Type:               db.RegistrationTypeINDIVIDUAL,
@@ -583,7 +583,7 @@ func (s service) FilterRegistrations(ctx context.Context, userId string, request
 			}
 		}
 		res = append(res, RegistrationRowResponse{
-			ID:                 item.ID,
+			ID:                 item.ID.String(),
 			Email:              item.Email,
 			Name:               name,
 			Phone:              item.Phone,
@@ -591,14 +591,14 @@ func (s service) FilterRegistrations(ctx context.Context, userId string, request
 			Type:               item.ApplicationType,
 			Status:             item.ApplicationStatus,
 			StreetAddress:      item.StreetAddress,
-			ClassificationId:   item.ClassificationID,
-			NatureOfBusinessId: item.NatureOfBusinessID,
-			PrimaryRegulatorId: item.PrimaryRegulatorID.UUID,
+			ClassificationId:   utils.NullUUIDToString(item.ClassificationID),
+			NatureOfBusinessId: utils.NullUUIDToString(item.NatureOfBusinessID),
+			PrimaryRegulatorId: utils.NullUUIDToString(item.PrimaryRegulatorID),
 			Handlers:           item.Handlers,
-			VillageId:          item.VillageID,
+			VillageId:          utils.NullUUIDToString(item.VillageID),
 			IsBanking:          item.IsBanking,
 			TrackingNumber:     item.TrackingNumber,
-			ApplicationId:      item.ApplicationID,
+			ApplicationId:      item.ApplicationID.String(),
 			CreatedAt:          item.ApplicationCreatedAt.Format(time.DateTime),
 			UpdatedAt:          item.ApplicationUpdatedAt.Format(time.DateTime),
 		})
@@ -648,10 +648,10 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 		ApplicationID:      appID,
 		Email:              request.Email,
 		Phone:              request.Phone,
-		ClassificationID:   classificationId,
-		NatureOfBusinessID: natureOfBusinessId,
-		NationalityID:      nationalityID,
-		VillageID:          villageId,
+		ClassificationID:   utils.NullUUID(classificationId),
+		NatureOfBusinessID: utils.NullUUID(natureOfBusinessId),
+		NationalityID:      utils.NullUUID(nationalityID),
+		VillageID:          utils.NullUUID(villageId),
 		IsBanking:          request.IsBanking,
 		StreetAddress:      request.StreetAddress,
 		Category:           utils.StringSliceToJsonB(request.Category),
@@ -947,22 +947,22 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 	}
 	categories, err := utils.JSONBToStringSlice(item.Category)
 	res := RegistrationResponse{
-		ID:                 item.ID,
-		ApplicationId:      item.ApplicationID,
+		ID:                 item.ID.String(),
+		ApplicationId:      item.ApplicationID.String(),
 		TrackingNumber:     item.TrackingNumber,
 		Status:             item.ApplicationStatus,
 		Email:              item.Email,
 		Phone:              item.Phone,
-		ClassificationId:   item.ClassificationID,
-		PrimaryRegulatorId: item.PrimaryRegulatorID.UUID,
-		PrimaryRegulator:   item.PrimaryRegulatorName,
+		ClassificationId:   utils.NullUUIDToString(item.ClassificationID),
+		PrimaryRegulatorId: utils.NullUUIDToString(item.PrimaryRegulatorID),
+		PrimaryRegulator:   utils.SQLNullStringToString(item.PrimaryRegulatorName),
 		IsBanking:          item.IsBanking,
-		VillageId:          item.VillageID,
+		VillageId:          utils.NullUUIDToString(item.VillageID),
 		StreetAddress:      item.StreetAddress,
 		Category:           categories,
-		NatureOfBusinessId: item.NatureOfBusinessID,
-		NationalityId:      item.NationalityID,
-		NatureOfBusiness:   item.NatureOfBusiness,
+		NatureOfBusinessId: utils.NullUUIDToString(item.NatureOfBusinessID),
+		NationalityId:      utils.NullUUIDToString(item.NationalityID),
+		NatureOfBusiness:   utils.SQLNullStringToString(item.NatureOfBusiness),
 		Type:               string(item.Type),
 		CreatedAt:          item.ApplicationCreatedAt.Format(time.DateTime),
 		UpdatedAt:          item.ApplicationUpdatedAt.Format(time.DateTime),
@@ -987,24 +987,28 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		res.LastName = individual.LastName
 	}
 
-	classificationId := item.ClassificationID
-	classifications := make([]ClassificationResponse, 0)
-	for {
-		dbClassification, err := s.db.GetClassificationById(ctx, classificationId)
-		if err != nil {
-			return RegistrationResponse{}, pkgError.ValidationError[any](err, request)
+	if item.ClassificationID.Valid {
+		classificationId := item.ClassificationID.UUID
+		classifications := make([]ClassificationResponse, 0)
+		for {
+			dbClassification, err := s.db.GetClassificationById(ctx, classificationId)
+			if err != nil {
+				return RegistrationResponse{}, pkgError.ValidationError[any](err, request)
+			}
+			classifications = append(classifications, ClassificationResponse{
+				ID:          dbClassification.ID.String(),
+				Description: dbClassification.Description,
+			})
+			if !dbClassification.ParentID.Valid {
+				break
+			}
+			classificationId = dbClassification.ParentID.UUID
 		}
-		classifications = append(classifications, ClassificationResponse{
-			ID:          dbClassification.ID,
-			Description: dbClassification.Description,
-		})
-		if !dbClassification.ParentID.Valid {
-			break
-		}
-		classificationId = dbClassification.ParentID.UUID
+		res.Classifications = classifications
 	}
-	res.Classifications = classifications
-	res.Address, _ = s.GetAddressFromVillageID(ctx, item.VillageID)
+	if item.VillageID.Valid {
+		res.Address, _ = s.GetAddressFromVillageID(ctx, item.VillageID.UUID)
+	}
 	return res, nil
 }
 
@@ -1032,10 +1036,10 @@ func (s service) GetDataDisclosure(ctx context.Context, request httpRequests.Pag
 	bodies := make([]DisclosureBodyAndPurposeResponse, 0)
 	for _, disclosureBody := range dbBodies {
 		bodies = append(bodies, DisclosureBodyAndPurposeResponse{
-			ID:          disclosureBody.ID,
-			BodyID:      disclosureBody.DisclosureBodyID,
+			ID:          disclosureBody.ID.String(),
+			BodyID:      disclosureBody.DisclosureBodyID.String(),
 			BodyName:    disclosureBody.DisclosureBodyName,
-			PurposeID:   disclosureBody.DisclosurePurposeID,
+			PurposeID:   disclosureBody.DisclosurePurposeID.String(),
 			PurposeName: disclosureBody.DisclosurePurposeName,
 		})
 	}
@@ -1048,8 +1052,8 @@ func (s service) GetDataDisclosure(ctx context.Context, request httpRequests.Pag
 	countries := make([]DisclosureCountryAndPurposeResponse, 0)
 	for _, country := range dbCountries {
 		countries = append(countries, DisclosureCountryAndPurposeResponse{
-			ID:          country.ID,
-			CountryID:   country.CountryID,
+			ID:          country.ID.String(),
+			CountryID:   country.CountryID.String(),
 			CountryName: country.CountryName,
 			Description: country.Description.String,
 			Purpose:     country.Purpose,
@@ -1088,7 +1092,7 @@ func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedR
 	attachments := make([]AttachmentResponse, 0)
 	for _, attachment := range dbAttachments {
 		attachments = append(attachments, AttachmentResponse{
-			ID:       attachment.ID,
+			ID:       attachment.ID.String(),
 			Key:      attachment.Key,
 			FileName: attachment.FileName,
 		})
@@ -1205,7 +1209,7 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 	memberships := make([]IdName, 0)
 	for _, membership := range dbMemberships {
 		memberships = append(memberships, IdName{
-			ID:   membership.ProfessionalMembershipID,
+			ID:   membership.ProfessionalMembershipID.String(),
 			Name: membership.MembershipName,
 		})
 	}
@@ -1219,7 +1223,7 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 	certifications := make([]IdName, 0)
 	for _, cert := range dbCertifications {
 		certifications = append(certifications, IdName{
-			ID:   cert.ProfessionalCertificationID,
+			ID:   cert.ProfessionalCertificationID.String(),
 			Name: cert.CertificationName,
 		})
 	}
@@ -1233,7 +1237,7 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 	qualifications := make([]IdName, 0)
 	for _, qual := range dbQualifications {
 		qualifications = append(qualifications, IdName{
-			ID:   qual.ProfessionalQualificationID,
+			ID:   qual.ProfessionalQualificationID.String(),
 			Name: qual.QualificationName,
 		})
 	}
@@ -1257,9 +1261,9 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 		LastName:          dpoDetails.LastName,
 		YearsOfExperience: int(dpoDetails.YearsOfExperience.Int32),
 		OtherTitles:       otherTitles,
-		VillageID:         dpoDetails.VillageID,
+		VillageID:         dpoDetails.VillageID.String(),
 		Address:           address,
-		TitleID:           dpoDetails.TitleID,
+		TitleID:           dpoDetails.TitleID.String(),
 		TitleName:         dpoDetails.TitleName,
 		Memberships:       memberships,
 		Certifications:    certifications,
@@ -1326,7 +1330,7 @@ func (s service) GetEntityDetails(ctx context.Context, request httpRequests.Page
 	}
 
 	return EntityRegistrationResponse{
-		ID:                 entity.ID,
+		ID:                 entity.ID.String(),
 		RegistrationNumber: entity.RegistrationNumber,
 		EntityType:         entity.EntityType,
 		OrganizationName:   entity.OrganisationName,
@@ -1356,7 +1360,7 @@ func (s service) GetIndividualDetails(ctx context.Context, request httpRequests.
 	}
 
 	return IndividualRegistrationResponse{
-		ID:        individual.ID,
+		ID:        individual.ID.String(),
 		IdNumber:  individual.IDNumber,
 		IdType:    individual.IDType,
 		FirstName: individual.FirstName,
@@ -1460,27 +1464,27 @@ func (s service) GetAddressFromVillageID(ctx context.Context, villageID uuid.UUI
 			return AddressResponse{}, pkgError.ValidationError[any](err, nil)
 		}
 		if au.Type == "VILLAGE" {
-			address.VillageId = au.ID
+			address.VillageId = au.ID.String()
 			address.Village = au.Name
 		}
 		if au.Type == "PARISH" {
-			address.ParishId = au.ID
+			address.ParishId = au.ID.String()
 			address.Parish = au.Name
 		}
 		if au.Type == "SUB-COUNTY" {
-			address.SubCountyId = au.ID
+			address.SubCountyId = au.ID.String()
 			address.SubCounty = au.Name
 		}
 		if au.Type == "COUNTY" {
-			address.CountyId = au.ID
+			address.CountyId = au.ID.String()
 			address.County = au.Name
 		}
 		if au.Type == "DISTRICT" {
-			address.DistrictId = au.ID
+			address.DistrictId = au.ID.String()
 			address.District = au.Name
 		}
 		if au.Type == "COUNTRY" {
-			address.CountryId = au.ID
+			address.CountryId = au.ID.String()
 			address.Country = au.Name
 		}
 		if !au.ParentID.Valid {
@@ -1618,7 +1622,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 	classifications := make([]string, 0)
 	classificationId := registration.ClassificationID
 	for {
-		classification, err := s.db.GetClassificationById(ctx, classificationId)
+		classification, err := s.db.GetClassificationById(ctx, classificationId.UUID)
 		if err != nil {
 			return "", nil
 		}
@@ -1626,19 +1630,19 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		if !classification.ParentID.Valid {
 			break
 		}
-		classificationId = classification.ParentID.UUID
+		classificationId = utils.NullUUID(classification.ParentID.UUID)
 	}
-	address, err := s.GetAddressFromVillageID(ctx, registration.VillageID)
+	address, err := s.GetAddressFromVillageID(ctx, registration.VillageID.UUID)
 	if err != nil {
 		return "", pkgError.ValidationError[any](errors.New(err.Error()), request)
 	}
 
-	dpoAddress, err := s.GetAddressFromVillageID(ctx, dpo.VillageID)
+	dpoAddress, err := s.GetAddressFromVillageID(ctx, utils.StringToUUID(dpo.VillageID))
 	if err != nil {
 		return "", pkgError.ValidationError[any](errors.New(err.Error()), request)
 	}
 
-	nationality, err := s.db.GetAdminUnitByID(ctx, registration.NationalityID)
+	nationality, err := s.db.GetAdminUnitByID(ctx, registration.NationalityID.UUID)
 	if err != nil {
 		return "", pkgError.ValidationError[any](errors.New(err.Error()), request)
 	}
@@ -1746,7 +1750,7 @@ func (s service) GetForm3(ctx context.Context, request httpRequests.PagedRequest
 	}
 
 	today := time.Now()
-	address, err := s.getAddressStringFromVillageID(ctx, registration.VillageID)
+	address, err := s.getAddressStringFromVillageID(ctx, registration.VillageID.UUID)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}

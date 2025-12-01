@@ -109,6 +109,13 @@ func NullUUID(value uuid.UUID) uuid.NullUUID {
 	return uuid.NullUUID{UUID: value, Valid: value != uuid.Nil}
 }
 
+func NullUUIDToString(value uuid.NullUUID) string {
+	if value.Valid {
+		return value.UUID.String()
+	}
+	return ""
+}
+
 func StringToTime(value string) time.Time {
 	layout1 := "2006-01-02" // Matches YYYY-MM-DD
 	visitDate, err := time.Parse(layout1, value)

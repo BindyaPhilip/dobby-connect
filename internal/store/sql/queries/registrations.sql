@@ -186,7 +186,6 @@ SELECT r.id           AS id,
        rg.name        as primary_regulator_name,
        r.is_banking,
        r.village_id,
-       au.name        as village,
        r.street_address,
        r.category,
        r.nature_of_business_id,
@@ -199,13 +198,12 @@ SELECT r.id           AS id,
        a.updated_at   AS application_updated_at
 FROM registrations r
          JOIN applications a ON a.id = r.application_id
-         JOIN regulators rg ON rg.id = r.primary_regulator_id
-         JOIN classifications cl ON cl.id = r.classification_id
-         JOIN nature_of_businesses nob ON nob.id = r.nature_of_business_id
-         JOIN admin_units au ON au.id = r.village_id
+         LEFT JOIN regulators rg ON rg.id = r.primary_regulator_id
+         LEFT JOIN classifications cl ON cl.id = r.classification_id
+         LEFT JOIN nature_of_businesses nob ON nob.id = r.nature_of_business_id
          LEFT JOIN entity_basic_details e ON e.registration_id = r.id AND r.type = 'ENTITY'
          LEFT JOIN individual_basic_details i ON i.registration_id = r.id AND r.type = 'INDIVIDUAL'
-WHERE a.tracking_number = $1::text;
+WHERE a.tracking_number = $1;
 
 -- name: GetRegistrationByApplicationID :one
 SELECT r.id           AS id,

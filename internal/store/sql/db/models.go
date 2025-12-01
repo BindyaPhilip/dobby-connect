@@ -1022,19 +1022,19 @@ type Registration struct {
 	ID                 uuid.UUID        `json:"id"`
 	Email              string           `json:"email"`
 	Phone              string           `json:"phone"`
-	ClassificationID   uuid.UUID        `json:"classificationId"`
+	ClassificationID   uuid.NullUUID    `json:"classificationId"`
 	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
 	IsBanking          bool             `json:"isBanking"`
-	VillageID          uuid.UUID        `json:"villageId"`
+	VillageID          uuid.NullUUID    `json:"villageId"`
 	StreetAddress      string           `json:"streetAddress"`
-	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
+	NatureOfBusinessID uuid.NullUUID    `json:"natureOfBusinessId"`
 	UpdatedAt          time.Time        `json:"updatedAt"`
 	ApplicationID      uuid.UUID        `json:"applicationId"`
 	Type               RegistrationType `json:"type"`
 	Category           pgtype.JSONB     `json:"category"`
 	DataSources        pgtype.JSONB     `json:"dataSources"`
 	OtherDescription   sql.NullString   `json:"otherDescription"`
-	NationalityID      uuid.UUID        `json:"nationalityId"`
+	NationalityID      uuid.NullUUID    `json:"nationalityId"`
 }
 
 type RegistrationBodiesAndPurposeOfDisclosure struct {

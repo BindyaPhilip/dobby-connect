@@ -4,13 +4,13 @@ CREATE TABLE registrations (
                                id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                                email VARCHAR(255) NOT NULL,
                                phone VARCHAR(20) NOT NULL,
-                               classification_id UUID NOT NULL REFERENCES classifications(id) ON DELETE CASCADE ON UPDATE CASCADE,
-                               primary_regulator_id UUID NULL REFERENCES regulators(id) ON DELETE SET NULL ON UPDATE CASCADE,
+                               classification_id UUID REFERENCES classifications(id) ON DELETE CASCADE ON UPDATE CASCADE,
+                               primary_regulator_id UUID REFERENCES regulators(id) ON DELETE SET NULL ON UPDATE CASCADE,
                                is_banking BOOLEAN NOT NULL,
-                               village_id UUID NOT NULL REFERENCES admin_units(id) ON DELETE CASCADE ON UPDATE CASCADE,
+                               village_id UUID REFERENCES admin_units(id) ON DELETE CASCADE ON UPDATE CASCADE,
                                street_address VARCHAR(255) NOT NULL,
-                               category VARCHAR(50) NOT NULL,
-                               nature_of_business_id UUID NOT NULL REFERENCES nature_of_businesses(id) ON DELETE CASCADE ON UPDATE CASCADE,
+                               category VARCHAR(50),
+                               nature_of_business_id UUID REFERENCES nature_of_businesses(id) ON DELETE CASCADE ON UPDATE CASCADE,
                                updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
 );
 

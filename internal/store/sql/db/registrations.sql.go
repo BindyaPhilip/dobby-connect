@@ -48,13 +48,13 @@ type CreateRegistrationParams struct {
 	Type               RegistrationType `json:"type"`
 	Email              string           `json:"email"`
 	Phone              string           `json:"phone"`
-	ClassificationID   uuid.UUID        `json:"classificationId"`
+	ClassificationID   uuid.NullUUID    `json:"classificationId"`
 	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
 	IsBanking          bool             `json:"isBanking"`
-	VillageID          uuid.UUID        `json:"villageId"`
+	VillageID          uuid.NullUUID    `json:"villageId"`
 	StreetAddress      string           `json:"streetAddress"`
 	Category           pgtype.JSONB     `json:"category"`
-	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
+	NatureOfBusinessID uuid.NullUUID    `json:"natureOfBusinessId"`
 }
 
 type CreateRegistrationRow struct {
@@ -63,13 +63,13 @@ type CreateRegistrationRow struct {
 	Type               RegistrationType `json:"type"`
 	Email              string           `json:"email"`
 	Phone              string           `json:"phone"`
-	ClassificationID   uuid.UUID        `json:"classificationId"`
+	ClassificationID   uuid.NullUUID    `json:"classificationId"`
 	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
 	IsBanking          bool             `json:"isBanking"`
-	VillageID          uuid.UUID        `json:"villageId"`
+	VillageID          uuid.NullUUID    `json:"villageId"`
 	StreetAddress      string           `json:"streetAddress"`
 	Category           pgtype.JSONB     `json:"category"`
-	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
+	NatureOfBusinessID uuid.NullUUID    `json:"natureOfBusinessId"`
 	UpdatedAt          time.Time        `json:"updatedAt"`
 }
 
@@ -160,16 +160,16 @@ type GetRegistrationByApplicationIDRow struct {
 	Phone                string           `json:"phone"`
 	DataSources          pgtype.JSONB     `json:"dataSources"`
 	OtherDescription     sql.NullString   `json:"otherDescription"`
-	ClassificationID     uuid.UUID        `json:"classificationId"`
+	ClassificationID     uuid.NullUUID    `json:"classificationId"`
 	Classification       string           `json:"classification"`
 	PrimaryRegulatorID   uuid.NullUUID    `json:"primaryRegulatorId"`
 	PrimaryRegulatorName string           `json:"primaryRegulatorName"`
-	NationalityID        uuid.UUID        `json:"nationalityId"`
+	NationalityID        uuid.NullUUID    `json:"nationalityId"`
 	IsBanking            bool             `json:"isBanking"`
-	VillageID            uuid.UUID        `json:"villageId"`
+	VillageID            uuid.NullUUID    `json:"villageId"`
 	StreetAddress        string           `json:"streetAddress"`
 	Category             pgtype.JSONB     `json:"category"`
-	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
+	NatureOfBusinessID   uuid.NullUUID    `json:"natureOfBusinessId"`
 	NatureOfBusiness     string           `json:"natureOfBusiness"`
 	BusinessUpdatedAt    time.Time        `json:"businessUpdatedAt"`
 	TrackingNumber       string           `json:"trackingNumber"`
@@ -236,7 +236,6 @@ SELECT r.id           AS id,
        rg.name        as primary_regulator_name,
        r.is_banking,
        r.village_id,
-       au.name        as village,
        r.street_address,
        r.category,
        r.nature_of_business_id,
@@ -249,13 +248,12 @@ SELECT r.id           AS id,
        a.updated_at   AS application_updated_at
 FROM registrations r
          JOIN applications a ON a.id = r.application_id
-         JOIN regulators rg ON rg.id = r.primary_regulator_id
-         JOIN classifications cl ON cl.id = r.classification_id
-         JOIN nature_of_businesses nob ON nob.id = r.nature_of_business_id
-         JOIN admin_units au ON au.id = r.village_id
+         LEFT JOIN regulators rg ON rg.id = r.primary_regulator_id
+         LEFT JOIN classifications cl ON cl.id = r.classification_id
+         LEFT JOIN nature_of_businesses nob ON nob.id = r.nature_of_business_id
          LEFT JOIN entity_basic_details e ON e.registration_id = r.id AND r.type = 'ENTITY'
          LEFT JOIN individual_basic_details i ON i.registration_id = r.id AND r.type = 'INDIVIDUAL'
-WHERE a.tracking_number = $1::text
+WHERE a.tracking_number = $1
 `
 
 type GetRegistrationByTrackingNumberRow struct {
@@ -268,18 +266,17 @@ type GetRegistrationByTrackingNumberRow struct {
 	Phone                string           `json:"phone"`
 	DataSources          pgtype.JSONB     `json:"dataSources"`
 	OtherDescription     sql.NullString   `json:"otherDescription"`
-	ClassificationID     uuid.UUID        `json:"classificationId"`
-	NationalityID        uuid.UUID        `json:"nationalityId"`
-	Classification       string           `json:"classification"`
+	ClassificationID     uuid.NullUUID    `json:"classificationId"`
+	NationalityID        uuid.NullUUID    `json:"nationalityId"`
+	Classification       sql.NullString   `json:"classification"`
 	PrimaryRegulatorID   uuid.NullUUID    `json:"primaryRegulatorId"`
-	PrimaryRegulatorName string           `json:"primaryRegulatorName"`
+	PrimaryRegulatorName sql.NullString   `json:"primaryRegulatorName"`
 	IsBanking            bool             `json:"isBanking"`
-	VillageID            uuid.UUID        `json:"villageId"`
-	Village              string           `json:"village"`
+	VillageID            uuid.NullUUID    `json:"villageId"`
 	StreetAddress        string           `json:"streetAddress"`
 	Category             pgtype.JSONB     `json:"category"`
-	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
-	NatureOfBusiness     string           `json:"natureOfBusiness"`
+	NatureOfBusinessID   uuid.NullUUID    `json:"natureOfBusinessId"`
+	NatureOfBusiness     sql.NullString   `json:"natureOfBusiness"`
 	BusinessUpdatedAt    time.Time        `json:"businessUpdatedAt"`
 	TrackingNumber       string           `json:"trackingNumber"`
 	ApplicationType      string           `json:"applicationType"`
@@ -288,8 +285,8 @@ type GetRegistrationByTrackingNumberRow struct {
 	ApplicationUpdatedAt time.Time        `json:"applicationUpdatedAt"`
 }
 
-func (q *Queries) GetRegistrationByTrackingNumber(ctx context.Context, dollar_1 string) (GetRegistrationByTrackingNumberRow, error) {
-	row := q.db.QueryRow(ctx, getRegistrationByTrackingNumber, dollar_1)
+func (q *Queries) GetRegistrationByTrackingNumber(ctx context.Context, trackingNumber string) (GetRegistrationByTrackingNumberRow, error) {
+	row := q.db.QueryRow(ctx, getRegistrationByTrackingNumber, trackingNumber)
 	var i GetRegistrationByTrackingNumberRow
 	err := row.Scan(
 		&i.ID,
@@ -308,7 +305,6 @@ func (q *Queries) GetRegistrationByTrackingNumber(ctx context.Context, dollar_1 
 		&i.PrimaryRegulatorName,
 		&i.IsBanking,
 		&i.VillageID,
-		&i.Village,
 		&i.StreetAddress,
 		&i.Category,
 		&i.NatureOfBusinessID,
@@ -413,14 +409,14 @@ type ListRegistrationsRow struct {
 	Email                string           `json:"email"`
 	Type                 RegistrationType `json:"type"`
 	Phone                string           `json:"phone"`
-	ClassificationID     uuid.UUID        `json:"classificationId"`
+	ClassificationID     uuid.NullUUID    `json:"classificationId"`
 	PrimaryRegulatorID   uuid.NullUUID    `json:"primaryRegulatorId"`
 	IsBanking            bool             `json:"isBanking"`
-	VillageID            uuid.UUID        `json:"villageId"`
+	VillageID            uuid.NullUUID    `json:"villageId"`
 	StreetAddress        string           `json:"streetAddress"`
 	Category             pgtype.JSONB     `json:"category"`
-	NationalityID        uuid.UUID        `json:"nationalityId"`
-	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
+	NationalityID        uuid.NullUUID    `json:"nationalityId"`
+	NatureOfBusinessID   uuid.NullUUID    `json:"natureOfBusinessId"`
 	BusinessUpdatedAt    time.Time        `json:"businessUpdatedAt"`
 	TrackingNumber       string           `json:"trackingNumber"`
 	ApplicationType      string           `json:"applicationType"`
@@ -604,14 +600,14 @@ type UpsertRegistrationParams struct {
 	Type               RegistrationType `json:"type"`
 	Email              string           `json:"email"`
 	Phone              string           `json:"phone"`
-	ClassificationID   uuid.UUID        `json:"classificationId"`
+	ClassificationID   uuid.NullUUID    `json:"classificationId"`
 	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
 	IsBanking          bool             `json:"isBanking"`
-	VillageID          uuid.UUID        `json:"villageId"`
+	VillageID          uuid.NullUUID    `json:"villageId"`
 	StreetAddress      string           `json:"streetAddress"`
 	Category           pgtype.JSONB     `json:"category"`
-	NationalityID      uuid.UUID        `json:"nationalityId"`
-	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
+	NationalityID      uuid.NullUUID    `json:"nationalityId"`
+	NatureOfBusinessID uuid.NullUUID    `json:"natureOfBusinessId"`
 }
 
 func (q *Queries) UpsertRegistration(ctx context.Context, arg UpsertRegistrationParams) (Registration, error) {

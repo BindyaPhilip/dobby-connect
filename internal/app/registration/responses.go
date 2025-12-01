@@ -1,7 +1,6 @@
 package registration
 
 import (
-	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 )
 
@@ -12,13 +11,13 @@ type ApiResponse struct {
 }
 
 type ClassificationResponse struct {
-	ID          uuid.UUID `json:"id"`
-	Description string    `json:"description"`
+	ID          string `json:"id"`
+	Description string `json:"description"`
 }
 
 type RegistrationResponse struct {
-	ID                 uuid.UUID                `json:"id"`
-	ApplicationId      uuid.UUID                `json:"applicationId"`
+	ID                 string                   `json:"id"`
+	ApplicationId      string                   `json:"applicationId"`
 	TrackingNumber     string                   `json:"trackingNumber"`
 	RegistrationNumber string                   `json:"registrationNumber,omitempty"`
 	EntityType         string                   `json:"entityType,omitempty"`
@@ -30,17 +29,17 @@ type RegistrationResponse struct {
 	Status             string                   `json:"status"`
 	Email              string                   `json:"email"`
 	Phone              string                   `json:"phone"`
-	ClassificationId   uuid.UUID                `json:"classificationId"`
+	ClassificationId   string                   `json:"classificationId"`
 	Classifications    []ClassificationResponse `json:"classifications"`
-	PrimaryRegulatorId uuid.UUID                `json:"primaryRegulatorId"`
+	PrimaryRegulatorId string                   `json:"primaryRegulatorId"`
 	PrimaryRegulator   string                   `json:"primaryRegulator"`
 	IsBanking          bool                     `json:"isBanking"`
-	VillageId          uuid.UUID                `json:"villageId"`
+	VillageId          string                   `json:"villageId"`
 	Address            AddressResponse          `json:"address"`
-	NationalityId      uuid.UUID                `json:"nationalityId"`
+	NationalityId      string                   `json:"nationalityId"`
 	StreetAddress      string                   `json:"streetAddress"`
 	Category           []string                 `json:"category"`
-	NatureOfBusinessId uuid.UUID                `json:"natureOfBusinessId"`
+	NatureOfBusinessId string                   `json:"natureOfBusinessId"`
 	NatureOfBusiness   string                   `json:"natureOfBusiness"`
 	Type               string                   `json:"type"`
 	CreatedAt          string                   `json:"createdAt"`
@@ -48,24 +47,24 @@ type RegistrationResponse struct {
 }
 
 type RegistrationRowResponse struct {
-	ID                 uuid.UUID   `json:"id"`
-	ApplicationId      uuid.UUID   `json:"applicationId"`
+	ID                 string      `json:"id"`
+	ApplicationId      string      `json:"applicationId"`
 	Name               string      `json:"name"`
 	TrackingNumber     string      `json:"trackingNumber"`
 	Status             string      `json:"status"`
 	Email              string      `json:"email"`
 	Phone              string      `json:"phone"`
 	Handlers           interface{} `json:"handlers,omitempty"`
-	ClassificationId   uuid.UUID   `json:"classificationId"`
+	ClassificationId   string      `json:"classificationId"`
 	Classification     string      `json:"classification"`
-	PrimaryRegulatorId uuid.UUID   `json:"primaryRegulatorId"`
+	PrimaryRegulatorId string      `json:"primaryRegulatorId"`
 	PrimaryRegulator   string      `json:"primaryRegulator"`
 	IsBanking          bool        `json:"isBanking"`
-	VillageId          uuid.UUID   `json:"villageId"`
+	VillageId          string      `json:"villageId"`
 	Village            string      `json:"village"`
 	StreetAddress      string      `json:"streetAddress"`
 	Category           []string    `json:"category"`
-	NatureOfBusinessId uuid.UUID   `json:"natureOfBusinessId"`
+	NatureOfBusinessId string      `json:"natureOfBusinessId"`
 	NatureOfBusiness   string      `json:"natureOfBusiness"`
 	Type               string      `json:"type"`
 	CreatedAt          string      `json:"createdAt"`
@@ -73,18 +72,18 @@ type RegistrationRowResponse struct {
 }
 
 type DataCollectionPurposeResponse struct {
-	TrackingNumber         string    `json:"trackingNumber"`
-	Purpose                string    `json:"purpose"`
-	LawForDataCollectionId uuid.UUID `json:"lawForDataCollectionId"`
-	LawForDataCollection   string    `json:"lawForDataCollection"`
-	TotalRecords           int64     `json:"totalRecords"`
-	PercentageAnnualGrowth float32   `json:"percentageAnnualGrowth"`
-	RetentionPeriod        int64     `json:"retentionPeriod"`
+	TrackingNumber         string  `json:"trackingNumber"`
+	Purpose                string  `json:"purpose"`
+	LawForDataCollectionId string  `json:"lawForDataCollectionId"`
+	LawForDataCollection   string  `json:"lawForDataCollection"`
+	TotalRecords           int64   `json:"totalRecords"`
+	PercentageAnnualGrowth float32 `json:"percentageAnnualGrowth"`
+	RetentionPeriod        int64   `json:"retentionPeriod"`
 }
 type PersonBodyPurposeResponse struct {
-	TrackingNumber string    `json:"trackingNumber"`
-	PersonBodyID   uuid.UUID `json:"personBodyID"`
-	PurposeID      uuid.UUID `json:"purposeID"`
+	TrackingNumber string `json:"trackingNumber"`
+	PersonBodyID   string `json:"personBodyID"`
+	PurposeID      string `json:"purposeID"`
 }
 
 type SecurityMeasuresResponse struct {
@@ -93,23 +92,23 @@ type SecurityMeasuresResponse struct {
 }
 
 type IdName struct {
-	ID   uuid.UUID `json:"id"`
-	Name string    `json:"name"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 type AddressResponse struct {
-	VillageId   uuid.UUID `json:"villageId"`
-	Village     string    `json:"village"`
-	ParishId    uuid.UUID `json:"parishId"`
-	Parish      string    `json:"parish"`
-	SubCountyId uuid.UUID `json:"subCountyId"`
-	SubCounty   string    `json:"subCounty"`
-	County      string    `json:"county"`
-	CountyId    uuid.UUID `json:"countyId"`
-	District    string    `json:"district"`
-	DistrictId  uuid.UUID `json:"districtId"`
-	CountryId   uuid.UUID `json:"countryId"`
-	Country     string    `json:"country"`
+	VillageId   string `json:"villageId"`
+	Village     string `json:"village"`
+	ParishId    string `json:"parishId"`
+	Parish      string `json:"parish"`
+	SubCountyId string `json:"subCountyId"`
+	SubCounty   string `json:"subCounty"`
+	County      string `json:"county"`
+	CountyId    string `json:"countyId"`
+	District    string `json:"district"`
+	DistrictId  string `json:"districtId"`
+	CountryId   string `json:"countryId"`
+	Country     string `json:"country"`
 }
 
 type DpoDetailsResponse struct {
@@ -121,9 +120,9 @@ type DpoDetailsResponse struct {
 	LastName          string          `json:"lastName"`
 	YearsOfExperience int             `json:"yearsOfExperience"`
 	OtherTitles       []string        `json:"otherTitles"`
-	VillageID         uuid.UUID       `json:"villageId"`
+	VillageID         string          `json:"villageId"`
 	Address           AddressResponse `json:"address"`
-	TitleID           uuid.UUID       `json:"titleId"`
+	TitleID           string          `json:"titleId"`
 	TitleName         string          `json:"titleName"`
 	// Relationships
 	Memberships    []IdName `json:"memberships"`
@@ -132,18 +131,18 @@ type DpoDetailsResponse struct {
 }
 
 type EntityRegistrationResponse struct {
-	ID                 uuid.UUID `json:"id"`
-	RegistrationNumber string    `json:"registrationNumber" validate:"required"`
-	EntityType         string    `json:"entityType" validate:"required"`
-	OrganizationName   string    `json:"organizationName" validate:"required"`
+	ID                 string `json:"id"`
+	RegistrationNumber string `json:"registrationNumber" validate:"required"`
+	EntityType         string `json:"entityType" validate:"required"`
+	OrganizationName   string `json:"organizationName" validate:"required"`
 }
 
 type IndividualRegistrationResponse struct {
-	ID        uuid.UUID `json:"id"`
-	IdNumber  string    `json:"idNumber" validate:"required"`
-	IdType    string    `json:"idType" validate:"required"`
-	FirstName string    `json:"firstName" validate:"required"`
-	LastName  string    `json:"lastName" validate:"required"`
+	ID        string `json:"id"`
+	IdNumber  string `json:"idNumber" validate:"required"`
+	IdType    string `json:"idType" validate:"required"`
+	FirstName string `json:"firstName" validate:"required"`
+	LastName  string `json:"lastName" validate:"required"`
 }
 
 type DataCategoryResponse struct {
@@ -159,9 +158,9 @@ type ChildrenDataCategoryResponse struct {
 }
 
 type AttachmentResponse struct {
-	ID       uuid.UUID `json:"id"`
-	Key      string    `json:"key"`
-	FileName string    `json:"fileName"`
+	ID       string `json:"id"`
+	Key      string `json:"key"`
+	FileName string `json:"fileName"`
 }
 
 type AttachmentUploadResponse struct {
@@ -170,19 +169,19 @@ type AttachmentUploadResponse struct {
 }
 
 type DisclosureBodyAndPurposeResponse struct {
-	ID          uuid.UUID `json:"id"`
-	BodyID      uuid.UUID `json:"bodyId"`
-	BodyName    string    `json:"bodyName"`
-	PurposeID   uuid.UUID `json:"purposeId"`
-	PurposeName string    `json:"purposeName"`
+	ID          string `json:"id"`
+	BodyID      string `json:"bodyId"`
+	BodyName    string `json:"bodyName"`
+	PurposeID   string `json:"purposeId"`
+	PurposeName string `json:"purposeName"`
 }
 
 type DisclosureCountryAndPurposeResponse struct {
-	ID          uuid.UUID `json:"id"`
-	CountryID   uuid.UUID `json:"countryId"`
-	CountryName string    `json:"countryName"`
-	Description string    `json:"description"`
-	Purpose     string    `json:"purpose"`
+	ID          string `json:"id"`
+	CountryID   string `json:"countryId"`
+	CountryName string `json:"countryName"`
+	Description string `json:"description"`
+	Purpose     string `json:"purpose"`
 }
 
 type DataDisclosureTransferResponse struct {
