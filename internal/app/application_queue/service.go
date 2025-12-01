@@ -505,6 +505,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		return "", pkgError.SQLError[any](errors.New("Unable to update task status "), request)
 	}
 	var email, phone, notificationTemplate string
+	fmt.Println(app.Type)
 	switch app.Type {
 	case utils.ApplicationTypeRegistration:
 	case utils.ApplicationTypeRenewal:
