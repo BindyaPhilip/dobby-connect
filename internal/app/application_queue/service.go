@@ -729,12 +729,12 @@ func (s service) approveComplaint(ctx context.Context, qtx *db.Queries, user aut
 		"COMPLAINTS_DECISION",
 		app.TrackingNumber,
 		map[string]any{
-			"Cover": map[string]any{
+			"Cover": map[string]string{
 				"Ref":            app.TrackingNumber,
 				"Date":           approvalTime.Format("2nd January 2006"),
 				"Recipient":      complaint.OrganizationName,
-				"AddressLine1":   complaint.OrganizationAddress,
-				"AddressLine2":   complaint.OrganizationAddress,
+				"AddressLine1":   utils.SQLNullStringToString(complaint.OrganizationAddress),
+				"AddressLine2":   utils.SQLNullStringToString(complaint.OrganizationAddress),
 				"Complainant":    fmt.Sprintf("%s %s", person.FirstName, person.LastName),
 				"Respondent":     complaint.OrganizationName,
 				"SignatoryName":  user.FirstName,

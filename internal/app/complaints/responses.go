@@ -64,19 +64,20 @@ type ComplaintAttachmentsResponse struct {
 }
 
 type ListComplaintsResponse struct {
-	ID                   uuid.UUID `json:"id"`
-	ApplicationID        uuid.UUID `json:"applicationId"`
-	TrackingNumber       string    `json:"trackingNumber"`
-	ApplicationStatus    string    `json:"applicationStatus"`
-	ComplaintTypeCode    string    `json:"complaintTypeCode"`
-	ComplaintTypeLabel   string    `json:"complaintTypeLabel"`
-	OrganizationName     string    `json:"organizationName"`
-	OrganizationEmail    string    `json:"organizationEmail"`
-	PersonFirstName      string    `json:"personFirstName"`
-	PersonLastName       string    `json:"personLastName"`
-	PersonEmail          string    `json:"personEmail"`
-	PersonPhone          string    `json:"personPhone"`
-	PersonSubmissionType string    `json:"personSubmissionType"`
-	CreatedAt            string    `json:"createdAt"`
-	UpdatedAt            string    `json:"updatedAt"`
+	ID                   uuid.UUID   `json:"id"`
+	ApplicationID        uuid.UUID   `json:"applicationId"`
+	TrackingNumber       string      `json:"trackingNumber"`
+	ApplicationStatus    string      `json:"applicationStatus"`
+	ComplaintTypeCode    string      `json:"complaintTypeCode"`
+	ComplaintTypeLabel   string      `json:"complaintTypeLabel"`
+	OrganizationName     string      `json:"organizationName"`
+	OrganizationEmail    string      `json:"organizationEmail"`
+	PersonFirstName      string      `json:"personFirstName"`
+	PersonLastName       string      `json:"personLastName"`
+	PersonEmail          string      `json:"personEmail"`
+	PersonPhone          string      `json:"personPhone"`
+	Handlers             interface{} `json:"handlers,omitempty"`
+	PersonSubmissionType string      `json:"personSubmissionType"`
+	CreatedAt            string      `json:"createdAt"`
+	UpdatedAt            string      `json:"updatedAt"`
 }

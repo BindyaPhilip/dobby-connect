@@ -666,6 +666,7 @@ func (s service) ListComplaints(ctx context.Context, request httpRequests.PagedR
 			ComplaintTypeLabel:   c.ComplaintTypeLabel,
 			OrganizationName:     c.OrganizationName,
 			OrganizationEmail:    utils.SQLNullStringToString(c.OrganizationEmail),
+			Handlers:             c.Handlers,
 			PersonFirstName:      c.FirstName,
 			PersonLastName:       c.LastName,
 			PersonEmail:          c.PersonEmail,
