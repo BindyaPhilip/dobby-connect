@@ -38,7 +38,6 @@ type RegistrationServiceImpl interface {
 	SaveDataDisclosure(ctx context.Context, request DataDisclosureTransferRequest) (string, pkgError.Error)
 	SaveSecurityMeasures(ctx context.Context, request SecurityMeasuresRequest) (string, pkgError.Error)
 	SaveAttachments(ctx context.Context, request AttachmentUploadRequest) (string, pkgError.Error)
-	SubmitApplication(ctx context.Context, request SubmitApplicationRequest) (string, pkgError.Error)
 
 	GetRegistrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetUserRegistrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
@@ -1388,92 +1387,6 @@ func (s service) GetIndividualDetails(ctx context.Context, request httpRequests.
 		FirstName: individual.FirstName,
 		LastName:  individual.LastName,
 	}, nil
-}
-
-func (s service) SubmitApplication(ctx context.Context, request SubmitApplicationRequest) (string, pkgError.Error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil {
-		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
-	}
-
-	reg, err := s.canUpdate(ctx, request.TrackingNumber)
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
-	if reg.ApplicationStatus != utils.ApplicationStatusQueried {
-		return "", pkgError.ValidationError[any](fmt.Errorf("reg is not in queried status"), request)
-	}
-
-	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
-
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
-	}
-
-	defer func() {
-		if r := recover(); r != nil {
-			_ = tx.Rollback(ctx)
-			panic(r)
-		} else if err != nil {
-
-			_ = tx.Rollback(ctx)
-		}
-	}()
-
-	qtx := s.db.WithTx(tx)
-	newApplicationStatus := utils.ApplicationStatusSubmitted
-
-	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     reg.ApplicationID,
-		Status: newApplicationStatus,
-	})
-
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Updating status error: "+err.Error()), request)
-	}
-
-	var data pgtype.JSONB
-	err = data.Set(nil)
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
-
-	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-		ApplicationID: reg.ApplicationID,
-		Status:        newApplicationStatus,
-		Type:          "USER",
-		UserID:        user.ID(),
-		Data:          data,
-		Description:   utils.StringToNullString(request.Comment),
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Creating reg status error: "+err.Error()), request)
-	}
-
-	queriedTasks, err := qtx.FindQueriedTasksForApplication(ctx, reg.ApplicationID)
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-
-	for _, queried := range queriedTasks {
-		_, err = qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
-			ApplicationID: reg.ApplicationID,
-			ApprovalLevel: queried.ApprovalLevel,
-			UserType:      string(queried.Type),
-		})
-		if err != nil {
-			return "", pkgError.SQLError[any](errors.New("Creating pending actions error: "+err.Error()), request)
-		}
-
-	}
-
-	err = tx.Commit(ctx)
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
-	}
-
-	return request.TrackingNumber, nil
-
 }
 
 func (s service) GetAddressFromVillageID(ctx context.Context, villageID uuid.UUID) (AddressResponse, pkgError.Error) {

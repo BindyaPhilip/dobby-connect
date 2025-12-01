@@ -8,6 +8,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
@@ -146,6 +147,49 @@ type ListApplicationStatusByIDAndStatusParams struct {
 
 func (q *Queries) ListApplicationStatusByIDAndStatus(ctx context.Context, arg ListApplicationStatusByIDAndStatusParams) ([]ApplicationStatus, error) {
 	rows, err := q.db.Query(ctx, listApplicationStatusByIDAndStatus, arg.ApplicationID, arg.Status)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ApplicationStatus
+	for rows.Next() {
+		var i ApplicationStatus
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.Status,
+			&i.UserID,
+			&i.Type,
+			&i.Description,
+			&i.CreatedAt,
+			&i.Data,
+			&i.Level,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listApplicationStatusByIDAndStatusSince = `-- name: ListApplicationStatusByIDAndStatusSince :many
+SELECT id, application_id, status, user_id, type, description, created_at, data, level
+FROM application_statuses
+WHERE application_id = $1 AND status = $2 AND created_at >= $3
+ORDER BY created_at DESC
+`
+
+type ListApplicationStatusByIDAndStatusSinceParams struct {
+	ApplicationID uuid.UUID `json:"applicationId"`
+	Status        string    `json:"status"`
+	CreatedAt     time.Time `json:"createdAt"`
+}
+
+func (q *Queries) ListApplicationStatusByIDAndStatusSince(ctx context.Context, arg ListApplicationStatusByIDAndStatusSinceParams) ([]ApplicationStatus, error) {
+	rows, err := q.db.Query(ctx, listApplicationStatusByIDAndStatusSince, arg.ApplicationID, arg.Status, arg.CreatedAt)
 	if err != nil {
 		return nil, err
 	}

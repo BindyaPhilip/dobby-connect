@@ -18,7 +18,7 @@ INSERT INTO applications (tracking_number,
                           user_id)
 VALUES (generate_tracking_number($1), $2, $3, $4)
 RETURNING
-    id, tracking_number, type, status, created_at, updated_at, user_id
+    id, tracking_number, type, status, created_at, updated_at, user_id, query_responded_at
 `
 
 type CreateApplicationParams struct {
@@ -44,12 +44,13 @@ func (q *Queries) CreateApplication(ctx context.Context, arg CreateApplicationPa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.UserID,
+		&i.QueryRespondedAt,
 	)
 	return i, err
 }
 
 const findApplicationByID = `-- name: FindApplicationByID :one
-SELECT id, tracking_number, type, status, created_at, updated_at, user_id
+SELECT id, tracking_number, type, status, created_at, updated_at, user_id, query_responded_at
 FROM applications
 WHERE id = $1
 `
@@ -65,12 +66,13 @@ func (q *Queries) FindApplicationByID(ctx context.Context, id uuid.UUID) (Applic
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.UserID,
+		&i.QueryRespondedAt,
 	)
 	return i, err
 }
 
 const getApplicationByTrackingNumber = `-- name: GetApplicationByTrackingNumber :one
-SELECT id, tracking_number, type, status, created_at, updated_at, user_id
+SELECT id, tracking_number, type, status, created_at, updated_at, user_id, query_responded_at
 FROM applications
 WHERE tracking_number = $1
 `
@@ -86,12 +88,13 @@ func (q *Queries) GetApplicationByTrackingNumber(ctx context.Context, trackingNu
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.UserID,
+		&i.QueryRespondedAt,
 	)
 	return i, err
 }
 
 const getApplicationByUserIdStatusAndType = `-- name: GetApplicationByUserIdStatusAndType :one
-SELECT id, tracking_number, type, status, created_at, updated_at, user_id
+SELECT id, tracking_number, type, status, created_at, updated_at, user_id, query_responded_at
 FROM applications
 WHERE user_id = $1
   AND status = $2
@@ -115,6 +118,7 @@ func (q *Queries) GetApplicationByUserIdStatusAndType(ctx context.Context, arg G
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.UserID,
+		&i.QueryRespondedAt,
 	)
 	return i, err
 }
@@ -184,13 +188,36 @@ func (q *Queries) GetApplicationStatisticsWithStatus(ctx context.Context) ([]Get
 	return items, nil
 }
 
+const updateApplicationRespondedAt = `-- name: UpdateApplicationRespondedAt :one
+UPDATE applications
+SET query_responded_at = NOW()
+WHERE id = $1
+RETURNING id, tracking_number, type, status, created_at, updated_at, user_id, query_responded_at
+`
+
+func (q *Queries) UpdateApplicationRespondedAt(ctx context.Context, id uuid.UUID) (Application, error) {
+	row := q.db.QueryRow(ctx, updateApplicationRespondedAt, id)
+	var i Application
+	err := row.Scan(
+		&i.ID,
+		&i.TrackingNumber,
+		&i.Type,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.UserID,
+		&i.QueryRespondedAt,
+	)
+	return i, err
+}
+
 const updateApplicationStatus = `-- name: UpdateApplicationStatus :one
 UPDATE applications
 SET status     = $2,
     updated_at = NOW()
 WHERE id = $1
 RETURNING
-    id, tracking_number, type, status, created_at, updated_at, user_id
+    id, tracking_number, type, status, created_at, updated_at, user_id, query_responded_at
 `
 
 type UpdateApplicationStatusParams struct {
@@ -209,6 +236,7 @@ func (q *Queries) UpdateApplicationStatus(ctx context.Context, arg UpdateApplica
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.UserID,
+		&i.QueryRespondedAt,
 	)
 	return i, err
 }

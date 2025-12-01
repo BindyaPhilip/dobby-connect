@@ -57,3 +57,8 @@ type ApprovalRequest struct {
 	Decision        Decision         `json:"decision,omitempty"`
 	Recommendations []Recommendation `json:"recommendations,omitempty"`
 }
+
+type QueryResponseRequest struct {
+	TrackingNumber string `json:"trackingNumber"`
+	Comment        string `json:"comment"`
+}

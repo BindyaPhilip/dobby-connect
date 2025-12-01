@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -144,7 +145,7 @@ func (q *Queries) GetRegistryByRegistrationNumber(ctx context.Context, registrat
 }
 
 const getRegistryEntityById = `-- name: GetRegistryEntityById :one
-SELECT r.id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, r.status, commencement_date, r.created_at, r.updated_at, r.type, r.user_id, pdpo_registration_number, category, nationality_id, a.id, tracking_number, a.type, a.status, a.created_at, a.updated_at, a.user_id
+SELECT r.id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, r.status, commencement_date, r.created_at, r.updated_at, r.type, r.user_id, pdpo_registration_number, category, nationality_id, a.id, tracking_number, a.type, a.status, a.created_at, a.updated_at, a.user_id, query_responded_at
 FROM registry r
          JOIN applications a ON a.id = r.application_id
 WHERE r.id = $1
@@ -180,6 +181,7 @@ type GetRegistryEntityByIdRow struct {
 	CreatedAt_2            time.Time        `json:"createdAt2"`
 	UpdatedAt_2            time.Time        `json:"updatedAt2"`
 	UserID_2               uuid.NullUUID    `json:"userId2"`
+	QueryRespondedAt       sql.NullTime     `json:"queryRespondedAt"`
 }
 
 func (q *Queries) GetRegistryEntityById(ctx context.Context, id uuid.UUID) (GetRegistryEntityByIdRow, error) {
@@ -215,6 +217,7 @@ func (q *Queries) GetRegistryEntityById(ctx context.Context, id uuid.UUID) (GetR
 		&i.CreatedAt_2,
 		&i.UpdatedAt_2,
 		&i.UserID_2,
+		&i.QueryRespondedAt,
 	)
 	return i, err
 }

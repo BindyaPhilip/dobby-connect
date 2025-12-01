@@ -32,6 +32,12 @@ WHERE id = $1
 RETURNING
     *;
 
+-- name: UpdateApplicationRespondedAt :one
+UPDATE applications
+SET query_responded_at = NOW()
+WHERE id = $1
+RETURNING *;
+
 -- name: GetApplicationStatistics :many
 SELECT type, COUNT(*)
 from applications

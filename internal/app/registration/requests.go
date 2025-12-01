@@ -113,10 +113,6 @@ type AttachmentUploadRequest struct {
 	TrackingNumber string              `json:"trackingNumber"`
 	Attachments    []AttachmentRequest `json:"attachments" validate:"required"`
 }
-type SubmitApplicationRequest struct {
-	TrackingNumber string `json:"trackingNumber"`
-	Comment        string `json:"comment"`
-}
 
 type RetryAccountCreationRequest struct {
 	TrackingNumber string `json:"trackingNumber"`

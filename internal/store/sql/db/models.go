@@ -355,13 +355,14 @@ type AdminUnit struct {
 }
 
 type Application struct {
-	ID             uuid.UUID     `json:"id"`
-	TrackingNumber string        `json:"trackingNumber"`
-	Type           string        `json:"type"`
-	Status         string        `json:"status"`
-	CreatedAt      time.Time     `json:"createdAt"`
-	UpdatedAt      time.Time     `json:"updatedAt"`
-	UserID         uuid.NullUUID `json:"userId"`
+	ID               uuid.UUID     `json:"id"`
+	TrackingNumber   string        `json:"trackingNumber"`
+	Type             string        `json:"type"`
+	Status           string        `json:"status"`
+	CreatedAt        time.Time     `json:"createdAt"`
+	UpdatedAt        time.Time     `json:"updatedAt"`
+	UserID           uuid.NullUUID `json:"userId"`
+	QueryRespondedAt sql.NullTime  `json:"queryRespondedAt"`
 }
 
 type ApplicationAttachment struct {

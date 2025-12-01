@@ -14,6 +14,12 @@ FROM application_statuses
 WHERE application_id = $1 AND status = $2
 ORDER BY created_at DESC;
 
+-- name: ListApplicationStatusByIDAndStatusSince :many
+SELECT *
+FROM application_statuses
+WHERE application_id = $1 AND status = $2 AND created_at >= $3
+ORDER BY created_at DESC;
+
 -- name: ListApplicationStatusByTrackingNumber :many
 SELECT aps.*
 FROM application_statuses aps
