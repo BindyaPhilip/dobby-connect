@@ -410,6 +410,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 	case utils.ApplicationTypeRegistration:
 	case utils.ApplicationTypeRenewal:
 	case utils.ApplicationTypeChangeOfParticulars:
+		fmt.Println("Heading to approve registration")
 		resultErr = s.approveRegistration(ctx, qtx, user, app, request)
 		if resultErr != nil {
 			return "", resultErr
