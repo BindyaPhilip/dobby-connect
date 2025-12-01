@@ -513,6 +513,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
+		fmt.Println("QUERYING INSIDE REGISTRATION")
 		email = registration.Email
 		phone = registration.Phone
 		notificationTemplate = external.TemplateRegistrationQueried
