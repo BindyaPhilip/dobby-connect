@@ -388,7 +388,10 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		return app.TrackingNumber, nil
 	}
 
-	switch app.Type {
+	fmt.Println(app.Type)
+	fmt.Println(strings.TrimSpace(strings.ToUpper(app.Type)))
+	fmt.Println(utils.ApplicationTypeRegistration == strings.TrimSpace(strings.ToUpper(app.Type)))
+	switch strings.TrimSpace(strings.ToUpper(app.Type)) {
 	case utils.ApplicationTypeCompliance:
 		resultErr = s.approveCompliance(ctx, qtx, user, app, request)
 		if resultErr != nil {
@@ -506,7 +509,9 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	}
 	var email, phone, notificationTemplate string
 	fmt.Println(app.Type)
-	switch app.Type {
+	fmt.Println(strings.TrimSpace(strings.ToUpper(app.Type)))
+	fmt.Println(utils.ApplicationTypeRegistration == strings.TrimSpace(strings.ToUpper(app.Type)))
+	switch strings.TrimSpace(strings.ToUpper(app.Type)) {
 	case utils.ApplicationTypeRegistration:
 	case utils.ApplicationTypeRenewal:
 	case utils.ApplicationTypeChangeOfParticulars:
