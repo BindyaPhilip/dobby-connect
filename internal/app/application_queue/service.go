@@ -579,8 +579,16 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 }
 
 func (s service) GetQueryResponse(ctx context.Context, request httpRequests.PagedRequest) ([]QueryResponse, pkgError.Error) {
+	if request.TrackingNumber == "" {
+		return []QueryResponse{}, pkgError.ValidationError[any](errors.New("No tracking number provided"), request)
+	}
+	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return []QueryResponse{}, pkgError.SQLError[any](err, request)
+	}
 	data, err := s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
-		utils.StringToUUID(request.Query.(string)), utils.ApplicationStatusQueried,
+		ApplicationID: app.ID,
+		Status:        utils.ApplicationStatusQueried,
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -612,7 +620,15 @@ func (s service) GetQueryResponse(ctx context.Context, request httpRequests.Page
 }
 
 func (s service) GetLatestQueryResponse(ctx context.Context, request httpRequests.PagedRequest) (QueryResponse, pkgError.Error) {
-	d, err := s.db.GetLastEntryByApplicationId(ctx, utils.StringToUUID(request.Query.(string)))
+	if request.TrackingNumber == "" {
+		return QueryResponse{}, pkgError.ValidationError[any](errors.New("No tracking number provided"), request)
+	}
+	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return QueryResponse{}, pkgError.SQLError[any](err, request)
+	}
+
+	d, err := s.db.GetLastEntryByApplicationId(ctx, app.ID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return QueryResponse{}, nil
