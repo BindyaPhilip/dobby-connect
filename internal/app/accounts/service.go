@@ -3,6 +3,7 @@ package accounts
 import (
 	"context"
 	"fmt"
+	"github.com/jackc/pgx/v4"
 	"log"
 	"time"
 
@@ -42,26 +43,61 @@ type service struct {
 func (s service) GetAccount(ctx context.Context, request httpRequests.PagedRequest) (AccountResponse, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		return AccountResponse{}, pkgError.InternalError[any](fmt.Errorf("user not autenticated"), nil)
+		return AccountResponse{}, pkgError.InternalError[any](
+			fmt.Errorf("user not authenticated: %w", err),
+			nil,
+		)
 	}
+
 	account, err := s.db.GetAccountByUserID(ctx, user.ID())
 	if err != nil {
-		return AccountResponse{}, pkgError.SQLError[any](fmt.Errorf("account not found"), err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return AccountResponse{}, pkgError.NotFoundError[any](
+				fmt.Errorf("account not found for user"),
+				request,
+			)
+		}
+		return AccountResponse{}, pkgError.SQLError[any](
+			fmt.Errorf("failed to get account: %w", err),
+			request,
+		)
 	}
+
+	// Handle nullable fields safely
+	var name, firstName, lastName string
+	if account.Name.Valid {
+		name = account.Name.String
+	}
+	if account.FirstName.Valid {
+		firstName = account.FirstName.String
+	}
+	if account.LastName.Valid {
+		lastName = account.LastName.String
+	}
+
+	// Format timestamps safely
+	var createdAt, updatedAt string
+	if !account.CreatedAt.IsZero() {
+		createdAt = account.CreatedAt.Format(time.RFC3339) // Or your preferred format
+	}
+	if !account.UpdatedAt.IsZero() {
+		updatedAt = account.UpdatedAt.Format(time.RFC3339)
+	}
+
 	return AccountResponse{
 		ID:             account.ID,
 		UserID:         account.UserID,
 		TrackingNumber: account.TrackingNumber,
 		ApplicationID:  account.ApplicationID,
 		Type:           account.Type,
-		Name:           utils.SQLNullStringToString(account.Name),
-		FirstName:      utils.SQLNullStringToString(account.FirstName),
-		LastName:       utils.SQLNullStringToString(account.LastName),
+		Name:           name,
+		FirstName:      firstName,
+		LastName:       lastName,
 		IsUgandan:      account.IsUgandan,
 		Email:          account.Email,
 		Phone:          account.Phone,
-		CreatedAt:      account.CreatedAt.Format(time.DateTime),
-		UpdatedAt:      account.UpdatedAt.Format(time.DateTime),
+		CreatedAt:      createdAt,
+		UpdatedAt:      updatedAt,
 	}, nil
 }
 
