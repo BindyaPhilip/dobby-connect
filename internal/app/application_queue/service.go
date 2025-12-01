@@ -742,7 +742,7 @@ func (s service) approveComplaint(ctx context.Context, qtx *db.Queries, user aut
 			},
 			"Decision": map[string]any{
 				"ComplaintNumber":   app.TrackingNumber,
-				"Complainants":      fmt.Sprintf("%s %s", person.FirstName, person.LastName),
+				"Complainants":      []string{fmt.Sprintf("%s %s", person.FirstName, person.LastName)},
 				"ComplainantsCount": "one",
 				"Respondent":        complaint.OrganizationName,
 				"ComplaintDate":     complaint.CreatedAt,
@@ -765,6 +765,7 @@ func (s service) approveComplaint(ctx context.Context, qtx *db.Queries, user aut
 			),
 		},
 	)
+
 	if err != nil {
 		return pkgError.ValidationError[any](err, request)
 	}
