@@ -30,7 +30,7 @@ const (
 	TemplateOtp                            = "otp"
 	TemplatePasswordReset                  = "password-reset"
 	TemplateAccountActivated               = "account-activated"
-	TemplateComplaintReviewed              = "complaint.approve"
+	TemplateComplaintReviewed              = "complaint.reviewed"
 	TemplateBreachReviewed                 = "breach.reviewed"
 	TemplateBreachQueried                  = "breach.queried"
 )

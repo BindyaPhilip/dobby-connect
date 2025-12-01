@@ -2054,6 +2054,24 @@ func (s service) createRenewal(ctx context.Context, appType, prefix string, requ
 		}
 	}
 
+	attachments, err := qtx.GetAttachmentsByApplicationId(ctx, oldRegistration.ApplicationID)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+	for i, att := range attachments {
+		_, err = qtx.CreateAttachment(ctx, db.CreateAttachmentParams{
+			ApplicationID: newApplication.ID,
+			FileName:      att.FileName,
+			Key:           att.Key,
+			MimeType:      att.MimeType,
+			Section:       att.Section,
+		})
+
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save data disclosure country at position: %d", i)), request)
+		}
+	}
+
 	err = tx.Commit(ctx)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
