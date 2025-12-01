@@ -48,9 +48,6 @@ func (s service) GetAccount(ctx context.Context, request httpRequests.PagedReque
 			nil,
 		)
 	}
-	fmt.Println("USER ID IS ")
-	fmt.Println(user.ID())
-
 	account, err := s.db.GetAccountByUserID(ctx, user.ID())
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -134,7 +131,7 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 		Prefix: "RG",
 		Type:   utils.ApplicationTypeRegistration,
 		Status: utils.ApplicationStatusDraft,
-		UserID: utils.NullUUID(utils.StringToUUID(data.Data.Id)),
+		UserID: utils.NullUUID(utils.StringToUUID(data.Data.Profile.UserId)),
 	})
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
@@ -181,7 +178,7 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 
 	_, err = s.db.CreateAccount(ctx, db.CreateAccountParams{
 		ApplicationID: application.ID,
-		UserID:        utils.StringToUUID(data.Data.Id),
+		UserID:        utils.StringToUUID(data.Data.Profile.UserId),
 		Type:          request.Type,
 		Name:          utils.StringToNullString(request.Name),
 		FirstName:     utils.StringToNullString(request.FirstName),
