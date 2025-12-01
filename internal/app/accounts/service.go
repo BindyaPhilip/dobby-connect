@@ -48,6 +48,8 @@ func (s service) GetAccount(ctx context.Context, request httpRequests.PagedReque
 			nil,
 		)
 	}
+	fmt.Println("USER ID IS ")
+	fmt.Println(user.ID())
 
 	account, err := s.db.GetAccountByUserID(ctx, user.ID())
 	if err != nil {
