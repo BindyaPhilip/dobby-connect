@@ -276,6 +276,7 @@ func (s service) SubmitRemedialActionPlan(ctx context.Context, request SubmitRem
 		UserID:        user.ID(),
 		Data:          data,
 		Type:          "USER",
+		Level:         1,
 		Description:   utils.StringToNullString("Application submitted"),
 	})
 	if err != nil {

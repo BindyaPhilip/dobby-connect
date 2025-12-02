@@ -17,17 +17,19 @@ import (
 const createApplicationStatus = `-- name: CreateApplicationStatus :one
 INSERT INTO application_statuses (application_id,
                                   type,
+                                  level,
                                   user_id,
                                   data,
                                   status,
                                   description)
-VALUES ($1, $2, $3, $4, $5, $6)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING id, application_id, status, user_id, type, description, created_at, data, level
 `
 
 type CreateApplicationStatusParams struct {
 	ApplicationID uuid.UUID      `json:"applicationId"`
 	Type          string         `json:"type"`
+	Level         int64          `json:"level"`
 	UserID        uuid.UUID      `json:"userId"`
 	Data          pgtype.JSONB   `json:"data"`
 	Status        string         `json:"status"`
@@ -38,6 +40,7 @@ func (q *Queries) CreateApplicationStatus(ctx context.Context, arg CreateApplica
 	row := q.db.QueryRow(ctx, createApplicationStatus,
 		arg.ApplicationID,
 		arg.Type,
+		arg.Level,
 		arg.UserID,
 		arg.Data,
 		arg.Status,

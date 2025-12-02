@@ -2,9 +2,7 @@ package tracking
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	applicationqueue "github.com/govnet-pdpo/pdpo-core-api/internal/app/application_queue"
 	"time"
 
 	"github.com/pkg/errors"
@@ -56,16 +54,10 @@ func (s service) GetTracking(ctx context.Context, request httpRequests.PagedRequ
 
 	trackingResponses := make([]TrackingResponse, 0)
 	for _, status := range statuses {
-		var data applicationqueue.QueryData
-		if err := json.Unmarshal(status.Data.Bytes, &data); err != nil {
-			fmt.Println(fmt.Sprintf("Error '%s' unmarshalling tracking data: '%v'", err.Error(), status.Data))
-		}
-
 		trackingResponses = append(trackingResponses, TrackingResponse{
 			Status:      status.Status,
 			UserID:      status.UserID,
 			Type:        status.Type,
-			Data:        data,
 			Description: utils.SQLNullStringToString(status.Description),
 			CreatedAt:   status.CreatedAt.Format(time.DateTime),
 			Level:       status.Level,

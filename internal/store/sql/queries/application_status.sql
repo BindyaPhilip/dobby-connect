@@ -1,11 +1,12 @@
 -- name: CreateApplicationStatus :one
 INSERT INTO application_statuses (application_id,
                                   type,
+                                  level,
                                   user_id,
                                   data,
                                   status,
                                   description)
-VALUES ($1, $2, $3, $4, $5, $6)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
 -- name: ListApplicationStatusByIDAndStatus :many

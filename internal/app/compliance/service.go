@@ -1599,6 +1599,7 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 		UserID:        user.ID(),
 		Data:          data,
 		Type:          "USER",
+		Level:         1,
 		Description:   utils.StringToNullString("Compliance submitted"),
 	})
 

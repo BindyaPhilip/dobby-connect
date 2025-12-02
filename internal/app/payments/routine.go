@@ -191,6 +191,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 			Type:          "USER",
 			UserID:        app.UserID.UUID,
 			Data:          data,
+			Level:         1,
 		})
 		if err != nil {
 			return fmt.Errorf("creating application status error: %w", err)
