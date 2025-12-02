@@ -239,10 +239,6 @@ func (s service) SubmitRemedialActionPlan(ctx context.Context, request SubmitRem
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
 	}
-	rap, err := s.db.GetRemedialActionPlanByTrackingNumber(ctx, request.TrackingNumber)
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 
@@ -261,6 +257,10 @@ func (s service) SubmitRemedialActionPlan(ctx context.Context, request SubmitRem
 	}()
 
 	qtx := s.db.WithTx(tx)
+	rap, err := qtx.GetRemedialActionPlanByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     rap.ApplicationID,
 		Status: utils.ApplicationStatusSubmitted,
