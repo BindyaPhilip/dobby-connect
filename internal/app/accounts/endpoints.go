@@ -12,7 +12,5 @@ func InitializeRoutes(router *mux.Router, svc AccountServiceImpl, _transport htt
 	group := router.PathPrefix("/accounts").Subrouter()
 	_transport.Post(group, "", httpEncoders.EndpointHandler[AccountRequest, string](svc.SaveAccount))
 
-	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetAccount)))
-
 	return group
 }

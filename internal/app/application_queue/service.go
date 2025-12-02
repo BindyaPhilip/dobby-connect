@@ -1300,22 +1300,21 @@ func (s service) GetRecommendations(ctx context.Context, request httpRequests.Pa
 }
 
 func (s service) getRequiredManagerApprovalCount(applicationType string) int64 {
-	switch applicationType {
-	case utils.ApplicationTypeRenewal:
-	case utils.ApplicationTypeRegistration:
-	case utils.ApplicationTypeChangeOfParticulars:
+	if applicationType == utils.ApplicationTypeRenewal ||
+		applicationType == utils.ApplicationTypeRegistration ||
+		applicationType == utils.ApplicationTypeChangeOfParticulars ||
+		applicationType == utils.ApplicationTypeBreach {
 		return 2
-	case utils.ApplicationTypeBreach:
-		return 2
-	case utils.ApplicationTypeCompliance:
-		return 3
-	case utils.ApplicationTypeRemedialActionPlan:
-		return 3
-	case utils.ApplicationTypeComplaint:
-		return 1
-	default:
-		return 0
-
 	}
+
+	if applicationType == utils.ApplicationTypeCompliance ||
+		applicationType == utils.ApplicationTypeRemedialActionPlan {
+		return 3
+	}
+
+	if applicationType == utils.ApplicationTypeComplaint {
+		return 1
+	}
+
 	return 0
 }
