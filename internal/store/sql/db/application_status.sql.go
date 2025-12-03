@@ -102,6 +102,33 @@ func (q *Queries) GetLastEntryByApplicationId(ctx context.Context, applicationID
 	return i, err
 }
 
+const getLastSubmittedApplicationStatusByApplicationId = `-- name: GetLastSubmittedApplicationStatusByApplicationId :one
+SELECT id, application_id, status, user_id, type, description, created_at, data, level
+FROM application_statuses
+WHERE application_id = $1
+  AND status = 'SUBMITTED'
+  AND type = 'USER'
+ORDER BY created_at DESC
+LIMIT 1
+`
+
+func (q *Queries) GetLastSubmittedApplicationStatusByApplicationId(ctx context.Context, applicationID uuid.UUID) (ApplicationStatus, error) {
+	row := q.db.QueryRow(ctx, getLastSubmittedApplicationStatusByApplicationId, applicationID)
+	var i ApplicationStatus
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.Status,
+		&i.UserID,
+		&i.Type,
+		&i.Description,
+		&i.CreatedAt,
+		&i.Data,
+		&i.Level,
+	)
+	return i, err
+}
+
 const listApplicationStatusApplicationId = `-- name: ListApplicationStatusApplicationId :many
 SELECT id, application_id, status, user_id, type, description, created_at, data, level FROM application_statuses aps WHERE aps.application_id = $1::uuid ORDER BY aps.created_at DESC
 `

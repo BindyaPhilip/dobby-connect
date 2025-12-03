@@ -1210,25 +1210,14 @@ func (s service) RespondQuery(ctx context.Context, request QueryResponseRequest)
 		return "", pkgError.ValidationError[any](err, request)
 	}
 
-	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-		ApplicationID: app.ID,
-		Status:        newApplicationStatus,
-		Type:          "USER",
-		Level:         1,
-		UserID:        user.ID(),
-		Data:          data,
-		Description:   utils.StringToNullString(request.Comment),
-	})
+	lastStatus, err := qtx.GetLastSubmittedApplicationStatusByApplicationId(ctx, app.ID)
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Creating reg status error: "+err.Error()), request)
+		return "", pkgError.SQLError[any](errors.New("Failed to find last application status: "+err.Error()), request)
 	}
-
-	//lastResponse := time.Now()
-	//if app.QueryRespondedAt.Valid {
-	//	lastResponse = app.QueryRespondedAt.Time
-	//}
-	queriedTasks, err := qtx.FindQueriedTasksForApplication(ctx,
-		app.ID,
+	queriedTasks, err := qtx.FindQueriedTasksForApplication(ctx, db.FindQueriedTasksForApplicationParams{
+		ApplicationID: app.ID,
+		CreatedAt:     lastStatus.CreatedAt,
+	},
 	)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
@@ -1253,11 +1242,17 @@ func (s service) RespondQuery(ctx context.Context, request QueryResponseRequest)
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Updating status error: "+err.Error()), request)
 	}
-
-	_, err = qtx.UpdateApplicationRespondedAt(ctx, app.ID)
-
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: app.ID,
+		Status:        newApplicationStatus,
+		Type:          "USER",
+		Level:         1,
+		UserID:        user.ID(),
+		Data:          data,
+		Description:   utils.StringToNullString(request.Comment),
+	})
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Updating responded at error: "+err.Error()), request)
+		return "", pkgError.SQLError[any](errors.New("Creating reg status error: "+err.Error()), request)
 	}
 
 	err = tx.Commit(ctx)

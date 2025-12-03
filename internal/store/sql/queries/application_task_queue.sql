@@ -60,4 +60,4 @@ FROM application_task_queue pa
 ORDER BY pa.created_at DESC;
 
 -- name: FindQueriedTasksForApplication :many
-SELECT * FROM application_task_queue WHERE status = 'QUERIED' AND application_id = $1;
+SELECT * FROM application_task_queue WHERE status = 'QUERIED' AND application_id = $1 AND created_at > $2;

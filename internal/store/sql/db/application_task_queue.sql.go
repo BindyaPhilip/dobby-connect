@@ -154,11 +154,16 @@ func (q *Queries) FindApplicationTaskQueueByUserTypeAndStatus(ctx context.Contex
 }
 
 const findQueriedTasksForApplication = `-- name: FindQueriedTasksForApplication :many
-SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level FROM application_task_queue WHERE status = 'QUERIED' AND application_id = $1
+SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level FROM application_task_queue WHERE status = 'QUERIED' AND application_id = $1 AND created_at > $2
 `
 
-func (q *Queries) FindQueriedTasksForApplication(ctx context.Context, applicationID uuid.UUID) ([]ApplicationTaskQueue, error) {
-	rows, err := q.db.Query(ctx, findQueriedTasksForApplication, applicationID)
+type FindQueriedTasksForApplicationParams struct {
+	ApplicationID uuid.UUID `json:"applicationId"`
+	CreatedAt     time.Time `json:"createdAt"`
+}
+
+func (q *Queries) FindQueriedTasksForApplication(ctx context.Context, arg FindQueriedTasksForApplicationParams) ([]ApplicationTaskQueue, error) {
+	rows, err := q.db.Query(ctx, findQueriedTasksForApplication, arg.ApplicationID, arg.CreatedAt)
 	if err != nil {
 		return nil, err
 	}

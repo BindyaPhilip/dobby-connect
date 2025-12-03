@@ -36,6 +36,15 @@ WHERE application_id = $1
 ORDER BY created_at DESC
 LIMIT 1;
 
+-- name: GetLastSubmittedApplicationStatusByApplicationId :one
+SELECT *
+FROM application_statuses
+WHERE application_id = $1
+  AND status = 'SUBMITTED'
+  AND type = 'USER'
+ORDER BY created_at DESC
+LIMIT 1;
+
 -- name: ListApplicationStatusApplicationId :many
 SELECT * FROM application_statuses aps WHERE aps.application_id = $1::uuid ORDER BY aps.created_at DESC;
 
