@@ -7,6 +7,7 @@ import (
 
 type TaskResponse struct {
 	ID             uuid.UUID `json:"id"`
+	TaskID         uuid.UUID `json:"taskId"`
 	ApplicationID  uuid.UUID `json:"applicationId"`
 	TrackingNumber string    `json:"trackingNumber"`
 	ApprovalLevel  int64     `json:"approvalLevel"`

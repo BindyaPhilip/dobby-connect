@@ -90,6 +90,7 @@ func (s service) GetAllTasks(ctx context.Context, request httpRequests.PagedRequ
 	for _, task := range dbTasks {
 		tasks = append(tasks, TaskResponse{
 			ID:             task.ID,
+			TaskID:         task.ID,
 			ApplicationID:  task.ApplicationID,
 			TrackingNumber: request.TrackingNumber,
 			ApprovalLevel:  task.ApprovalLevel,
@@ -164,6 +165,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 
 		return TaskResponse{
 			ID:             task.ID,
+			TaskID:         task.ID,
 			ApplicationID:  task.ApplicationID,
 			TrackingNumber: app.TrackingNumber,
 			FromUserID:     task.FromUserID.UUID,
@@ -219,6 +221,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 
 	return TaskResponse{
 		ID:             newTask.ID,
+		TaskID:         newTask.ID,
 		ApplicationID:  newTask.ApplicationID,
 		TrackingNumber: app.TrackingNumber,
 		Type:           string(newTask.Type),
