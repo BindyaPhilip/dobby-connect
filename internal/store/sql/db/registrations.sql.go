@@ -25,22 +25,10 @@ INSERT INTO registrations (application_id,
                            village_id,
                            street_address,
                            category,
-                           nature_of_business_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+                           nature_of_business_id, nationality_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 RETURNING
-    id,
-    application_id,
-    type,
-    email,
-    phone,
-    classification_id,
-    primary_regulator_id,
-    is_banking,
-    village_id,
-    street_address,
-    category,
-    nature_of_business_id,
-    updated_at
+    id, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, updated_at, application_id, type, category, data_sources, other_description, nationality_id
 `
 
 type CreateRegistrationParams struct {
@@ -55,25 +43,10 @@ type CreateRegistrationParams struct {
 	StreetAddress      string           `json:"streetAddress"`
 	Category           pgtype.JSONB     `json:"category"`
 	NatureOfBusinessID uuid.NullUUID    `json:"natureOfBusinessId"`
+	NationalityID      uuid.NullUUID    `json:"nationalityId"`
 }
 
-type CreateRegistrationRow struct {
-	ID                 uuid.UUID        `json:"id"`
-	ApplicationID      uuid.UUID        `json:"applicationId"`
-	Type               RegistrationType `json:"type"`
-	Email              string           `json:"email"`
-	Phone              string           `json:"phone"`
-	ClassificationID   uuid.NullUUID    `json:"classificationId"`
-	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
-	IsBanking          bool             `json:"isBanking"`
-	VillageID          uuid.NullUUID    `json:"villageId"`
-	StreetAddress      string           `json:"streetAddress"`
-	Category           pgtype.JSONB     `json:"category"`
-	NatureOfBusinessID uuid.NullUUID    `json:"natureOfBusinessId"`
-	UpdatedAt          time.Time        `json:"updatedAt"`
-}
-
-func (q *Queries) CreateRegistration(ctx context.Context, arg CreateRegistrationParams) (CreateRegistrationRow, error) {
+func (q *Queries) CreateRegistration(ctx context.Context, arg CreateRegistrationParams) (Registration, error) {
 	row := q.db.QueryRow(ctx, createRegistration,
 		arg.ApplicationID,
 		arg.Type,
@@ -86,12 +59,11 @@ func (q *Queries) CreateRegistration(ctx context.Context, arg CreateRegistration
 		arg.StreetAddress,
 		arg.Category,
 		arg.NatureOfBusinessID,
+		arg.NationalityID,
 	)
-	var i CreateRegistrationRow
+	var i Registration
 	err := row.Scan(
 		&i.ID,
-		&i.ApplicationID,
-		&i.Type,
 		&i.Email,
 		&i.Phone,
 		&i.ClassificationID,
@@ -99,9 +71,14 @@ func (q *Queries) CreateRegistration(ctx context.Context, arg CreateRegistration
 		&i.IsBanking,
 		&i.VillageID,
 		&i.StreetAddress,
-		&i.Category,
 		&i.NatureOfBusinessID,
 		&i.UpdatedAt,
+		&i.ApplicationID,
+		&i.Type,
+		&i.Category,
+		&i.DataSources,
+		&i.OtherDescription,
+		&i.NationalityID,
 	)
 	return i, err
 }

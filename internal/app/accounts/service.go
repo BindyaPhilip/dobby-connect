@@ -145,7 +145,7 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 		Type:          request.Type,
 		Email:         request.Email,
 		Phone:         request.Phone,
-		Category:      utils.StringSliceToJsonB([]string{"DATA_PROCESSOR", "DATA_COLLECTOR"}),
+		Category:      utils.StringSliceToJsonB([]string{}),
 		StreetAddress: "",
 	})
 

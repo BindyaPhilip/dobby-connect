@@ -1781,6 +1781,7 @@ func (s service) createRenewal(ctx context.Context, appType, prefix string, requ
 		StreetAddress:      oldRegistration.StreetAddress,
 		Category:           oldRegistration.Category,
 		NatureOfBusinessID: oldRegistration.NatureOfBusinessID,
+		NationalityID:      oldRegistration.NationalityID,
 	})
 
 	if err != nil {
