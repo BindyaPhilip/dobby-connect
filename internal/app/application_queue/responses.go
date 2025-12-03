@@ -5,9 +5,9 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 )
 
-type ApplicationResponse struct {
+type TaskResponse struct {
 	ID             uuid.UUID `json:"id"`
-	TaskID         uuid.UUID `json:"taskId"`
+	ApplicationID  uuid.UUID `json:"applicationId"`
 	TrackingNumber string    `json:"trackingNumber"`
 	ApprovalLevel  int64     `json:"approvalLevel"`
 	FromUserID     uuid.UUID `json:"fromUserId"`

@@ -31,10 +31,10 @@ const (
 )
 
 type ApplicationQueueServiceImpl interface {
-	AutoAssignApplication(ctx context.Context, request AutoAssignmentRequest) (ApplicationResponse, pkgError.Error)
-	ManualAssignApplication(ctx context.Context, request ManualAssignmentRequest) (ApplicationResponse, pkgError.Error)
+	AutoAssignApplication(ctx context.Context, request AutoAssignmentRequest) (TaskResponse, pkgError.Error)
+	ManualAssignApplication(ctx context.Context, request ManualAssignmentRequest) (TaskResponse, pkgError.Error)
 	QueryApplication(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error)
-	GetAllTasks(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationResponse, pkgError.Error)
+	GetAllTasks(ctx context.Context, request httpRequests.PagedRequest) ([]TaskResponse, pkgError.Error)
 	ApproveTask(ctx context.Context, request ApprovalRequest) (string, pkgError.Error)
 	GetRecommendations(ctx context.Context, request httpRequests.PagedRequest) ([]Recommendation, pkgError.Error)
 	GetDecision(ctx context.Context, request httpRequests.PagedRequest) (Decision, pkgError.Error)
@@ -76,7 +76,7 @@ func (s service) GetDecision(ctx context.Context, request httpRequests.PagedRequ
 	return decision, nil
 }
 
-func (s service) GetAllTasks(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationResponse, pkgError.Error) {
+func (s service) GetAllTasks(ctx context.Context, request httpRequests.PagedRequest) ([]TaskResponse, pkgError.Error) {
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
 		return nil, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
@@ -86,11 +86,11 @@ func (s service) GetAllTasks(ctx context.Context, request httpRequests.PagedRequ
 	if err != nil {
 		return nil, pkgError.SQLError[any](err, request)
 	}
-	tasks := make([]ApplicationResponse, 0)
+	tasks := make([]TaskResponse, 0)
 	for _, task := range dbTasks {
-		tasks = append(tasks, ApplicationResponse{
-			ID:             task.ApplicationID,
-			TaskID:         task.ID,
+		tasks = append(tasks, TaskResponse{
+			ID:             task.ID,
+			ApplicationID:  task.ApplicationID,
 			TrackingNumber: request.TrackingNumber,
 			ApprovalLevel:  task.ApprovalLevel,
 			Type:           string(task.Type),
@@ -103,22 +103,22 @@ func (s service) GetAllTasks(ctx context.Context, request httpRequests.PagedRequ
 	}
 	return tasks, nil
 }
-func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignmentRequest) (ApplicationResponse, pkgError.Error) {
+func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignmentRequest) (TaskResponse, pkgError.Error) {
 	// --- validate inputs ---
 	if request.ApplicationType == "" || request.ApprovalLevel == "" || request.UserType == "" {
-		return ApplicationResponse{}, pkgError.ValidationError[any](errors.New("missing required fields"), request)
+		return TaskResponse{}, pkgError.ValidationError[any](errors.New("missing required fields"), request)
 	}
 
 	// --- load user ---
 	var user auth.User
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		return ApplicationResponse{}, pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
+		return TaskResponse{}, pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
 	}
 
 	// --- begin tx ---
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
-		return ApplicationResponse{}, pkgError.InternalError[any](fmt.Errorf("failed to start transaction"), request)
+		return TaskResponse{}, pkgError.InternalError[any](fmt.Errorf("failed to start transaction"), request)
 	}
 
 	qtx := s.db.WithTx(tx)
@@ -134,7 +134,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	approvalLevel, convErr := strconv.ParseInt(request.ApprovalLevel, 10, 64)
 	if convErr != nil {
 		err = convErr
-		return ApplicationResponse{}, pkgError.ValidationError[any](fmt.Errorf("approval level must be integer"), request)
+		return TaskResponse{}, pkgError.ValidationError[any](fmt.Errorf("approval level must be integer"), request)
 	}
 
 	// --- existing assigned task ---
@@ -146,7 +146,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	})
 
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return ApplicationResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to query tasks: %w", err), request)
+		return TaskResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to query tasks: %w", err), request)
 	}
 
 	if err == nil {
@@ -154,17 +154,17 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 		app, err2 := qtx.FindApplicationByID(ctx, task.ApplicationID)
 		if err2 != nil {
 			err = err2
-			return ApplicationResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to load application"), request)
+			return TaskResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to load application"), request)
 		}
 
 		// COMMIT here
 		if commitErr := tx.Commit(ctx); commitErr != nil {
-			return ApplicationResponse{}, pkgError.SQLError[any](commitErr, request)
+			return TaskResponse{}, pkgError.SQLError[any](commitErr, request)
 		}
 
-		return ApplicationResponse{
-			ID:             task.ApplicationID,
-			TaskID:         task.ID,
+		return TaskResponse{
+			ID:             task.ID,
+			ApplicationID:  task.ApplicationID,
 			TrackingNumber: app.TrackingNumber,
 			FromUserID:     task.FromUserID.UUID,
 			UserID:         task.ToUserID.UUID,
@@ -184,9 +184,9 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return ApplicationResponse{}, pkgError.NotFoundError[any](errors.New("no pending tasks"), request)
+			return TaskResponse{}, pkgError.NotFoundError[any](errors.New("no pending tasks"), request)
 		}
-		return ApplicationResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to load pending actions: %w", err), request)
+		return TaskResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to load pending actions: %w", err), request)
 	}
 
 	// --- create task ---
@@ -198,28 +198,28 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 		ApplicationID: pending.ApplicationID,
 	})
 	if err != nil {
-		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
+		return TaskResponse{}, pkgError.SQLError[any](err, request)
 	}
 
 	// --- delete pending action ---
 	if err = qtx.DeletePendingActionsById(ctx, pending.ID); err != nil {
-		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
+		return TaskResponse{}, pkgError.SQLError[any](err, request)
 	}
 
 	// --- load application ---
 	app, err := qtx.FindApplicationByID(ctx, newTask.ApplicationID)
 	if err != nil {
-		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
+		return TaskResponse{}, pkgError.SQLError[any](err, request)
 	}
 
 	// COMMIT HERE
 	if err = tx.Commit(ctx); err != nil {
-		return ApplicationResponse{}, pkgError.SQLError[any](err, request)
+		return TaskResponse{}, pkgError.SQLError[any](err, request)
 	}
 
-	return ApplicationResponse{
-		ID:             newTask.ApplicationID,
-		TaskID:         newTask.ID,
+	return TaskResponse{
+		ID:             newTask.ID,
+		ApplicationID:  newTask.ApplicationID,
 		TrackingNumber: app.TrackingNumber,
 		Type:           string(newTask.Type),
 		ApprovalLevel:  newTask.ApprovalLevel,
@@ -230,7 +230,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 		UpdatedAt:      newTask.UpdatedAt.Format(time.DateTime),
 	}, nil
 }
-func (s service) ManualAssignApplication(ctx context.Context, request ManualAssignmentRequest) (ApplicationResponse, pkgError.Error) {
+func (s service) ManualAssignApplication(ctx context.Context, request ManualAssignmentRequest) (TaskResponse, pkgError.Error) {
 	//TODO implement me
 	panic("implement me")
 }
@@ -1223,14 +1223,13 @@ func (s service) RespondQuery(ctx context.Context, request QueryResponseRequest)
 		return "", pkgError.SQLError[any](errors.New("Creating reg status error: "+err.Error()), request)
 	}
 
-	lastResponse := time.Now()
-	if app.QueryRespondedAt.Valid {
-		lastResponse = app.QueryRespondedAt.Time
-	}
-	queriedTasks, err := qtx.FindQueriedTasksForApplication(ctx, db.FindQueriedTasksForApplicationParams{
-		ApplicationID: app.ID,
-		CreatedAt:     lastResponse,
-	})
+	//lastResponse := time.Now()
+	//if app.QueryRespondedAt.Valid {
+	//	lastResponse = app.QueryRespondedAt.Time
+	//}
+	queriedTasks, err := qtx.FindQueriedTasksForApplication(ctx,
+		app.ID,
+	)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}

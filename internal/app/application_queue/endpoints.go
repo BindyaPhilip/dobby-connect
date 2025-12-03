@@ -11,7 +11,7 @@ import (
 func InitializeRoutes(router *mux.Router, svc ApplicationQueueServiceImpl, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) http.Handler {
 	group := router.PathPrefix("/application-queue").Subrouter()
 	_transport.GetWithQuery(group, "", httpEncoders.EndpointHandler(svc.GetAllTasks))
-	_transport.GetWithQuery(group, "/next", authorize(httpEncoders.EndpointHandler[AutoAssignmentRequest, ApplicationResponse](svc.AutoAssignApplication)))
+	_transport.GetWithQuery(group, "/next", authorize(httpEncoders.EndpointHandler[AutoAssignmentRequest, TaskResponse](svc.AutoAssignApplication)))
 	_transport.GetWithQuery(group, "/decision", authorize(httpEncoders.EndpointHandler(svc.GetDecision)))
 	_transport.GetWithQuery(group, "/recommendations", authorize(httpEncoders.EndpointHandler(svc.GetRecommendations)))
 	_transport.GetWithQuery(group, "/queries", authorize(httpEncoders.EndpointHandler(svc.GetQueryResponse)))
