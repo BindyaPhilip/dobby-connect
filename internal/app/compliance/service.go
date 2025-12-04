@@ -1390,7 +1390,7 @@ func (s service) GetAudit(ctx context.Context, request httpRequests.PagedRequest
 			CategoryName:             auditDetail.CategoryName,
 			NumberOfAudits:           auditDetail.NumberOfAudits,
 			ImplementationPercentage: auditDetail.ImplementationPercentage,
-			AuditDocumentPath:        auditDetail.AuditDocumentPath.String,
+			AuditDocumentPath:        utils.SQLNullStringToString(auditDetail.AuditDocumentPath),
 		})
 	}
 
