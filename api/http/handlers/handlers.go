@@ -6,6 +6,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/external"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/accounts"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/addresses"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 	applicationqueue "github.com/govnet-pdpo/pdpo-core-api/internal/app/application_queue"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/breach"
@@ -48,11 +49,12 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 	docfy := external.NewDocfyService(config.App.Docfy.BaseUrl)
 	notify := external.NewNotificationClient(config.App.Notify.BaseUrl)
 	applicationService := application.NewApplicationServiceImpl(db, config)
+	addressService := addresses.NewAddressServiceImpl(db, config)
 	handler := &Handler{
 		ApplicationService:        applicationService,
 		RegistryService:           registry.NewRegistryServiceImpl(db, config, logger, applicationService),
 		ComplainceService:         compliance.NewComplainceServiceImpl(db, config, applicationService, docfy, notify),
-		RegistrationService:       registration.NewRegistrationServiceImpl(db, config, applicationService, docfy, notify),
+		RegistrationService:       registration.NewRegistrationServiceImpl(db, config, applicationService, addressService, docfy, notify),
 		ConfigurationsService:     configurations.NewConfigurationsServiceImpl(db, config),
 		PaymentsService:           payments.NewPaymentServiceImpl(db, config, logger),
 		UserService:               user.NewUserServiceImpl(db, config),
@@ -61,7 +63,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		AccountService:            accounts.NewAccountServiceImpl(db, config),
 		TrackingService:           tracking.NewTrackingServiceImpl(db, config, logger),
 		ApplicationQueueService:   applicationqueue.NewApplicationQueueServiceServiceImpl(db, config, docfy, notify),
-		ComplaintService:          complaints.NewComplaintsServiceImpl(db, config, docfy, notify),
+		ComplaintService:          complaints.NewComplaintsServiceImpl(db, config, addressService, docfy, notify),
 		BreachService:             breach.NewBreachServiceImpl(db, config, docfy, notify, applicationService),
 		RemedialActionPlanService: remedial_action.NewRemedialActionPlanServiceImpl(db, config, applicationService, docfy, notify),
 	}

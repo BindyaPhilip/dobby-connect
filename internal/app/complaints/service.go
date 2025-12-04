@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/external"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/addresses"
 	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/adminunitcache"
@@ -34,12 +35,13 @@ type ComplaintsServiceImpl interface {
 	EscalateComplaint(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error)
 }
 
-func NewComplaintsServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplaintsServiceImpl {
+func NewComplaintsServiceImpl(db *internalSql.SqlDB, config *config.Config, addressService addresses.AddressServiceImpl, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplaintsServiceImpl {
 	return &service{
 		db:                 db,
 		config:             config,
 		docfyService:       docfyService,
 		notificationClient: notificationClient,
+		addressService:     addressService,
 	}
 }
 
@@ -48,6 +50,7 @@ type service struct {
 	config             *config.Config
 	docfyService       external.DocfyService
 	notificationClient external.NotificationClient
+	addressService     addresses.AddressServiceImpl
 }
 
 func (s service) createApplication(ctx context.Context, appType, prefix string) (db.Application, error) {
@@ -234,9 +237,12 @@ func (s service) GetPersonMakingComplaint(ctx context.Context, request httpReque
 			return PersonMakingComplaintResponse{}, pkgError.NotFoundError[string](
 				fmt.Errorf("person making complaint not found"), trackingNumber)
 		}
-		return PersonMakingComplaintResponse{}, pkgError.SQLError[string](err, trackingNumber)
+		return PersonMakingComplaintResponse{}, pkgError.SQLError[string](err, request)
 	}
-
+	address, err := s.addressService.GetAddressFromVillageID(ctx, person.VillageID)
+	if err != nil {
+		return PersonMakingComplaintResponse{}, pkgError.SQLError[string](err, request)
+	}
 	return PersonMakingComplaintResponse{
 		ID:             person.ID,
 		ComplaintID:    person.ComplaintID,
@@ -247,6 +253,7 @@ func (s service) GetPersonMakingComplaint(ctx context.Context, request httpReque
 		AgeBracket:     person.AgeBracket,
 		Gender:         person.Gender,
 		VillageID:      person.VillageID,
+		Address:        address,
 		Street:         person.Street,
 		SubmissionType: person.SubmissionType,
 		CreatedAt:      person.CreatedAt.Format(time.DateTime),

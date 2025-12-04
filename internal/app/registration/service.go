@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/addresses"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/adminunitcache"
 	"math"
@@ -59,7 +60,11 @@ type RegistrationServiceImpl interface {
 	StartChangeOfParticulars(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 }
 
-func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, applicationService application.ApplicationServiceImpl, docfyService external.DocfyService, notificationClient external.NotificationClient) RegistrationServiceImpl {
+func NewRegistrationServiceImpl(db *internalSql.SqlDB,
+	config *config.Config,
+	applicationService application.ApplicationServiceImpl,
+	addressService addresses.AddressServiceImpl,
+	docfyService external.DocfyService, notificationClient external.NotificationClient) RegistrationServiceImpl {
 
 	return &service{
 		db:                 db,
@@ -67,6 +72,7 @@ func NewRegistrationServiceImpl(db *internalSql.SqlDB, config *config.Config, ap
 		docfyService:       docfyService,
 		notificationClient: notificationClient,
 		applicationService: applicationService,
+		addressService:     addressService,
 	}
 }
 
@@ -76,6 +82,7 @@ type service struct {
 	docfyService       external.DocfyService
 	notificationClient external.NotificationClient
 	applicationService application.ApplicationServiceImpl
+	addressService     addresses.AddressServiceImpl
 }
 
 func (s service) GetDataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error) {
@@ -1028,7 +1035,7 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		res.Classifications = classifications
 	}
 	if item.VillageID.Valid {
-		res.Address, _ = s.GetAddressFromVillageID(ctx, item.VillageID.UUID)
+		res.Address, _ = s.addressService.GetAddressFromVillageID(ctx, item.VillageID.UUID)
 	}
 	return res, nil
 }
@@ -1268,7 +1275,7 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 	if err != nil {
 		otherTitles = []string{}
 	}
-	address, err := s.GetAddressFromVillageID(ctx, dpoDetails.VillageID)
+	address, err := s.addressService.GetAddressFromVillageID(ctx, dpoDetails.VillageID)
 	if err != nil {
 		return DpoDetailsResponse{}, pkgError.SQLError[any](errors.New("Error fetching DPO address"), request)
 	}
@@ -1389,66 +1396,6 @@ func (s service) GetIndividualDetails(ctx context.Context, request httpRequests.
 	}, nil
 }
 
-func (s service) GetAddressFromVillageID(ctx context.Context, villageID uuid.UUID) (AddressResponse, pkgError.Error) {
-	vID := villageID
-	address := AddressResponse{}
-
-	for {
-		au, err := s.db.GetAdminUnitByID(ctx, vID)
-		if err != nil {
-			return AddressResponse{}, pkgError.ValidationError[any](err, nil)
-		}
-		if au.Type == "VILLAGE" {
-			address.VillageId = au.ID.String()
-			address.Village = au.Name
-		}
-		if au.Type == "PARISH" {
-			address.ParishId = au.ID.String()
-			address.Parish = au.Name
-		}
-		if au.Type == "SUB-COUNTY" {
-			address.SubCountyId = au.ID.String()
-			address.SubCounty = au.Name
-		}
-		if au.Type == "COUNTY" {
-			address.CountyId = au.ID.String()
-			address.County = au.Name
-		}
-		if au.Type == "DISTRICT" {
-			address.DistrictId = au.ID.String()
-			address.District = au.Name
-		}
-		if au.Type == "COUNTRY" {
-			address.CountryId = au.ID.String()
-			address.Country = au.Name
-		}
-		if !au.ParentID.Valid {
-			break
-		}
-		vID = au.ParentID.UUID
-	}
-	return address, nil
-}
-
-func (s service) getAddressStringFromVillageID(ctx context.Context, villageID uuid.UUID) (string, pkgError.Error) {
-	vID := villageID
-	address := make([]string, 0)
-
-	for {
-		au, err := s.db.GetAdminUnitByID(ctx, vID)
-		if err != nil {
-			return "", pkgError.ValidationError[any](err, nil)
-		}
-		address = append(address, au.Name)
-
-		if !au.ParentID.Valid {
-			break
-		}
-		vID = au.ParentID.UUID
-	}
-	return strings.Join(address, ", "), nil
-}
-
 func (s service) GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
 	// Generate certificate with dynamic data
 
@@ -1567,12 +1514,12 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		}
 		classificationId = utils.NullUUID(classification.ParentID.UUID)
 	}
-	address, err := s.GetAddressFromVillageID(ctx, registration.VillageID.UUID)
+	address, err := s.addressService.GetAddressFromVillageID(ctx, registration.VillageID.UUID)
 	if err != nil {
 		return "", pkgError.ValidationError[any](errors.New(err.Error()), request)
 	}
 
-	dpoAddress, err := s.GetAddressFromVillageID(ctx, utils.StringToUUID(dpo.VillageID))
+	dpoAddress, err := s.addressService.GetAddressFromVillageID(ctx, utils.StringToUUID(dpo.VillageID))
 	if err != nil {
 		return "", pkgError.ValidationError[any](errors.New(err.Error()), request)
 	}
@@ -1685,7 +1632,7 @@ func (s service) GetForm3(ctx context.Context, request httpRequests.PagedRequest
 	}
 
 	today := time.Now()
-	address, err := s.getAddressStringFromVillageID(ctx, registration.VillageID.UUID)
+	address, err := s.addressService.GetAddressStringFromVillageID(ctx, registration.VillageID.UUID)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
