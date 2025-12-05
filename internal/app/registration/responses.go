@@ -89,8 +89,8 @@ type PersonBodyPurposeResponse struct {
 }
 
 type SecurityMeasuresResponse struct {
-	TrackingNumber   string                             `json:"trackingNumber"`
-	SecurityMeasures []utils.SingleDataCategoryResponse `json:"securityMeasures"`
+	TrackingNumber string                             `json:"trackingNumber"`
+	DataCategories []utils.SingleDataCategoryResponse `json:"dataCategories"`
 }
 
 type IdName struct {
