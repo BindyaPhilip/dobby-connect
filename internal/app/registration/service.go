@@ -1330,8 +1330,8 @@ func (s service) GetSecurityMeasures(ctx context.Context, request httpRequests.P
 
 	}
 	return SecurityMeasuresResponse{
-		TrackingNumber:   trackingNumber,
-		SecurityMeasures: securityMeasures,
+		TrackingNumber: trackingNumber,
+		DataCategories: securityMeasures,
 	}, nil
 }
 
@@ -1454,7 +1454,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		}
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	for _, sm := range securityMeasures.SecurityMeasures {
+	for _, sm := range securityMeasures.DataCategories {
 		securityMeasuresResponse[sm.ItemName] = strings.Join(sm.Options, ", ")
 	}
 
