@@ -884,7 +884,7 @@ func (s service) SaveSecurityMeasures(ctx context.Context, request SecurityMeasu
 		return "", pkgError.ValidationError[any](err, request)
 	}
 
-	for _, item := range request.SecurityMeasures {
+	for _, item := range request.DataCategories {
 
 		dataCollection, err := s.validateDataOption(ctx, item)
 		if err != nil {

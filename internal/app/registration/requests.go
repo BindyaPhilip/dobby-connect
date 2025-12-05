@@ -83,8 +83,8 @@ type DataCollectionPurposeRequest struct {
 }
 
 type SecurityMeasuresRequest struct {
-	TrackingNumber   string                            `json:"trackingNumber" validate:"required"`
-	SecurityMeasures []utils.SingleDataCategoryRequest `json:"securityMeasures" validate:"required"`
+	TrackingNumber string                            `json:"trackingNumber" validate:"required"`
+	DataCategories []utils.SingleDataCategoryRequest `json:"dataCategories" validate:"required"`
 }
 
 type DisclosureBodyAndPurposeRequest struct {
