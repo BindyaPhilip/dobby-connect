@@ -364,7 +364,7 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 	}
 
 	villageId := utils.StringToUUID(request.VillageID)
-	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId)
+	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId, "VILLAGE")
 	if err != nil {
 		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
 	}
@@ -453,7 +453,7 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 
 func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRegistrationRequest) (string, pkgError.Error) {
 	villageId := utils.StringToUUID(request.VillageId)
-	err := adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId)
+	err := adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId, "VILLAGE")
 	if err != nil {
 		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
 	}
@@ -475,7 +475,7 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		trackingNumber = app.TrackingNumber
 	}
 	nationalityID := utils.StringToUUID(request.NationalityId)
-	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, nationalityID)
+	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, nationalityID, "COUNTRY")
 	if err != nil {
 		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
 	}
@@ -641,7 +641,7 @@ func (s service) GetRegistrations(ctx context.Context, request httpRequests.Page
 
 func (s service) SaveEntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, pkgError.Error) {
 	villageId := utils.StringToUUID(request.VillageId)
-	err := adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId)
+	err := adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId, "VILLAGE")
 	if err != nil {
 		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
 	}
@@ -665,7 +665,7 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 	}
 
 	nationalityID := utils.StringToUUID(request.NationalityId)
-	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, nationalityID)
+	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, nationalityID, "COUNTRY")
 	if err != nil {
 		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
 	}
@@ -830,7 +830,7 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 
 	for i, disclosureCountry := range request.Countries {
 		countryId := utils.StringToUUID(disclosureCountry.CountryID)
-		err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId)
+		err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId, "COUNTRY")
 		if err != nil {
 			return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
 		}

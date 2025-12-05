@@ -191,7 +191,7 @@ func (s service) CreatePersonMakingComplaint(ctx context.Context, req PersonMaki
 	}
 
 	villageId := utils.StringToUUID(req.VillageID)
-	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId)
+	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId, "VILLAGE")
 	if err != nil {
 		return "", pkgError.ValidationError[PersonMakingComplaintRequest](err, req)
 	}

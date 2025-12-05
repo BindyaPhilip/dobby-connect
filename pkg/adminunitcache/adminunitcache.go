@@ -60,7 +60,7 @@ func FullAdminUnitResponseFromRemote(remotePhysicalAddress external.AdminUnitHtt
 
 }
 
-func CacheAdminUnit(ctx context.Context, store *sql.SqlDB, cfg *config.Config, adminUnitId uuid.UUID) error {
+func CacheAdminUnit(ctx context.Context, store *sql.SqlDB, cfg *config.Config, adminUnitId uuid.UUID, unitType string) error {
 	adminUnitsHttpClient := external.NewAdminUnitRemoteClient(cfg.App.AdminUnits)
 	physicalAddressExists, err := store.ExistsAdminUnitById(ctx, adminUnitId)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
@@ -68,7 +68,7 @@ func CacheAdminUnit(ctx context.Context, store *sql.SqlDB, cfg *config.Config, a
 	}
 
 	if !physicalAddressExists {
-		remotePhysicalAddress, err := adminUnitsHttpClient.GetVillageById(adminUnitId)
+		remotePhysicalAddress, err := adminUnitsHttpClient.GetAdminUnitById(adminUnitId, unitType)
 		if err != nil {
 			return err
 		}

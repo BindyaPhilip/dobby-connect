@@ -53,6 +53,7 @@ type DpoDetailsRequest struct {
 	YearsOfExperience int      `json:"yearsOfExperience"`
 	OtherTitles       []string `json:"otherTitles"`
 	VillageID         string   `json:"villageId" validate:"required"`
+	CountryID         string   `json:"countryId" validate:"required"`
 	TitleID           string   `json:"titleId" validate:"required"`
 
 	// Relationships
