@@ -89,7 +89,7 @@ func (s service) SaveCertification(ctx context.Context, request CertificationReq
 	}
 
 	registry, err := qtx.GetRegistryByDateAndRegistrationNumber(ctx, db.GetRegistryByDateAndRegistrationNumberParams{
-		DateOfEffect:           request.RegistrationDate,
+		DateOfEffect:           utils.StringToTime(request.RegistrationDate),
 		PdpoRegistrationNumber: request.RegistrationNumber,
 	})
 	if err != nil {

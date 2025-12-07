@@ -1,8 +1,6 @@
 package certification
 
 import (
-	"time"
-
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 )
 
@@ -15,7 +13,7 @@ type CertificationRequest struct {
 	ApplicantPhone     string               `json:"applicantPhone"`
 	ApplicantPlace     string               `json:"applicantPlace"`
 	RegistrationNumber string               `json:"registrationNumber"`
-	RegistrationDate   time.Time            `json:"registrationDate"`
+	RegistrationDate   string               `json:"registrationDate"`
 	Purpose            string               `json:"purpose"`
 }
 
