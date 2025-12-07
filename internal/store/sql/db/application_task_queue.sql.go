@@ -128,7 +128,7 @@ type FindApplicationTaskQueueByUserTypeAndStatusParams struct {
 	ToUserID uuid.NullUUID              `json:"toUserId"`
 	Status   ApplicationTaskQueueStatus `json:"status"`
 	Type     ApplicationTaskQueueType   `json:"type"`
-	Type_2   string                     `json:"type2"`
+	Type_2   ApplicationType            `json:"type2"`
 }
 
 func (q *Queries) FindApplicationTaskQueueByUserTypeAndStatus(ctx context.Context, arg FindApplicationTaskQueueByUserTypeAndStatusParams) (ApplicationTaskQueue, error) {

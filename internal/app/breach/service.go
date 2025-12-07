@@ -88,7 +88,7 @@ func (s service) CreateBreach(ctx context.Context, request CreateBreachRequest) 
 	}
 
 	var err error
-	app, err := s.applicationService.CreateApplication(ctx, user, utils.ApplicationTypeBreach, "BR")
+	app, err := s.applicationService.CreateApplication(ctx, utils.NullUUID(user.ID()), db.ApplicationTypeBREACH, "BR")
 	if err != nil {
 		return "", pkgError.SQLError[any](err, nil)
 	}

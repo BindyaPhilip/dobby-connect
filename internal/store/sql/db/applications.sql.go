@@ -22,10 +22,10 @@ RETURNING
 `
 
 type CreateApplicationParams struct {
-	Prefix string        `json:"prefix"`
-	Type   string        `json:"type"`
-	Status string        `json:"status"`
-	UserID uuid.NullUUID `json:"userId"`
+	Prefix string          `json:"prefix"`
+	Type   ApplicationType `json:"type"`
+	Status string          `json:"status"`
+	UserID uuid.NullUUID   `json:"userId"`
 }
 
 func (q *Queries) CreateApplication(ctx context.Context, arg CreateApplicationParams) (Application, error) {
@@ -102,9 +102,9 @@ WHERE user_id = $1
 `
 
 type GetApplicationByUserIdStatusAndTypeParams struct {
-	UserID uuid.NullUUID `json:"userId"`
-	Status string        `json:"status"`
-	Type   string        `json:"type"`
+	UserID uuid.NullUUID   `json:"userId"`
+	Status string          `json:"status"`
+	Type   ApplicationType `json:"type"`
 }
 
 func (q *Queries) GetApplicationByUserIdStatusAndType(ctx context.Context, arg GetApplicationByUserIdStatusAndTypeParams) (Application, error) {
@@ -131,8 +131,8 @@ group by type
 `
 
 type GetApplicationStatisticsRow struct {
-	Type  string `json:"type"`
-	Count int64  `json:"count"`
+	Type  ApplicationType `json:"type"`
+	Count int64           `json:"count"`
 }
 
 func (q *Queries) GetApplicationStatistics(ctx context.Context) ([]GetApplicationStatisticsRow, error) {
@@ -163,9 +163,9 @@ group by type, status
 `
 
 type GetApplicationStatisticsWithStatusRow struct {
-	Type   string `json:"type"`
-	Status string `json:"status"`
-	Count  int64  `json:"count"`
+	Type   ApplicationType `json:"type"`
+	Status string          `json:"status"`
+	Count  int64           `json:"count"`
 }
 
 func (q *Queries) GetApplicationStatisticsWithStatus(ctx context.Context) ([]GetApplicationStatisticsWithStatusRow, error) {

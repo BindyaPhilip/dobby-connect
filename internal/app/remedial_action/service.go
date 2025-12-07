@@ -83,7 +83,7 @@ func (s service) SaveRemedialActionPlan(ctx context.Context, request RemedialAct
 	qtx := s.db.WithTx(tx)
 
 	if request.TrackingNumber == "" {
-		app, err = s.applicationService.CreateApplication(ctx, user, utils.ApplicationTypeRemedialActionPlan, "RAP")
+		app, err = s.applicationService.CreateApplication(ctx, utils.NullUUID(user.ID()), db.ApplicationTypeREMEDIALACTIONPLAN, "RAP")
 
 	} else {
 		app, err = qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)

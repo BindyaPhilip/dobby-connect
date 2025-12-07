@@ -3,21 +3,18 @@ package application
 import (
 	"context"
 
-	"github.com/govnet-pdpo/pdpo-core-api/auth"
+	"github.com/google/uuid"
+
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
-	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
-	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/jackc/pgx/v4"
 	"github.com/pkg/errors"
 )
 
 type ApplicationServiceImpl interface {
-	CreateApplication(ctx context.Context, user auth.User, appType, prefix string) (db.Application, error)
-	GetAllStatistics(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationStatisticsResponse, pkgError.Error)
-	GetAllStatusStatistics(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationStatusStatisticsResponse, pkgError.Error)
+	CreateApplication(ctx context.Context, userId uuid.NullUUID, appType db.ApplicationType, prefix string) (db.Application, error)
 }
 
 type service struct {
@@ -32,41 +29,10 @@ func NewApplicationServiceImpl(db *internalSql.SqlDB, config *config.Config) App
 	}
 }
 
-func (s *service) GetAllStatistics(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationStatisticsResponse, pkgError.Error) {
-	dbStats, err := s.db.GetApplicationStatistics(ctx)
-	if err != nil {
-		return nil, pkgError.SQLError[any](err, request)
-	}
-	stats := make([]ApplicationStatisticsResponse, 0)
-	for _, stat := range dbStats {
-		stats = append(stats, ApplicationStatisticsResponse{
-			Type:  stat.Type,
-			Count: stat.Count,
-		})
-	}
-	return stats, nil
-}
-
-func (s *service) GetAllStatusStatistics(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationStatusStatisticsResponse, pkgError.Error) {
-	dbStats, err := s.db.GetApplicationStatisticsWithStatus(ctx)
-	if err != nil {
-		return nil, pkgError.SQLError[any](err, request)
-	}
-	stats := make([]ApplicationStatusStatisticsResponse, 0)
-	for _, stat := range dbStats {
-		stats = append(stats, ApplicationStatusStatisticsResponse{
-			Type:   stat.Type,
-			Status: stat.Status,
-			Count:  stat.Count,
-		})
-	}
-	return stats, nil
-}
-
-func (s *service) CreateApplication(ctx context.Context, user auth.User, appType, prefix string) (db.Application, error) {
+func (s *service) CreateApplication(ctx context.Context, userId uuid.NullUUID, appType db.ApplicationType, prefix string) (db.Application, error) {
 
 	app, err := s.db.GetApplicationByUserIdStatusAndType(ctx, db.GetApplicationByUserIdStatusAndTypeParams{
-		UserID: utils.NullUUID(user.ID()),
+		UserID: userId,
 		Status: utils.ApplicationStatusDraft,
 		Type:   appType,
 	})
@@ -76,7 +42,7 @@ func (s *service) CreateApplication(ctx context.Context, user auth.User, appType
 				Prefix: prefix,
 				Type:   appType,
 				Status: utils.ApplicationStatusDraft,
-				UserID: utils.NullUUID(user.ID()),
+				UserID: userId,
 			})
 			if err != nil {
 				return db.Application{}, err

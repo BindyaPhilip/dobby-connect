@@ -119,6 +119,10 @@ type RetryAccountCreationRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
 }
 
+type SubmitRequest struct {
+	TrackingNumber string `json:"trackingNumber"`
+}
+
 func (r DataDisclosureTransferRequest) validate() error {
 
 	if r.TransferDataOutside {

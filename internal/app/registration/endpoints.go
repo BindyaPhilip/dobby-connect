@@ -19,6 +19,7 @@ func InitializeRoutes(router *mux.Router, svc RegistrationServiceImpl, _transpor
 	_transport.Post(group, "/data-disclosure", authorize(httpEncoders.EndpointHandler(svc.SaveDataDisclosure)))
 	_transport.Post(group, "/security-measures", authorize(httpEncoders.EndpointHandler(svc.SaveSecurityMeasures)))
 	_transport.Post(group, "/attachments", authorize(httpEncoders.EndpointHandler(svc.SaveAttachments)))
+	_transport.Post(group, "/submit", authorize(httpEncoders.EndpointHandler(svc.Submit)))
 
 	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetRegistrations)))
 	_transport.GetWithQuery(group, "/renew", authorize(httpEncoders.EndpointHandler(svc.StartRenewal)))

@@ -2,15 +2,15 @@ package deregistration
 
 import _ "github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 
-// DeRegistration API Swagger Documentation
+// DeRegistrationService API Swagger Documentation
 
-// @Summary		Save DeRegistration
-// @Description	Create or update a DeRegistration
-// @Tags			DeRegistration
+// @Summary		Save DeRegistrationService
+// @Description	Create or update a DeRegistrationService
+// @Tags			DeRegistrationService
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth
-// @Param			request	body		DeRegistrationRequest	true	"DeRegistration data"
+// @Param			request	body		DeRegistrationRequest	true	"DeRegistrationService data"
 // @Success		200		{object}	map[string]string		"Returns tracking number"
 // @Failure		400		{object}	map[string]string		"Invalid request"
 // @Failure		401		{object}	map[string]string		"Unauthorized"
@@ -18,24 +18,24 @@ import _ "github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 // @Router			/deregistration [post]
 func _() {}
 
-// @Summary		Get DeRegistration
-// @Description	Get DeRegistration details by tracking number
-// @Tags			DeRegistration
+// @Summary		Get DeRegistrationService
+// @Description	Get DeRegistrationService details by tracking number
+// @Tags			DeRegistrationService
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth
 // @Param			trackingNumber	query		string					true	"Tracking number"
-// @Success		200				{object}	DeRegistrationResponse	"DeRegistration details"
+// @Success		200				{object}	DeRegistrationResponse	"DeRegistrationService details"
 // @Failure		400				{object}	map[string]string		"Invalid tracking number"
 // @Failure		401				{object}	map[string]string		"Unauthorized"
-// @Failure		404				{object}	map[string]string		"DeRegistration not found"
+// @Failure		404				{object}	map[string]string		"DeRegistrationService not found"
 // @Failure		500				{object}	map[string]string		"Internal server error"
 // @Router			/deregistration/list [get]
 func _() {}
 
-// @Summary		Submit DeRegistration
-// @Description	Submit a DeRegistration for review
-// @Tags			DeRegistration
+// @Summary		Submit DeRegistrationService
+// @Description	Submit a DeRegistrationService for review
+// @Tags			DeRegistrationService
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth
@@ -43,14 +43,14 @@ func _() {}
 // @Success		200		{object}	map[string]string			"Returns tracking number"
 // @Failure		400		{object}	map[string]string			"Invalid request"
 // @Failure		401		{object}	map[string]string			"Unauthorized"
-// @Failure		404		{object}	map[string]string			"DeRegistration not found"
+// @Failure		404		{object}	map[string]string			"DeRegistrationService not found"
 // @Failure		500		{object}	map[string]string			"Internal server error"
 // @Router			/deregistration/submit [post]
 func _() {}
 
 // @Summary		Get User's DeRegistrations
 // @Description	Get paginated list of DeRegistrations for the authenticated user
-// @Tags			DeRegistration
+// @Tags			DeRegistrationService
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth
@@ -69,7 +69,7 @@ func _() {}
 
 // @Summary		Get All DeRegistrations
 // @Description	Get paginated list of all DeRegistrations (Admin/Compliance Officer)
-// @Tags			DeRegistration
+// @Tags			DeRegistrationService
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth

@@ -110,6 +110,59 @@ func (ns NullApplicationTaskQueueType) Value() (driver.Value, error) {
 	return string(ns.ApplicationTaskQueueType), nil
 }
 
+type ApplicationType string
+
+const (
+	ApplicationTypeREGISTRATION                      ApplicationType = "REGISTRATION"
+	ApplicationTypeRENEWAL                           ApplicationType = "RENEWAL"
+	ApplicationTypeCHANGEOFPARTICULARS               ApplicationType = "CHANGE_OF_PARTICULARS"
+	ApplicationTypeDEREGISTRATION                    ApplicationType = "DEREGISTRATION"
+	ApplicationTypeCOMPLIANCE                        ApplicationType = "COMPLIANCE"
+	ApplicationTypeREMEDIALACTIONPLAN                ApplicationType = "REMEDIAL_ACTION_PLAN"
+	ApplicationTypeCOMPLAINT                         ApplicationType = "COMPLAINT"
+	ApplicationTypeBREACH                            ApplicationType = "BREACH"
+	ApplicationTypeDOCUMENTCERTIFICATION             ApplicationType = "DOCUMENT_CERTIFICATION"
+	ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT ApplicationType = "DATA_PROTECTION_AND_IMPACT_ASSESSMENT"
+	ApplicationTypeADEQUACYASSESSMENT                ApplicationType = "ADEQUACY_ASSESSMENT"
+	ApplicationTypeAUDITS                            ApplicationType = "AUDITS"
+	ApplicationTypeINSPECTIONS                       ApplicationType = "INSPECTIONS"
+)
+
+func (e *ApplicationType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ApplicationType(s)
+	case string:
+		*e = ApplicationType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ApplicationType: %T", src)
+	}
+	return nil
+}
+
+type NullApplicationType struct {
+	ApplicationType ApplicationType `json:"applicationType"`
+	Valid           bool            `json:"valid"` // Valid is true if ApplicationType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullApplicationType) Scan(value interface{}) error {
+	if value == nil {
+		ns.ApplicationType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ApplicationType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullApplicationType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ApplicationType), nil
+}
+
 type AuditCategoryTypeEnum string
 
 const (
@@ -151,6 +204,48 @@ func (ns NullAuditCategoryTypeEnum) Value() (driver.Value, error) {
 		return nil, nil
 	}
 	return string(ns.AuditCategoryTypeEnum), nil
+}
+
+type CertificationType string
+
+const (
+	CertificationTypeEXTRACTFROMREGISTRY       CertificationType = "EXTRACT_FROM_REGISTRY"
+	CertificationTypeCERTIFICATEOFREGISTRATION CertificationType = "CERTIFICATE_OF_REGISTRATION"
+)
+
+func (e *CertificationType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = CertificationType(s)
+	case string:
+		*e = CertificationType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for CertificationType: %T", src)
+	}
+	return nil
+}
+
+type NullCertificationType struct {
+	CertificationType CertificationType `json:"certificationType"`
+	Valid             bool              `json:"valid"` // Valid is true if CertificationType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullCertificationType) Scan(value interface{}) error {
+	if value == nil {
+		ns.CertificationType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.CertificationType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullCertificationType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.CertificationType), nil
 }
 
 type InformationCenterResourceType string
@@ -355,14 +450,14 @@ type AdminUnit struct {
 }
 
 type Application struct {
-	ID               uuid.UUID     `json:"id"`
-	TrackingNumber   string        `json:"trackingNumber"`
-	Type             string        `json:"type"`
-	Status           string        `json:"status"`
-	CreatedAt        time.Time     `json:"createdAt"`
-	UpdatedAt        time.Time     `json:"updatedAt"`
-	UserID           uuid.NullUUID `json:"userId"`
-	QueryRespondedAt sql.NullTime  `json:"queryRespondedAt"`
+	ID               uuid.UUID       `json:"id"`
+	TrackingNumber   string          `json:"trackingNumber"`
+	Type             ApplicationType `json:"type"`
+	Status           string          `json:"status"`
+	CreatedAt        time.Time       `json:"createdAt"`
+	UpdatedAt        time.Time       `json:"updatedAt"`
+	UserID           uuid.NullUUID   `json:"userId"`
+	QueryRespondedAt sql.NullTime    `json:"queryRespondedAt"`
 }
 
 type ApplicationAttachment struct {
@@ -531,6 +626,21 @@ type BreachType struct {
 	Status      string         `json:"status"`
 	CreatedAt   time.Time      `json:"createdAt"`
 	UpdatedAt   time.Time      `json:"updatedAt"`
+}
+
+type Certification struct {
+	ID                uuid.UUID         `json:"id"`
+	ApplicationID     uuid.UUID         `json:"applicationId"`
+	RegistryID        uuid.UUID         `json:"registryId"`
+	CertificationType CertificationType `json:"certificationType"`
+	Purpose           string            `json:"purpose"`
+	Sections          pgtype.JSONB      `json:"sections"`
+	ApplicantName     string            `json:"applicantName"`
+	ApplicantEmail    string            `json:"applicantEmail"`
+	ApplicantPhone    string            `json:"applicantPhone"`
+	ApplicantPlace    string            `json:"applicantPlace"`
+	CreatedAt         time.Time         `json:"createdAt"`
+	UpdatedAt         time.Time         `json:"updatedAt"`
 }
 
 type ChangesMade struct {

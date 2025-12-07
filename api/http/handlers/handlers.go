@@ -10,6 +10,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 	applicationqueue "github.com/govnet-pdpo/pdpo-core-api/internal/app/application_queue"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/breach"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/certification"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/complaints"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/compliance"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/configurations"
@@ -43,7 +44,8 @@ type Handler struct {
 	BreachService             breach.BreachServiceImpl
 	RemedialActionPlanService remedial_action.RemedialActionPlanServiceImpl
 	ApplicationService        application.ApplicationServiceImpl
-	DeRegistration            deregistration.DeRegistrationServiceImpl
+	DeRegistrationService     deregistration.DeRegistrationServiceImpl
+	CertificationService      certification.CertificationServiceImpl
 }
 
 func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
@@ -65,10 +67,11 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		AccountService:            accounts.NewAccountServiceImpl(db, config),
 		TrackingService:           tracking.NewTrackingServiceImpl(db, config, logger),
 		ApplicationQueueService:   applicationqueue.NewApplicationQueueServiceServiceImpl(db, config, docfy, notify),
-		ComplaintService:          complaints.NewComplaintsServiceImpl(db, config, addressService, docfy, notify),
+		ComplaintService:          complaints.NewComplaintsServiceImpl(db, config, addressService, applicationService, docfy, notify),
 		BreachService:             breach.NewBreachServiceImpl(db, config, docfy, notify, applicationService),
 		RemedialActionPlanService: remedial_action.NewRemedialActionPlanServiceImpl(db, config, applicationService, docfy, notify),
-		DeRegistration:            deregistration.NewDeRegistrationServiceImpl(db, config, applicationService, docfy, notify),
+		DeRegistrationService:     deregistration.NewDeRegistrationServiceImpl(db, config, applicationService, docfy, notify),
+		CertificationService:      certification.NewCertificationServiceImpl(db, config, applicationService, docfy, notify),
 	}
 
 	handler._initRoutines(db, logger, config)
@@ -92,7 +95,8 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	complaints.InitializeRoutes(router, h.ComplaintService, _transport, authorize)
 	breach.InitializeRoutes(router, h.BreachService, _transport, authorize)
 	remedial_action.InitializeRoutes(router, h.RemedialActionPlanService, _transport, authorize)
-	deregistration.InitializeRoutes(router, h.DeRegistration, _transport, authorize)
+	deregistration.InitializeRoutes(router, h.DeRegistrationService, _transport, authorize)
+	certification.InitializeRoutes(router, h.CertificationService, _transport, authorize)
 }
 
 func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config) {

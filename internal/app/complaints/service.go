@@ -8,6 +8,8 @@ import (
 	"math"
 	"time"
 
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
+
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/external"
@@ -36,13 +38,14 @@ type ComplaintsServiceImpl interface {
 	EscalateComplaint(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error)
 }
 
-func NewComplaintsServiceImpl(db *internalSql.SqlDB, config *config.Config, addressService addresses.AddressServiceImpl, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplaintsServiceImpl {
+func NewComplaintsServiceImpl(db *internalSql.SqlDB, config *config.Config, addressService addresses.AddressServiceImpl, applicationService application.ApplicationServiceImpl, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplaintsServiceImpl {
 	return &service{
 		db:                 db,
 		config:             config,
 		docfyService:       docfyService,
 		notificationClient: notificationClient,
 		addressService:     addressService,
+		applicationService: applicationService,
 	}
 }
 
@@ -52,20 +55,7 @@ type service struct {
 	docfyService       external.DocfyService
 	notificationClient external.NotificationClient
 	addressService     addresses.AddressServiceImpl
-}
-
-func (s service) createApplication(ctx context.Context, appType, prefix string) (db.Application, error) {
-	app, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
-		Prefix: prefix,
-		Type:   appType,
-		Status: utils.ApplicationStatusDraft,
-	})
-
-	if err != nil {
-		return db.Application{}, pkgError.SQLError[any](err, nil)
-	}
-
-	return app, nil
+	applicationService application.ApplicationServiceImpl
 }
 
 func (s service) CreateComplaint(ctx context.Context, request CreateComplaintRequest) (string, pkgError.Error) {
@@ -107,7 +97,8 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 			return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("invalid tracking number"), request)
 		}
 	} else {
-		app, err = s.createApplication(ctx, utils.ApplicationTypeComplaint, "CP")
+		app, err = s.applicationService.CreateApplication(ctx, utils.NullUUID(uuid.Nil), db.ApplicationTypeCOMPLAINT,
+			"CP")
 		if err != nil {
 			return "", pkgError.SQLError[CreateComplaintRequest](err, request)
 		}

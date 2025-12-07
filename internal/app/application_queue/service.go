@@ -142,7 +142,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	// --- existing assigned task ---
 	task, err := qtx.FindApplicationTaskQueueByUserTypeAndStatus(ctx, db.FindApplicationTaskQueueByUserTypeAndStatusParams{
 		ToUserID: utils.NullUUID(user.ID()),
-		Type:     db.ApplicationTaskQueueType(request.UserType),
+		Type:     request.UserType,
 		Type_2:   request.ApplicationType,
 		Status:   db.ApplicationTaskQueueStatusASSIGNED,
 	})
@@ -183,7 +183,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	pending, err := qtx.GetEarliestPendingActions(ctx, db.GetEarliestPendingActionsParams{
 		Type:          request.ApplicationType,
 		ApprovalLevel: approvalLevel,
-		UserType:      request.UserType,
+		UserType:      string(request.UserType),
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -309,7 +309,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 
 	var data pgtype.JSONB
 	_ = data.Set(nil)
-	if app.Type == utils.ApplicationTypeCompliance {
+	if app.Type == db.ApplicationTypeCOMPLIANCE {
 		compliance, err := qtx.GetComplainceByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -328,7 +328,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 				return "", pkgError.SQLError[any](fmt.Errorf("failed to create recommendation: %w", err), nil)
 			}
 		}
-	} else if app.Type == utils.ApplicationTypeComplaint {
+	} else if app.Type == db.ApplicationTypeCOMPLAINT {
 		complaint, err := qtx.GetComplaintByApplicationID(ctx, app.ID)
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.New("complaint not found"), request)
@@ -394,28 +394,27 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		return app.TrackingNumber, nil
 	}
 
-	if app.Type == utils.ApplicationTypeCompliance {
+	if app.Type == db.ApplicationTypeCOMPLIANCE {
 		resultErr = s.approveCompliance(ctx, qtx, user, app, request)
 		if resultErr != nil {
 			return "", resultErr
 		}
-	} else if app.Type == utils.ApplicationTypeComplaint {
+	} else if app.Type == db.ApplicationTypeCOMPLAINT {
 		resultErr = s.approveComplaint(ctx, qtx, user, app, request)
 		if resultErr != nil {
 			return "", resultErr
 		}
-	} else if app.Type == utils.ApplicationTypeBreach {
+	} else if app.Type == db.ApplicationTypeBREACH {
 		resultErr = s.approveBreach(ctx, qtx, user, app, request)
 		if resultErr != nil {
 			return "", resultErr
 		}
-	} else if app.Type == utils.ApplicationTypeRegistration || app.Type == utils.ApplicationTypeRenewal || app.Type == utils.ApplicationTypeChangeOfParticulars {
-		fmt.Println("Heading to approve registration")
+	} else if app.Type == db.ApplicationTypeREGISTRATION || app.Type == db.ApplicationTypeRENEWAL || app.Type == db.ApplicationTypeCHANGEOFPARTICULARS {
 		resultErr = s.approveRegistration(ctx, qtx, user, app, request)
 		if resultErr != nil {
 			return "", resultErr
 		}
-	} else if app.Type == utils.ApplicationTypeRemedialActionPlan {
+	} else if app.Type == db.ApplicationTypeREMEDIALACTIONPLAN {
 		resultErr = s.approveRemedialActionPlan(ctx, qtx, app, request)
 		if resultErr != nil {
 			return "", resultErr
@@ -504,7 +503,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	}
 	var email, phone, notificationTemplate string
 
-	if app.Type == utils.ApplicationTypeRegistration || app.Type == utils.ApplicationTypeRenewal || app.Type == utils.ApplicationTypeChangeOfParticulars {
+	if app.Type == db.ApplicationTypeREGISTRATION || app.Type == db.ApplicationTypeRENEWAL || app.Type == db.ApplicationTypeCHANGEOFPARTICULARS {
 		registration, err := qtx.GetRegistrationByApplicationID(ctx, app.ID)
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
@@ -512,7 +511,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		email = registration.Email
 		phone = registration.Phone
 		notificationTemplate = external.TemplateRegistrationQueried
-	} else if app.Type == utils.ApplicationTypeCompliance {
+	} else if app.Type == db.ApplicationTypeCOMPLIANCE {
 		compliance, err := qtx.GetComplainceByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
@@ -520,7 +519,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		notificationTemplate = external.TemplateComplianceQueried
 		email = compliance.Email
 		phone = compliance.Phone
-	} else if app.Type == utils.ApplicationTypeBreach {
+	} else if app.Type == db.ApplicationTypeBREACH {
 		breach, err := qtx.GetBreachByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
@@ -528,7 +527,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		notificationTemplate = external.TemplateBreachQueried
 		email = breach.Email
 		phone = breach.Phone
-	} else if app.Type == utils.ApplicationTypeRemedialActionPlan {
+	} else if app.Type == db.ApplicationTypeREMEDIALACTIONPLAN {
 		rap, err := qtx.GetRemedialActionPlanByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
@@ -536,7 +535,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		notificationTemplate = external.TemplateRemedialActionPlanQueried
 		email = rap.Email
 		phone = rap.Phone
-	} else if app.Type == utils.ApplicationTypeComplaint {
+	} else if app.Type == db.ApplicationTypeCOMPLAINT {
 		complaint, err := qtx.GetComplaintByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
@@ -955,7 +954,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 	regNo := registration.RegistrationNumber.(string)
 	notificationTemplate := external.TemplateRegistrationApproved
 
-	if app.Type == utils.ApplicationTypeRegistration {
+	if app.Type == db.ApplicationTypeREGISTRATION {
 		account, err := qtx.GetAccountByApplicationID(ctx, registration.ApplicationID)
 		if err != nil {
 			return pkgError.SQLError[any](err, request) // ADD ERROR HANDLING
@@ -988,7 +987,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			return pkgError.SQLError[any](err, request)
 		}
 
-	} else if app.Type == utils.ApplicationTypeChangeOfParticulars {
+	} else if app.Type == db.ApplicationTypeCHANGEOFPARTICULARS {
 		notificationTemplate = external.TemplateChangeOfParticularsApproved
 
 	} else {
@@ -1297,20 +1296,22 @@ func (s service) GetRecommendations(ctx context.Context, request httpRequests.Pa
 	return recommendations, nil
 }
 
-func (s service) getRequiredManagerApprovalCount(applicationType string) int64 {
-	if applicationType == utils.ApplicationTypeRenewal ||
-		applicationType == utils.ApplicationTypeRegistration ||
-		applicationType == utils.ApplicationTypeChangeOfParticulars ||
-		applicationType == utils.ApplicationTypeBreach {
+func (s service) getRequiredManagerApprovalCount(applicationType db.ApplicationType) int64 {
+	if applicationType == db.ApplicationTypeRENEWAL ||
+		applicationType == db.ApplicationTypeREGISTRATION ||
+		applicationType == db.ApplicationTypeDEREGISTRATION ||
+		applicationType == db.ApplicationTypeDOCUMENTCERTIFICATION ||
+		applicationType == db.ApplicationTypeCHANGEOFPARTICULARS ||
+		applicationType == db.ApplicationTypeBREACH {
 		return 2
 	}
 
-	if applicationType == utils.ApplicationTypeCompliance ||
-		applicationType == utils.ApplicationTypeRemedialActionPlan {
+	if applicationType == db.ApplicationTypeCOMPLIANCE ||
+		applicationType == db.ApplicationTypeREMEDIALACTIONPLAN {
 		return 3
 	}
 
-	if applicationType == utils.ApplicationTypeComplaint {
+	if applicationType == db.ApplicationTypeCOMPLAINT {
 		return 1
 	}
 

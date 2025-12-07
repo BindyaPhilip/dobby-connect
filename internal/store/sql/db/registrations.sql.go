@@ -150,7 +150,7 @@ type GetRegistrationByApplicationIDRow struct {
 	NatureOfBusiness     string           `json:"natureOfBusiness"`
 	BusinessUpdatedAt    time.Time        `json:"businessUpdatedAt"`
 	TrackingNumber       string           `json:"trackingNumber"`
-	ApplicationType      string           `json:"applicationType"`
+	ApplicationType      ApplicationType  `json:"applicationType"`
 	ApplicationStatus    string           `json:"applicationStatus"`
 	ApplicationCreatedAt time.Time        `json:"applicationCreatedAt"`
 	ApplicationUpdatedAt time.Time        `json:"applicationUpdatedAt"`
@@ -256,7 +256,7 @@ type GetRegistrationByTrackingNumberRow struct {
 	NatureOfBusiness     sql.NullString   `json:"natureOfBusiness"`
 	BusinessUpdatedAt    time.Time        `json:"businessUpdatedAt"`
 	TrackingNumber       string           `json:"trackingNumber"`
-	ApplicationType      string           `json:"applicationType"`
+	ApplicationType      ApplicationType  `json:"applicationType"`
 	ApplicationStatus    string           `json:"applicationStatus"`
 	ApplicationCreatedAt time.Time        `json:"applicationCreatedAt"`
 	ApplicationUpdatedAt time.Time        `json:"applicationUpdatedAt"`
@@ -364,18 +364,18 @@ LIMIT $1 OFFSET $2
 `
 
 type ListRegistrationsParams struct {
-	Limit     int32         `json:"limit"`
-	Offset    int32         `json:"offset"`
-	HasSearch bool          `json:"hasSearch"`
-	Search    string        `json:"search"`
-	HasType   bool          `json:"hasType"`
-	Type      string        `json:"type"`
-	HasStatus bool          `json:"hasStatus"`
-	Status    string        `json:"status"`
-	HasUserID bool          `json:"hasUserId"`
-	UserID    uuid.NullUUID `json:"userId"`
-	StartDate time.Time     `json:"startDate"`
-	EndDate   time.Time     `json:"endDate"`
+	Limit     int32           `json:"limit"`
+	Offset    int32           `json:"offset"`
+	HasSearch bool            `json:"hasSearch"`
+	Search    string          `json:"search"`
+	HasType   bool            `json:"hasType"`
+	Type      ApplicationType `json:"type"`
+	HasStatus bool            `json:"hasStatus"`
+	Status    string          `json:"status"`
+	HasUserID bool            `json:"hasUserId"`
+	UserID    uuid.NullUUID   `json:"userId"`
+	StartDate time.Time       `json:"startDate"`
+	EndDate   time.Time       `json:"endDate"`
 }
 
 type ListRegistrationsRow struct {
@@ -396,7 +396,7 @@ type ListRegistrationsRow struct {
 	NatureOfBusinessID   uuid.NullUUID    `json:"natureOfBusinessId"`
 	BusinessUpdatedAt    time.Time        `json:"businessUpdatedAt"`
 	TrackingNumber       string           `json:"trackingNumber"`
-	ApplicationType      string           `json:"applicationType"`
+	ApplicationType      ApplicationType  `json:"applicationType"`
 	ApplicationStatus    string           `json:"applicationStatus"`
 	ApplicationCreatedAt time.Time        `json:"applicationCreatedAt"`
 	ApplicationUpdatedAt time.Time        `json:"applicationUpdatedAt"`
@@ -494,16 +494,16 @@ WHERE (NOT COALESCE($1::boolean, false)
 `
 
 type ListRegistrationsCountParams struct {
-	HasSearch bool          `json:"hasSearch"`
-	Search    string        `json:"search"`
-	HasType   bool          `json:"hasType"`
-	Type      string        `json:"type"`
-	HasStatus bool          `json:"hasStatus"`
-	Status    string        `json:"status"`
-	HasUserID bool          `json:"hasUserId"`
-	UserID    uuid.NullUUID `json:"userId"`
-	StartDate time.Time     `json:"startDate"`
-	EndDate   time.Time     `json:"endDate"`
+	HasSearch bool            `json:"hasSearch"`
+	Search    string          `json:"search"`
+	HasType   bool            `json:"hasType"`
+	Type      ApplicationType `json:"type"`
+	HasStatus bool            `json:"hasStatus"`
+	Status    string          `json:"status"`
+	HasUserID bool            `json:"hasUserId"`
+	UserID    uuid.NullUUID   `json:"userId"`
+	StartDate time.Time       `json:"startDate"`
+	EndDate   time.Time       `json:"endDate"`
 }
 
 func (q *Queries) ListRegistrationsCount(ctx context.Context, arg ListRegistrationsCountParams) (int64, error) {

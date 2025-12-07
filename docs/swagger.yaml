@@ -36,6 +36,14 @@ definitions:
     - AuditCategoryTypeEnum1stParty
     - AuditCategoryTypeEnum2ndParty
     - AuditCategoryTypeEnum3rdParty
+  github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.CertificationType:
+    enum:
+    - EXTRACT_FROM_REGISTRY
+    - CERTIFICATE_OF_REGISTRATION
+    type: string
+    x-enum-varnames:
+    - CertificationTypeEXTRACTFROMREGISTRY
+    - CertificationTypeCERTIFICATEOFREGISTRATION
   github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.InformationCenterResourceType:
     enum:
     - PDF
@@ -432,6 +440,80 @@ definitions:
     required:
     - description
     - implementationDate
+    type: object
+  internal_app_certification.CertificationRequest:
+    properties:
+      applicantEmail:
+        type: string
+      applicantName:
+        type: string
+      applicantPhone:
+        type: string
+      applicantPlace:
+        type: string
+      certificationType:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.CertificationType'
+      purpose:
+        type: string
+      registrationDate:
+        type: string
+      registrationNumber:
+        type: string
+      sections:
+        items:
+          type: string
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_certification.CertificationResponse:
+    properties:
+      applicantEmail:
+        type: string
+      applicantName:
+        type: string
+      applicantPhone:
+        type: string
+      applicantPlace:
+        type: string
+      applicationId:
+        type: string
+      certificationType:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.CertificationType'
+      createdAt:
+        type: string
+      email:
+        type: string
+      handlers: {}
+      id:
+        type: string
+      name:
+        type: string
+      phone:
+        type: string
+      purpose:
+        type: string
+      registrationDate:
+        type: string
+      registrationNumber:
+        type: string
+      registryId:
+        type: string
+      sections:
+        items:
+          type: string
+        type: array
+      status:
+        type: string
+      trackingNumber:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  internal_app_certification.SubmitCertificationRequest:
+    properties:
+      trackingNumber:
+        type: string
     type: object
   internal_app_complaints.ComplaintAttachmentRequest:
     properties:
@@ -1470,6 +1552,7 @@ definitions:
         type: string
       email:
         type: string
+      handlers: {}
       id:
         type: string
       name:
@@ -2995,6 +3078,276 @@ paths:
       summary: Save Containment and Recovery Information
       tags:
       - Breaches
+  /certification:
+    get:
+      consumes:
+      - application/json
+      description: Get paginated list of all Certifications (Admin/Compliance Officer)
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Page size
+        in: query
+        name: limit
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Filter by status
+        in: query
+        name: status
+        type: string
+      - description: Start date (YYYY-MM-DD)
+        in: query
+        name: startDate
+        type: string
+      - description: End date (YYYY-MM-DD)
+        in: query
+        name: endDate
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Paginated Certifications
+          schema:
+            $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination'
+        "400":
+          description: Invalid request parameters
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get All Certifications
+      tags:
+      - Certification
+    post:
+      consumes:
+      - application/json
+      description: Create or update a Certification
+      parameters:
+      - description: Certification data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_certification.CertificationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Certification
+      tags:
+      - Certification
+  /certification/list:
+    get:
+      consumes:
+      - application/json
+      description: Get Certification details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Certification details
+          schema:
+            $ref: '#/definitions/internal_app_certification.CertificationResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Certification not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Certification
+      tags:
+      - Certification
+  /certification/submit:
+    post:
+      consumes:
+      - application/json
+      description: Submit a Certification for review
+      parameters:
+      - description: Submission data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_certification.SubmitCertificationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Certification not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Submit Certification
+      tags:
+      - Certification
+  /certification/user:
+    get:
+      consumes:
+      - application/json
+      description: Get paginated list of Certifications for the authenticated user
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Page size
+        in: query
+        name: limit
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Filter by status
+        in: query
+        name: status
+        type: string
+      - description: Start date (YYYY-MM-DD)
+        in: query
+        name: startDate
+        type: string
+      - description: End date (YYYY-MM-DD)
+        in: query
+        name: endDate
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Paginated Certifications
+          schema:
+            $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination'
+        "400":
+          description: Invalid request parameters
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get User's Certifications
+      tags:
+      - Certification
   /complaints:
     get:
       consumes:
@@ -5325,13 +5678,13 @@ paths:
       - BearerAuth: []
       summary: Get All DeRegistrations
       tags:
-      - DeRegistration
+      - DeRegistrationService
     post:
       consumes:
       - application/json
-      description: Create or update a DeRegistration
+      description: Create or update a DeRegistrationService
       parameters:
-      - description: DeRegistration data
+      - description: DeRegistrationService data
         in: body
         name: request
         required: true
@@ -5366,14 +5719,14 @@ paths:
             type: object
       security:
       - BearerAuth: []
-      summary: Save DeRegistration
+      summary: Save DeRegistrationService
       tags:
-      - DeRegistration
+      - DeRegistrationService
   /deregistration/list:
     get:
       consumes:
       - application/json
-      description: Get DeRegistration details by tracking number
+      description: Get DeRegistrationService details by tracking number
       parameters:
       - description: Tracking number
         in: query
@@ -5384,7 +5737,7 @@ paths:
       - application/json
       responses:
         "200":
-          description: DeRegistration details
+          description: DeRegistrationService details
           schema:
             $ref: '#/definitions/internal_app_deregistration.DeRegistrationResponse'
         "400":
@@ -5400,7 +5753,7 @@ paths:
               type: string
             type: object
         "404":
-          description: DeRegistration not found
+          description: DeRegistrationService not found
           schema:
             additionalProperties:
               type: string
@@ -5413,14 +5766,14 @@ paths:
             type: object
       security:
       - BearerAuth: []
-      summary: Get DeRegistration
+      summary: Get DeRegistrationService
       tags:
-      - DeRegistration
+      - DeRegistrationService
   /deregistration/submit:
     post:
       consumes:
       - application/json
-      description: Submit a DeRegistration for review
+      description: Submit a DeRegistrationService for review
       parameters:
       - description: Submission data
         in: body
@@ -5450,7 +5803,7 @@ paths:
               type: string
             type: object
         "404":
-          description: DeRegistration not found
+          description: DeRegistrationService not found
           schema:
             additionalProperties:
               type: string
@@ -5463,9 +5816,9 @@ paths:
             type: object
       security:
       - BearerAuth: []
-      summary: Submit DeRegistration
+      summary: Submit DeRegistrationService
       tags:
-      - DeRegistration
+      - DeRegistrationService
   /deregistration/user:
     get:
       consumes:
@@ -5527,7 +5880,7 @@ paths:
       - BearerAuth: []
       summary: Get User's DeRegistrations
       tags:
-      - DeRegistration
+      - DeRegistrationService
   /information_center/categories:
     get:
       consumes:

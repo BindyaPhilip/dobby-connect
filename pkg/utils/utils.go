@@ -22,19 +22,16 @@ const (
 )
 
 const (
-	ApplicationStatusDraft                   string = "DRAFT"
-	ApplicationStatusSubmitted               string = "SUBMITTED"
-	ApplicationStatusSentToOrganization      string = "SENT_TO_ORGANIZATION"
-	StatusActive                             string = "ACTIVE"
-	StatusInActive                           string = "INACTIVE"
-	ApplicationStatusApproved                string = "APPROVED"
-	ApplicationStatusUnderReview             string = "UNDER_REVIEW"
-	ApplicationStatusReviewed                string = "REVIEWED"
-	ApplicationStatusAwaitingTechnicalReview string = "AWAITING_TECHNICAL_REVIEW"
-	ApplicationStatusAwaitingLegalReview     string = "AWAITING_LEGAL_REVIEW"
-	ApplicationStatusAwaitingDirectorReview  string = "AWAITING_DIRECTOR_REVIEW"
-	ApplicationStatusQueried                 string = "QUERIED"
-	ApplicationStatusAwaitingPayment         string = "AWAITING_PAYMENT"
+	StatusActive   string = "ACTIVE"
+	StatusInActive string = "INACTIVE"
+
+	ApplicationStatusDraft              string = "DRAFT"
+	ApplicationStatusSubmitted          string = "SUBMITTED"
+	ApplicationStatusSentToOrganization string = "SENT_TO_ORGANIZATION"
+	ApplicationStatusApproved           string = "APPROVED"
+	ApplicationStatusUnderReview        string = "UNDER_REVIEW"
+	ApplicationStatusReviewed           string = "REVIEWED"
+	ApplicationStatusQueried            string = "QUERIED"
 )
 
 func NumericToFloat(num pgtype.Numeric) float64 {
@@ -190,15 +187,6 @@ func CleanEmail(email string) string {
 }
 
 const (
-	ApplicationTypeRegistration        string = "REGISTRATION"
-	ApplicationTypeDeRegistration      string = "DEREGISTRATION"
-	ApplicationTypeRenewal             string = "RENEWAL"
-	ApplicationTypeChangeOfParticulars string = "CHANGE_OF_PARTICULARS"
-	ApplicationTypeCompliance          string = "COMPLIANCE"
-	ApplicationTypeRemedialActionPlan  string = "REMEDIAL_ACTION_PLAN"
-	ApplicationTypeComplaint           string = "COMPLAINT"
-	ApplicationTypeBreach              string = "BREACH"
-
 	DataCollectionScopeBreaches         string = "BREACHES"
 	DataCollectionScopePersonalData     string = "PERSONAL"
 	DataCollectionScopeChildren         string = "CHILDREN"

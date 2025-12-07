@@ -769,30 +769,30 @@ WHERE a.tracking_number = $1
 `
 
 type GetContainmentRecoveryByTrackingNumberRow struct {
-	ID                     uuid.UUID      `json:"id"`
-	BreachID               uuid.UUID      `json:"breachId"`
-	MeasuresBeforeBreach   string         `json:"measuresBeforeBreach"`
-	PreventiveMeasures     pgtype.JSONB   `json:"preventiveMeasures"`
-	RemedialActions        string         `json:"remedialActions"`
-	MinimizedEffectTaken   bool           `json:"minimizedEffectTaken"`
-	MinimizedEffectDetails sql.NullString `json:"minimizedEffectDetails"`
-	DataRecovered          bool           `json:"dataRecovered"`
-	DataRecoveryDetails    sql.NullString `json:"dataRecoveryDetails"`
-	CreatedAt              time.Time      `json:"createdAt"`
-	UpdatedAt              time.Time      `json:"updatedAt"`
-	ID_2                   uuid.UUID      `json:"id2"`
-	ApplicationID          uuid.UUID      `json:"applicationId"`
-	RegistryID             uuid.UUID      `json:"registryId"`
-	CreatedAt_2            time.Time      `json:"createdAt2"`
-	UpdatedAt_2            time.Time      `json:"updatedAt2"`
-	ID_3                   uuid.UUID      `json:"id3"`
-	TrackingNumber         string         `json:"trackingNumber"`
-	Type                   string         `json:"type"`
-	Status                 string         `json:"status"`
-	CreatedAt_3            time.Time      `json:"createdAt3"`
-	UpdatedAt_3            time.Time      `json:"updatedAt3"`
-	UserID                 uuid.NullUUID  `json:"userId"`
-	QueryRespondedAt       sql.NullTime   `json:"queryRespondedAt"`
+	ID                     uuid.UUID       `json:"id"`
+	BreachID               uuid.UUID       `json:"breachId"`
+	MeasuresBeforeBreach   string          `json:"measuresBeforeBreach"`
+	PreventiveMeasures     pgtype.JSONB    `json:"preventiveMeasures"`
+	RemedialActions        string          `json:"remedialActions"`
+	MinimizedEffectTaken   bool            `json:"minimizedEffectTaken"`
+	MinimizedEffectDetails sql.NullString  `json:"minimizedEffectDetails"`
+	DataRecovered          bool            `json:"dataRecovered"`
+	DataRecoveryDetails    sql.NullString  `json:"dataRecoveryDetails"`
+	CreatedAt              time.Time       `json:"createdAt"`
+	UpdatedAt              time.Time       `json:"updatedAt"`
+	ID_2                   uuid.UUID       `json:"id2"`
+	ApplicationID          uuid.UUID       `json:"applicationId"`
+	RegistryID             uuid.UUID       `json:"registryId"`
+	CreatedAt_2            time.Time       `json:"createdAt2"`
+	UpdatedAt_2            time.Time       `json:"updatedAt2"`
+	ID_3                   uuid.UUID       `json:"id3"`
+	TrackingNumber         string          `json:"trackingNumber"`
+	Type                   ApplicationType `json:"type"`
+	Status                 string          `json:"status"`
+	CreatedAt_3            time.Time       `json:"createdAt3"`
+	UpdatedAt_3            time.Time       `json:"updatedAt3"`
+	UserID                 uuid.NullUUID   `json:"userId"`
+	QueryRespondedAt       sql.NullTime    `json:"queryRespondedAt"`
 }
 
 func (q *Queries) GetContainmentRecoveryByTrackingNumber(ctx context.Context, trackingNumber string) (GetContainmentRecoveryByTrackingNumberRow, error) {

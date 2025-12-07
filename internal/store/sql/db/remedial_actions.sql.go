@@ -29,15 +29,15 @@ WHERE c.application_id = $1::uuid
 `
 
 type GetRemedialActionPlanByApplicationIDRow struct {
-	ID                   uuid.UUID `json:"id"`
-	ApplicationID        uuid.UUID `json:"applicationId"`
-	FileName             string    `json:"fileName"`
-	Description          string    `json:"description"`
-	TrackingNumber       string    `json:"trackingNumber"`
-	ApplicationType      string    `json:"applicationType"`
-	ApplicationStatus    string    `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time `json:"applicationUpdatedAt"`
+	ID                   uuid.UUID       `json:"id"`
+	ApplicationID        uuid.UUID       `json:"applicationId"`
+	FileName             string          `json:"fileName"`
+	Description          string          `json:"description"`
+	TrackingNumber       string          `json:"trackingNumber"`
+	ApplicationType      ApplicationType `json:"applicationType"`
+	ApplicationStatus    string          `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time       `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time       `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) GetRemedialActionPlanByApplicationID(ctx context.Context, dollar_1 uuid.UUID) (GetRemedialActionPlanByApplicationIDRow, error) {
@@ -80,19 +80,19 @@ WHERE a.tracking_number = $1::text
 `
 
 type GetRemedialActionPlanByTrackingNumberRow struct {
-	ID                       uuid.UUID `json:"id"`
-	ApplicationID            uuid.UUID `json:"applicationId"`
-	ComplianceID             uuid.UUID `json:"complianceId"`
-	FileName                 string    `json:"fileName"`
-	Description              string    `json:"description"`
-	Email                    string    `json:"email"`
-	Phone                    string    `json:"phone"`
-	TrackingNumber           string    `json:"trackingNumber"`
-	ComplianceTrackingNumber string    `json:"complianceTrackingNumber"`
-	ApplicationType          string    `json:"applicationType"`
-	ApplicationStatus        string    `json:"applicationStatus"`
-	ApplicationCreatedAt     time.Time `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt     time.Time `json:"applicationUpdatedAt"`
+	ID                       uuid.UUID       `json:"id"`
+	ApplicationID            uuid.UUID       `json:"applicationId"`
+	ComplianceID             uuid.UUID       `json:"complianceId"`
+	FileName                 string          `json:"fileName"`
+	Description              string          `json:"description"`
+	Email                    string          `json:"email"`
+	Phone                    string          `json:"phone"`
+	TrackingNumber           string          `json:"trackingNumber"`
+	ComplianceTrackingNumber string          `json:"complianceTrackingNumber"`
+	ApplicationType          ApplicationType `json:"applicationType"`
+	ApplicationStatus        string          `json:"applicationStatus"`
+	ApplicationCreatedAt     time.Time       `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt     time.Time       `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) GetRemedialActionPlanByTrackingNumber(ctx context.Context, dollar_1 string) (GetRemedialActionPlanByTrackingNumberRow, error) {
@@ -176,20 +176,20 @@ type ListRemedialActionPlansParams struct {
 }
 
 type ListRemedialActionPlansRow struct {
-	ID                   uuid.UUID    `json:"id"`
-	ApplicationID        uuid.UUID    `json:"applicationId"`
-	Name                 string       `json:"name"`
-	Email                string       `json:"email"`
-	Phone                string       `json:"phone"`
-	FileName             string       `json:"fileName"`
-	Description          string       `json:"description"`
-	ComplianceID         uuid.UUID    `json:"complianceId"`
-	Handlers             pgtype.JSONB `json:"handlers"`
-	TrackingNumber       string       `json:"trackingNumber"`
-	ApplicationType      string       `json:"applicationType"`
-	ApplicationStatus    string       `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time    `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time    `json:"applicationUpdatedAt"`
+	ID                   uuid.UUID       `json:"id"`
+	ApplicationID        uuid.UUID       `json:"applicationId"`
+	Name                 string          `json:"name"`
+	Email                string          `json:"email"`
+	Phone                string          `json:"phone"`
+	FileName             string          `json:"fileName"`
+	Description          string          `json:"description"`
+	ComplianceID         uuid.UUID       `json:"complianceId"`
+	Handlers             pgtype.JSONB    `json:"handlers"`
+	TrackingNumber       string          `json:"trackingNumber"`
+	ApplicationType      ApplicationType `json:"applicationType"`
+	ApplicationStatus    string          `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time       `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time       `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) ListRemedialActionPlans(ctx context.Context, arg ListRemedialActionPlansParams) ([]ListRemedialActionPlansRow, error) {

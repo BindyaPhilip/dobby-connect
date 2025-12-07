@@ -2,12 +2,13 @@ package applicationqueue
 
 import (
 	"github.com/google/uuid"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 )
 
 type AutoAssignmentRequest struct {
-	ApplicationType string `json:"applicationType"`
-	UserType        string `json:"userType"`
-	ApprovalLevel   string `json:"approvalLevel"`
+	ApplicationType db.ApplicationType          `json:"applicationType"`
+	UserType        db.ApplicationTaskQueueType `json:"userType"`
+	ApprovalLevel   string                      `json:"approvalLevel"`
 }
 
 type ManualAssignmentRequest struct {

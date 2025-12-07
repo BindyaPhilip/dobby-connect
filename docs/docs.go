@@ -1106,6 +1106,423 @@ const docTemplate = `{
                 }
             }
         },
+        "/certification": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get paginated list of all Certifications (Admin/Compliance Officer)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Certification"
+                ],
+                "summary": "Get All Certifications",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 10,
+                        "description": "Page size",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search term",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by status",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start date (YYYY-MM-DD)",
+                        "name": "startDate",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "End date (YYYY-MM-DD)",
+                        "name": "endDate",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated Certifications",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request parameters",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create or update a Certification",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Certification"
+                ],
+                "summary": "Save Certification",
+                "parameters": [
+                    {
+                        "description": "Certification data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_certification.CertificationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/certification/list": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get Certification details by tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Certification"
+                ],
+                "summary": "Get Certification",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Certification details",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_certification.CertificationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Certification not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/certification/submit": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Submit a Certification for review",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Certification"
+                ],
+                "summary": "Submit Certification",
+                "parameters": [
+                    {
+                        "description": "Submission data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_certification.SubmitCertificationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Certification not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/certification/user": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get paginated list of Certifications for the authenticated user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Certification"
+                ],
+                "summary": "Get User's Certifications",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 10,
+                        "description": "Page size",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search term",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by status",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start date (YYYY-MM-DD)",
+                        "name": "startDate",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "End date (YYYY-MM-DD)",
+                        "name": "endDate",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated Certifications",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request parameters",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/complaints": {
             "get": {
                 "description": "Retrieve full complaint details using a tracking number",
@@ -4563,7 +4980,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "DeRegistration"
+                    "DeRegistrationService"
                 ],
                 "summary": "Get All DeRegistrations",
                 "parameters": [
@@ -4657,7 +5074,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Create or update a DeRegistration",
+                "description": "Create or update a DeRegistrationService",
                 "consumes": [
                     "application/json"
                 ],
@@ -4665,12 +5082,12 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "DeRegistration"
+                    "DeRegistrationService"
                 ],
-                "summary": "Save DeRegistration",
+                "summary": "Save DeRegistrationService",
                 "parameters": [
                     {
-                        "description": "DeRegistration data",
+                        "description": "DeRegistrationService data",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -4726,7 +5143,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Get DeRegistration details by tracking number",
+                "description": "Get DeRegistrationService details by tracking number",
                 "consumes": [
                     "application/json"
                 ],
@@ -4734,9 +5151,9 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "DeRegistration"
+                    "DeRegistrationService"
                 ],
-                "summary": "Get DeRegistration",
+                "summary": "Get DeRegistrationService",
                 "parameters": [
                     {
                         "type": "string",
@@ -4748,7 +5165,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "DeRegistration details",
+                        "description": "DeRegistrationService details",
                         "schema": {
                             "$ref": "#/definitions/internal_app_deregistration.DeRegistrationResponse"
                         }
@@ -4772,7 +5189,7 @@ const docTemplate = `{
                         }
                     },
                     "404": {
-                        "description": "DeRegistration not found",
+                        "description": "DeRegistrationService not found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -4799,7 +5216,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Submit a DeRegistration for review",
+                "description": "Submit a DeRegistrationService for review",
                 "consumes": [
                     "application/json"
                 ],
@@ -4807,9 +5224,9 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "DeRegistration"
+                    "DeRegistrationService"
                 ],
-                "summary": "Submit DeRegistration",
+                "summary": "Submit DeRegistrationService",
                 "parameters": [
                     {
                         "description": "Submission data",
@@ -4850,7 +5267,7 @@ const docTemplate = `{
                         }
                     },
                     "404": {
-                        "description": "DeRegistration not found",
+                        "description": "DeRegistrationService not found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -4885,7 +5302,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "DeRegistration"
+                    "DeRegistrationService"
                 ],
                 "summary": "Get User's DeRegistrations",
                 "parameters": [
@@ -8235,6 +8652,17 @@ const docTemplate = `{
                 "AuditCategoryTypeEnum3rdParty"
             ]
         },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.CertificationType": {
+            "type": "string",
+            "enum": [
+                "EXTRACT_FROM_REGISTRY",
+                "CERTIFICATE_OF_REGISTRATION"
+            ],
+            "x-enum-varnames": [
+                "CertificationTypeEXTRACTFROMREGISTRY",
+                "CertificationTypeCERTIFICATEOFREGISTRATION"
+            ]
+        },
         "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.InformationCenterResourceType": {
             "type": "string",
             "enum": [
@@ -8830,6 +9258,118 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "implementationDate": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_certification.CertificationRequest": {
+            "type": "object",
+            "properties": {
+                "applicantEmail": {
+                    "type": "string"
+                },
+                "applicantName": {
+                    "type": "string"
+                },
+                "applicantPhone": {
+                    "type": "string"
+                },
+                "applicantPlace": {
+                    "type": "string"
+                },
+                "certificationType": {
+                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.CertificationType"
+                },
+                "purpose": {
+                    "type": "string"
+                },
+                "registrationDate": {
+                    "type": "string"
+                },
+                "registrationNumber": {
+                    "type": "string"
+                },
+                "sections": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_certification.CertificationResponse": {
+            "type": "object",
+            "properties": {
+                "applicantEmail": {
+                    "type": "string"
+                },
+                "applicantName": {
+                    "type": "string"
+                },
+                "applicantPhone": {
+                    "type": "string"
+                },
+                "applicantPlace": {
+                    "type": "string"
+                },
+                "applicationId": {
+                    "type": "string"
+                },
+                "certificationType": {
+                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.CertificationType"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "handlers": {},
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "purpose": {
+                    "type": "string"
+                },
+                "registrationDate": {
+                    "type": "string"
+                },
+                "registrationNumber": {
+                    "type": "string"
+                },
+                "registryId": {
+                    "type": "string"
+                },
+                "sections": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "status": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_certification.SubmitCertificationRequest": {
+            "type": "object",
+            "properties": {
+                "trackingNumber": {
                     "type": "string"
                 }
             }
@@ -10416,6 +10956,7 @@ const docTemplate = `{
                 "email": {
                     "type": "string"
                 },
+                "handlers": {},
                 "id": {
                     "type": "string"
                 },

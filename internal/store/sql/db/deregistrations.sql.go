@@ -106,7 +106,7 @@ type GetDeRegistrationByTrackingNumberRow struct {
 	Type                 RegistrationType `json:"type"`
 	Phone                string           `json:"phone"`
 	TrackingNumber       string           `json:"trackingNumber"`
-	ApplicationType      string           `json:"applicationType"`
+	ApplicationType      ApplicationType  `json:"applicationType"`
 	ApplicationStatus    string           `json:"applicationStatus"`
 	ApplicationCreatedAt time.Time        `json:"applicationCreatedAt"`
 	ApplicationUpdatedAt time.Time        `json:"applicationUpdatedAt"`

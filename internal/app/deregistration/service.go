@@ -83,7 +83,7 @@ func (s service) SaveDeRegistration(ctx context.Context, request DeRegistrationR
 	qtx := s.db.WithTx(tx)
 
 	if request.TrackingNumber == "" {
-		app, err = s.applicationService.CreateApplication(ctx, user, utils.ApplicationTypeDeRegistration, "DR")
+		app, err = s.applicationService.CreateApplication(ctx, utils.NullUUID(user.ID()), db.ApplicationTypeDEREGISTRATION, "DR")
 
 	} else {
 		app, err = qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)

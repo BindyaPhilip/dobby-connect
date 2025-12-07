@@ -106,3 +106,8 @@ WHERE r.id = $1;
 SELECT *
 FROM registry
 WHERE registration_number = $1;
+
+-- name: GetRegistryByDateAndRegistrationNumber :one
+SELECT *
+FROM registry
+WHERE date_of_effect = $1 AND pdpo_registration_number = $2;

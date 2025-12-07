@@ -108,6 +108,47 @@ func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) 
 	return i, err
 }
 
+const getRegistryByDateAndRegistrationNumber = `-- name: GetRegistryByDateAndRegistrationNumber :one
+SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number, category, nationality_id
+FROM registry
+WHERE date_of_effect = $1 AND pdpo_registration_number = $2
+`
+
+type GetRegistryByDateAndRegistrationNumberParams struct {
+	DateOfEffect           time.Time `json:"dateOfEffect"`
+	PdpoRegistrationNumber string    `json:"pdpoRegistrationNumber"`
+}
+
+func (q *Queries) GetRegistryByDateAndRegistrationNumber(ctx context.Context, arg GetRegistryByDateAndRegistrationNumberParams) (Registry, error) {
+	row := q.db.QueryRow(ctx, getRegistryByDateAndRegistrationNumber, arg.DateOfEffect, arg.PdpoRegistrationNumber)
+	var i Registry
+	err := row.Scan(
+		&i.ID,
+		&i.RegistrationNumber,
+		&i.Name,
+		&i.Email,
+		&i.Phone,
+		&i.ClassificationID,
+		&i.PrimaryRegulatorID,
+		&i.IsBanking,
+		&i.VillageID,
+		&i.StreetAddress,
+		&i.NatureOfBusinessID,
+		&i.DateOfEffect,
+		&i.ApplicationID,
+		&i.Status,
+		&i.CommencementDate,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Type,
+		&i.UserID,
+		&i.PdpoRegistrationNumber,
+		&i.Category,
+		&i.NationalityID,
+	)
+	return i, err
+}
+
 const getRegistryByRegistrationNumber = `-- name: GetRegistryByRegistrationNumber :one
 SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number, category, nationality_id
 FROM registry
@@ -176,7 +217,7 @@ type GetRegistryEntityByIdRow struct {
 	NationalityID          uuid.UUID        `json:"nationalityId"`
 	ID_2                   uuid.UUID        `json:"id2"`
 	TrackingNumber         string           `json:"trackingNumber"`
-	Type_2                 string           `json:"type2"`
+	Type_2                 ApplicationType  `json:"type2"`
 	Status_2               string           `json:"status2"`
 	CreatedAt_2            time.Time        `json:"createdAt2"`
 	UpdatedAt_2            time.Time        `json:"updatedAt2"`

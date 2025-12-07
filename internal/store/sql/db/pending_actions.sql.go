@@ -74,9 +74,9 @@ LIMIT 1
 `
 
 type GetEarliestPendingActionsParams struct {
-	ApprovalLevel int64  `json:"approvalLevel"`
-	UserType      string `json:"userType"`
-	Type          string `json:"type"`
+	ApprovalLevel int64           `json:"approvalLevel"`
+	UserType      string          `json:"userType"`
+	Type          ApplicationType `json:"type"`
 }
 
 func (q *Queries) GetEarliestPendingActions(ctx context.Context, arg GetEarliestPendingActionsParams) (PendingAction, error) {

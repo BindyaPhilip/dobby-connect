@@ -59,6 +59,8 @@ type RegistrationServiceImpl interface {
 
 	StartRenewal(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	StartChangeOfParticulars(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
+
+	Submit(ctx context.Context, request SubmitRequest) (string, pkgError.Error)
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB,
@@ -153,7 +155,7 @@ func (s service) GetFees(ctx context.Context, request httpRequests.PagedRequest)
 	}
 
 	// For registration: fixed 100,000 for 1 year
-	if reg.ApplicationType == utils.ApplicationTypeRegistration {
+	if reg.ApplicationType == db.ApplicationTypeREGISTRATION {
 		return FeesResponse{
 			Amount: 100000,
 			Years:  1,
@@ -166,7 +168,7 @@ func (s service) GetFees(ctx context.Context, request httpRequests.PagedRequest)
 		return FeesResponse{}, pkgError.SQLError[any](err, request)
 	}
 
-	if reg.ApplicationType == utils.ApplicationTypeRenewal {
+	if reg.ApplicationType == db.ApplicationTypeRENEWAL {
 		startDate := lastLicense.ExpiryDate
 		today := time.Now()
 
@@ -562,7 +564,7 @@ func (s service) FilterRegistrations(ctx context.Context, userId string, request
 		HasSearch: request.Search != "",
 		Search:    request.Search,
 		HasType:   request.Type != "",
-		Type:      request.Type,
+		Type:      db.ApplicationType(request.Type),
 		HasStatus: request.Status != "",
 		Status:    request.Status,
 		HasUserID: userId != "",
@@ -578,7 +580,7 @@ func (s service) FilterRegistrations(ctx context.Context, userId string, request
 		HasSearch: request.Search != "",
 		Search:    request.Search,
 		HasType:   request.Type != "",
-		Type:      request.Type,
+		Type:      db.ApplicationType(request.Type),
 		HasStatus: request.Status != "",
 		Status:    request.Status,
 		HasUserID: userId != "",
@@ -615,7 +617,7 @@ func (s service) FilterRegistrations(ctx context.Context, userId string, request
 			Name:               name,
 			Phone:              item.Phone,
 			Category:           categories,
-			Type:               item.ApplicationType,
+			Type:               string(item.ApplicationType),
 			Status:             item.ApplicationStatus,
 			StreetAddress:      item.StreetAddress,
 			ClassificationId:   utils.NullUUIDToString(item.ClassificationID),
@@ -1654,14 +1656,14 @@ func (s service) GetForm3(ctx context.Context, request httpRequests.PagedRequest
 }
 
 func (s service) StartRenewal(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
-	return s.createRenewal(ctx, utils.ApplicationTypeRenewal, "RN", request)
+	return s.createRenewal(ctx, db.ApplicationTypeRENEWAL, "RN", request)
 }
 
 func (s service) StartChangeOfParticulars(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
-	return s.createRenewal(ctx, utils.ApplicationTypeChangeOfParticulars, "COP", request)
+	return s.createRenewal(ctx, db.ApplicationTypeCHANGEOFPARTICULARS, "COP", request)
 }
 
-func (s service) createRenewal(ctx context.Context, appType, prefix string, request httpRequests.PagedRequest) (string, pkgError.Error) {
+func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, prefix string, request httpRequests.PagedRequest) (string, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
@@ -1966,4 +1968,9 @@ func (s service) createRenewal(ctx context.Context, appType, prefix string, requ
 	}
 	return newApplication.TrackingNumber, nil
 
+}
+
+func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkgError.Error) {
+	//TODO implement me
+	panic("implement me")
 }

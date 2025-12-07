@@ -130,7 +130,7 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 	}
 	application, err := s.db.CreateApplication(ctx, db.CreateApplicationParams{
 		Prefix: "RG",
-		Type:   utils.ApplicationTypeRegistration,
+		Type:   db.ApplicationTypeREGISTRATION,
 		Status: utils.ApplicationStatusDraft,
 		UserID: utils.NullUUID(utils.StringToUUID(data.Data.Profile.UserId)),
 	})
