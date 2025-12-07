@@ -89,11 +89,11 @@ func (s service) SaveCertification(ctx context.Context, request CertificationReq
 	}
 
 	registry, err := qtx.GetRegistryByDateAndRegistrationNumber(ctx, db.GetRegistryByDateAndRegistrationNumberParams{
-		DateOfEffect:           utils.StringToTime(request.RegistrationDate),
-		PdpoRegistrationNumber: request.RegistrationNumber,
+		Column1: utils.StringToTime(request.RegistrationDate),
+		Btrim:   request.RegistrationNumber,
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
+		return "", pkgError.NotFoundError[any](errors.New("Organization not found"), request)
 	}
 
 	// Upsert main trainingAwareness record

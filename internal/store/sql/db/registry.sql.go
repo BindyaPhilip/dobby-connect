@@ -111,16 +111,17 @@ func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) 
 const getRegistryByDateAndRegistrationNumber = `-- name: GetRegistryByDateAndRegistrationNumber :one
 SELECT id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number, category, nationality_id
 FROM registry
-WHERE date_of_effect = $1 AND pdpo_registration_number = $2
+WHERE DATE(date_of_effect) = $1::DATE
+  AND pdpo_registration_number = TRIM($2)
 `
 
 type GetRegistryByDateAndRegistrationNumberParams struct {
-	DateOfEffect           time.Time `json:"dateOfEffect"`
-	PdpoRegistrationNumber string    `json:"pdpoRegistrationNumber"`
+	Column1 time.Time `json:"column1"`
+	Btrim   string    `json:"btrim"`
 }
 
 func (q *Queries) GetRegistryByDateAndRegistrationNumber(ctx context.Context, arg GetRegistryByDateAndRegistrationNumberParams) (Registry, error) {
-	row := q.db.QueryRow(ctx, getRegistryByDateAndRegistrationNumber, arg.DateOfEffect, arg.PdpoRegistrationNumber)
+	row := q.db.QueryRow(ctx, getRegistryByDateAndRegistrationNumber, arg.Column1, arg.Btrim)
 	var i Registry
 	err := row.Scan(
 		&i.ID,
