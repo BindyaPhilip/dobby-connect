@@ -239,11 +239,12 @@ func (s service) FilterDeRegistrations(ctx context.Context, userId string, reque
 			ApplicantEmail:     item.ApplicantEmail,
 			ApplicantPhone:     item.ApplicantPhone,
 			ApplicantTitle:     item.ApplicantTitle,
+			Handlers:           item.Handlers,
 			Reason:             item.Reason,
 			DeletionPlan:       item.DeletionPlan,
 			AdditionalComments: utils.SQLNullStringToString(item.AdditionalComments),
-			CreatedAt:          item.ApplicationCreatedAt.Format(time.DateOnly),
-			UpdatedAt:          item.ApplicationUpdatedAt.Format(time.DateOnly),
+			CreatedAt:          item.ApplicationCreatedAt.Format(time.DateTime),
+			UpdatedAt:          item.ApplicationUpdatedAt.Format(time.DateTime),
 		})
 	}
 

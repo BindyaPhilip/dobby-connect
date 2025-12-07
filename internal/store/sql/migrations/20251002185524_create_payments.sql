@@ -3,7 +3,7 @@
 CREATE TABLE payments
 (
     id                 UUID PRIMARY KEY         DEFAULT gen_random_uuid(),
-    application_id     UUID                                   NOT NULL,
+    application_id     UUID                                   NOT NULL REFERENCES applications (id) ON DELETE CASCADE,
     msisdn             VARCHAR(20)                            NOT NULL,
     prn                VARCHAR(20)                            NOT NULL,
     amount             NUMERIC                                NOT NULL,
