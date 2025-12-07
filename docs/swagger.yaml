@@ -1,19 +1,30 @@
 definitions:
-  github_com_govnet-pdpo_pdpo-core-api_internal_app_registration.QueryData:
+  github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse:
     properties:
-      sections:
-        items:
-          properties:
-            fields:
-              items:
-                type: string
-              type: array
-            message:
-              type: string
-            section:
-              type: string
-          type: object
-        type: array
+      country:
+        type: string
+      countryId:
+        type: string
+      county:
+        type: string
+      countyId:
+        type: string
+      district:
+        type: string
+      districtId:
+        type: string
+      parish:
+        type: string
+      parishId:
+        type: string
+      subCounty:
+        type: string
+      subCountyId:
+        type: string
+      village:
+        type: string
+      villageId:
+        type: string
     type: object
   github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.AuditCategoryTypeEnum:
     enum:
@@ -265,6 +276,7 @@ definitions:
         type: string
       email:
         type: string
+      handlers: {}
       id:
         type: string
       name:
@@ -421,15 +433,6 @@ definitions:
     - description
     - implementationDate
     type: object
-  internal_app_complaints.ApproveComplaintRequest:
-    properties:
-      comment:
-        type: string
-      letterContent:
-        $ref: '#/definitions/internal_app_complaints.LetterContent'
-      taskId:
-        type: string
-    type: object
   internal_app_complaints.ComplaintAttachmentRequest:
     properties:
       fileName:
@@ -467,6 +470,8 @@ definitions:
     type: object
   internal_app_complaints.ComplaintResponse:
     properties:
+      applicationId:
+        type: string
       complainedBefore:
         type: boolean
       complaintTypeId:
@@ -541,40 +546,39 @@ definitions:
       trackingNumber:
         type: string
     type: object
-  internal_app_complaints.LetterContent:
+  internal_app_complaints.ListComplaintsResponse:
     properties:
-      backgroundFacts:
-        items:
-          type: string
-        type: array
-      declarations:
-        items:
-          type: string
-        type: array
-      issues:
-        items:
-          type: string
-        type: array
-      orders:
-        items:
-          type: string
-        type: array
-      resolvedIssues:
-        items:
-          $ref: '#/definitions/internal_app_complaints.ResolvedIssue'
-        type: array
-    type: object
-  internal_app_complaints.ListComplaintsPagination:
-    properties:
-      limit:
-        type: integer
-      page:
-        type: integer
-      rows: {}
-      totalPages:
-        type: integer
-      totalRows:
-        type: integer
+      applicationId:
+        type: string
+      applicationStatus:
+        type: string
+      complaintTypeCode:
+        type: string
+      complaintTypeLabel:
+        type: string
+      createdAt:
+        type: string
+      handlers: {}
+      id:
+        type: string
+      organizationEmail:
+        type: string
+      organizationName:
+        type: string
+      personEmail:
+        type: string
+      personFirstName:
+        type: string
+      personLastName:
+        type: string
+      personPhone:
+        type: string
+      personSubmissionType:
+        type: string
+      trackingNumber:
+        type: string
+      updatedAt:
+        type: string
     type: object
   internal_app_complaints.PersonMakingComplaintRequest:
     properties:
@@ -601,6 +605,8 @@ definitions:
     type: object
   internal_app_complaints.PersonMakingComplaintResponse:
     properties:
+      address:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse'
       ageBracket:
         type: string
       complaintId:
@@ -644,28 +650,6 @@ definitions:
           $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse'
         type: array
       trackingNumber:
-        type: string
-    type: object
-  internal_app_complaints.ResolvedIssue:
-    properties:
-      complainantsSubmission:
-        type: string
-      determination:
-        type: string
-      respondentSubmission:
-        type: string
-      title:
-        type: string
-    type: object
-  internal_app_compliance.ApproveComplianceRequest:
-    properties:
-      comment:
-        type: string
-      recommendations:
-        items:
-          $ref: '#/definitions/internal_app_compliance.Recommendation'
-        type: array
-      taskId:
         type: string
     type: object
   internal_app_compliance.AttachmentRequest:
@@ -867,7 +851,7 @@ definitions:
       changesMade:
         additionalProperties: {}
         type: object
-      endDate:
+      expiryDate:
         type: string
       startDate:
         type: string
@@ -1177,40 +1161,6 @@ definitions:
       dataActivity:
         type: string
     type: object
-  internal_app_compliance.QueryComplianceRequest:
-    properties:
-      comment:
-        type: string
-      data:
-        $ref: '#/definitions/internal_app_compliance.QueryData'
-      taskId:
-        type: string
-    type: object
-  internal_app_compliance.QueryData:
-    properties:
-      sections:
-        items:
-          properties:
-            fields:
-              items:
-                type: string
-              type: array
-            message:
-              type: string
-            section:
-              type: string
-          type: object
-        type: array
-    type: object
-  internal_app_compliance.Recommendation:
-    properties:
-      position:
-        type: integer
-      recommendation:
-        type: string
-      section:
-        type: string
-    type: object
   internal_app_compliance.ThirdPartyTrainingConducted:
     properties:
       completedTraining:
@@ -1481,6 +1431,67 @@ definitions:
       status:
         type: string
     type: object
+  internal_app_deregistration.DeRegistrationRequest:
+    properties:
+      additionalComments:
+        type: string
+      applicantEmail:
+        type: string
+      applicantName:
+        type: string
+      applicantPhone:
+        type: string
+      applicantTitle:
+        type: string
+      deletionPlan:
+        type: string
+      reason:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_deregistration.DeRegistrationResponse:
+    properties:
+      additionalComments:
+        type: string
+      applicantEmail:
+        type: string
+      applicantName:
+        type: string
+      applicantPhone:
+        type: string
+      applicantTitle:
+        type: string
+      applicationId:
+        type: string
+      createdAt:
+        type: string
+      deletionPlan:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      phone:
+        type: string
+      reason:
+        type: string
+      registryId:
+        type: string
+      status:
+        type: string
+      trackingNumber:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  internal_app_deregistration.SubmitDeRegistrationRequest:
+    properties:
+      trackingNumber:
+        type: string
+    type: object
   internal_app_information_centers.CategoryRequest:
     properties:
       icon:
@@ -1649,13 +1660,6 @@ definitions:
     - prn
     - trackingNumber
     type: object
-  internal_app_registration.ApproveApplicationRequest:
-    properties:
-      comment:
-        type: string
-      taskId:
-        type: string
-    type: object
   internal_app_registration.AttachmentRequest:
     properties:
       fileName:
@@ -1690,6 +1694,13 @@ definitions:
           $ref: '#/definitions/internal_app_registration.AttachmentResponse'
         type: array
       trackingNumber:
+        type: string
+    type: object
+  internal_app_registration.ClassificationResponse:
+    properties:
+      description:
+        type: string
+      id:
         type: string
     type: object
   internal_app_registration.DataCategoryRequest:
@@ -1811,13 +1822,13 @@ definitions:
     type: object
   internal_app_registration.DisclosureBodyAndPurposeResponse:
     properties:
-      bodyID:
+      bodyId:
         type: string
       bodyName:
         type: string
       id:
         type: string
-      purposeID:
+      purposeId:
         type: string
       purposeName:
         type: string
@@ -1833,7 +1844,9 @@ definitions:
     type: object
   internal_app_registration.DisclosureCountryAndPurposeResponse:
     properties:
-      countryID:
+      countryId:
+        type: string
+      countryName:
         type: string
       description:
         type: string
@@ -1848,6 +1861,8 @@ definitions:
         items:
           type: string
         type: array
+      countryId:
+        type: string
       email:
         type: string
       firstName:
@@ -1881,6 +1896,7 @@ definitions:
         type: integer
     required:
     - certifications
+    - countryId
     - email
     - firstName
     - lastName
@@ -1894,6 +1910,8 @@ definitions:
     type: object
   internal_app_registration.DpoDetailsResponse:
     properties:
+      address:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse'
       certifications:
         items:
           $ref: '#/definitions/internal_app_registration.IdName'
@@ -1946,6 +1964,8 @@ definitions:
         type: string
       isBanking:
         type: boolean
+      nationalityId:
+        type: string
       natureOfBusinessId:
         type: string
       organizationName:
@@ -1959,7 +1979,6 @@ definitions:
       streetAddress:
         type: string
       trackingNumber:
-        description: For all
         type: string
       villageId:
         type: string
@@ -1967,6 +1986,7 @@ definitions:
     - category
     - classificationId
     - entityType
+    - nationalityId
     - natureOfBusinessId
     - organizationName
     - phone
@@ -2024,6 +2044,8 @@ definitions:
         type: boolean
       lastName:
         type: string
+      nationalityId:
+        type: string
       natureOfBusinessId:
         type: string
       phone:
@@ -2044,6 +2066,7 @@ definitions:
     - idNumber
     - idType
     - lastName
+    - nationalityId
     - natureOfBusinessId
     - phone
     - primaryRegulatorId
@@ -2068,81 +2091,57 @@ definitions:
     - idType
     - lastName
     type: object
-  internal_app_registration.QueryApplicationRequest:
-    properties:
-      comment:
-        type: string
-      data:
-        $ref: '#/definitions/internal_app_registration.QueryData'
-      taskId:
-        type: string
-    type: object
-  internal_app_registration.QueryData:
-    properties:
-      sections:
-        items:
-          properties:
-            fields:
-              items:
-                type: string
-              type: array
-            message:
-              type: string
-            section:
-              type: string
-          type: object
-        type: array
-    type: object
-  internal_app_registration.QueryResponse:
-    properties:
-      applicationId:
-        type: string
-      comment:
-        type: string
-      createdAt:
-        type: string
-      data:
-        $ref: '#/definitions/internal_app_registration.QueryData'
-      id:
-        type: string
-      status:
-        type: string
-      type:
-        type: string
-      userId:
-        type: string
-    type: object
   internal_app_registration.RegistrationResponse:
     properties:
+      address:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse'
       applicationId:
         type: string
       category:
         items:
           type: string
         type: array
-      classification:
-        type: string
       classificationId:
         type: string
+      classifications:
+        items:
+          $ref: '#/definitions/internal_app_registration.ClassificationResponse'
+        type: array
       createdAt:
         type: string
       email:
         type: string
+      entityType:
+        type: string
+      firstName:
+        type: string
       id:
+        type: string
+      idNumber:
+        type: string
+      idType:
         type: string
       isBanking:
         type: boolean
+      lastName:
+        type: string
       name:
+        type: string
+      nationalityId:
         type: string
       natureOfBusiness:
         type: string
       natureOfBusinessId:
+        type: string
+      organizationName:
         type: string
       phone:
         type: string
       primaryRegulator:
         type: string
       primaryRegulatorId:
+        type: string
+      registrationNumber:
         type: string
       status:
         type: string
@@ -2154,8 +2153,6 @@ definitions:
         type: string
       updatedAt:
         type: string
-      village:
-        type: string
       villageId:
         type: string
     type: object
@@ -2166,64 +2163,23 @@ definitions:
     type: object
   internal_app_registration.SecurityMeasuresRequest:
     properties:
-      securityMeasures:
+      dataCategories:
         items:
           $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest'
         type: array
       trackingNumber:
         type: string
     required:
-    - securityMeasures
+    - dataCategories
     - trackingNumber
     type: object
   internal_app_registration.SecurityMeasuresResponse:
     properties:
-      securityMeasures:
+      dataCategories:
         items:
           $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse'
         type: array
       trackingNumber:
-        type: string
-    type: object
-  internal_app_registration.SubmitApplicationRequest:
-    properties:
-      comment:
-        type: string
-      trackingNumber:
-        type: string
-    type: object
-  internal_app_remedial_action.ApproveRemedialActionPlanRequest:
-    properties:
-      comment:
-        type: string
-      taskId:
-        type: string
-    type: object
-  internal_app_remedial_action.QueryRemedialActionPlanRequest:
-    properties:
-      comment:
-        type: string
-      data:
-        additionalProperties: true
-        type: object
-      taskId:
-        type: string
-    type: object
-  internal_app_remedial_action.QueryResponse:
-    properties:
-      applicationId:
-        type: string
-      comment:
-        type: string
-      createdAt:
-        type: string
-      id:
-        type: string
-      status:
-        type: string
-      type:
-        type: string
-      userId:
         type: string
     type: object
   internal_app_remedial_action.RemedialActionPlanRequest:
@@ -2247,10 +2203,13 @@ definitions:
         type: string
       createdAt:
         type: string
+      description:
+        type: string
       email:
         type: string
       filename:
         type: string
+      handlers: {}
       id:
         type: string
       name:
@@ -2273,8 +2232,6 @@ definitions:
     properties:
       createdAt:
         type: string
-      data:
-        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_registration.QueryData'
       description:
         type: string
       level:
@@ -3117,58 +3074,6 @@ paths:
       summary: Create a Complaint
       tags:
       - Complaints
-  /complaints/approve:
-    post:
-      consumes:
-      - application/json
-      description: |-
-        Approves a complaint at the current workflow level.
-        If approved by the Director, the system generates a COMPLAINT_DECISION document,
-        updates the complaint record with the decision file,
-        marks the application as approved, and sends a notification to the complainant.
-      parameters:
-      - description: Approve Complaint Request
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_complaints.ApproveComplaintRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Tracking number of the approved complaint
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Validation error or bad request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized user
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "404":
-          description: Task or complaint not found
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Approve Complaint
-      tags:
-      - Complaints
   /complaints/attachments:
     get:
       consumes:
@@ -3284,7 +3189,7 @@ paths:
         "200":
           description: Paginated list of complaints
           schema:
-            $ref: '#/definitions/internal_app_complaints.ListComplaintsPagination'
+            $ref: '#/definitions/internal_app_complaints.ListComplaintsResponse'
         "400":
           description: Bad Request
           schema:
@@ -3585,54 +3490,6 @@ paths:
       security:
       - BearerAuth: []
       summary: Get Compliance Report
-      tags:
-      - Compliance
-  /compliance/approve:
-    post:
-      consumes:
-      - application/json
-      description: Legal approval for compliance report
-      parameters:
-      - description: Approval data
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_compliance.ApproveComplianceRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns success message
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "403":
-          description: Forbidden
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Approve Compliance (Legal)
       tags:
       - Compliance
   /compliance/attachments:
@@ -4575,54 +4432,6 @@ paths:
       summary: Save Policies and Procedures
       tags:
       - Compliance
-  /compliance/query:
-    post:
-      consumes:
-      - application/json
-      description: query for compliance report
-      parameters:
-      - description: Query data
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_compliance.QueryComplianceRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns success message
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "403":
-          description: Forbidden
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Query Compliance
-      tags:
-      - Compliance
   /compliance/training-awareness:
     get:
       consumes:
@@ -5449,6 +5258,276 @@ paths:
       summary: Create or Update Regulator
       tags:
       - Configurations
+  /deregistration:
+    get:
+      consumes:
+      - application/json
+      description: Get paginated list of all DeRegistrations (Admin/Compliance Officer)
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Page size
+        in: query
+        name: limit
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Filter by status
+        in: query
+        name: status
+        type: string
+      - description: Start date (YYYY-MM-DD)
+        in: query
+        name: startDate
+        type: string
+      - description: End date (YYYY-MM-DD)
+        in: query
+        name: endDate
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Paginated DeRegistrations
+          schema:
+            $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination'
+        "400":
+          description: Invalid request parameters
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get All DeRegistrations
+      tags:
+      - DeRegistration
+    post:
+      consumes:
+      - application/json
+      description: Create or update a DeRegistration
+      parameters:
+      - description: DeRegistration data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_deregistration.DeRegistrationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save DeRegistration
+      tags:
+      - DeRegistration
+  /deregistration/list:
+    get:
+      consumes:
+      - application/json
+      description: Get DeRegistration details by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: DeRegistration details
+          schema:
+            $ref: '#/definitions/internal_app_deregistration.DeRegistrationResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: DeRegistration not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get DeRegistration
+      tags:
+      - DeRegistration
+  /deregistration/submit:
+    post:
+      consumes:
+      - application/json
+      description: Submit a DeRegistration for review
+      parameters:
+      - description: Submission data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_deregistration.SubmitDeRegistrationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: DeRegistration not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Submit DeRegistration
+      tags:
+      - DeRegistration
+  /deregistration/user:
+    get:
+      consumes:
+      - application/json
+      description: Get paginated list of DeRegistrations for the authenticated user
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Page size
+        in: query
+        name: limit
+        type: integer
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Filter by status
+        in: query
+        name: status
+        type: string
+      - description: Start date (YYYY-MM-DD)
+        in: query
+        name: startDate
+        type: string
+      - description: End date (YYYY-MM-DD)
+        in: query
+        name: endDate
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Paginated DeRegistrations
+          schema:
+            $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination'
+        "400":
+          description: Invalid request parameters
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get User's DeRegistrations
+      tags:
+      - DeRegistration
   /information_center/categories:
     get:
       consumes:
@@ -6218,50 +6297,6 @@ paths:
       security:
       - BearerAuth: []
       summary: Get All Registrations
-      tags:
-      - Registration
-  /registration/approve:
-    post:
-      consumes:
-      - application/json
-      description: Approval of registration application
-      parameters:
-      - description: Approval data
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_registration.ApproveApplicationRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns tracking number
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - BearerAuth: []
-      summary: Approve Application
       tags:
       - Registration
   /registration/attachments:
@@ -7078,134 +7113,6 @@ paths:
       summary: Save Individual Details
       tags:
       - Registration
-  /registration/queries/{query}:
-    get:
-      consumes:
-      - application/json
-      description: Get all query responses for an application
-      parameters:
-      - description: Application ID
-        in: path
-        name: query
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: List of query responses
-          schema:
-            items:
-              $ref: '#/definitions/internal_app_registration.QueryResponse'
-            type: array
-        "400":
-          description: Invalid application ID
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - BearerAuth: []
-      summary: Get Query Responses
-      tags:
-      - Registration
-  /registration/queries/latest/{query}:
-    get:
-      consumes:
-      - application/json
-      description: Get the latest query response for an application
-      parameters:
-      - description: Application ID
-        in: path
-        name: query
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Latest query response
-          schema:
-            $ref: '#/definitions/internal_app_registration.QueryResponse'
-        "400":
-          description: Invalid application ID
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - BearerAuth: []
-      summary: Get Latest Query Response
-      tags:
-      - Registration
-  /registration/query:
-    post:
-      consumes:
-      - application/json
-      description: queries on registration application
-      parameters:
-      - description: Query data
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_registration.QueryApplicationRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns tracking number
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - BearerAuth: []
-      summary: Query Application
-      tags:
-      - Registration
   /registration/retry-account:
     post:
       consumes:
@@ -7338,50 +7245,6 @@ paths:
       security:
       - BearerAuth: []
       summary: Save Security Measures
-      tags:
-      - Registration
-  /registration/submit:
-    post:
-      consumes:
-      - application/json
-      description: Submit registration application for review
-      parameters:
-      - description: Submission data
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_registration.SubmitApplicationRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns tracking number
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - BearerAuth: []
-      summary: Submit Application
       tags:
       - Registration
   /registration/user:
@@ -7558,68 +7421,6 @@ paths:
       summary: Save Remedial Action Plan
       tags:
       - RemedialActionPlan
-  /remedial-action-plans/approve:
-    post:
-      consumes:
-      - application/json
-      description: Approve a remedial action plan (Compliance Officer/Director)
-      parameters:
-      - description: Approval data
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_remedial_action.ApproveRemedialActionPlanRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns tracking number
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "403":
-          description: Forbidden - task doesn't belong to user
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "404":
-          description: Task or application not found
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "409":
-          description: Task already approved
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - BearerAuth: []
-      summary: Approve Remedial Action Plan
-      tags:
-      - RemedialActionPlan
   /remedial-action-plans/list:
     get:
       consumes:
@@ -7665,111 +7466,6 @@ paths:
       security:
       - BearerAuth: []
       summary: Get Remedial Action Plan
-      tags:
-      - RemedialActionPlan
-  /remedial-action-plans/query:
-    post:
-      consumes:
-      - application/json
-      description: Query/request changes for a remedial action plan
-      parameters:
-      - description: Query data
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_remedial_action.QueryRemedialActionPlanRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns tracking number
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "403":
-          description: Forbidden - task doesn't belong to user
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "404":
-          description: Task or application not found
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "409":
-          description: Task already approved
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - BearerAuth: []
-      summary: Query Remedial Action Plan
-      tags:
-      - RemedialActionPlan
-  /remedial-action-plans/query-responses:
-    get:
-      consumes:
-      - application/json
-      description: Get query responses for a remedial action plan
-      parameters:
-      - description: Application ID
-        in: query
-        name: applicationId
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: List of query responses
-          schema:
-            items:
-              $ref: '#/definitions/internal_app_remedial_action.QueryResponse'
-            type: array
-        "400":
-          description: Invalid application ID
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - BearerAuth: []
-      summary: Get Query Responses
       tags:
       - RemedialActionPlan
   /remedial-action-plans/submit:

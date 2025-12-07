@@ -1,10 +1,11 @@
 package user
 
 import (
+	"net/http"
+
 	"github.com/gorilla/mux"
 	"github.com/govnet-pdpo/pdpo-core-api/api/http/middleware"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpEncoders"
-	"net/http"
 )
 
 func InitializeRoutes(router *mux.Router, svc UserServiceImpl, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) http.Handler {

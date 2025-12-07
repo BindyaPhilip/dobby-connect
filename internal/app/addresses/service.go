@@ -2,11 +2,12 @@ package addresses
 
 import (
 	"context"
+	"strings"
+
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
-	"strings"
 )
 
 type AddressServiceImpl interface {

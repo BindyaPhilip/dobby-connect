@@ -1224,79 +1224,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/complaints/approve": {
-            "post": {
-                "description": "Approves a complaint at the current workflow level.\nIf approved by the Director, the system generates a COMPLAINT_DECISION document,\nupdates the complaint record with the decision file,\nmarks the application as approved, and sends a notification to the complainant.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Complaints"
-                ],
-                "summary": "Approve Complaint",
-                "parameters": [
-                    {
-                        "description": "Approve Complaint Request",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_complaints.ApproveComplaintRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Tracking number of the approved complaint",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Validation error or bad request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized user",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "Task or complaint not found",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/complaints/attachments": {
             "get": {
                 "description": "Retrieve all attachments for a complaint using the tracking number",
@@ -1470,7 +1397,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Paginated list of complaints",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_complaints.ListComplaintsPagination"
+                            "$ref": "#/definitions/internal_app_complaints.ListComplaintsResponse"
                         }
                     },
                     "400": {
@@ -1902,79 +1829,6 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Compliance report not found",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/compliance/approve": {
-            "post": {
-                "description": "Legal approval for compliance report",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Compliance"
-                ],
-                "summary": "Approve Compliance (Legal)",
-                "parameters": [
-                    {
-                        "description": "Approval data",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.ApproveComplianceRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Returns success message",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -3434,79 +3288,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/compliance/query": {
-            "post": {
-                "description": "query for compliance report",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Compliance"
-                ],
-                "summary": "Query Compliance",
-                "parameters": [
-                    {
-                        "description": "Query data",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.QueryComplianceRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Returns success message",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/compliance/training-awareness": {
             "get": {
                 "security": [
@@ -4767,6 +4548,423 @@ const docTemplate = `{
                 }
             }
         },
+        "/deregistration": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get paginated list of all DeRegistrations (Admin/Compliance Officer)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DeRegistration"
+                ],
+                "summary": "Get All DeRegistrations",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 10,
+                        "description": "Page size",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search term",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by status",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start date (YYYY-MM-DD)",
+                        "name": "startDate",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "End date (YYYY-MM-DD)",
+                        "name": "endDate",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated DeRegistrations",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request parameters",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create or update a DeRegistration",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DeRegistration"
+                ],
+                "summary": "Save DeRegistration",
+                "parameters": [
+                    {
+                        "description": "DeRegistration data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_deregistration.DeRegistrationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/deregistration/list": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get DeRegistration details by tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DeRegistration"
+                ],
+                "summary": "Get DeRegistration",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "DeRegistration details",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_deregistration.DeRegistrationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "DeRegistration not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/deregistration/submit": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Submit a DeRegistration for review",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DeRegistration"
+                ],
+                "summary": "Submit DeRegistration",
+                "parameters": [
+                    {
+                        "description": "Submission data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_deregistration.SubmitDeRegistrationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "DeRegistration not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/deregistration/user": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get paginated list of DeRegistrations for the authenticated user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DeRegistration"
+                ],
+                "summary": "Get User's DeRegistrations",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 10,
+                        "description": "Page size",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search term",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by status",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start date (YYYY-MM-DD)",
+                        "name": "startDate",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "End date (YYYY-MM-DD)",
+                        "name": "endDate",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated DeRegistrations",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request parameters",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/information_center/categories": {
             "get": {
                 "description": "Retrieve all categories with their resource counts",
@@ -5904,75 +6102,6 @@ const docTemplate = `{
                 "responses": {
                     "200": {
                         "description": "Paginated registration list",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/registration/approve": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Approval of registration application",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Registration"
-                ],
-                "summary": "Approve Application",
-                "parameters": [
-                    {
-                        "description": "Approval data",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_registration.ApproveApplicationRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Returns tracking number",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -7267,206 +7396,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/registration/queries/latest/{query}": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Get the latest query response for an application",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Registration"
-                ],
-                "summary": "Get Latest Query Response",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Application ID",
-                        "name": "query",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Latest query response",
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_registration.QueryResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid application ID",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/registration/queries/{query}": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Get all query responses for an application",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Registration"
-                ],
-                "summary": "Get Query Responses",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Application ID",
-                        "name": "query",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "List of query responses",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/internal_app_registration.QueryResponse"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid application ID",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/registration/query": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "queries on registration application",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Registration"
-                ],
-                "summary": "Query Application",
-                "parameters": [
-                    {
-                        "description": "Query data",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_registration.QueryApplicationRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Returns tracking number",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/registration/retry-account": {
             "post": {
                 "security": [
@@ -7633,75 +7562,6 @@ const docTemplate = `{
                         "required": true,
                         "schema": {
                             "$ref": "#/definitions/internal_app_registration.SecurityMeasuresRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Returns tracking number",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/registration/submit": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Submit registration application for review",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Registration"
-                ],
-                "summary": "Submit Application",
-                "parameters": [
-                    {
-                        "description": "Submission data",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_registration.SubmitApplicationRequest"
                         }
                     }
                 ],
@@ -8011,102 +7871,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/remedial-action-plans/approve": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Approve a remedial action plan (Compliance Officer/Director)",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "RemedialActionPlan"
-                ],
-                "summary": "Approve Remedial Action Plan",
-                "parameters": [
-                    {
-                        "description": "Approval data",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_remedial_action.ApproveRemedialActionPlanRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Returns tracking number",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden - task doesn't belong to user",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "Task or application not found",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "409": {
-                        "description": "Task already approved",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/remedial-action-plans/list": {
             "get": {
                 "security": [
@@ -8161,169 +7925,6 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Remedial action plan not found",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/remedial-action-plans/query": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Query/request changes for a remedial action plan",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "RemedialActionPlan"
-                ],
-                "summary": "Query Remedial Action Plan",
-                "parameters": [
-                    {
-                        "description": "Query data",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_remedial_action.QueryRemedialActionPlanRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Returns tracking number",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden - task doesn't belong to user",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "Task or application not found",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "409": {
-                        "description": "Task already approved",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/remedial-action-plans/query-responses": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Get query responses for a remedial action plan",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "RemedialActionPlan"
-                ],
-                "summary": "Get Query Responses",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Application ID",
-                        "name": "applicationId",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "List of query responses",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/internal_app_remedial_action.QueryResponse"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid application ID",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -8580,28 +8181,44 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "github_com_govnet-pdpo_pdpo-core-api_internal_app_registration.QueryData": {
+        "github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse": {
             "type": "object",
             "properties": {
-                "sections": {
-                    "type": "array",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "fields": {
-                                "type": "array",
-                                "items": {
-                                    "type": "string"
-                                }
-                            },
-                            "message": {
-                                "type": "string"
-                            },
-                            "section": {
-                                "type": "string"
-                            }
-                        }
-                    }
+                "country": {
+                    "type": "string"
+                },
+                "countryId": {
+                    "type": "string"
+                },
+                "county": {
+                    "type": "string"
+                },
+                "countyId": {
+                    "type": "string"
+                },
+                "district": {
+                    "type": "string"
+                },
+                "districtId": {
+                    "type": "string"
+                },
+                "parish": {
+                    "type": "string"
+                },
+                "parishId": {
+                    "type": "string"
+                },
+                "subCounty": {
+                    "type": "string"
+                },
+                "subCountyId": {
+                    "type": "string"
+                },
+                "village": {
+                    "type": "string"
+                },
+                "villageId": {
+                    "type": "string"
                 }
             }
         },
@@ -8977,6 +8594,7 @@ const docTemplate = `{
                 "email": {
                     "type": "string"
                 },
+                "handlers": {},
                 "id": {
                     "type": "string"
                 },
@@ -9216,20 +8834,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaints.ApproveComplaintRequest": {
-            "type": "object",
-            "properties": {
-                "comment": {
-                    "type": "string"
-                },
-                "letterContent": {
-                    "$ref": "#/definitions/internal_app_complaints.Decision"
-                },
-                "taskId": {
-                    "type": "string"
-                }
-            }
-        },
         "internal_app_complaints.ComplaintAttachmentRequest": {
             "type": "object",
             "required": [
@@ -9286,6 +8890,9 @@ const docTemplate = `{
         "internal_app_complaints.ComplaintResponse": {
             "type": "object",
             "properties": {
+                "applicationId": {
+                    "type": "string"
+                },
                 "complainedBefore": {
                     "type": "boolean"
                 },
@@ -9398,56 +9005,54 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaints.Decision": {
+        "internal_app_complaints.ListComplaintsResponse": {
             "type": "object",
             "properties": {
-                "backgroundFacts": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
+                "applicationId": {
+                    "type": "string"
                 },
-                "declarations": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
+                "applicationStatus": {
+                    "type": "string"
                 },
-                "issues": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
+                "complaintTypeCode": {
+                    "type": "string"
                 },
-                "orders": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
+                "complaintTypeLabel": {
+                    "type": "string"
                 },
-                "resolvedIssues": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_complaints.ResolvedIssue"
-                    }
-                }
-            }
-        },
-        "internal_app_complaints.ListComplaintsPagination": {
-            "type": "object",
-            "properties": {
-                "limit": {
-                    "type": "integer"
+                "createdAt": {
+                    "type": "string"
                 },
-                "page": {
-                    "type": "integer"
+                "handlers": {},
+                "id": {
+                    "type": "string"
                 },
-                "rows": {},
-                "totalPages": {
-                    "type": "integer"
+                "organizationEmail": {
+                    "type": "string"
                 },
-                "totalRows": {
-                    "type": "integer"
+                "organizationName": {
+                    "type": "string"
+                },
+                "personEmail": {
+                    "type": "string"
+                },
+                "personFirstName": {
+                    "type": "string"
+                },
+                "personLastName": {
+                    "type": "string"
+                },
+                "personPhone": {
+                    "type": "string"
+                },
+                "personSubmissionType": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
                 }
             }
         },
@@ -9489,6 +9094,9 @@ const docTemplate = `{
         "internal_app_complaints.PersonMakingComplaintResponse": {
             "type": "object",
             "properties": {
+                "address": {
+                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse"
+                },
                 "ageBracket": {
                     "type": "string"
                 },
@@ -9554,40 +9162,6 @@ const docTemplate = `{
                     }
                 },
                 "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_complaints.ResolvedIssue": {
-            "type": "object",
-            "properties": {
-                "complainantsSubmission": {
-                    "type": "string"
-                },
-                "determination": {
-                    "type": "string"
-                },
-                "respondentSubmission": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_compliance.ApproveComplianceRequest": {
-            "type": "object",
-            "properties": {
-                "comment": {
-                    "type": "string"
-                },
-                "recommendations": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_compliance.Recommendation"
-                    }
-                },
-                "taskId": {
                     "type": "string"
                 }
             }
@@ -9890,7 +9464,7 @@ const docTemplate = `{
                     "type": "object",
                     "additionalProperties": {}
                 },
-                "endDate": {
+                "expiryDate": {
                     "type": "string"
                 },
                 "startDate": {
@@ -10366,59 +9940,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_compliance.QueryComplianceRequest": {
-            "type": "object",
-            "properties": {
-                "comment": {
-                    "type": "string"
-                },
-                "data": {
-                    "$ref": "#/definitions/internal_app_compliance.QueryData"
-                },
-                "taskId": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_compliance.QueryData": {
-            "type": "object",
-            "properties": {
-                "sections": {
-                    "type": "array",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "fields": {
-                                "type": "array",
-                                "items": {
-                                    "type": "string"
-                                }
-                            },
-                            "message": {
-                                "type": "string"
-                            },
-                            "section": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "internal_app_compliance.Recommendation": {
-            "type": "object",
-            "properties": {
-                "position": {
-                    "type": "integer"
-                },
-                "recommendation": {
-                    "type": "string"
-                },
-                "section": {
-                    "type": "string"
-                }
-            }
-        },
         "internal_app_compliance.ThirdPartyTrainingConducted": {
             "type": "object",
             "properties": {
@@ -10836,6 +10357,99 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_app_deregistration.DeRegistrationRequest": {
+            "type": "object",
+            "properties": {
+                "additionalComments": {
+                    "type": "string"
+                },
+                "applicantEmail": {
+                    "type": "string"
+                },
+                "applicantName": {
+                    "type": "string"
+                },
+                "applicantPhone": {
+                    "type": "string"
+                },
+                "applicantTitle": {
+                    "type": "string"
+                },
+                "deletionPlan": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_deregistration.DeRegistrationResponse": {
+            "type": "object",
+            "properties": {
+                "additionalComments": {
+                    "type": "string"
+                },
+                "applicantEmail": {
+                    "type": "string"
+                },
+                "applicantName": {
+                    "type": "string"
+                },
+                "applicantPhone": {
+                    "type": "string"
+                },
+                "applicantTitle": {
+                    "type": "string"
+                },
+                "applicationId": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "deletionPlan": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "registryId": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_deregistration.SubmitDeRegistrationRequest": {
+            "type": "object",
+            "properties": {
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
         "internal_app_information_centers.CategoryRequest": {
             "type": "object",
             "required": [
@@ -11087,17 +10701,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_registration.ApproveApplicationRequest": {
-            "type": "object",
-            "properties": {
-                "comment": {
-                    "type": "string"
-                },
-                "taskId": {
-                    "type": "string"
-                }
-            }
-        },
         "internal_app_registration.AttachmentRequest": {
             "type": "object",
             "properties": {
@@ -11150,6 +10753,17 @@ const docTemplate = `{
                     }
                 },
                 "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_registration.ClassificationResponse": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "id": {
                     "type": "string"
                 }
             }
@@ -11332,7 +10946,7 @@ const docTemplate = `{
         "internal_app_registration.DisclosureBodyAndPurposeResponse": {
             "type": "object",
             "properties": {
-                "bodyID": {
+                "bodyId": {
                     "type": "string"
                 },
                 "bodyName": {
@@ -11341,7 +10955,7 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
-                "purposeID": {
+                "purposeId": {
                     "type": "string"
                 },
                 "purposeName": {
@@ -11366,7 +10980,10 @@ const docTemplate = `{
         "internal_app_registration.DisclosureCountryAndPurposeResponse": {
             "type": "object",
             "properties": {
-                "countryID": {
+                "countryId": {
+                    "type": "string"
+                },
+                "countryName": {
                     "type": "string"
                 },
                 "description": {
@@ -11384,6 +11001,7 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "certifications",
+                "countryId",
                 "email",
                 "firstName",
                 "lastName",
@@ -11401,6 +11019,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "countryId": {
+                    "type": "string"
                 },
                 "email": {
                     "type": "string"
@@ -11453,6 +11074,9 @@ const docTemplate = `{
         "internal_app_registration.DpoDetailsResponse": {
             "type": "object",
             "properties": {
+                "address": {
+                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse"
+                },
                 "certifications": {
                     "type": "array",
                     "items": {
@@ -11516,6 +11140,7 @@ const docTemplate = `{
                 "category",
                 "classificationId",
                 "entityType",
+                "nationalityId",
                 "natureOfBusinessId",
                 "organizationName",
                 "phone",
@@ -11543,6 +11168,9 @@ const docTemplate = `{
                 "isBanking": {
                     "type": "boolean"
                 },
+                "nationalityId": {
+                    "type": "string"
+                },
                 "natureOfBusinessId": {
                     "type": "string"
                 },
@@ -11562,7 +11190,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "trackingNumber": {
-                    "description": "For all",
                     "type": "string"
                 },
                 "villageId": {
@@ -11623,6 +11250,7 @@ const docTemplate = `{
                 "idNumber",
                 "idType",
                 "lastName",
+                "nationalityId",
                 "natureOfBusinessId",
                 "phone",
                 "primaryRegulatorId",
@@ -11655,6 +11283,9 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "lastName": {
+                    "type": "string"
+                },
+                "nationalityId": {
                     "type": "string"
                 },
                 "natureOfBusinessId": {
@@ -11704,77 +11335,12 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_registration.QueryApplicationRequest": {
-            "type": "object",
-            "properties": {
-                "comment": {
-                    "type": "string"
-                },
-                "data": {
-                    "$ref": "#/definitions/internal_app_registration.QueryData"
-                },
-                "taskId": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_registration.QueryData": {
-            "type": "object",
-            "properties": {
-                "sections": {
-                    "type": "array",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "fields": {
-                                "type": "array",
-                                "items": {
-                                    "type": "string"
-                                }
-                            },
-                            "message": {
-                                "type": "string"
-                            },
-                            "section": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "internal_app_registration.QueryResponse": {
-            "type": "object",
-            "properties": {
-                "applicationId": {
-                    "type": "string"
-                },
-                "comment": {
-                    "type": "string"
-                },
-                "createdAt": {
-                    "type": "string"
-                },
-                "data": {
-                    "$ref": "#/definitions/internal_app_registration.QueryData"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "type": {
-                    "type": "string"
-                },
-                "userId": {
-                    "type": "string"
-                }
-            }
-        },
         "internal_app_registration.RegistrationResponse": {
             "type": "object",
             "properties": {
+                "address": {
+                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse"
+                },
                 "applicationId": {
                     "type": "string"
                 },
@@ -11784,11 +11350,14 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
-                "classification": {
-                    "type": "string"
-                },
                 "classificationId": {
                     "type": "string"
+                },
+                "classifications": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_registration.ClassificationResponse"
+                    }
                 },
                 "createdAt": {
                     "type": "string"
@@ -11796,19 +11365,40 @@ const docTemplate = `{
                 "email": {
                     "type": "string"
                 },
+                "entityType": {
+                    "type": "string"
+                },
+                "firstName": {
+                    "type": "string"
+                },
                 "id": {
+                    "type": "string"
+                },
+                "idNumber": {
+                    "type": "string"
+                },
+                "idType": {
                     "type": "string"
                 },
                 "isBanking": {
                     "type": "boolean"
                 },
+                "lastName": {
+                    "type": "string"
+                },
                 "name": {
+                    "type": "string"
+                },
+                "nationalityId": {
                     "type": "string"
                 },
                 "natureOfBusiness": {
                     "type": "string"
                 },
                 "natureOfBusinessId": {
+                    "type": "string"
+                },
+                "organizationName": {
                     "type": "string"
                 },
                 "phone": {
@@ -11818,6 +11408,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "primaryRegulatorId": {
+                    "type": "string"
+                },
+                "registrationNumber": {
                     "type": "string"
                 },
                 "status": {
@@ -11833,9 +11426,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "updatedAt": {
-                    "type": "string"
-                },
-                "village": {
                     "type": "string"
                 },
                 "villageId": {
@@ -11854,11 +11444,11 @@ const docTemplate = `{
         "internal_app_registration.SecurityMeasuresRequest": {
             "type": "object",
             "required": [
-                "securityMeasures",
+                "dataCategories",
                 "trackingNumber"
             ],
             "properties": {
-                "securityMeasures": {
+                "dataCategories": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest"
@@ -11872,76 +11462,13 @@ const docTemplate = `{
         "internal_app_registration.SecurityMeasuresResponse": {
             "type": "object",
             "properties": {
-                "securityMeasures": {
+                "dataCategories": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse"
                     }
                 },
                 "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_registration.SubmitApplicationRequest": {
-            "type": "object",
-            "properties": {
-                "comment": {
-                    "type": "string"
-                },
-                "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_remedial_action.ApproveRemedialActionPlanRequest": {
-            "type": "object",
-            "properties": {
-                "comment": {
-                    "type": "string"
-                },
-                "taskId": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_remedial_action.QueryRemedialActionPlanRequest": {
-            "type": "object",
-            "properties": {
-                "comment": {
-                    "type": "string"
-                },
-                "data": {
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "taskId": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_remedial_action.QueryResponse": {
-            "type": "object",
-            "properties": {
-                "applicationId": {
-                    "type": "string"
-                },
-                "comment": {
-                    "type": "string"
-                },
-                "createdAt": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "type": {
-                    "type": "string"
-                },
-                "userId": {
                     "type": "string"
                 }
             }
@@ -11978,12 +11505,16 @@ const docTemplate = `{
                 "createdAt": {
                     "type": "string"
                 },
+                "description": {
+                    "type": "string"
+                },
                 "email": {
                     "type": "string"
                 },
                 "filename": {
                     "type": "string"
                 },
+                "handlers": {},
                 "id": {
                     "type": "string"
                 },
@@ -12017,9 +11548,6 @@ const docTemplate = `{
             "properties": {
                 "createdAt": {
                     "type": "string"
-                },
-                "data": {
-                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_registration.QueryData"
                 },
                 "description": {
                     "type": "string"

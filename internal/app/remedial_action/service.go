@@ -3,9 +3,10 @@ package remedial_action
 import (
 	"context"
 	"fmt"
-	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 	"math"
 	"time"
+
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 
 	"github.com/jackc/pgtype"
 

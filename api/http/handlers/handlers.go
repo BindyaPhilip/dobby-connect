@@ -13,6 +13,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/complaints"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/compliance"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/configurations"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/deregistration"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/information_centers"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/news"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/payments"
@@ -42,6 +43,7 @@ type Handler struct {
 	BreachService             breach.BreachServiceImpl
 	RemedialActionPlanService remedial_action.RemedialActionPlanServiceImpl
 	ApplicationService        application.ApplicationServiceImpl
+	DeRegistration            deregistration.DeRegistrationServiceImpl
 }
 
 func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
@@ -66,6 +68,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		ComplaintService:          complaints.NewComplaintsServiceImpl(db, config, addressService, docfy, notify),
 		BreachService:             breach.NewBreachServiceImpl(db, config, docfy, notify, applicationService),
 		RemedialActionPlanService: remedial_action.NewRemedialActionPlanServiceImpl(db, config, applicationService, docfy, notify),
+		DeRegistration:            deregistration.NewDeRegistrationServiceImpl(db, config, applicationService, docfy, notify),
 	}
 
 	handler._initRoutines(db, logger, config)
@@ -89,6 +92,7 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	complaints.InitializeRoutes(router, h.ComplaintService, _transport, authorize)
 	breach.InitializeRoutes(router, h.BreachService, _transport, authorize)
 	remedial_action.InitializeRoutes(router, h.RemedialActionPlanService, _transport, authorize)
+	deregistration.InitializeRoutes(router, h.DeRegistration, _transport, authorize)
 }
 
 func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config) {

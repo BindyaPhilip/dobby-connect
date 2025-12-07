@@ -134,11 +134,11 @@ func _() {}
 //	@Tags			Complaints
 //	@Accept			json
 //	@Produce		json
-//	@Param			trackingNumber	query		string							true	"Tracking Number of the application"
-//	@Success		200				{object}	string	"Returns the updated application tracking number and status"
-//	@Failure		400				{object}	map[string]string				"Bad Request - Invalid tracking number or application not associated with a complaint"
-//	@Failure		404				{object}	map[string]string				"Application not found"
-//	@Failure		500				{object}	map[string]string				"Internal server error"
+//	@Param			trackingNumber	query		string				true	"Tracking Number of the application"
+//	@Success		200				{object}	string				"Returns the updated application tracking number and status"
+//	@Failure		400				{object}	map[string]string	"Bad Request - Invalid tracking number or application not associated with a complaint"
+//	@Failure		404				{object}	map[string]string	"Application not found"
+//	@Failure		500				{object}	map[string]string	"Internal server error"
 //	@Router			/complaints/submit [post]
 func _() {}
 
@@ -147,31 +147,14 @@ func _() {}
 // @Tags			Complaints
 // @Accept			json
 // @Produce		json
-// @Param			limit			query		int							false	"Page size, default 10"
-// @Param			page			query		int							false	"Page number, starting from 1"
-// @Param			trackingNumber	query		string						false	"Filter by exact tracking number"
-// @Param			search			query		string						false	"Filter by first or last name of person making complaint"
-// @Param			status			query		string						false	"Filter by application status"
-// @Param			type			query		string						false	"Filter by organization name"
-// @Success		200				{object}	ListComplaintsPagination	"Paginated list of complaints"
-// @Failure		400				{object}	map[string]string			"Bad Request"
-// @Failure		500				{object}	map[string]string			"Internal server error"
+// @Param			limit			query		int						false	"Page size, default 10"
+// @Param			page			query		int						false	"Page number, starting from 1"
+// @Param			trackingNumber	query		string					false	"Filter by exact tracking number"
+// @Param			search			query		string					false	"Filter by first or last name of person making complaint"
+// @Param			status			query		string					false	"Filter by application status"
+// @Param			type			query		string					false	"Filter by organization name"
+// @Success		200				{object}	ListComplaintsResponse	"Paginated list of complaints"
+// @Failure		400				{object}	map[string]string		"Bad Request"
+// @Failure		500				{object}	map[string]string		"Internal server error"
 // @Router			/complaints/list [get]
-func _() {}
-
-// @Summary		Approve Complaint
-// @Description	Approves a complaint at the current workflow level.
-// @Description	If approved by the Director, the system generates a COMPLAINT_DECISION document,
-// @Description	updates the complaint record with the decision file,
-// @Description	marks the application as approved, and sends a notification to the complainant.
-// @Tags			Complaints
-// @Accept			json
-// @Produce		json
-// @Param			request	body		ApproveComplaintRequest	true	"Approve Complaint Request"
-// @Success		200		{object}	map[string]string		"Tracking number of the approved complaint"
-// @Failure		400		{object}	map[string]string		"Validation error or bad request"
-// @Failure		401		{object}	map[string]string		"Unauthorized user"
-// @Failure		404		{object}	map[string]string		"Task or complaint not found"
-// @Failure		500		{object}	map[string]string		"Internal server error"
-// @Router			/complaints/approve [post]
 func _() {}

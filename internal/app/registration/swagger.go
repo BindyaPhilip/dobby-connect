@@ -126,34 +126,6 @@ func _() {}
 // @Router			/registration/attachments [post]
 func _() {}
 
-// @Summary		Submit Application
-// @Description	Submit registration application for review
-// @Tags			Registration
-// @Accept			json
-// @Produce		json
-// @Security		BearerAuth
-// @Param			request	body		SubmitApplicationRequest	true	"Submission data"
-// @Success		200		{object}	map[string]string			"Returns tracking number"
-// @Failure		400		{object}	map[string]string			"Invalid request"
-// @Failure		401		{object}	map[string]string			"Unauthorized"
-// @Failure		500		{object}	map[string]string			"Internal server error"
-// @Router			/registration/submit [post]
-func _() {}
-
-// @Summary		Approve Application
-// @Description	Approval of registration application
-// @Tags			Registration
-// @Accept			json
-// @Produce		json
-// @Security		BearerAuth
-// @Param			request	body		ApproveApplicationRequest	true	"Approval data"
-// @Success		200		{object}	map[string]string			"Returns tracking number"
-// @Failure		400		{object}	map[string]string			"Invalid request"
-// @Failure		401		{object}	map[string]string			"Unauthorized"
-// @Failure		500		{object}	map[string]string			"Internal server error"
-// @Router			/registration/approve [post]
-func _() {}
-
 // @Summary		Retry Account Creation
 // @Description	Retry user account creation for registration
 // @Tags			Registration
@@ -166,20 +138,6 @@ func _() {}
 // @Failure		401		{object}	map[string]string			"Unauthorized"
 // @Failure		500		{object}	map[string]string			"Internal server error"
 // @Router			/registration/retry-account [post]
-func _() {}
-
-// @Summary		Query Application
-// @Description	queries on registration application
-// @Tags			Registration
-// @Accept			json
-// @Produce		json
-// @Security		BearerAuth
-// @Param			request	body		QueryApplicationRequest	true	"Query data"
-// @Success		200		{object}	map[string]string		"Returns tracking number"
-// @Failure		400		{object}	map[string]string		"Invalid request"
-// @Failure		401		{object}	map[string]string		"Unauthorized"
-// @Failure		500		{object}	map[string]string		"Internal server error"
-// @Router			/registration/query [post]
 func _() {}
 
 // @Summary		Get All Registrations
@@ -383,32 +341,4 @@ func _() {}
 // @Failure		404				{object}	map[string]string			"Attachments not found"
 // @Failure		500				{object}	map[string]string			"Internal server error"
 // @Router			/registration/attachments [get]
-func _() {}
-
-// @Summary		Get Query Responses
-// @Description	Get all query responses for an application
-// @Tags			Registration
-// @Accept			json
-// @Produce		json
-// @Security		BearerAuth
-// @Param			query	path		string				true	"Application ID"
-// @Success		200		{array}		QueryResponse		"List of query responses"
-// @Failure		400		{object}	map[string]string	"Invalid application ID"
-// @Failure		401		{object}	map[string]string	"Unauthorized"
-// @Failure		500		{object}	map[string]string	"Internal server error"
-// @Router			/registration/queries/{query} [get]
-func _() {}
-
-// @Summary		Get Latest Query Response
-// @Description	Get the latest query response for an application
-// @Tags			Registration
-// @Accept			json
-// @Produce		json
-// @Security		BearerAuth
-// @Param			query	path		string				true	"Application ID"
-// @Success		200		{object}	QueryResponse		"Latest query response"
-// @Failure		400		{object}	map[string]string	"Invalid application ID"
-// @Failure		401		{object}	map[string]string	"Unauthorized"
-// @Failure		500		{object}	map[string]string	"Internal server error"
-// @Router			/registration/queries/latest/{query} [get]
 func _() {}

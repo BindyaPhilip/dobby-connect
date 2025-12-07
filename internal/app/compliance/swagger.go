@@ -184,34 +184,6 @@ func _() {}
 // @Router			/compliance/attachments [post]
 func _() {}
 
-// @Summary		Approve Compliance (Legal)
-// @Description	Legal approval for compliance report
-// @Tags			Compliance
-// @Accept			json
-// @Produce		json
-// @Param			request	body		ApproveComplianceRequest	true	"Approval data"
-// @Success		200		{object}	map[string]string			"Returns success message"
-// @Failure		400		{object}	map[string]string			"Invalid request"
-// @Failure		401		{object}	map[string]string			"Unauthorized"
-// @Failure		403		{object}	map[string]string			"Forbidden"
-// @Failure		500		{object}	map[string]string			"Internal server error"
-// @Router			/compliance/approve [post]
-func _() {}
-
-// @Summary		Query Compliance
-// @Description	query for compliance report
-// @Tags			Compliance
-// @Accept			json
-// @Produce		json
-// @Param			request	body		QueryComplianceRequest	true	"Query data"
-// @Success		200		{object}	map[string]string		"Returns success message"
-// @Failure		400		{object}	map[string]string		"Invalid request"
-// @Failure		401		{object}	map[string]string		"Unauthorized"
-// @Failure		403		{object}	map[string]string		"Forbidden"
-// @Failure		500		{object}	map[string]string		"Internal server error"
-// @Router			/compliance/query [post]
-func _() {}
-
 // @Summary		Get Compliance Report
 // @Description	Get main compliance report details by tracking number
 // @Tags			Compliance

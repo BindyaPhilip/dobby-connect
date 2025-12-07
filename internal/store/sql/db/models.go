@@ -802,6 +802,21 @@ type DataDisclosurePurpose struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
+type Deregistration struct {
+	ID                 uuid.UUID      `json:"id"`
+	ApplicationID      uuid.UUID      `json:"applicationId"`
+	RegistryID         uuid.UUID      `json:"registryId"`
+	ApplicantName      string         `json:"applicantName"`
+	ApplicantEmail     string         `json:"applicantEmail"`
+	ApplicantPhone     string         `json:"applicantPhone"`
+	ApplicantTitle     string         `json:"applicantTitle"`
+	Reason             string         `json:"reason"`
+	DeletionPlan       string         `json:"deletionPlan"`
+	AdditionalComments sql.NullString `json:"additionalComments"`
+	CreatedAt          time.Time      `json:"createdAt"`
+	UpdatedAt          time.Time      `json:"updatedAt"`
+}
+
 type DpoDetail struct {
 	ID                uuid.UUID     `json:"id"`
 	Email             string        `json:"email"`

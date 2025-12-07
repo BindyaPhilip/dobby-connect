@@ -4,12 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/govnet-pdpo/pdpo-core-api/external"
-	"github.com/jackc/pgtype"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/govnet-pdpo/pdpo-core-api/external"
+	"github.com/jackc/pgtype"
 
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 

@@ -191,6 +191,7 @@ func CleanEmail(email string) string {
 
 const (
 	ApplicationTypeRegistration        string = "REGISTRATION"
+	ApplicationTypeDeRegistration      string = "DEREGISTRATION"
 	ApplicationTypeRenewal             string = "RENEWAL"
 	ApplicationTypeChangeOfParticulars string = "CHANGE_OF_PARTICULARS"
 	ApplicationTypeCompliance          string = "COMPLIANCE"

@@ -5,6 +5,9 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"math"
+	"time"
+
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/external"
@@ -16,8 +19,6 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/jackc/pgx/v4"
-	"math"
-	"time"
 )
 
 type ComplaintsServiceImpl interface {
@@ -719,6 +720,10 @@ func (s service) EscalateComplaint(ctx context.Context, request SubmitComplaintR
 		return "", pkgError.SQLError[string](err, request.TrackingNumber)
 	}
 
+	if complaint.ApplicationStatus != utils.ApplicationStatusSentToOrganization {
+		return "", pkgError.ValidationError[any](errors.New("complaint can't be escalated"), request)
+	}
+
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "",
@@ -754,8 +759,7 @@ func (s service) EscalateComplaint(ctx context.Context, request SubmitComplaintR
 		ApprovalLevel: 1,
 	})
 	if err != nil {
-		return "",
-			pkgError.SQLError[SubmitComplaintRequest](err, request)
+		return "", pkgError.SQLError[SubmitComplaintRequest](err, request)
 	}
 
 	err = tx.Commit(ctx)

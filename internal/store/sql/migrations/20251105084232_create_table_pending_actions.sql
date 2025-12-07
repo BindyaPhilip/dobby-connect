@@ -8,7 +8,9 @@ CREATE TABLE pending_actions
     user_type      VARCHAR(100)              NOT NULL,
     created_at     timestamptz DEFAULT now() NOT NULL,
     CONSTRAINT pending_actions_application_id_fkey
-        FOREIGN KEY (application_id) REFERENCES applications (id)
+        FOREIGN KEY (application_id) REFERENCES applications (id),
+    CONSTRAINT pending_actions_unique_app_level_user
+            UNIQUE (application_id, approval_level, user_type)
 );
 -- +goose StatementEnd
 
