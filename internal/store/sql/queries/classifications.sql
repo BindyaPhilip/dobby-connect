@@ -16,11 +16,14 @@ RETURNING *;
 -- name: ListClassifications :many
 SELECT *
 FROM classifications
-WHERE (NOT COALESCE(@has_parent_id::boolean, false)
-    OR parent_id = @parent_id
+WHERE (
+    -- when has_parent_id = false → parent_id IS NULL
+    (NOT @has_parent_id AND parent_id IS NULL)
+        -- when has_parent_id = true → parent_id = @parent_id
+        OR (@has_parent_id AND parent_id = @parent_id)
     )
-  AND (NOT COALESCE(@has_status::boolean, false)
-    OR status = @status
+  AND (
+    (NOT @has_status) OR status = @status
     )
 ORDER BY description;
 

@@ -81,19 +81,22 @@ func (q *Queries) GetClassificationById(ctx context.Context, id uuid.UUID) (Clas
 const listClassifications = `-- name: ListClassifications :many
 SELECT id, description, status, parent_id, created_at, updated_at, code
 FROM classifications
-WHERE (NOT COALESCE($1::boolean, false)
-    OR parent_id = $2
+WHERE (
+    -- when has_parent_id = false → parent_id IS NULL
+    (NOT $1 AND parent_id IS NULL)
+        -- when has_parent_id = true → parent_id = @parent_id
+        OR ($1 AND parent_id = $2)
     )
-  AND (NOT COALESCE($3::boolean, false)
-    OR status = $4
+  AND (
+    (NOT $3) OR status = $4
     )
 ORDER BY description
 `
 
 type ListClassificationsParams struct {
-	HasParentID bool          `json:"hasParentId"`
+	HasParentID interface{}   `json:"hasParentId"`
 	ParentID    uuid.NullUUID `json:"parentId"`
-	HasStatus   bool          `json:"hasStatus"`
+	HasStatus   interface{}   `json:"hasStatus"`
 	Status      string        `json:"status"`
 }
 

@@ -151,6 +151,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 			ID:     payment.ID,
 		})
 		if uerr != nil {
+			fmt.Println("FAILED TO UPDATE PAYMENT STATUS")
 			return fmt.Errorf("failed to update FAILED status: %w", uerr)
 		}
 		return nil // commit handled in defer
@@ -163,6 +164,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 			Status: "SUCCESS",
 			ID:     payment.ID,
 		}); err != nil {
+			fmt.Println("Failed to update payment successful")
 			return fmt.Errorf("failed updating payment status: %w", err)
 		}
 
@@ -174,19 +176,19 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 			},
 			ID: payment.ID,
 		}); err != nil {
+			fmt.Println("FAILED TO UPDATE PAYMENT third party transaction id")
 			return fmt.Errorf("failed updating mno tx: %w", err)
 		}
-
+		app, err := qtx.FindApplicationByID(ctx, payment.ApplicationID)
+		if err != nil {
+			return fmt.Errorf("failed updating app status: %w", err)
+		}
 		// update application
 		if _, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 			Status: "SUBMITTED",
-			ID:     payment.ApplicationID,
+			ID:     app.ID,
 		}); err != nil {
-			return fmt.Errorf("failed updating app status: %w", err)
-		}
-
-		app, err := qtx.FindApplicationByID(ctx, payment.ApplicationID)
-		if err != nil {
+			fmt.Println("FAILED TO UPDATE PAYMENT SUBMITTED application id")
 			return fmt.Errorf("failed updating app status: %w", err)
 		}
 
@@ -194,7 +196,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 		data.Set(nil)
 
 		if _, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-			ApplicationID: payment.ApplicationID,
+			ApplicationID: app.ID,
 			Status:        utils.ApplicationStatusSubmitted,
 			Type:          "USER",
 			UserID:        app.UserID.UUID,
@@ -206,8 +208,8 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 
 		// batch
 		batch := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
-			{ApplicationID: payment.ApplicationID, UserType: "TECHNICAL", ApprovalLevel: 1},
-			{ApplicationID: payment.ApplicationID, UserType: "LEGAL", ApprovalLevel: 1},
+			{ApplicationID: app.ID, UserType: "TECHNICAL", ApprovalLevel: 1},
+			{ApplicationID: app.ID, UserType: "LEGAL", ApprovalLevel: 1},
 		})
 
 		errFound := false
@@ -237,6 +239,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 			Reason: sqlx.NullString{String: resp.Data.Message, Valid: true},
 			ID:     payment.ID,
 		}); err != nil {
+			fmt.Println("FAILED TO UPDATE PAYMENT FAILED")
 			return fmt.Errorf("failed updating FAILED status: %w", err)
 		}
 	}

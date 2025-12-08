@@ -89,3 +89,9 @@ type DataCollectionFilter struct {
 	Scope  string `json:"scope"`
 	Status string `json:"status"`
 }
+
+type ClassificationFilter struct {
+	Search        string `json:"search"`
+	ChildrenLevel int64  `json:"childrenLevel"`
+	ParentID      int64  `json:"parentId"`
+}

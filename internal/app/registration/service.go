@@ -1771,7 +1771,7 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 		}
 	}
 	oldDpo, err := qtx.GetDPODetailByRegistrationId(ctx, oldRegistration.ID)
-	fmt.Println(oldDpo)
+
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
