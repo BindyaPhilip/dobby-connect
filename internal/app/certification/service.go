@@ -307,21 +307,22 @@ func (s service) SubmitCertification(ctx context.Context, request SubmitCertific
 	})
 
 	// Check for errors during batch execution
-	var hasError bool
+	hasError := false
 	batchResults.Query(func(i int, actions []db.PendingAction, err error) {
 		if err != nil {
 			hasError = true
 		}
 	})
 
+	if hasError {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
 	// Close and check for close errors
 	if err := batchResults.Close(); err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
 
-	if hasError {
-		return "", pkgError.SQLError[any](err, request)
-	}
 	err = tx.Commit(ctx)
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
