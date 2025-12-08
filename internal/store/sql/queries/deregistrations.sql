@@ -107,8 +107,8 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          a.user_id = @user_id
          ))
     )
-  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR r.created_at >= @start_date::timestamp)
-  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp);
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR dr.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR dr.created_at <= @end_date::timestamp);
 
 -- name: GetDeRegistrationByTrackingNumber :one
 SELECT dr.*,

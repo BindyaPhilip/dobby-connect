@@ -301,8 +301,8 @@ WHERE (NOT COALESCE($1::boolean, false)
          a.user_id = $6
          ))
     )
-  AND ($7::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $7::timestamp)
-  AND ($8::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $8::timestamp)
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR dr.created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR dr.created_at <= $8::timestamp)
 `
 
 type ListDeRegistrationsCountParams struct {

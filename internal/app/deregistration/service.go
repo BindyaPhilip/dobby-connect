@@ -153,18 +153,18 @@ func (s service) GetDeRegistration(ctx context.Context, request httpRequests.Pag
 }
 
 func (s service) GetUserDeRegistrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+
+	return s.FilterDeRegistrations(ctx, true, request)
+}
+
+func (s service) GetDeRegistrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	return s.FilterDeRegistrations(ctx, false, request)
+}
+func (s service) FilterDeRegistrations(ctx context.Context, hasUser bool, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil {
 		return httpRequests.Pagination{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
-	return s.FilterDeRegistrations(ctx, user.ID().String(), request)
-}
-
-func (s service) GetDeRegistrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
-	return s.FilterDeRegistrations(ctx, "", request)
-}
-func (s service) FilterDeRegistrations(ctx context.Context, userId string, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
-
 	pagination := httpRequests.Pagination{}
 
 	limit := request.Limit
@@ -197,8 +197,8 @@ func (s service) FilterDeRegistrations(ctx context.Context, userId string, reque
 		Search:    request.Search,
 		HasStatus: request.Status != "",
 		Status:    request.Status,
-		HasUserID: userId != "",
-		UserID:    utils.NullUUID(utils.StringToUUID(userId)),
+		HasUserID: hasUser,
+		UserID:    utils.NullUUID(user.ID()),
 		StartDate: startDate,
 		EndDate:   endDate,
 	})
@@ -212,8 +212,8 @@ func (s service) FilterDeRegistrations(ctx context.Context, userId string, reque
 		HasStatus: request.Status != "",
 		Status:    request.Status,
 		StartDate: startDate,
-		HasUserID: userId != "",
-		UserID:    utils.NullUUID(utils.StringToUUID(userId)),
+		HasUserID: hasUser,
+		UserID:    utils.NullUUID(user.ID()),
 		EndDate:   endDate,
 		Limit:     limit,
 		Offset:    (page - 1) * limit,

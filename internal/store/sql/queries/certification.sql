@@ -51,8 +51,6 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                ct.applicant_name,
                ct.applicant_email,
                ct.applicant_phone,
-               r.email,
-               r.phone,
                a.tracking_number,
                a.type,
                a.status
@@ -64,8 +62,8 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          a.status = @status
          ))
     )
-  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR r.created_at >= @start_date::timestamp)
-  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp)
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR ct.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR ct.created_at <= @end_date::timestamp)
 ORDER BY a.created_at DESC
 LIMIT $1 OFFSET $2;
 
@@ -81,8 +79,6 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                ct.applicant_name,
                ct.applicant_email,
                ct.applicant_phone,
-               r.email,
-               r.phone,
                a.tracking_number,
                a.type,
                a.status
@@ -94,8 +90,8 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          a.status = @status
          ))
     )
-  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR r.created_at >= @start_date::timestamp)
-  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp);
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR ct.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR ct.created_at <= @end_date::timestamp);
 
 -- name: GetCertificationByTrackingNumber :one
 SELECT ct.*,

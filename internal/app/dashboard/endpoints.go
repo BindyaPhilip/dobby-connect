@@ -11,6 +11,7 @@ import (
 func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) http.Handler {
 	group := router.PathPrefix("/dashboard").Subrouter()
 	_transport.GetWithQuery(group, "/kpis", httpEncoders.EndpointHandler(svc.GetKpis))
+	_transport.GetWithQuery(group, "/kpis", httpEncoders.EndpointHandler(svc.GetKpis))
 	return group
 
 }
