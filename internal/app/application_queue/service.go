@@ -547,6 +547,24 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		notificationTemplate = external.TemplateComplaintQueried
 		email = person.EmailAddress
 		phone = person.PhoneNumber
+	} else if app.Type == db.ApplicationTypeDEREGISTRATION {
+		dr, err := qtx.GetDeRegistrationByTrackingNumber(ctx, app.TrackingNumber)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+		notificationTemplate = external.TemplateDeRegistrationQueried
+		email = dr.ApplicantEmail
+		phone = dr.ApplicantPhone
+
+	} else if app.Type == db.ApplicationTypeDOCUMENTCERTIFICATION {
+		dr, err := qtx.GetCertificationByTrackingNumber(ctx, app.TrackingNumber)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+		notificationTemplate = external.TemplateCertificationQueried
+		email = dr.ApplicantEmail
+		phone = dr.ApplicantPhone
+
 	} else {
 		return "", pkgError.ValidationError[any](fmt.Errorf("unknown application type %s", app.Type), request)
 	}

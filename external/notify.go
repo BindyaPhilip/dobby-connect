@@ -21,6 +21,8 @@ const (
 	TemplateRegistrationApproved           = "registration.approved"
 	TemplateComplianceReviewed             = "compliance.reviewed"
 	TemplateRegistrationQueried            = "registration.queried"
+	TemplateDeRegistrationQueried          = "deregistration.queried"
+	TemplateCertificationQueried           = "certification.queried"
 	TemplateComplianceQueried              = "compliance.queried"
 	TemplateComplaintQueried               = "complaint.queried"
 	TemplateComplaintSubmittedOrganization = "complaint.submitted.organization"
