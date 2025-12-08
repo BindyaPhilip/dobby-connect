@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS certification
 
     registry_id        UUID                           NOT NULL REFERENCES registry (id),
     certification_type certification_type             NOT NULL,
-    purpose VARCHAR(200) NOT NULL,
+    purpose TEXT NOT NULL,
     sections jsonb,
     applicant_name     VARCHAR(255)                   NOT NULL,
     applicant_email    VARCHAR(255)                   NOT NULL,
