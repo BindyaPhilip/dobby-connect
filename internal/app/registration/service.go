@@ -1976,10 +1976,63 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
-	_, err = s.db.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     reg.ApplicationID,
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to begin tx: %w", err), request)
+	}
+
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback(ctx)
+			return
+		}
+		err = tx.Commit(ctx)
+	}()
+
+	qtx := s.db.WithTx(tx)
+	app, err := qtx.FindApplicationByID(ctx, reg.ApplicationID)
+	if err != nil {
+		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+	}
+	if _, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		Status: "SUBMITTED",
+		ID:     app.ID,
+	}); err != nil {
+		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+	}
+
+	var data pgtype.JSONB
+	data.Set(nil)
+
+	if _, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: app.ID,
+		Status:        utils.ApplicationStatusSubmitted,
+		Type:          "USER",
+		UserID:        app.UserID.UUID,
+		Data:          data,
+		Level:         1,
+	}); err != nil {
+		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+	}
+
+	// batch
+	batch := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
+		{ApplicationID: app.ID, UserType: "TECHNICAL", ApprovalLevel: 1},
+		{ApplicationID: app.ID, UserType: "LEGAL", ApprovalLevel: 1},
 	})
+
+	errFound := false
+	batch.Query(func(i int, actions []db.PendingAction, berr error) {
+		if berr != nil {
+			errFound = true
+		}
+	})
+	if cerr := batch.Close(); cerr != nil {
+		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+	}
+	if errFound {
+		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+	}
 
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
