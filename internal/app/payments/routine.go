@@ -126,25 +126,25 @@ func (p *paymentRoutine) checkPaymentStatus() {
 		}
 	}
 }
-
-func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Payment) error {
+func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Payment) (err error) {
 	tx, err := p.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return fmt.Errorf("failed to begin tx: %w", err)
 	}
+
 	defer func() {
 		if err != nil {
 			_ = tx.Rollback(ctx)
+			return
 		}
+		err = tx.Commit(ctx)
 	}()
 
 	qtx := p.db.WithTx(tx)
-
 	billio := external.NewBillioService(p.config, p.logger)
-	resp, err := billio.CheckTransactionStatus(ctx, payment.TransactionID)
 
+	resp, err := billio.CheckTransactionStatus(ctx, payment.TransactionID)
 	if err != nil {
-		// mark failed
 		_, uerr := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "FAILED",
 			Reason: sqlx.NullString{String: err.Error(), Valid: true},
@@ -153,24 +153,32 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 		if uerr != nil {
 			return fmt.Errorf("failed to update FAILED status: %w", uerr)
 		}
-		return tx.Commit(ctx)
+		return nil // commit handled in defer
 	}
-	if resp.Data.Status == "SUCCESS" {
-		if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+
+	switch resp.Data.Status {
+	case "SUCCESS":
+		// update payment status
+		if _, err = qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "SUCCESS",
 			ID:     payment.ID,
 		}); err != nil {
 			return fmt.Errorf("failed updating payment status: %w", err)
 		}
 
-		if _, err := qtx.UpdatePaymentMnoTransaction(ctx, db.UpdatePaymentMnoTransactionParams{
-			MnoTransactionID: sqlx.NullString{String: resp.Data.ThirdPartyTransactionID.String, Valid: true},
-			ID:               payment.ID,
+		// update mno tx
+		if _, err = qtx.UpdatePaymentMnoTransaction(ctx, db.UpdatePaymentMnoTransactionParams{
+			MnoTransactionID: sqlx.NullString{
+				String: resp.Data.ThirdPartyTransactionID.String,
+				Valid:  true,
+			},
+			ID: payment.ID,
 		}); err != nil {
 			return fmt.Errorf("failed updating mno tx: %w", err)
 		}
 
-		if _, err := qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		// update application
+		if _, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 			Status: "SUBMITTED",
 			ID:     payment.ApplicationID,
 		}); err != nil {
@@ -185,51 +193,46 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 		var data pgtype.JSONB
 		data.Set(nil)
 
-		_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		if _, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 			ApplicationID: payment.ApplicationID,
 			Status:        utils.ApplicationStatusSubmitted,
 			Type:          "USER",
 			UserID:        app.UserID.UUID,
 			Data:          data,
 			Level:         1,
-		})
-		if err != nil {
+		}); err != nil {
 			return fmt.Errorf("creating application status error: %w", err)
 		}
 
-		batchResults := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
+		// batch
+		batch := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
 			{ApplicationID: payment.ApplicationID, UserType: "TECHNICAL", ApprovalLevel: 1},
 			{ApplicationID: payment.ApplicationID, UserType: "LEGAL", ApprovalLevel: 1},
 		})
 
-		// Check for errors during batch execution
-		var hasError bool
-		batchResults.Query(func(i int, actions []db.PendingAction, err error) {
-			if err != nil {
-				hasError = true
-				p.logger.Error("Failed creating pending actions in batch",
-					zap.Error(err),
-					zap.Int("batch_index", i))
+		errFound := false
+		batch.Query(func(i int, actions []db.PendingAction, berr error) {
+			if berr != nil {
+				errFound = true
+				p.logger.Error("failed batch", zap.Error(berr), zap.Int("batch_index", i))
 			}
 		})
-
-		// Close and check for close errors
-		if err := batchResults.Close(); err != nil {
-			return fmt.Errorf("failed to close batch: %w", err)
+		if cerr := batch.Close(); cerr != nil {
+			return fmt.Errorf("failed to close batch: %w", cerr)
 		}
-
-		if hasError {
+		if errFound {
 			return fmt.Errorf("one or more batch operations failed")
 		}
-	} else if resp.Data.Status == "FAILED" {
-		if _, err := qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+
+	case "FAILED":
+		if _, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 			Status: "FAILED",
 			ID:     payment.ApplicationID,
 		}); err != nil {
 			return fmt.Errorf("failed updating app status: %w", err)
 		}
 
-		if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+		if _, err = qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "FAILED",
 			Reason: sqlx.NullString{String: resp.Data.Message, Valid: true},
 			ID:     payment.ID,
@@ -238,5 +241,5 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 		}
 	}
 
-	return tx.Commit(ctx)
+	return nil // commit handled in defer
 }
