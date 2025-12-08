@@ -31,6 +31,7 @@ type CertificationServiceImpl interface {
 	GetUserCertifications(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetCertifications(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetCertification(ctx context.Context, request httpRequests.PagedRequest) (CertificationResponse, pkgError.Error)
+	GetCertificationFees(ctx context.Context, request httpRequests.PagedRequest) (FeesResponse, pkgError.Error)
 }
 
 func NewCertificationServiceImpl(db *internalSql.SqlDB, config *config.Config, applicationService application.ApplicationServiceImpl, docfyService external.DocfyService, notificationClient external.NotificationClient) CertificationServiceImpl {
@@ -257,10 +258,6 @@ func (s service) FilterCertifications(ctx context.Context, userId string, reques
 }
 
 func (s service) SubmitCertification(ctx context.Context, request SubmitCertificationRequest) (string, pkgError.Error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		return "", pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
-	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 
@@ -295,7 +292,6 @@ func (s service) SubmitCertification(ctx context.Context, request SubmitCertific
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: rap.ApplicationID,
 		Status:        utils.ApplicationStatusSubmitted,
-		UserID:        user.ID(),
 		Data:          data,
 		Type:          "USER",
 		Level:         1,
@@ -332,4 +328,10 @@ func (s service) SubmitCertification(ctx context.Context, request SubmitCertific
 	}
 
 	return request.TrackingNumber, nil
+}
+
+func (s service) GetCertificationFees(ctx context.Context, request httpRequests.PagedRequest) (FeesResponse, pkgError.Error) {
+	return FeesResponse{
+		Amount: 25000,
+	}, nil
 }

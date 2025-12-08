@@ -29,3 +29,7 @@ type CertificationResponse struct {
 	CreatedAt          string               `json:"createdAt"`
 	UpdatedAt          string               `json:"updatedAt"`
 }
+
+type FeesResponse struct {
+	Amount float64 `json:"amount"`
+}

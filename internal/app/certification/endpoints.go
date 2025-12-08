@@ -15,6 +15,7 @@ func InitializeRoutes(router *mux.Router, svc CertificationServiceImpl, _transpo
 
 	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetCertification)))
 	_transport.GetWithQuery(group, "/list", authorize(httpEncoders.EndpointHandler(svc.GetCertifications)))
+	_transport.GetWithQuery(group, "/fees", authorize(httpEncoders.EndpointHandler(svc.GetCertificationFees)))
 	_transport.GetWithQuery(group, "/user", authorize(httpEncoders.EndpointHandler(svc.GetUserCertifications)))
 	return group
 }
