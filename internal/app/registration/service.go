@@ -1212,8 +1212,9 @@ func (s service) GetChildrenData(ctx context.Context, request httpRequests.Paged
 	}
 
 	return ChildrenDataCategoryResponse{
-		TrackingNumber: trackingNumber,
-		DataCategories: childrenData,
+		TrackingNumber:       trackingNumber,
+		CollectsChildrenData: len(childrenData) > 0,
+		DataCategories:       childrenData,
 	}, nil
 }
 
@@ -1971,6 +1972,18 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 }
 
 func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkgError.Error) {
-	//TODO implement me
-	panic("implement me")
+	reg, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	_, err = s.db.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     reg.ApplicationID,
+		Status: "SUBMITTED",
+	})
+
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	return reg.TrackingNumber, nil
+
 }

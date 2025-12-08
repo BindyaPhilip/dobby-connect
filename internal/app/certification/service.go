@@ -332,7 +332,21 @@ func (s service) SubmitCertification(ctx context.Context, request SubmitCertific
 }
 
 func (s service) GetCertificationFees(ctx context.Context, request httpRequests.PagedRequest) (FeesResponse, pkgError.Error) {
+	if request.TrackingNumber == "" {
+		return FeesResponse{}, pkgError.ValidationError[any](fmt.Errorf("tracking number is required"), request)
+	}
+	item, err := s.db.GetCertificationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return FeesResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), nil)
+		}
+	}
+	sections, err := utils.JSONBToStringSlice(item.Sections)
+	if err != nil {
+		sections = []string{}
+	}
+	sectionNumbers := len(sections)
 	return FeesResponse{
-		Amount: 25000,
+		Amount: float64(sectionNumbers * 25000),
 	}, nil
 }

@@ -140,8 +140,9 @@ type DataCategoryResponse struct {
 }
 
 type ChildrenDataCategoryResponse struct {
-	TrackingNumber string                             `json:"trackingNumber" validate:"required"`
-	DataCategories []utils.SingleDataCategoryResponse `json:"dataCategories" validate:"required"`
+	TrackingNumber       string                             `json:"trackingNumber" validate:"required"`
+	CollectsChildrenData bool                               `json:"collectsChildrenData"`
+	DataCategories       []utils.SingleDataCategoryResponse `json:"dataCategories" validate:"required"`
 }
 
 type AttachmentResponse struct {
