@@ -162,13 +162,8 @@ WHERE (NOT COALESCE($3::boolean, false)
                dr.applicant_email,
                dr.applicant_phone,
                dr.applicant_title,
-               r.email,
-               r.phone,
-               r.street_address,
-               r.category,
                a.tracking_number,
-               a.type,
-               a.status
+               a.type
        ) ILIKE '%' || $4::text || '%'
     )
   AND (
@@ -290,13 +285,8 @@ WHERE (NOT COALESCE($1::boolean, false)
                dr.applicant_email,
                dr.applicant_phone,
                dr.applicant_title,
-               r.email,
-               r.phone,
-               r.street_address,
-               r.category,
                a.tracking_number,
-               a.type,
-               a.status
+               a.type
        ) ILIKE '%' || $2::text || '%'
     )
   AND (

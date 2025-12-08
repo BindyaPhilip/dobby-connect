@@ -1,0 +1,1115 @@
+package configurations
+
+import (
+	"context"
+	"errors"
+
+	"github.com/google/uuid"
+	"github.com/govnet-pdpo/pdpo-core-api/config"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
+	pkgErrors "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
+	"github.com/jackc/pgx/v4"
+	errors2 "github.com/pkg/errors"
+)
+
+type ServiceImp interface {
+	GetKpis(ctx context.Context, request httpRequests.PagedRequest) (res HandlerResponse, pkgErrors.Error)
+}
+
+type service struct {
+	db     *sql.SqlDB
+	config *config.Config
+}
+
+func (s service) DeleteBreachType(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetBreachTypeById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteBreachTypeById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateBreachTypeById(ctx, db.UpdateBreachTypeByIdParams{
+		Status:      utils.StatusInActive,
+		ID:          id,
+		Name:        data.Name,
+		Description: data.Description,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) AddBreachType(ctx context.Context, request BreachTypeRequest) (BreachTypeResponse, pkgErrors.Error) {
+	var breachType db.BreachType
+	var err error
+	breachType, err = s.db.CreateBreachType(ctx, db.CreateBreachTypeParams{
+		Upper:       request.Name,
+		Description: utils.StringToNullString(request.Description),
+		Column3:     utils.StatusActive,
+	})
+
+	if err != nil {
+		return BreachTypeResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return BreachTypeResponse{
+		Id:          breachType.ID,
+		Name:        breachType.Name,
+		Description: breachType.Description.String,
+		Status:      breachType.Status,
+	}, nil
+}
+
+func (s service) BreachTypes(ctx context.Context, request httpRequests.PagedRequest) ([]BreachTypeResponse, pkgErrors.Error) {
+	status := request.Status
+	if status == "" {
+		status = utils.StatusActive
+	}
+
+	data, err := s.db.ListBreachTypes(ctx, db.ListBreachTypesParams{
+		Column1: request.Search,
+		Column2: status,
+	})
+
+	if err != nil {
+		if errors2.Is(err, pgx.ErrNoRows) {
+			return []BreachTypeResponse{}, nil
+		}
+	}
+
+	response := make([]BreachTypeResponse, 0)
+
+	for _, i := range data {
+		response = append(response, BreachTypeResponse{
+			Id:          i.ID,
+			Name:        i.Name,
+			Status:      i.Status,
+			Description: i.Description.String,
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) DeleteClassifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetClassificationById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteClassificationById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateClassification(ctx, db.UpdateClassificationParams{
+		Status:      utils.StatusInActive,
+		ID:          id,
+		Code:        data.Code,
+		Description: data.Description,
+		ParentID:    data.ParentID,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteRegulators(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetRegulatorById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteRegulatorById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateRegulator(ctx, db.UpdateRegulatorParams{
+		Status: utils.StatusInActive,
+		ID:     id,
+		Name:   data.Name,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteNatureOfBusiness(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetNatureOfBusinessById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteNatureOfBusinessById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateNatureOfBusiness(ctx, db.UpdateNatureOfBusinessParams{
+		Status: utils.StatusInActive,
+		ID:     id,
+		Name:   data.Name,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteDpoTitles(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetPdpoDpoTitleById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeletePdpoDpoTitleById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdatePdpoDpoTitle(ctx, db.UpdatePdpoDpoTitleParams{
+		Status:      utils.StatusInActive,
+		ID:          id,
+		Name:        data.Name,
+		Description: data.Description,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteProfessionalQualifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetProfessionalQualificationById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteProfessionalQualificationById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateProfessionalQualification(ctx, db.UpdateProfessionalQualificationParams{
+		Status:      utils.StatusInActive,
+		ID:          id,
+		Name:        data.Name,
+		Description: data.Description,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteProfessionalCertifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetProfessionalCertificationById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteProfessionalCertificationById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateProfessionalCertification(ctx, db.UpdateProfessionalCertificationParams{
+		Status:      utils.StatusInActive,
+		ID:          id,
+		Name:        data.Name,
+		Description: data.Description,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteProfessionalMemberships(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetProfessionalMembershipById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteProfessionalMembershipById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateProfessionalMembership(ctx, db.UpdateProfessionalMembershipParams{
+		Status:      utils.StatusInActive,
+		ID:          id,
+		Name:        data.Name,
+		Description: data.Description,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteLawsForDataCollection(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetLawForDataCollectionById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteLawForDataCollectionById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateLawForDataCollectionById(ctx, db.UpdateLawForDataCollectionByIdParams{
+		Status:      utils.StatusInActive,
+		ID:          id,
+		Name:        data.Name,
+		Description: data.Description,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteDataDisclosurePersonBodies(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	data, err := s.db.GetDataDisclosurePersonBody(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteDataDisclosurePersonBody(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateDataDisclosurePersonBody(ctx, db.UpdateDataDisclosurePersonBodyParams{
+		Status: utils.StatusInActive,
+		ID:     id,
+		Name:   data.Name,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteDataDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	_, err := s.db.GetDataDisclosurePurpose(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Data disclosure purpose does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteDataDisclosurePurpose(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateDataDisclosurePurposeStatus(ctx, db.UpdateDataDisclosurePurposeStatusParams{
+		Status: utils.StatusInActive,
+		ID:     id,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	_, err := s.db.GetDataCollectionByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteDataCollectionById(ctx, id)
+	if err == nil {
+		return "Deleted successfully", nil
+	}
+
+	_, err = s.db.UpdateDataCollectionStatusById(ctx, db.UpdateDataCollectionStatusByIdParams{
+		Status: utils.StatusInActive,
+		ID:     id,
+	})
+
+	if err != nil {
+		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
+	}
+
+	return "Could not delete, status updated", nil
+}
+
+func (s service) AddClassifications(ctx context.Context, request ClassificationsRequest) (ClassificationResponse, pkgErrors.Error) {
+	var (
+		classification db.Classification
+		err            error
+	)
+	if request.Id != "" && request.Id == request.ParentId {
+		return ClassificationResponse{}, pkgErrors.ValidationError[any](errors.New("No self parenting allowed"), request)
+	}
+
+	if request.Id == "" {
+		classification, err = s.db.CreateClassification(ctx, db.CreateClassificationParams{
+			Code:        utils.StringToNullString(request.Code),
+			Description: request.Description,
+			ParentID:    utils.NullUUID(utils.StringToUUID(request.ParentId)),
+		})
+	} else {
+		classification, err = s.db.UpdateClassification(ctx, db.UpdateClassificationParams{
+			ID:          utils.StringToUUID(request.Id),
+			Code:        utils.StringToNullString(request.Code),
+			Description: request.Description,
+			ParentID:    utils.NullUUID(utils.StringToUUID(request.ParentId)),
+		})
+	}
+
+	if err != nil {
+		return ClassificationResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+
+	return ClassificationResponse{
+		Id:          classification.ID,
+		ParentId:    classification.ParentID,
+		Code:        classification.Code.String,
+		Description: classification.Description,
+		Status:      utils.StatusActive,
+	}, nil
+}
+
+func (s service) AddRegulators(ctx context.Context, request RegulatorRequest) (RegulatorResponse, pkgErrors.Error) {
+	var regulator db.Regulator
+	var err error
+	if request.Id == "" {
+		regulator, err = s.db.CreateRegulator(ctx, db.CreateRegulatorParams{
+			Name:    request.Name,
+			Column2: utils.StatusActive,
+		})
+	} else {
+		regulator, err = s.db.UpdateRegulator(ctx, db.UpdateRegulatorParams{
+			ID:   utils.StringToUUID(request.Id),
+			Name: request.Name,
+		})
+	}
+	if err != nil {
+		return RegulatorResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return RegulatorResponse{
+		Id:     regulator.ID,
+		Name:   regulator.Name,
+		Status: regulator.Status,
+	}, nil
+}
+
+func (s service) AddNatureOfBusiness(ctx context.Context, request NatureOfBusinessRequest) (NatureOfBusinessResponse, pkgErrors.Error) {
+	var nob db.NatureOfBusiness
+	var err error
+	if request.Id == "" {
+		nob, err = s.db.CreateNatureOfBusiness(ctx, request.Name)
+	} else {
+		nob, err = s.db.UpdateNatureOfBusiness(ctx, db.UpdateNatureOfBusinessParams{
+			ID:   utils.StringToUUID(request.Id),
+			Name: request.Name,
+		})
+	}
+	if err != nil {
+		return NatureOfBusinessResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return NatureOfBusinessResponse{
+		Id:     nob.ID,
+		Name:   nob.Name,
+		Status: nob.Status,
+	}, nil
+}
+
+func (s service) AddDpoTitles(ctx context.Context, request DpoTitleRequest) (DpoTitleResponse, pkgErrors.Error) {
+	var title db.PdpoDpoTitle
+	var err error
+	if request.Id == "" {
+		title, err = s.db.CreatePdpoDpoTitle(ctx, db.CreatePdpoDpoTitleParams{
+			Name:        request.Name,
+			Description: utils.StringToNullString(request.Description),
+			Column3:     request.Status,
+		})
+	} else {
+		title, err = s.db.UpdatePdpoDpoTitle(ctx, db.UpdatePdpoDpoTitleParams{
+			ID:          utils.StringToUUID(request.Id),
+			Name:        request.Name,
+			Description: utils.StringToNullString(request.Description),
+			Status:      request.Status,
+		})
+	}
+	if err != nil {
+		return DpoTitleResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return DpoTitleResponse{
+		Id:          title.ID,
+		Name:        title.Name,
+		Description: title.Description.String,
+		Status:      title.Status,
+	}, nil
+}
+
+func (s service) AddProfessionalQualifications(ctx context.Context, request ProfessionalQualificationRequest) (ProfessionalQualificationResponse, pkgErrors.Error) {
+	var qualification db.ProfessionalQualification
+	var err error
+	if request.Id == "" {
+		qualification, err = s.db.CreateProfessionalQualification(ctx, db.CreateProfessionalQualificationParams{
+			Name:        request.Name,
+			Description: utils.StringToNullString(request.Description),
+			Status:      request.Status,
+		})
+	} else {
+		qualification, err = s.db.UpdateProfessionalQualification(ctx, db.UpdateProfessionalQualificationParams{
+			ID:          utils.StringToUUID(request.Id),
+			Name:        request.Name,
+			Description: utils.StringToNullString(request.Description),
+			Status:      request.Status,
+		})
+	}
+	if err != nil {
+		return ProfessionalQualificationResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return ProfessionalQualificationResponse{
+		Id:          qualification.ID,
+		Name:        qualification.Name,
+		Description: qualification.Description.String,
+		Status:      qualification.Status,
+	}, nil
+}
+
+func (s service) AddProfessionalCertifications(ctx context.Context, request ProfessionalCertificationRequest) (ProfessionalCertificationResponse, pkgErrors.Error) {
+	var certification db.ProfessionalCertification
+	var err error
+	if request.Id == "" {
+		certification, err = s.db.CreateProfessionalCertification(ctx, db.CreateProfessionalCertificationParams{
+			Name:        request.Name,
+			Description: utils.StringToNullString(request.Description),
+			Column3:     request.Status,
+		})
+	} else {
+		certification, err = s.db.UpdateProfessionalCertification(ctx, db.UpdateProfessionalCertificationParams{
+			ID:          utils.StringToUUID(request.Id),
+			Name:        request.Name,
+			Description: utils.StringToNullString(request.Description),
+			Status:      request.Status,
+		})
+	}
+	if err != nil {
+		return ProfessionalCertificationResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return ProfessionalCertificationResponse{
+		Id:          certification.ID,
+		Name:        certification.Name,
+		Description: certification.Description.String,
+		Status:      certification.Status,
+	}, nil
+}
+
+func (s service) AddProfessionalMemberships(ctx context.Context, request ProfessionalMembershipRequest) (ProfessionalMembershipResponse, pkgErrors.Error) {
+	var membership db.ProfessionalMembership
+	var err error
+	if request.Id == "" {
+		membership, err = s.db.CreateProfessionalMembership(ctx, db.CreateProfessionalMembershipParams{
+			Name:        request.Name,
+			Description: utils.StringToNullString(request.Description),
+			Column3:     request.Status,
+		})
+	} else {
+		membership, err = s.db.UpdateProfessionalMembership(ctx, db.UpdateProfessionalMembershipParams{
+			ID:          utils.StringToUUID(request.Id),
+			Name:        request.Name,
+			Description: utils.StringToNullString(request.Description),
+			Status:      request.Status,
+		})
+	}
+	if err != nil {
+		return ProfessionalMembershipResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return ProfessionalMembershipResponse{
+		Id:          membership.ID,
+		Name:        membership.Name,
+		Description: membership.Description.String,
+		Status:      membership.Status,
+	}, nil
+}
+
+func (s service) AddDataCollections(ctx context.Context, request DataToBeCollectedRequest) (DataToBeCollectedResponse, pkgErrors.Error) {
+	var data db.DataCollection
+	var err error
+	if request.Id == "" {
+		data, err = s.db.CreateDataCollection(ctx, db.CreateDataCollectionParams{
+			Upper:         request.Name,
+			Description:   utils.StringToNullString(request.Description),
+			Column3:       utils.StringSliceToJsonB(request.Options),
+			Column4:       utils.StatusActive,
+			SelectionType: request.SelectionType,
+			Position:      request.Position,
+			Scope:         request.Scope,
+		})
+	} else {
+		data, err = s.db.UpdateDataCollection(ctx, db.UpdateDataCollectionParams{
+			ID:            utils.StringToUUID(request.Id),
+			Upper:         request.Name,
+			Description:   utils.StringToNullString(request.Description),
+			Column4:       utils.StringSliceToJsonB(request.Options),
+			Status:        utils.StatusActive,
+			SelectionType: request.SelectionType,
+			Position:      request.Position,
+			Scope:         request.Scope,
+		})
+	}
+
+	if err != nil {
+		return DataToBeCollectedResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return DataToBeCollectedResponse{
+		Id:            data.ID,
+		Name:          data.Name,
+		Description:   data.Description.String,
+		SelectionType: data.SelectionType,
+		Options:       data.Options,
+		Position:      data.Position,
+		Scope:         data.Scope,
+		Status:        data.Status,
+	}, nil
+}
+
+func (s service) AddDataDisclosurePersonBodies(ctx context.Context, request DataDisclosurePersonBodyRequest) (DataDisclosurePersonBodyResponse, pkgErrors.Error) {
+	var body db.DataDisclosurePersonBody
+	var err error
+	if request.Id == "" {
+		body, err = s.db.CreateDataDisclosurePersonBody(ctx, db.CreateDataDisclosurePersonBodyParams{
+			Name:   request.Name,
+			Status: "ACTIVE",
+		})
+	} else {
+		body, err = s.db.UpdateDataDisclosurePersonBody(ctx, db.UpdateDataDisclosurePersonBodyParams{
+			ID:   utils.StringToUUID(request.Id),
+			Name: request.Name,
+		})
+	}
+	if err != nil {
+		return DataDisclosurePersonBodyResponse{}, nil
+	}
+	return DataDisclosurePersonBodyResponse{
+		Id:     body.ID,
+		Name:   body.Name,
+		Status: body.Status,
+	}, nil
+}
+
+func (s service) AddLawsForDataCollection(ctx context.Context, request LawsForDataCollectionRequest) (LawsForDataCollectionResponse, pkgErrors.Error) {
+	var lawsForDataCollection db.LawsForDataCollection
+	var err error
+	lawsForDataCollection, err = s.db.CreateLawForDataCollection(ctx, db.CreateLawForDataCollectionParams{
+		Upper:       request.Name,
+		Description: utils.StringToNullString(request.Description),
+		Column3:     "ACTIVE",
+	})
+
+	if err != nil {
+		return LawsForDataCollectionResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return LawsForDataCollectionResponse{
+		Id:          lawsForDataCollection.ID,
+		Name:        lawsForDataCollection.Name,
+		Description: lawsForDataCollection.Description.String,
+		Status:      lawsForDataCollection.Status,
+	}, nil
+}
+
+func (s service) AddDataDisclosurePurposes(ctx context.Context, request DataDisclosurePurposeRequest) (DataDisclosurePurposeResponse, pkgErrors.Error) {
+	var disclosurePurpose db.DataDisclosurePurpose
+	var err error
+	if request.Id == "" {
+		disclosurePurpose, err = s.db.CreateDataDisclosurePurpose(ctx, db.CreateDataDisclosurePurposeParams{
+			Name:   request.Name,
+			Status: "Active",
+		})
+	} else {
+		disclosurePurpose, err = s.db.UpdateDataDisclosurePurpose(ctx, db.UpdateDataDisclosurePurposeParams{
+			ID:   utils.StringToUUID(request.Id),
+			Name: request.Name,
+		})
+	}
+	if err != nil {
+		return DataDisclosurePurposeResponse{}, nil
+	}
+	return DataDisclosurePurposeResponse{
+		Id:     disclosurePurpose.ID,
+		Name:   disclosurePurpose.Name,
+		Status: disclosurePurpose.Status,
+	}, nil
+}
+
+func (s service) LawsForDataCollection(ctx context.Context, request httpRequests.PagedRequest) ([]LawsForDataCollectionResponse, pkgErrors.Error) {
+	status := request.Status
+	if status == "" {
+		status = utils.StatusActive
+	}
+
+	data, err := s.db.ListLawForDataCollection(ctx, db.ListLawForDataCollectionParams{
+		Column1: request.Search,
+		Column2: status,
+	})
+
+	if err != nil {
+		if errors2.Is(err, pgx.ErrNoRows) {
+			return []LawsForDataCollectionResponse{}, nil
+		}
+	}
+
+	response := make([]LawsForDataCollectionResponse, 0)
+
+	for _, i := range data {
+		response = append(response, LawsForDataCollectionResponse{
+			Id:          i.ID,
+			Name:        i.Name,
+			Status:      i.Status,
+			Description: i.Description.String,
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) DataCollections(ctx context.Context, request DataCollectionFilter) ([]DataToBeCollectedResponse, pkgErrors.Error) {
+
+	data, err := s.db.ListDataCollections(ctx, db.ListDataCollectionsParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasScope:  request.Scope != "",
+		Scope:     request.Scope,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+	})
+
+	response := make([]DataToBeCollectedResponse, 0)
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return response, nil
+		}
+		return response, pkgErrors.SQLError[any](err, request)
+	}
+	for _, item := range data {
+
+		response = append(response, DataToBeCollectedResponse{
+			Id:            item.ID,
+			Name:          item.Name,
+			SelectionType: item.SelectionType,
+			Options:       item.Options,
+			Description:   item.Description.String,
+			Position:      item.Position,
+			Scope:         item.Scope,
+			Status:        item.Status,
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) ProfessionalMemberships(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalMembershipResponse, pkgErrors.Error) {
+	data, err := s.db.ListProfessionalMemberships(ctx, db.ListProfessionalMembershipsParams{
+		Column1: request.Search,
+		Column2: request.Status,
+	})
+	response := make([]ProfessionalMembershipResponse, 0)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return response, pkgErrors.SQLError[any](err, request)
+		}
+
+		return response, nil
+	}
+
+	for _, item := range data {
+		response = append(response, ProfessionalMembershipResponse{
+			Id:          item.ID,
+			Name:        item.Name,
+			Description: item.Description.String,
+			Status:      item.Status,
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) ProfessionalCertifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalCertificationResponse, pkgErrors.Error) {
+	data, err := s.db.ListProfessionalCertifications(ctx, db.ListProfessionalCertificationsParams{
+		Column1: request.Search,
+		Column2: request.Status,
+	})
+	response := make([]ProfessionalCertificationResponse, 0)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return response, pkgErrors.SQLError[any](err, request)
+		}
+
+		return response, nil
+	}
+
+	for _, item := range data {
+		response = append(response, ProfessionalCertificationResponse{
+			Id:          item.ID,
+			Name:        item.Name,
+			Description: item.Description.String,
+			Status:      item.Status,
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) ProfessionalQualifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalQualificationResponse, pkgErrors.Error) {
+	data, err := s.db.ListProfessionalQualifications(ctx, db.ListProfessionalQualificationsParams{
+		Column1: request.Search,
+		Column2: request.Status,
+	})
+	response := make([]ProfessionalQualificationResponse, 0)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return response, pkgErrors.SQLError[any](err, request)
+		}
+
+		return response, nil
+	}
+
+	for _, item := range data {
+
+		response = append(response, ProfessionalQualificationResponse{
+			Id:          item.ID,
+			Name:        item.Name,
+			Description: item.Description.String,
+			Status:      item.Status,
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) DpoTitles(ctx context.Context, request httpRequests.PagedRequest) ([]DpoTitleResponse, pkgErrors.Error) {
+	data, err := s.db.ListPdpoDpoTitles(ctx, request.Search)
+	response := make([]DpoTitleResponse, 0)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return response, pkgErrors.SQLError[any](err, request)
+		}
+
+		return response, nil
+	}
+
+	for _, item := range data {
+
+		response = append(response, DpoTitleResponse{
+			Id:          item.ID,
+			Name:        item.Name,
+			Description: item.Description.String,
+			Status:      item.Status,
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) Classifications(ctx context.Context, request httpRequests.PagedRequest) ([]ClassificationResponse, pkgErrors.Error) {
+	hasParent := true
+
+	parentId, err := uuid.Parse(request.ParentId)
+	if err != nil {
+		hasParent = false
+	}
+	data, err := s.db.ListClassifications(ctx, db.ListClassificationsParams{
+		HasParentID: hasParent,
+		ParentID:    utils.NullUUID(parentId),
+		HasStatus:   request.Status != "",
+		Status:      request.Status,
+	})
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return make([]ClassificationResponse, 0), nil
+		}
+		return nil, pkgErrors.SQLError[any](err, nil)
+	}
+
+	response := make([]ClassificationResponse, 0)
+
+	for _, d := range data {
+		row := ClassificationResponse{
+			Description: d.Description,
+			Id:          d.ID,
+			ParentId:    d.ParentID,
+			Code:        d.Code.String,
+			Status:      d.Status,
+		}
+
+		response = append(response, row)
+	}
+
+	return response, nil
+}
+
+func (s service) Regulators(ctx context.Context, request httpRequests.PagedRequest) ([]RegulatorResponse, pkgErrors.Error) {
+	data, err := s.db.ListRegulators(ctx)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return make([]RegulatorResponse, 0), nil
+		}
+		return nil, pkgErrors.SQLError[any](err, nil)
+	}
+
+	response := make([]RegulatorResponse, 0)
+	for _, d := range data {
+		response = append(response, RegulatorResponse{
+			Id:     d.ID,
+			Name:   d.Name,
+			Status: d.Status,
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) NatureOfBusiness(ctx context.Context, request httpRequests.PagedRequest) ([]NatureOfBusinessResponse, pkgErrors.Error) {
+	data, err := s.db.ListNatureOfBusinesses(ctx)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return make([]NatureOfBusinessResponse, 0), nil
+		}
+
+		return nil, pkgErrors.SQLError[any](err, nil)
+	}
+
+	response := make([]NatureOfBusinessResponse, 0)
+	for _, d := range data {
+		response = append(response, NatureOfBusinessResponse{
+			Id:     d.ID,
+			Name:   d.Name,
+			Status: d.Status,
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) DataDisclosurePersonBodies(ctx context.Context, request httpRequests.PagedRequest) ([]DataDisclosurePersonBodyResponse, pkgErrors.Error) {
+	data, err := s.db.ListDataDisclosurePersonBodies(ctx)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return make([]DataDisclosurePersonBodyResponse, 0), nil
+		}
+
+		return nil, pkgErrors.SQLError[any](err, nil)
+	}
+
+	response := make([]DataDisclosurePersonBodyResponse, 0)
+	for _, d := range data {
+		response = append(response, DataDisclosurePersonBodyResponse{
+			Id:     d.ID,
+			Name:   d.Name,
+			Status: d.Status,
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) DataDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) ([]DataDisclosurePurposeResponse, pkgErrors.Error) {
+	data, err := s.db.ListDataDisclosurePurposes(ctx)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return make([]DataDisclosurePurposeResponse, 0), nil
+		}
+
+		return nil, pkgErrors.SQLError[any](err, nil)
+	}
+
+	response := make([]DataDisclosurePurposeResponse, 0)
+	for _, d := range data {
+		response = append(response, DataDisclosurePurposeResponse{
+			Id:     d.ID,
+			Name:   d.Name,
+			Status: d.Status,
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) ComplaintTypes(ctx context.Context, request httpRequests.PagedRequest) ([]ComplaintTypeResponse, pkgErrors.Error) {
+	types, err := s.db.ListComplaintTypes(ctx)
+	if err != nil {
+		return nil, pkgErrors.SQLError[any](err, request)
+	}
+
+	resp := make([]ComplaintTypeResponse, len(types))
+	for i, t := range types {
+		resp[i] = ComplaintTypeResponse{
+			Id:       t.ID,
+			Code:     t.Code,
+			Label:    t.Label,
+			Editable: t.IsEditable,
+		}
+	}
+
+	return resp, nil
+}
+
+func (s service) resolveParent(ctx context.Context, id uuid.UUID) (ClassificationResponse, error) {
+	data, err := s.db.GetClassificationById(ctx, id)
+	if err != nil {
+		return ClassificationResponse{}, pkgErrors.SQLError[any](err, nil)
+	}
+
+	return ClassificationResponse{
+		Description: data.Description,
+		Id:          data.ID,
+	}, nil
+}
+
+func NewConfigurationsServiceImpl(db *sql.SqlDB, config *config.Config) ServiceImp {
+	return &service{
+		db:     db,
+		config: config,
+	}
+}

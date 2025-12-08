@@ -57,13 +57,8 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                dr.applicant_email,
                dr.applicant_phone,
                dr.applicant_title,
-               r.email,
-               r.phone,
-               r.street_address,
-               r.category,
                a.tracking_number,
-               a.type,
-               a.status
+               a.type
        ) ILIKE '%' || @search::text || '%'
     )
   AND (
@@ -96,13 +91,8 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                dr.applicant_email,
                dr.applicant_phone,
                dr.applicant_title,
-               r.email,
-               r.phone,
-               r.street_address,
-               r.category,
                a.tracking_number,
-               a.type,
-               a.status
+               a.type
        ) ILIKE '%' || @search::text || '%'
     )
   AND (
