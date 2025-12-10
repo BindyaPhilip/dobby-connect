@@ -1541,21 +1541,21 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		"Organization": map[string]interface{}{
 			"IsMobileMoneyAgent": registration.IsBanking,
 			"EntityType":         "Private Company Limited by Shares",
-			"Classification":     registration.Classification,
-			"NatureOfBusiness":   registration.NatureOfBusiness,
+			"Classification":     registration.Classification.String,
+			"NatureOfBusiness":   registration.NatureOfBusiness.String,
 			"Category":           strings.Join(categories, ","),
 			"RegistrationNumber": registration.TrackingNumber,
 			"Name":               registration.Name,
 			"Email":              registration.Email,
 			"Phone":              registration.Phone,
 		},
-		"Business": map[string]interface{}{
+		"Business": map[string]string{
 			"MainSector":             classifications[2],
 			"SubSector":              classifications[1],
 			"Activity":               classifications[0],
 			"CountryOfIncorporation": nationality.Name,
-			"Nature":                 registration.NatureOfBusiness,
-			"PrimaryRegulator":       registration.PrimaryRegulatorName,
+			"Nature":                 registration.NatureOfBusiness.String,
+			"PrimaryRegulator":       registration.PrimaryRegulatorName.String,
 		},
 		"Address": map[string]string{
 			"Country":   address.Country,
@@ -1757,7 +1757,7 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 		}
 	} else {
 		oldEntity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, oldRegistration.ID)
-		fmt.Println(oldEntity)
+
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
