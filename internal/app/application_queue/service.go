@@ -499,7 +499,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		Description:   utils.StringToNullString(request.Comment),
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to update task status "), request)
+		return "", pkgError.SQLError[any](err, request)
 	}
 	var email, phone, notificationTemplate string
 
