@@ -1015,13 +1015,13 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		}
 		dbRegistry, err := qtx.GetRegistryEntityByUserId(ctx, app.UserID)
 		if err != nil {
-			return pkgError.SQLError[any](err, request)
+			return pkgError.SQLError[any](errors.New("Failed to find registry by user id"), request)
 		}
 		last, err := qtx.GetLastLicenseByRegistryID(ctx, registryID)
 
 		changes, err := s.GetChangesMade(ctx, qtx, last, registration)
 		if err != nil {
-			return pkgError.ValidationError[any](err, request)
+			return pkgError.SQLError[any](err, request)
 		}
 
 		changesJson, err := json.Marshal(changes)
@@ -1056,10 +1056,6 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		registryID = registry.ID
 		userID = registry.UserID
 		RegistrationNumber = registry.PdpoRegistrationNumber
-
-		if err != nil {
-			return pkgError.SQLError[any](err, request)
-		}
 
 		if err != nil {
 			return pkgError.SQLError[any](err, request)
@@ -1365,7 +1361,7 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 
 	oldRegistration, err := qtx.GetRegistrationByApplicationID(ctx, lastLicense.ApplicationID)
 	if err != nil {
-		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+		return utils.SectionsChangesMade{}, errors.New("Failed to get registration by application id (changes)")
 	}
 	if oldRegistration.Type != registration.Type {
 		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
@@ -1448,11 +1444,11 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 	if oldRegistration.Type == db.RegistrationTypeINDIVIDUAL {
 		oldIndividual, err := qtx.FindIndividualByRegistrationId(ctx, oldRegistration.ID)
 		if err != nil {
-			return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+			return utils.SectionsChangesMade{}, errors.New("Failed to find old individual by registration id (changes)")
 		}
 		newIndividual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID)
 		if err != nil {
-			return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+			return utils.SectionsChangesMade{}, errors.New("Failed to find new individual by registration id (changes)")
 		}
 
 		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
@@ -1479,12 +1475,12 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 		oldEntity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, oldRegistration.ID)
 
 		if err != nil {
-			return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+			return utils.SectionsChangesMade{}, errors.New("Failed to find old entity basic details by registration id (changes)")
 		}
 		newEntity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, registration.ID)
 
 		if err != nil {
-			return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+			return utils.SectionsChangesMade{}, errors.New("Failed to find new entity basic details by registration id (changes)")
 		}
 		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
 			FieldName: "EntityType",
@@ -1506,11 +1502,11 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 	oldDpo, err := qtx.GetDPODetailByRegistrationId(ctx, oldRegistration.ID)
 
 	if err != nil {
-		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+		return utils.SectionsChangesMade{}, errors.New("Failed to find old dpo details by registration id (changes)")
 	}
 	newDpo, err := qtx.GetDPODetailByRegistrationId(ctx, registration.ID)
 	if err != nil {
-		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+		return utils.SectionsChangesMade{}, errors.New("Failed to find new dpo details by registration id (changes)")
 	}
 
 	dpoSection := utils.SectionChangeMade{
@@ -1575,11 +1571,11 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 
 	oldMemberships, err := qtx.ListDPOMembershipsByDPO(ctx, oldDpo.ID)
 	if err != nil {
-		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+		return utils.SectionsChangesMade{}, errors.New("Failed to find old dpo memberships by registration id (changes)")
 	}
 	newMemberships, err := qtx.ListDPOMembershipsByDPO(ctx, newDpo.ID)
 	if err != nil {
-		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+		return utils.SectionsChangesMade{}, errors.New("Failed to find new dpo details by registration id (changes)")
 	}
 	oldMembershipName := make([]string, 0)
 	newMembershipName := make([]string, 0)
@@ -1601,11 +1597,11 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 
 	oldCertifications, err := qtx.ListDPOCertificationsByDPO(ctx, oldDpo.ID)
 	if err != nil {
-		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+		return utils.SectionsChangesMade{}, errors.New("Failed to find old dpo certifications by registration id (changes)")
 	}
 	newCertifications, err := qtx.ListDPOCertificationsByDPO(ctx, newDpo.ID)
 	if err != nil {
-		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+		return utils.SectionsChangesMade{}, errors.New("Failed to find new dpo certifications by registration id (changes)")
 	}
 	oldCertificationName := make([]string, 0)
 	newCertificationName := make([]string, 0)
@@ -1627,11 +1623,11 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 
 	oldQualifications, err := qtx.ListDPOQualificationsByDPO(ctx, oldDpo.ID)
 	if err != nil {
-		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+		return utils.SectionsChangesMade{}, errors.New("Failed to find old dpo qualifications by registration id (changes)")
 	}
 	newQualifications, err := qtx.ListDPOQualificationsByDPO(ctx, newDpo.ID)
 	if err != nil {
-		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+		return utils.SectionsChangesMade{}, errors.New("Failed to find new dpo qualifications by registration id (changes)")
 	}
 	oldQualificationName := make([]string, 0)
 	newQualificationName := make([]string, 0)
@@ -1708,11 +1704,11 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 	}
 	oldPurpose, err := qtx.GetRegistrationDataCollectionPurposeByRegistrationId(ctx, oldRegistration.ID)
 	if err != nil {
-		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+		return utils.SectionsChangesMade{}, errors.New("Failed to find old data collection purpose by registration id (changes)")
 	}
 	newPurpose, err := qtx.GetRegistrationDataCollectionPurposeByRegistrationId(ctx, registration.ID)
 	if err != nil {
-		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+		return utils.SectionsChangesMade{}, errors.New("Failed to find new data collection purpose by registration id (changes)")
 	}
 
 	if oldPurpose.Purpose != newPurpose.Purpose {

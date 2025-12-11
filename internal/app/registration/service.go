@@ -527,9 +527,9 @@ func (s service) GetUserRegistrations(ctx context.Context, request httpRequests.
 	if err := user.ContextLoad(ctx); err != nil {
 		return httpRequests.Pagination{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
-	return s.FilterRegistrations(ctx, user.ID().String(), request)
+	return s.FilterRegistrations(ctx, user.ID(), request)
 }
-func (s service) FilterRegistrations(ctx context.Context, userId string, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+func (s service) FilterRegistrations(ctx context.Context, userId uuid.UUID, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 
 	pagination := httpRequests.Pagination{}
 
@@ -565,8 +565,8 @@ func (s service) FilterRegistrations(ctx context.Context, userId string, request
 		Type:      db.ApplicationType(request.Type),
 		HasStatus: request.Status != "",
 		Status:    request.Status,
-		HasUserID: userId != "",
-		UserID:    utils.NullUUID(utils.StringToUUID(userId)),
+		HasUserID: userId != uuid.Nil,
+		UserID:    utils.NullUUID(userId),
 		StartDate: startDate,
 		EndDate:   endDate,
 	})
@@ -581,8 +581,8 @@ func (s service) FilterRegistrations(ctx context.Context, userId string, request
 		Type:      db.ApplicationType(request.Type),
 		HasStatus: request.Status != "",
 		Status:    request.Status,
-		HasUserID: userId != "",
-		UserID:    utils.NullUUID(utils.StringToUUID(userId)),
+		HasUserID: userId != uuid.Nil,
+		UserID:    utils.NullUUID(userId),
 		StartDate: startDate,
 		EndDate:   endDate,
 		Limit:     limit,
@@ -637,7 +637,7 @@ func (s service) FilterRegistrations(ctx context.Context, userId string, request
 }
 
 func (s service) GetRegistrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
-	return s.FilterRegistrations(ctx, "", request)
+	return s.FilterRegistrations(ctx, uuid.Nil, request)
 }
 
 func (s service) SaveEntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, pkgError.Error) {
