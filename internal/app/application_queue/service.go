@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -1005,19 +1006,39 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			return pkgError.SQLError[any](err, request)
 		}
 
-	} else if app.Type == db.ApplicationTypeCHANGEOFPARTICULARS {
-		notificationTemplate = external.TemplateChangeOfParticularsApproved
-
 	} else {
-		notificationTemplate = external.TemplateRenewalApproved
+		if app.Type == db.ApplicationTypeCHANGEOFPARTICULARS {
+			notificationTemplate = external.TemplateChangeOfParticularsApproved
+
+		} else {
+			notificationTemplate = external.TemplateRenewalApproved
+		}
 		dbRegistry, err := qtx.GetRegistryEntityByUserId(ctx, app.UserID)
 		if err != nil {
 			return pkgError.SQLError[any](err, request)
 		}
+		last, err := qtx.GetLastLicenseByRegistryID(ctx, registryID)
 
-		registry, err := qtx.UpdateRegistryByRegistrationNumber(ctx, db.UpdateRegistryByRegistrationNumberParams{
+		changes, err := s.GetChangesMade(ctx, qtx, last, registration)
+		if err != nil {
+			return pkgError.ValidationError[any](err, request)
+		}
+
+		changesJson, err := json.Marshal(changes)
+		if err != nil {
+			return pkgError.ValidationError[any](err, request)
+		}
+		_, err = qtx.CreateChangeMade(ctx, db.CreateChangeMadeParams{
+			RegistryID:    registryID,
+			ApplicationID: app.ID,
+			Changes:       utils.ByteArrayToJsonB(changesJson),
+		})
+		if err != nil {
+			return pkgError.SQLError[any](err, request)
+		}
+
+		registry, err := qtx.UpdateRegistryByID(ctx, db.UpdateRegistryByIDParams{
 			ApplicationID:      app.ID,
-			RegistrationNumber: dbRegistry.RegistrationNumber,
 			Status:             db.RegistryStatusREGISTERED,
 			Name:               name,
 			Email:              registration.Email,
@@ -1030,6 +1051,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			StreetAddress:      registration.StreetAddress,
 			Category:           registration.Category,
 			NatureOfBusinessID: registration.NatureOfBusinessID.UUID,
+			ID:                 dbRegistry.ID,
 		})
 		registryID = registry.ID
 		userID = registry.UserID
@@ -1039,13 +1061,12 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			return pkgError.SQLError[any](err, request)
 		}
 
-		last, err := qtx.GetLastLicenseByRegistryID(ctx, registryID)
-
 		if err != nil {
 			return pkgError.SQLError[any](err, request)
 		}
 		startDate = last.ExpiryDate
 	}
+
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     app.ID,
 		Status: utils.ApplicationStatusApproved,
@@ -1334,4 +1355,449 @@ func (s service) getRequiredManagerApprovalCount(applicationType db.ApplicationT
 	}
 
 	return 0
+}
+
+func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicense db.GetLastLicenseByRegistryIDRow, registration db.GetRegistrationByApplicationIDRow) (utils.SectionsChangesMade, error) {
+	introSection := utils.SectionChangeMade{
+		Section: "INTRODUCTION",
+		Changes: []utils.ChangeMade{},
+	}
+
+	oldRegistration, err := qtx.GetRegistrationByApplicationID(ctx, lastLicense.ApplicationID)
+	if err != nil {
+		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	}
+	if oldRegistration.Type != registration.Type {
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "Type",
+			OldValue:  oldRegistration.Type,
+			NewValue:  registration.Type,
+		})
+	}
+	if oldRegistration.Email != registration.Email {
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "Email",
+			OldValue:  oldRegistration.Email,
+			NewValue:  registration.Email,
+		})
+	}
+	if oldRegistration.Phone != registration.Phone {
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "Phone",
+			OldValue:  oldRegistration.Phone,
+			NewValue:  registration.Phone,
+		})
+	}
+	if oldRegistration.ClassificationID != registration.ClassificationID {
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "ClassificationID",
+			OldValue:  oldRegistration.ClassificationID,
+			NewValue:  registration.ClassificationID,
+		})
+	}
+	if oldRegistration.PrimaryRegulatorID != registration.PrimaryRegulatorID {
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "PrimaryRegulatorID",
+			OldValue:  oldRegistration.PrimaryRegulatorID,
+			NewValue:  registration.PrimaryRegulatorID,
+		})
+	}
+	if oldRegistration.IsBanking != registration.IsBanking {
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "IsBanking",
+			OldValue:  oldRegistration.IsBanking,
+			NewValue:  registration.IsBanking,
+		})
+	}
+	if oldRegistration.VillageID != registration.VillageID {
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "VillageID",
+			OldValue:  oldRegistration.VillageID,
+			NewValue:  registration.VillageID,
+		})
+	}
+	if oldRegistration.StreetAddress != registration.StreetAddress {
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "StreetAddress",
+			OldValue:  oldRegistration.StreetAddress,
+			NewValue:  registration.StreetAddress,
+		})
+	}
+	if oldRegistration.NatureOfBusinessID != registration.NatureOfBusinessID {
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "NatureOfBusinessID",
+			OldValue:  oldRegistration.NatureOfBusinessID,
+			NewValue:  registration.NatureOfBusinessID,
+		})
+	}
+	if oldRegistration.NationalityID != registration.NationalityID {
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "NationalityID",
+			OldValue:  oldRegistration.NationalityID,
+			NewValue:  registration.NationalityID,
+		})
+	}
+	if utils.CompareJsonStringSlices(oldRegistration.Category, registration.Category) {
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "Category",
+			OldValue:  oldRegistration.Category,
+			NewValue:  registration.Category,
+		})
+	}
+
+	if oldRegistration.Type == db.RegistrationTypeINDIVIDUAL {
+		oldIndividual, err := qtx.FindIndividualByRegistrationId(ctx, oldRegistration.ID)
+		if err != nil {
+			return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+		}
+		newIndividual, err := qtx.FindIndividualByRegistrationId(ctx, registration.ID)
+		if err != nil {
+			return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+		}
+
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "IDType",
+			OldValue:  oldIndividual.IDType,
+			NewValue:  newIndividual.IDType,
+		})
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "IDNumber",
+			OldValue:  oldIndividual.IDNumber,
+			NewValue:  newIndividual.IDNumber,
+		})
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "FirstName",
+			OldValue:  oldIndividual.FirstName,
+			NewValue:  newIndividual.FirstName,
+		})
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "LastName",
+			OldValue:  oldIndividual.LastName,
+			NewValue:  newIndividual.LastName,
+		})
+	} else {
+		oldEntity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, oldRegistration.ID)
+
+		if err != nil {
+			return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+		}
+		newEntity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, registration.ID)
+
+		if err != nil {
+			return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+		}
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "EntityType",
+			OldValue:  oldEntity.EntityType,
+			NewValue:  newEntity.EntityType,
+		})
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "RegistrationNumber",
+			OldValue:  oldEntity.RegistrationNumber,
+			NewValue:  newEntity.RegistrationNumber,
+		})
+		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+			FieldName: "OrganisationName",
+			OldValue:  oldEntity.OrganisationName,
+			NewValue:  newEntity.OrganisationName,
+		})
+	}
+
+	oldDpo, err := qtx.GetDPODetailByRegistrationId(ctx, oldRegistration.ID)
+
+	if err != nil {
+		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	}
+	newDpo, err := qtx.GetDPODetailByRegistrationId(ctx, registration.ID)
+	if err != nil {
+		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	}
+
+	dpoSection := utils.SectionChangeMade{
+		Section: "DPO_DETAILS",
+		Changes: []utils.ChangeMade{},
+	}
+
+	dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
+		FieldName: "Email",
+		OldValue:  oldDpo.Email,
+		NewValue:  newDpo.Email,
+	})
+	dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
+		FieldName: "Phone",
+		OldValue:  oldDpo.Phone,
+		NewValue:  newDpo.Phone,
+	})
+	dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
+		FieldName: "Type",
+		OldValue:  oldDpo.Type,
+		NewValue:  newDpo.Type,
+	})
+	dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
+		FieldName: "FirstName",
+		OldValue:  oldDpo.FirstName,
+		NewValue:  newDpo.FirstName,
+	})
+	dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
+		FieldName: "LastName",
+		OldValue:  oldDpo.LastName,
+		NewValue:  newDpo.LastName,
+	})
+	if oldDpo.YearsOfExperience != newDpo.YearsOfExperience {
+		dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
+			FieldName: "YearsOfExperience",
+			OldValue:  oldDpo.YearsOfExperience,
+			NewValue:  newDpo.YearsOfExperience,
+		})
+	}
+
+	if !utils.CompareJsonStringSlices(oldDpo.OtherTitles, newDpo.OtherTitles) {
+		dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
+			FieldName: "OtherTitles",
+			OldValue:  oldDpo.OtherTitles,
+			NewValue:  newDpo.OtherTitles,
+		})
+	}
+	if oldDpo.VillageID != newDpo.VillageID {
+		dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
+			FieldName: "VillageID",
+			OldValue:  oldDpo.VillageID,
+			NewValue:  newDpo.VillageID,
+		})
+	}
+	if oldDpo.TitleID != newDpo.TitleID {
+		dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
+			FieldName: "TitleID",
+			OldValue:  oldDpo.TitleID,
+			NewValue:  newDpo.TitleID,
+		})
+	}
+
+	oldMemberships, err := qtx.ListDPOMembershipsByDPO(ctx, oldDpo.ID)
+	if err != nil {
+		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	}
+	newMemberships, err := qtx.ListDPOMembershipsByDPO(ctx, newDpo.ID)
+	if err != nil {
+		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	}
+	oldMembershipName := make([]string, 0)
+	newMembershipName := make([]string, 0)
+	for _, member := range oldMemberships {
+		oldMembershipName = append(oldMembershipName, member.MembershipName)
+	}
+	sort.Strings(oldMembershipName)
+	for _, member := range newMemberships {
+		newMembershipName = append(newMembershipName, member.MembershipName)
+	}
+	sort.Strings(newMembershipName)
+	if !slices.Equal(oldMembershipName, newMembershipName) {
+		dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
+			FieldName: "Memberships",
+			OldValue:  oldMembershipName,
+			NewValue:  newMembershipName,
+		})
+	}
+
+	oldCertifications, err := qtx.ListDPOCertificationsByDPO(ctx, oldDpo.ID)
+	if err != nil {
+		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	}
+	newCertifications, err := qtx.ListDPOCertificationsByDPO(ctx, newDpo.ID)
+	if err != nil {
+		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	}
+	oldCertificationName := make([]string, 0)
+	newCertificationName := make([]string, 0)
+	for _, member := range oldCertifications {
+		oldCertificationName = append(oldCertificationName, member.CertificationName)
+	}
+	sort.Strings(oldCertificationName)
+	for _, member := range newCertifications {
+		newCertificationName = append(newCertificationName, member.CertificationName)
+	}
+	sort.Strings(newCertificationName)
+	if !slices.Equal(oldCertificationName, newCertificationName) {
+		dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
+			FieldName: "Certifications",
+			OldValue:  oldCertificationName,
+			NewValue:  newCertificationName,
+		})
+	}
+
+	oldQualifications, err := qtx.ListDPOQualificationsByDPO(ctx, oldDpo.ID)
+	if err != nil {
+		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	}
+	newQualifications, err := qtx.ListDPOQualificationsByDPO(ctx, newDpo.ID)
+	if err != nil {
+		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	}
+	oldQualificationName := make([]string, 0)
+	newQualificationName := make([]string, 0)
+	for _, member := range oldQualifications {
+		oldQualificationName = append(oldQualificationName, member.QualificationName)
+	}
+	sort.Strings(oldQualificationName)
+	for _, member := range newQualifications {
+		newQualificationName = append(newQualificationName, member.QualificationName)
+	}
+	sort.Strings(newQualificationName)
+	if !slices.Equal(oldQualificationName, newQualificationName) {
+		dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
+			FieldName: "Qualifications",
+			OldValue:  oldQualificationName,
+			NewValue:  newQualificationName,
+		})
+	}
+
+	dataCategoriesSection := utils.SectionChangeMade{
+		Section: "DATA_CATEGORIES",
+		Changes: []utils.ChangeMade{},
+	}
+
+	if utils.CompareJsonStringSlices(oldRegistration.DataSources, registration.DataSources) {
+		dataCategoriesSection.Changes = append(dataCategoriesSection.Changes, utils.ChangeMade{
+			FieldName: "DataSources",
+			OldValue:  oldRegistration.DataSources,
+			NewValue:  registration.DataSources,
+		})
+	}
+
+	if oldRegistration.OtherDescription != registration.OtherDescription {
+		dataCategoriesSection.Changes = append(dataCategoriesSection.Changes, utils.ChangeMade{
+			FieldName: "OtherDescription",
+			OldValue:  oldRegistration.OtherDescription,
+			NewValue:  registration.OtherDescription,
+		})
+	}
+
+	//oldDataCategories, err := qtx.GetRegistrationDataCollectionsByRegistrationID(ctx, oldRegistration.ID)
+	//if err != nil {
+	//	return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	//}
+	//
+	//newDataCategories, err := qtx.GetRegistrationDataCollectionsByRegistrationID(ctx, registration.ID)
+	//if err != nil {
+	//	return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	//}
+
+	//oldChildrenData, err := qtx.GetRegistrationChildrenDataByRegistrationID(ctx, oldRegistration.ID)
+	//if err != nil {
+	//	return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	//}
+	//
+	//newChildrenData, err := qtx.GetRegistrationChildrenDataByRegistrationID(ctx, oldRegistration.ID)
+	//if err != nil {
+	//	return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	//}
+	//
+	//oldSecurityMeasures, err := qtx.GetRegistrationSecurityMeasuresByRegistrationID(ctx, oldRegistration.ID)
+	//if err != nil {
+	//	return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	//}
+	//
+	//newSecurityMeasures, err := qtx.GetRegistrationSecurityMeasuresByRegistrationID(ctx, oldRegistration.ID)
+	//if err != nil {
+	//	return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	//}
+
+	dataCollectionPurposeSection := utils.SectionChangeMade{
+		Section: "DATA_COLLECTION_PURPOSE",
+		Changes: []utils.ChangeMade{},
+	}
+	oldPurpose, err := qtx.GetRegistrationDataCollectionPurposeByRegistrationId(ctx, oldRegistration.ID)
+	if err != nil {
+		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	}
+	newPurpose, err := qtx.GetRegistrationDataCollectionPurposeByRegistrationId(ctx, registration.ID)
+	if err != nil {
+		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	}
+
+	if oldPurpose.Purpose != newPurpose.Purpose {
+		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
+			FieldName: "Purpose",
+			OldValue:  oldPurpose.Purpose,
+			NewValue:  newPurpose.Purpose,
+		})
+	}
+	if oldPurpose.Name != newPurpose.Name {
+		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
+			FieldName: "Name",
+			OldValue:  oldPurpose.Name,
+			NewValue:  newPurpose.Name,
+		})
+	}
+	if oldPurpose.LawForDataCollectionID != newPurpose.LawForDataCollectionID {
+		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
+			FieldName: "LawForDataCollectionID",
+			OldValue:  oldPurpose.LawForDataCollectionID,
+			NewValue:  newPurpose.LawForDataCollectionID,
+		})
+		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
+			FieldName: "LawName",
+			OldValue:  oldPurpose.LawName,
+			NewValue:  newPurpose.LawName,
+		})
+	}
+	if oldPurpose.Description.String != newPurpose.Description.String {
+		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
+			FieldName: "Description",
+			OldValue:  oldPurpose.Description.String,
+			NewValue:  newPurpose.Description.String,
+		})
+	}
+	if oldPurpose.TotalRecords != newPurpose.TotalRecords {
+		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
+			FieldName: "TotalRecords",
+			OldValue:  oldPurpose.TotalRecords,
+			NewValue:  newPurpose.TotalRecords,
+		})
+	}
+	if oldPurpose.RetentionPeriod != newPurpose.RetentionPeriod {
+		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
+			FieldName: "RetentionPeriod",
+			OldValue:  oldPurpose.RetentionPeriod,
+			NewValue:  newPurpose.RetentionPeriod,
+		})
+	}
+	if oldPurpose.PercentageAnnualGrowth != newPurpose.PercentageAnnualGrowth {
+		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
+			FieldName: "PercentageAnnualGrowth",
+			OldValue:  oldPurpose.PercentageAnnualGrowth,
+			NewValue:  newPurpose.PercentageAnnualGrowth,
+		})
+	}
+	//oldBodies, err := qtx.ListDataDisclosureBodyAndPurposesByRegistrationID(ctx, oldRegistration.ID)
+	//if err != nil {
+	//	return utils.SectionsChangesMade{}, pkgError.SQLError[any](errors.New(err.Error()), nil)
+	//}
+	//
+	//newBodies, err := qtx.ListDataDisclosureBodyAndPurposesByRegistrationID(ctx, oldRegistration.ID)
+	//if err != nil {
+	//	return utils.SectionsChangesMade{}, pkgError.SQLError[any](errors.New(err.Error()), nil)
+	//}
+
+	//oldCountries, err := qtx.ListDataDisclosureCountryPurposeDescriptionByRegistrationID(ctx, oldRegistration.ID)
+	//if err != nil {
+	//	return utils.SectionsChangesMade{}, pkgError.SQLError[any](errors.New(err.Error()), nil)
+	//}
+	//newCountries, err := qtx.ListDataDisclosureCountryPurposeDescriptionByRegistrationID(ctx, registration.ID)
+	//if err != nil {
+	//	return utils.SectionsChangesMade{}, pkgError.SQLError[any](errors.New(err.Error()), nil)
+	//}
+
+	//oldAttachments, err := qtx.GetAttachmentsByApplicationId(ctx, oldRegistration.ApplicationID)
+	//if err != nil {
+	//	return utils.SectionsChangesMade{}, pkgError.SQLError[any](errors.New(err.Error()), nil)
+	//}
+	//newAttachments, err := qtx.GetAttachmentsByApplicationId(ctx, registration.ApplicationID)
+	//if err != nil {
+	//	return utils.SectionsChangesMade{}, pkgError.SQLError[any](errors.New(err.Error()), nil)
+	//}
+
+	return utils.SectionsChangesMade{Sections: []utils.SectionChangeMade{
+		introSection, dpoSection, dataCollectionPurposeSection,
+	}}, nil
 }

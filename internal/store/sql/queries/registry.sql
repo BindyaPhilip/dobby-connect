@@ -21,7 +21,7 @@ INSERT INTO registry (registration_number,
 VALUES ($1, generate_license_number(), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
 RETURNING *;
 
--- name: UpdateRegistryByRegistrationNumber :one
+-- name: UpdateRegistryByID :one
 UPDATE registry
 SET name                  = $2,
     email                 = $3,
@@ -37,7 +37,7 @@ SET name                  = $2,
     status                = $13,
     nationality_id                = $14,
     updated_at            = CURRENT_TIMESTAMP
-WHERE registration_number = $1
+WHERE id = $1
 RETURNING *;
 
 -- name: ListRegistry :many

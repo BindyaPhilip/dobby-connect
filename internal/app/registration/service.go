@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"math"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"time"
 
@@ -191,9 +190,8 @@ func (s service) GetFees(ctx context.Context, request httpRequests.PagedRequest)
 	if err != nil {
 		return FeesResponse{}, pkgError.SQLError[any](err, request)
 	}
-	registryCategories, _ := utils.JSONBToStringSlice(registry.Category)
-	regCategories, _ := utils.JSONBToStringSlice(reg.Category)
-	if registry.Name != reg.Name || !reflect.DeepEqual(registryCategories, regCategories) {
+
+	if registry.Name != reg.Name || !utils.CompareJsonStringSlices(registry.Category, reg.Category) {
 		return FeesResponse{
 			Amount: 100000,
 			Years:  1,
@@ -1741,7 +1739,6 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 
 	if oldRegistration.Type == db.RegistrationTypeINDIVIDUAL {
 		oldIndividual, err := qtx.FindIndividualByRegistrationId(ctx, oldRegistration.ID)
-		fmt.Println(oldIndividual)
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}

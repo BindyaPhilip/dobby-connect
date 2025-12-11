@@ -452,7 +452,7 @@ func (q *Queries) ListRegistryCount(ctx context.Context, arg ListRegistryCountPa
 	return total, err
 }
 
-const updateRegistryByRegistrationNumber = `-- name: UpdateRegistryByRegistrationNumber :one
+const updateRegistryByID = `-- name: UpdateRegistryByID :one
 UPDATE registry
 SET name                  = $2,
     email                 = $3,
@@ -468,12 +468,12 @@ SET name                  = $2,
     status                = $13,
     nationality_id                = $14,
     updated_at            = CURRENT_TIMESTAMP
-WHERE registration_number = $1
+WHERE id = $1
 RETURNING id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, user_id, pdpo_registration_number, category, nationality_id
 `
 
-type UpdateRegistryByRegistrationNumberParams struct {
-	RegistrationNumber string         `json:"registrationNumber"`
+type UpdateRegistryByIDParams struct {
+	ID                 uuid.UUID      `json:"id"`
 	Name               string         `json:"name"`
 	Email              string         `json:"email"`
 	Phone              string         `json:"phone"`
@@ -489,9 +489,9 @@ type UpdateRegistryByRegistrationNumberParams struct {
 	NationalityID      uuid.UUID      `json:"nationalityId"`
 }
 
-func (q *Queries) UpdateRegistryByRegistrationNumber(ctx context.Context, arg UpdateRegistryByRegistrationNumberParams) (Registry, error) {
-	row := q.db.QueryRow(ctx, updateRegistryByRegistrationNumber,
-		arg.RegistrationNumber,
+func (q *Queries) UpdateRegistryByID(ctx context.Context, arg UpdateRegistryByIDParams) (Registry, error) {
+	row := q.db.QueryRow(ctx, updateRegistryByID,
+		arg.ID,
 		arg.Name,
 		arg.Email,
 		arg.Phone,

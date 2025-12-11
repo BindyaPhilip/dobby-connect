@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -242,6 +243,14 @@ func JSONBToStringSlice(jsonb pgtype.JSONB) ([]string, error) {
 		return nil, err
 	}
 	return arr, nil
+}
+
+func CompareJsonStringSlices(a, b pgtype.JSONB) bool {
+	aa, _ := JSONBToStringSlice(a)
+	sort.Strings(aa)
+	bb, _ := JSONBToStringSlice(b)
+	sort.Strings(bb)
+	return slices.Equal(aa, bb)
 }
 
 func FormatUgandanNumber(phone string) string {
