@@ -6,5 +6,5 @@ VALUES ($1, $2, $3, now(), now())
 RETURNING
     *;
 
--- name: GetChangesMadeByRegistryID :many
-SELECT * FROM changes_made WHERE registry_id = $1;
+-- name: GetChangesMadeByRegistryID :one
+SELECT * FROM changes_made WHERE registry_id = $1 ORDER BY created_at DESC LIMIT 1;

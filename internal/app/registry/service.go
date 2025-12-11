@@ -338,20 +338,14 @@ func (s service) GetChangesMade(ctx context.Context, request httpRequests.PagedR
 	if err != nil {
 		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
 	}
-	changes, err := s.db.GetChangesMadeByRegistryID(ctx, registry.ID)
+	dbChanges, err := s.db.GetChangesMadeByRegistryID(ctx, registry.ID)
 	if err != nil {
 		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
 	}
-	data := make([]utils.SectionChangeMade, 0)
-	for _, change := range changes {
-		var changeMade utils.SectionChangeMade
-		err := json.Unmarshal(change.Changes.Bytes, &changeMade)
-		if err != nil {
-			return utils.SectionsChangesMade{}, nil
-		}
-		data = append(data, changeMade)
+	var sections utils.SectionsChangesMade
+	err = json.Unmarshal(dbChanges.Changes.Bytes, &sections)
+	if err != nil {
+		return utils.SectionsChangesMade{}, nil
 	}
-	return utils.SectionsChangesMade{
-		Sections: data,
-	}, nil
+	return sections, nil
 }
