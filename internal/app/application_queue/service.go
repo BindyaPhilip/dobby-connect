@@ -1017,12 +1017,10 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		if err != nil {
 			return pkgError.SQLError[any](errors.New("Failed to find registry by user id"), request)
 		}
-		last, err := qtx.GetLastLicenseByRegistryID(ctx, registryID)
+		last, err := qtx.GetLastLicenseByRegistryID(ctx, dbRegistry.ID)
 		if err != nil {
 			return pkgError.SQLError[any](err, request)
 		}
-		fmt.Println("Last license application is")
-		fmt.Println(last.ApplicationID)
 
 		changes, err := s.GetChangesMade(ctx, qtx, last, registration)
 		if err != nil {
@@ -1034,7 +1032,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			return pkgError.ValidationError[any](err, request)
 		}
 		_, err = qtx.CreateChangeMade(ctx, db.CreateChangeMadeParams{
-			RegistryID:    registryID,
+			RegistryID:    dbRegistry.ID,
 			ApplicationID: app.ID,
 			Changes:       utils.ByteArrayToJsonB(changesJson),
 		})
