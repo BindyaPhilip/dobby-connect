@@ -16,19 +16,20 @@ import (
 
 const addComplaincePolicyDetail = `-- name: AddComplaincePolicyDetail :one
 INSERT INTO complaince_policy_details
-(complaince_policy_id, policy_title, is_selected, approval_date, review_date, trainings_conducted, attachments)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, complaince_policy_id, policy_title, is_selected, approval_date, review_date, trainings_conducted, attachments
+(complaince_policy_id, policy_title, is_selected, approval_date, review_date, trainings_conducted,filename, attachments)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, complaince_policy_id, policy_title, is_selected, approval_date, review_date, trainings_conducted, filename, attachments
 `
 
 type AddComplaincePolicyDetailParams struct {
-	ComplaincePolicyID uuid.UUID    `json:"complaincePolicyId"`
-	PolicyTitle        string       `json:"policyTitle"`
-	IsSelected         bool         `json:"isSelected"`
-	ApprovalDate       time.Time    `json:"approvalDate"`
-	ReviewDate         time.Time    `json:"reviewDate"`
-	TrainingsConducted int64        `json:"trainingsConducted"`
-	Attachments        pgtype.JSONB `json:"attachments"`
+	ComplaincePolicyID uuid.UUID      `json:"complaincePolicyId"`
+	PolicyTitle        string         `json:"policyTitle"`
+	IsSelected         bool           `json:"isSelected"`
+	ApprovalDate       time.Time      `json:"approvalDate"`
+	ReviewDate         time.Time      `json:"reviewDate"`
+	TrainingsConducted int64          `json:"trainingsConducted"`
+	Filename           sql.NullString `json:"filename"`
+	Attachments        pgtype.JSONB   `json:"attachments"`
 }
 
 func (q *Queries) AddComplaincePolicyDetail(ctx context.Context, arg AddComplaincePolicyDetailParams) (ComplaincePolicyDetail, error) {
@@ -39,6 +40,7 @@ func (q *Queries) AddComplaincePolicyDetail(ctx context.Context, arg AddComplain
 		arg.ApprovalDate,
 		arg.ReviewDate,
 		arg.TrainingsConducted,
+		arg.Filename,
 		arg.Attachments,
 	)
 	var i ComplaincePolicyDetail
@@ -50,6 +52,7 @@ func (q *Queries) AddComplaincePolicyDetail(ctx context.Context, arg AddComplain
 		&i.ApprovalDate,
 		&i.ReviewDate,
 		&i.TrainingsConducted,
+		&i.Filename,
 		&i.Attachments,
 	)
 	return i, err
@@ -83,7 +86,7 @@ func (q *Queries) GetComplaincePolicyByComplainceID(ctx context.Context, complai
 }
 
 const getComplaincePolicyDetailsByPolicyID = `-- name: GetComplaincePolicyDetailsByPolicyID :many
-SELECT id, complaince_policy_id, policy_title, is_selected, approval_date, review_date, trainings_conducted, attachments FROM complaince_policy_details where complaince_policy_id = $1
+SELECT id, complaince_policy_id, policy_title, is_selected, approval_date, review_date, trainings_conducted, filename, attachments FROM complaince_policy_details where complaince_policy_id = $1
 `
 
 func (q *Queries) GetComplaincePolicyDetailsByPolicyID(ctx context.Context, complaincePolicyID uuid.UUID) ([]ComplaincePolicyDetail, error) {
@@ -103,6 +106,7 @@ func (q *Queries) GetComplaincePolicyDetailsByPolicyID(ctx context.Context, comp
 			&i.ApprovalDate,
 			&i.ReviewDate,
 			&i.TrainingsConducted,
+			&i.Filename,
 			&i.Attachments,
 		); err != nil {
 			return nil, err

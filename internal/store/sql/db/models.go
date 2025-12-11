@@ -779,14 +779,15 @@ type ComplaincePolicy struct {
 }
 
 type ComplaincePolicyDetail struct {
-	ID                 uuid.UUID    `json:"id"`
-	ComplaincePolicyID uuid.UUID    `json:"complaincePolicyId"`
-	PolicyTitle        string       `json:"policyTitle"`
-	IsSelected         bool         `json:"isSelected"`
-	ApprovalDate       time.Time    `json:"approvalDate"`
-	ReviewDate         time.Time    `json:"reviewDate"`
-	TrainingsConducted int64        `json:"trainingsConducted"`
-	Attachments        pgtype.JSONB `json:"attachments"`
+	ID                 uuid.UUID      `json:"id"`
+	ComplaincePolicyID uuid.UUID      `json:"complaincePolicyId"`
+	PolicyTitle        string         `json:"policyTitle"`
+	IsSelected         bool           `json:"isSelected"`
+	ApprovalDate       time.Time      `json:"approvalDate"`
+	ReviewDate         time.Time      `json:"reviewDate"`
+	TrainingsConducted int64          `json:"trainingsConducted"`
+	Filename           sql.NullString `json:"filename"`
+	Attachments        pgtype.JSONB   `json:"attachments"`
 }
 
 type ComplainceTrainingAwareness struct {

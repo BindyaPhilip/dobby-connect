@@ -87,6 +87,7 @@ type ComplaincePolicy struct {
 	ApprovalDate       string   `json:"approvalDate"`
 	ReviewDate         string   `json:"reviewDate"`
 	TrainingsConducted int64    `json:"trainingsConducted"`
+	PolicyFileName     string   `json:"PolicyFileName"`
 	Attachments        []string `json:"attachments"`
 }
 type ComplainceNoticesPolicyProcedureRequest struct {

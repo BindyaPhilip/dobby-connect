@@ -166,6 +166,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 			"ReviewDate":         pcy.ReviewDate,
 			"PolicyTitle":        pcy.PolicyTitle,
 			"ApprovalDate":       pcy.ApprovalDate,
+			"PolicyFilename":     pcy.PolicyFileName,
 			"TrainingsConducted": strconv.FormatInt(pcy.TrainingsConducted, 10),
 		})
 	}
@@ -551,6 +552,7 @@ func (s service) SavePolicies(ctx context.Context, request ComplainceNoticesPoli
 				TrainingsConducted: policy.TrainingsConducted,
 				ApprovalDate:       utils.StringToTime(policy.ApprovalDate),
 				ReviewDate:         utils.StringToTime(policy.ReviewDate),
+				Filename:           utils.StringToNullString(policy.PolicyFileName),
 				Attachments:        utils.StringSliceToJsonB(policy.Attachments),
 			})
 			if txErr != nil {
@@ -1170,6 +1172,7 @@ func (s service) GetPolicies(ctx context.Context, request httpRequests.PagedRequ
 			ApprovalDate:       policyDetail.ApprovalDate.Format("2006-01-02"),
 			ReviewDate:         policyDetail.ReviewDate.Format("2006-01-02"),
 			TrainingsConducted: policyDetail.TrainingsConducted,
+			PolicyFileName:     utils.SQLNullStringToString(policyDetail.Filename),
 			Attachments:        attachments,
 		})
 	}
