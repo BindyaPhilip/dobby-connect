@@ -1389,16 +1389,16 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 	}
 	if oldRegistration.ClassificationID.UUID != registration.ClassificationID.UUID {
 		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
-			FieldName: "ClassificationID",
-			OldValue:  oldRegistration.ClassificationID.UUID,
-			NewValue:  registration.ClassificationID.UUID,
+			FieldName: "Classification",
+			OldValue:  oldRegistration.Classification,
+			NewValue:  registration.Classification,
 		})
 	}
 	if oldRegistration.PrimaryRegulatorID != registration.PrimaryRegulatorID {
 		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
-			FieldName: "PrimaryRegulatorID",
-			OldValue:  oldRegistration.PrimaryRegulatorID,
-			NewValue:  registration.PrimaryRegulatorID,
+			FieldName: "PrimaryRegulator",
+			OldValue:  oldRegistration.PrimaryRegulatorName,
+			NewValue:  registration.PrimaryRegulatorName,
 		})
 	}
 	if oldRegistration.IsBanking != registration.IsBanking {
@@ -1424,9 +1424,9 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 	}
 	if oldRegistration.NatureOfBusinessID != registration.NatureOfBusinessID {
 		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
-			FieldName: "NatureOfBusinessID",
-			OldValue:  oldRegistration.NatureOfBusinessID,
-			NewValue:  registration.NatureOfBusinessID,
+			FieldName: "NatureOfBusiness",
+			OldValue:  oldRegistration.NatureOfBusiness,
+			NewValue:  registration.NatureOfBusiness,
 		})
 	}
 	if oldRegistration.NationalityID != registration.NationalityID {
