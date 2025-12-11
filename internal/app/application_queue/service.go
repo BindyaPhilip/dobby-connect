@@ -1387,11 +1387,11 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 			NewValue:  registration.Phone,
 		})
 	}
-	if oldRegistration.ClassificationID != registration.ClassificationID {
+	if oldRegistration.ClassificationID.UUID != registration.ClassificationID.UUID {
 		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
 			FieldName: "ClassificationID",
-			OldValue:  oldRegistration.ClassificationID,
-			NewValue:  registration.ClassificationID,
+			OldValue:  oldRegistration.ClassificationID.UUID,
+			NewValue:  registration.ClassificationID.UUID,
 		})
 	}
 	if oldRegistration.PrimaryRegulatorID != registration.PrimaryRegulatorID {
@@ -1454,26 +1454,35 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 			return utils.SectionsChangesMade{}, errors.New("Failed to find new individual by registration id (changes)")
 		}
 
-		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
-			FieldName: "IDType",
-			OldValue:  oldIndividual.IDType,
-			NewValue:  newIndividual.IDType,
-		})
-		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
-			FieldName: "IDNumber",
-			OldValue:  oldIndividual.IDNumber,
-			NewValue:  newIndividual.IDNumber,
-		})
-		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
-			FieldName: "FirstName",
-			OldValue:  oldIndividual.FirstName,
-			NewValue:  newIndividual.FirstName,
-		})
-		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
-			FieldName: "LastName",
-			OldValue:  oldIndividual.LastName,
-			NewValue:  newIndividual.LastName,
-		})
+		if oldIndividual.IDType != newIndividual.IDType {
+			introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+				FieldName: "IDType",
+				OldValue:  oldIndividual.IDType,
+				NewValue:  newIndividual.IDType,
+			})
+		}
+		if oldIndividual.IDNumber != newIndividual.IDNumber {
+			introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+				FieldName: "IDNumber",
+				OldValue:  oldIndividual.IDNumber,
+				NewValue:  newIndividual.IDNumber,
+			})
+
+		}
+		if oldIndividual.FirstName != newIndividual.FirstName {
+			introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+				FieldName: "FirstName",
+				OldValue:  oldIndividual.FirstName,
+				NewValue:  newIndividual.FirstName,
+			})
+		}
+		if oldIndividual.LastName != newIndividual.LastName {
+			introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+				FieldName: "LastName",
+				OldValue:  oldIndividual.LastName,
+				NewValue:  newIndividual.LastName,
+			})
+		}
 	} else {
 		oldEntity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, oldRegistration.ID)
 
@@ -1485,21 +1494,27 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 		if err != nil {
 			return utils.SectionsChangesMade{}, errors.New("Failed to find new entity basic details by registration id (changes)")
 		}
-		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
-			FieldName: "EntityType",
-			OldValue:  oldEntity.EntityType,
-			NewValue:  newEntity.EntityType,
-		})
-		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
-			FieldName: "RegistrationNumber",
-			OldValue:  oldEntity.RegistrationNumber,
-			NewValue:  newEntity.RegistrationNumber,
-		})
-		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
-			FieldName: "OrganisationName",
-			OldValue:  oldEntity.OrganisationName,
-			NewValue:  newEntity.OrganisationName,
-		})
+		if oldEntity.EntityType != newEntity.EntityType {
+			introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+				FieldName: "EntityType",
+				OldValue:  oldEntity.EntityType,
+				NewValue:  newEntity.EntityType,
+			})
+		}
+		if oldEntity.RegistrationNumber != newEntity.RegistrationNumber {
+			introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+				FieldName: "RegistrationNumber",
+				OldValue:  oldEntity.RegistrationNumber,
+				NewValue:  newEntity.RegistrationNumber,
+			})
+		}
+		if oldEntity.OrganisationName != newEntity.OrganisationName {
+			introSection.Changes = append(introSection.Changes, utils.ChangeMade{
+				FieldName: "OrganisationName",
+				OldValue:  oldEntity.OrganisationName,
+				NewValue:  newEntity.OrganisationName,
+			})
+		}
 	}
 
 	oldDpo, err := qtx.GetDPODetailByRegistrationId(ctx, oldRegistration.ID)
@@ -1516,32 +1531,41 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 		Section: "DPO_DETAILS",
 		Changes: []utils.ChangeMade{},
 	}
-
-	dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
-		FieldName: "Email",
-		OldValue:  oldDpo.Email,
-		NewValue:  newDpo.Email,
-	})
-	dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
-		FieldName: "Phone",
-		OldValue:  oldDpo.Phone,
-		NewValue:  newDpo.Phone,
-	})
-	dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
-		FieldName: "Type",
-		OldValue:  oldDpo.Type,
-		NewValue:  newDpo.Type,
-	})
-	dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
-		FieldName: "FirstName",
-		OldValue:  oldDpo.FirstName,
-		NewValue:  newDpo.FirstName,
-	})
-	dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
-		FieldName: "LastName",
-		OldValue:  oldDpo.LastName,
-		NewValue:  newDpo.LastName,
-	})
+	if oldDpo.Email != newDpo.Email {
+		dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
+			FieldName: "Email",
+			OldValue:  oldDpo.Email,
+			NewValue:  newDpo.Email,
+		})
+	}
+	if oldDpo.Phone != newDpo.Phone {
+		dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
+			FieldName: "Phone",
+			OldValue:  oldDpo.Phone,
+			NewValue:  newDpo.Phone,
+		})
+	}
+	if oldDpo.Type != newDpo.Type {
+		dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
+			FieldName: "Type",
+			OldValue:  oldDpo.Type,
+			NewValue:  newDpo.Type,
+		})
+	}
+	if oldDpo.FirstName != newDpo.FirstName {
+		dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
+			FieldName: "FirstName",
+			OldValue:  oldDpo.FirstName,
+			NewValue:  newDpo.FirstName,
+		})
+	}
+	if oldDpo.LastName != newDpo.LastName {
+		dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
+			FieldName: "LastName",
+			OldValue:  oldDpo.LastName,
+			NewValue:  newDpo.LastName,
+		})
+	}
 	if oldDpo.YearsOfExperience != newDpo.YearsOfExperience {
 		dpoSection.Changes = append(dpoSection.Changes, utils.ChangeMade{
 			FieldName: "YearsOfExperience",

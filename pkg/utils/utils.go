@@ -223,36 +223,51 @@ func ByteArrayToJsonB(ba []byte) pgtype.JSONB {
 }
 
 func StringSliceToJsonB(slices []string) pgtype.JSONB {
-	otherTitlesBytes, err := json.Marshal(slices)
+	bytes, err := json.Marshal(slices)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	var otherTitles pgtype.JSONB
-	err = otherTitles.Set(otherTitlesBytes)
+	var jsonb pgtype.JSONB
+	err = jsonb.Set(bytes)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	return otherTitles
+	return jsonb
 }
 
 func JSONBToStringSlice(jsonb pgtype.JSONB) ([]string, error) {
 	var arr []string
-	if err := json.Unmarshal(jsonb.Bytes, &arr); err != nil {
+
+	// jsonb might hold data in multiple ways depending on decoding
+	raw, err := jsonb.MarshalJSON()
+	if err != nil {
 		return nil, err
 	}
+
+	if err := json.Unmarshal(raw, &arr); err != nil {
+		return nil, err
+	}
+
 	return arr, nil
 }
 
 func CompareJsonStringSlices(a, b pgtype.JSONB) bool {
-	aa, _ := JSONBToStringSlice(a)
+	aa, errA := JSONBToStringSlice(a)
+	if errA != nil {
+		return false
+	}
+	bb, errB := JSONBToStringSlice(b)
+	if errB != nil {
+		return false
+	}
+
 	sort.Strings(aa)
-	bb, _ := JSONBToStringSlice(b)
 	sort.Strings(bb)
+
 	return slices.Equal(aa, bb)
 }
-
 func FormatUgandanNumber(phone string) string {
 	// Remove any existing spaces or dashes
 	cleaned := strings.ReplaceAll(phone, " ", "")

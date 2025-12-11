@@ -9,82 +9,82 @@ import (
 type EntityRegistrationRequest struct {
 	TrackingNumber     string   `json:"trackingNumber"`
 	Email              string   `json:"email" validate:"required|email"`
-	Phone              string   `json:"phone" validate:"required"`
-	ClassificationId   string   `json:"classificationId" validate:"required"`
-	PrimaryRegulatorId string   `json:"primaryRegulatorId" validate:"required"`
+	Phone              string   `json:"phone"`
+	ClassificationId   string   `json:"classificationId"`
+	PrimaryRegulatorId string   `json:"primaryRegulatorId"`
 	IsBanking          bool     `json:"isBanking"`
-	VillageId          string   `json:"villageId" validate:"required"`
-	NationalityId      string   `json:"nationalityId" validate:"required"`
-	StreetAddress      string   `json:"streetAddress" validate:"required"`
-	Category           []string `json:"category" validate:"required"`
-	NatureOfBusinessId string   `json:"natureOfBusinessId" validate:"required"`
-	RegistrationNumber string   `json:"registrationNumber" validate:"required"`
-	EntityType         string   `json:"entityType" validate:"required"`
-	OrganizationName   string   `json:"organizationName" validate:"required"`
+	VillageId          string   `json:"villageId"`
+	NationalityId      string   `json:"nationalityId"`
+	StreetAddress      string   `json:"streetAddress"`
+	Category           []string `json:"category"`
+	NatureOfBusinessId string   `json:"natureOfBusinessId"`
+	RegistrationNumber string   `json:"registrationNumber"`
+	EntityType         string   `json:"entityType"`
+	OrganizationName   string   `json:"organizationName"`
 }
 
 type IndividualRegistrationRequest struct {
 	//For all
 	TrackingNumber     string   `json:"trackingNumber"`
 	Email              string   `json:"email" validate:"required|email"`
-	Phone              string   `json:"phone" validate:"required"`
-	ClassificationId   string   `json:"classificationId" validate:"required"`
-	PrimaryRegulatorId string   `json:"primaryRegulatorId" validate:"required"`
+	Phone              string   `json:"phone"`
+	ClassificationId   string   `json:"classificationId"`
+	PrimaryRegulatorId string   `json:"primaryRegulatorId"`
 	IsBanking          bool     `json:"isBanking"`
-	VillageId          string   `json:"villageId" validate:"required"`
-	StreetAddress      string   `json:"streetAddress" validate:"required"`
-	Category           []string `json:"category" validate:"required"`
-	NatureOfBusinessId string   `json:"natureOfBusinessId" validate:"required"`
+	VillageId          string   `json:"villageId"`
+	StreetAddress      string   `json:"streetAddress"`
+	Category           []string `json:"category"`
+	NatureOfBusinessId string   `json:"natureOfBusinessId"`
 
-	IdNumber      string `json:"idNumber" validate:"required"`
-	IdType        string `json:"idType" validate:"required"`
-	FirstName     string `json:"firstName" validate:"required"`
-	LastName      string `json:"lastName" validate:"required"`
-	NationalityId string `json:"nationalityId" validate:"required"`
+	IdNumber      string `json:"idNumber"`
+	IdType        string `json:"idType"`
+	FirstName     string `json:"firstName"`
+	LastName      string `json:"lastName"`
+	NationalityId string `json:"nationalityId"`
 }
 
 type DpoDetailsRequest struct {
-	TrackingNumber    string   `json:"trackingNumber" validate:"required"`
-	Email             string   `json:"email" validate:"required"`
-	Phone             string   `json:"phone" validate:"required"`
-	Type              string   `json:"type" validate:"required"`
-	FirstName         string   `json:"firstName" validate:"required"`
-	LastName          string   `json:"lastName" validate:"required"`
+	TrackingNumber    string   `json:"trackingNumber"`
+	Email             string   `json:"email"`
+	Phone             string   `json:"phone"`
+	Type              string   `json:"type"`
+	FirstName         string   `json:"firstName"`
+	LastName          string   `json:"lastName"`
 	YearsOfExperience int      `json:"yearsOfExperience"`
 	OtherTitles       []string `json:"otherTitles"`
-	VillageID         string   `json:"villageId" validate:"required"`
-	CountryID         string   `json:"countryId" validate:"required"`
-	TitleID           string   `json:"titleId" validate:"required"`
+	VillageID         string   `json:"villageId"`
+	CountryID         string   `json:"countryId"`
+	TitleID           string   `json:"titleId"`
 
 	// Relationships
-	Memberships    []string `json:"memberships" validate:"required"`
-	Certifications []string `json:"certifications" validate:"required"`
-	Qualifications []string `json:"qualifications" validate:"required"`
+	Memberships    []string `json:"memberships"`
+	Certifications []string `json:"certifications"`
+	Qualifications []string `json:"qualifications"`
 }
 
 type DataCategoryRequest struct {
-	TrackingNumber   string                            `json:"trackingNumber" validate:"required"`
-	DataSources      []string                          `json:"dataSources" validate:"required"`
+	TrackingNumber   string                            `json:"trackingNumber"`
+	DataSources      []string                          `json:"dataSources"`
 	OtherDescription string                            `json:"otherDescription"`
-	DataCategories   []utils.SingleDataCategoryRequest `json:"dataCategories" validate:"required"`
+	DataCategories   []utils.SingleDataCategoryRequest `json:"dataCategories"`
 }
 type ChildrenDataCategoryRequest struct {
-	TrackingNumber string                            `json:"trackingNumber" validate:"required"`
-	DataCategories []utils.SingleDataCategoryRequest `json:"dataCategories" validate:"required"`
+	TrackingNumber string                            `json:"trackingNumber"`
+	DataCategories []utils.SingleDataCategoryRequest `json:"dataCategories"`
 }
 
 type DataCollectionPurposeRequest struct {
-	TrackingNumber         string  `json:"trackingNumber" validate:"required"`
-	Purpose                string  `json:"purpose" validate:"required"`
-	LawForDataCollectionId string  `json:"lawForDataCollectionId" validate:"required"`
-	TotalRecords           int64   `json:"totalRecords" validate:"required"`
-	PercentageAnnualGrowth float32 `json:"percentageAnnualGrowth" validate:"required"`
-	RetentionPeriod        int64   `json:"retentionPeriod" validate:"required"`
+	TrackingNumber         string  `json:"trackingNumber"`
+	Purpose                string  `json:"purpose"`
+	LawForDataCollectionId string  `json:"lawForDataCollectionId"`
+	TotalRecords           int64   `json:"totalRecords"`
+	PercentageAnnualGrowth float32 `json:"percentageAnnualGrowth"`
+	RetentionPeriod        int64   `json:"retentionPeriod"`
 }
 
 type SecurityMeasuresRequest struct {
-	TrackingNumber string                            `json:"trackingNumber" validate:"required"`
-	DataCategories []utils.SingleDataCategoryRequest `json:"dataCategories" validate:"required"`
+	TrackingNumber string                            `json:"trackingNumber"`
+	DataCategories []utils.SingleDataCategoryRequest `json:"dataCategories"`
 }
 
 type DisclosureBodyAndPurposeRequest struct {
@@ -99,7 +99,7 @@ type DisclosureCountryAndPurposeRequest struct {
 }
 
 type DataDisclosureTransferRequest struct {
-	TrackingNumber      string                               `json:"trackingNumber" validate:"required"`
+	TrackingNumber      string                               `json:"trackingNumber"`
 	Bodies              []DisclosureBodyAndPurposeRequest    `json:"bodies"`
 	TransferDataOutside bool                                 `json:"transferDataOutside"`
 	Countries           []DisclosureCountryAndPurposeRequest `json:"countries"`
@@ -112,7 +112,7 @@ type AttachmentRequest struct {
 
 type AttachmentUploadRequest struct {
 	TrackingNumber string              `json:"trackingNumber"`
-	Attachments    []AttachmentRequest `json:"attachments" validate:"required"`
+	Attachments    []AttachmentRequest `json:"attachments"`
 }
 
 type RetryAccountCreationRequest struct {
