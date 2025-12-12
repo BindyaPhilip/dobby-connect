@@ -341,7 +341,13 @@ func (s service) GetCertificationFees(ctx context.Context, request httpRequests.
 			return FeesResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), nil)
 		}
 	}
-	sections, err := utils.JSONBToStringSlice(item.Sections)
+	if item.CertificationType == db.CertificationTypeCERTIFICATEOFREGISTRATION {
+		return FeesResponse{
+			Amount: float64(25000),
+		}, nil
+	}
+
+	sections, err := utils.JSONBToStringSlice(utils.ByteArrayToJsonB(item.Sections.Bytes))
 	if err != nil {
 		sections = []string{}
 	}
