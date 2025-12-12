@@ -552,3 +552,22 @@ func (q *Queries) UpdateRegistryName(ctx context.Context, arg UpdateRegistryName
 	err := row.Scan(&id)
 	return id, err
 }
+
+const updateRegistryStatus = `-- name: UpdateRegistryStatus :one
+UPDATE registry
+SET status = $2
+WHERE id = $1
+RETURNING id
+`
+
+type UpdateRegistryStatusParams struct {
+	ID     uuid.UUID      `json:"id"`
+	Status RegistryStatus `json:"status"`
+}
+
+func (q *Queries) UpdateRegistryStatus(ctx context.Context, arg UpdateRegistryStatusParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, updateRegistryStatus, arg.ID, arg.Status)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}

@@ -70,6 +70,12 @@ SET name = $1
 WHERE id = $2
 RETURNING id;
 
+-- name: UpdateRegistryStatus :one
+UPDATE registry
+SET status = $2
+WHERE id = $1
+RETURNING id;
+
 -- name: ListRegistryCount :one
 SELECT COUNT(*) AS total
 FROM registry r

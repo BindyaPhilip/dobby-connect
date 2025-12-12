@@ -420,6 +420,11 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		if resultErr != nil {
 			return "", resultErr
 		}
+	} else if app.Type == db.ApplicationTypeDEREGISTRATION {
+		resultErr = s.approveDeRegistration(ctx, qtx, app, request)
+		if resultErr != nil {
+			return "", resultErr
+		}
 	} else {
 		return "", pkgError.ValidationError[ApprovalRequest](fmt.Errorf("unknown application type %s", app.Type), request)
 	}
@@ -940,6 +945,53 @@ func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user au
 	}
 
 	return nil
+}
+
+func (s service) approveDeRegistration(ctx context.Context, qtx *db.Queries, app db.Application, request ApprovalRequest) pkgError.Error {
+	dr, err := s.db.GetDeRegistrationByTrackingNumber(ctx, app.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return pkgError.ValidationError[any](errors.New("DeRegistration not found"), app.TrackingNumber)
+		}
+		return pkgError.SQLError[any](fmt.Errorf("failed to get DeRegistration: %w", err), request)
+	}
+
+	// Update application status to reviewed (final approval)
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     app.ID,
+		Status: utils.ApplicationStatusApproved,
+	})
+	if err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("unable to update application status to approved: %w", err), request)
+	}
+
+	_, err = qtx.UpdateRegistryStatus(ctx, db.UpdateRegistryStatusParams{
+		ID:     dr.RegistryID,
+		Status: db.RegistryStatusDEREGISTERED,
+	})
+	if err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("unable to deregister registry: %w", err), request)
+	}
+	// Send notification outside of transaction
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
+		Template: external.TemplateDeRegistrationApproved,
+		Recipients: []external.Recipient{{
+			Name:  dr.Name,
+			Email: dr.Email,
+			Phone: utils.FormatUgandanNumber(dr.Phone),
+		}},
+		Data: map[string]any{
+			"name":           dr.Name,
+			"trackingNumber": app.TrackingNumber,
+		},
+	})
+	if err != nil {
+		// Log but don't fail the approval if notification fails
+		fmt.Printf("Failed to send notification: %v\n", err)
+	}
+
+	return nil
+
 }
 
 func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {

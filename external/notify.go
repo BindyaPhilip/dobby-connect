@@ -19,6 +19,7 @@ const (
 	TemplateChangeOfParticularsApproved    = "change_of_particulars.approved"
 	TemplateRenewalApproved                = "renewal.approved"
 	TemplateRegistrationApproved           = "registration.approved"
+	TemplateDeRegistrationApproved         = "deregistration.approved"
 	TemplateComplianceReviewed             = "compliance.reviewed"
 	TemplateRegistrationQueried            = "registration.queried"
 	TemplateDeRegistrationQueried          = "deregistration.queried"
