@@ -1750,7 +1750,7 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 		Changes: []utils.ChangeMade{},
 	}
 
-	if utils.CompareJsonStringSlices(oldRegistration.DataSources, registration.DataSources) {
+	if !utils.CompareJsonStringSlices(oldRegistration.DataSources, registration.DataSources) {
 		dataCategoriesSection.Changes = append(dataCategoriesSection.Changes, utils.ChangeMade{
 			FieldName: "DataSources",
 			OldValue:  oldRegistration.DataSources,
@@ -1761,8 +1761,8 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 	if oldRegistration.OtherDescription != registration.OtherDescription {
 		dataCategoriesSection.Changes = append(dataCategoriesSection.Changes, utils.ChangeMade{
 			FieldName: "OtherDescription",
-			OldValue:  oldRegistration.OtherDescription,
-			NewValue:  registration.OtherDescription,
+			OldValue:  utils.SQLNullStringToString(oldRegistration.OtherDescription),
+			NewValue:  utils.SQLNullStringToString(registration.OtherDescription),
 		})
 	}
 
