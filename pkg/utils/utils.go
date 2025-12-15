@@ -268,7 +268,6 @@ func CompareStringSlices(aa, bb []string) bool {
 	if len(aa) != len(bb) {
 		return false
 	}
-
 	sort.Strings(aa)
 	sort.Strings(bb)
 
