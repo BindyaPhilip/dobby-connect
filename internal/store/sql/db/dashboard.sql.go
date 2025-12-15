@@ -11,20 +11,35 @@ import (
 
 const getApplicationKpi = `-- name: GetApplicationKpi :one
 SELECT
-    COUNT(*) AS total,
-    a.type AS application_type
+    CASE
+        WHEN a.type = 'REGISTRATION' THEN 'registrations'
+        WHEN a.type = 'RENEWAL' THEN 'renewals'
+        WHEN a.type = 'CHANGE_OF_PARTICULARS' THEN 'change_particulars'
+        WHEN a.type = 'DEREGISTRATION' THEN 'deregistrations'
+        WHEN a.type = 'COMPLIANCE' THEN 'compliance'
+        WHEN a.type = 'REMEDIAL_ACTION_PLAN' THEN 'rap'
+        WHEN a.type = 'COMPLAINT' THEN 'complaints'
+        WHEN a.type = 'BREACH' THEN 'breaches'
+        WHEN a.type = 'DOCUMENT_CERTIFICATION' THEN 'document_certification'
+        WHEN a.type = 'DATA_PROTECTION_AND_IMPACT_ASSESSMENT' THEN 'dpia'
+        WHEN a.type = 'ADEQUACY_ASSESSMENT' THEN 'adequacy'
+        WHEN a.type = 'AUDITS' THEN 'audits'
+        WHEN a.type = 'INSPECTIONS' THEN 'inspections'
+        ELSE 'other'
+        END AS kpi_key,
+    COUNT(*) AS total
 FROM applications a
-GROUP BY application_type
+GROUP BY kpi_key
 `
 
 type GetApplicationKpiRow struct {
-	Total           int64           `json:"total"`
-	ApplicationType ApplicationType `json:"applicationType"`
+	KpiKey string `json:"kpiKey"`
+	Total  int64  `json:"total"`
 }
 
 func (q *Queries) GetApplicationKpi(ctx context.Context) (GetApplicationKpiRow, error) {
 	row := q.db.QueryRow(ctx, getApplicationKpi)
 	var i GetApplicationKpiRow
-	err := row.Scan(&i.Total, &i.ApplicationType)
+	err := row.Scan(&i.KpiKey, &i.Total)
 	return i, err
 }

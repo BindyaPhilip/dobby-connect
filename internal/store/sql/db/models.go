@@ -913,6 +913,21 @@ type DataDisclosurePurpose struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
+type DataProtectionImpactAssessment struct {
+	ID                            uuid.UUID `json:"id"`
+	ApplicationID                 uuid.UUID `json:"applicationId"`
+	ProcessingActivityDescription string    `json:"processingActivityDescription"`
+	ProcessingActivityPurpose     string    `json:"processingActivityPurpose"`
+	ProcessingActivityLegalBasis  string    `json:"processingActivityLegalBasis"`
+	DataCollectedSecondaryPurpose string    `json:"dataCollectedSecondaryPurpose"`
+	SecondaryProcessingLegalBasis string    `json:"secondaryProcessingLegalBasis"`
+	FunctionCreepPrevention       string    `json:"functionCreepPrevention"`
+	IndividualProcessingBenefits  string    `json:"individualProcessingBenefits"`
+	CompanyProcessingBenefits     string    `json:"companyProcessingBenefits"`
+	CreatedAt                     time.Time `json:"createdAt"`
+	UpdatedAt                     time.Time `json:"updatedAt"`
+}
+
 type Deregistration struct {
 	ID                 uuid.UUID      `json:"id"`
 	ApplicationID      uuid.UUID      `json:"applicationId"`
@@ -926,6 +941,31 @@ type Deregistration struct {
 	AdditionalComments sql.NullString `json:"additionalComments"`
 	CreatedAt          time.Time      `json:"createdAt"`
 	UpdatedAt          time.Time      `json:"updatedAt"`
+}
+
+type DpiaPrivacyAssessment struct {
+	ID        uuid.UUID `json:"id"`
+	DpiaID    uuid.UUID `json:"dpiaId"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type DpiaPrivacyQuestion struct {
+	ID               uuid.UUID      `json:"id"`
+	DpiaID           uuid.UUID      `json:"dpiaId"`
+	DataCollectionID uuid.UUID      `json:"dataCollectionId"`
+	Name             string         `json:"name"`
+	Options          pgtype.JSONB   `json:"options"`
+	DpiaPlace        sql.NullString `json:"dpiaPlace"`
+	CreatedAt        time.Time      `json:"createdAt"`
+	UpdatedAt        time.Time      `json:"updatedAt"`
+}
+
+type DpiaProcessingScope struct {
+	ID        uuid.UUID `json:"id"`
+	DpiaID    uuid.UUID `json:"dpiaId"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 type DpoDetail struct {
