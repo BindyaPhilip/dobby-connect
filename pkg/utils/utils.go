@@ -252,7 +252,6 @@ func JSONBToStringSlice(jsonb pgtype.JSONB) ([]string, error) {
 
 	return arr, nil
 }
-
 func CompareJsonStringSlices(a, b pgtype.JSONB) bool {
 	aa, errA := JSONBToStringSlice(a)
 	if errA != nil {
@@ -262,11 +261,23 @@ func CompareJsonStringSlices(a, b pgtype.JSONB) bool {
 	if errB != nil {
 		return false
 	}
+	return CompareStringSlices(aa, bb)
+}
+
+func CompareStringSlices(aa, bb []string) bool {
+	if len(aa) != len(bb) {
+		return false
+	}
 
 	sort.Strings(aa)
 	sort.Strings(bb)
 
-	return slices.Equal(aa, bb)
+	for i := range aa {
+		if aa[i] != bb[i] {
+			return false
+		}
+	}
+	return true
 }
 func FormatUgandanNumber(phone string) string {
 	// Remove any existing spaces or dashes
