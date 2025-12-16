@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -264,20 +263,26 @@ func CompareJsonStringSlices(a, b pgtype.JSONB) bool {
 	return CompareStringSlices(aa, bb)
 }
 
-func CompareStringSlices(aa, bb []string) bool {
-	if len(aa) != len(bb) {
+func CompareStringSlices(a, b []string) bool {
+	if len(a) != len(b) {
 		return false
 	}
-	sort.Strings(aa)
-	sort.Strings(bb)
 
-	for i := range aa {
-		if aa[i] != bb[i] {
+	count := make(map[string]int, len(a))
+
+	for _, v := range a {
+		count[v]++
+	}
+	for _, v := range b {
+		if count[v] == 0 {
 			return false
 		}
+		count[v]--
 	}
+
 	return true
 }
+
 func FormatUgandanNumber(phone string) string {
 	// Remove any existing spaces or dashes
 	cleaned := strings.ReplaceAll(phone, " ", "")

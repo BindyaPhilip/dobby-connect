@@ -1417,6 +1417,19 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 	if err != nil {
 		return utils.SectionsChangesMade{}, errors.New("Failed to get registration by application id (changes)")
 	}
+
+	// FIX 1: Better null-safe comparison for UUIDs
+	compareUUID := func(oldUUID, newUUID uuid.NullUUID) bool {
+		if !oldUUID.Valid && !newUUID.Valid {
+			return true // both are null
+		}
+		if oldUUID.Valid != newUUID.Valid {
+			return false // one is null, other is not
+		}
+		return oldUUID.UUID == newUUID.UUID
+	}
+
+	// Registration comparisons (unchanged except for UUID comparisons)
 	if oldRegistration.Type != registration.Type {
 		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
 			FieldName: "Type",
@@ -1438,13 +1451,16 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 			NewValue:  registration.Phone,
 		})
 	}
-	if oldRegistration.ClassificationID.UUID != registration.ClassificationID.UUID {
+
+	// FIX 2: Use the null-safe comparison function
+	if !compareUUID(oldRegistration.ClassificationID, registration.ClassificationID) {
 		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
 			FieldName: "Classification",
 			OldValue:  oldRegistration.Classification,
 			NewValue:  registration.Classification,
 		})
 	}
+
 	if oldRegistration.PrimaryRegulatorID != registration.PrimaryRegulatorID {
 		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
 			FieldName: "PrimaryRegulator",
@@ -1503,7 +1519,7 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 			NewValue:  nationality.Name,
 		})
 	}
-	if utils.CompareJsonStringSlices(oldRegistration.Category, registration.Category) {
+	if !utils.CompareJsonStringSlices(oldRegistration.Category, registration.Category) {
 		introSection.Changes = append(introSection.Changes, utils.ChangeMade{
 			FieldName: "Category",
 			OldValue:  oldRegistration.Category,
@@ -1750,22 +1766,6 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 		Changes: []utils.ChangeMade{},
 	}
 
-	if !utils.CompareJsonStringSlices(oldRegistration.DataSources, registration.DataSources) {
-		dataCategoriesSection.Changes = append(dataCategoriesSection.Changes, utils.ChangeMade{
-			FieldName: "DataSources",
-			OldValue:  oldRegistration.DataSources,
-			NewValue:  registration.DataSources,
-		})
-	}
-
-	if oldRegistration.OtherDescription != registration.OtherDescription {
-		dataCategoriesSection.Changes = append(dataCategoriesSection.Changes, utils.ChangeMade{
-			FieldName: "OtherDescription",
-			OldValue:  utils.SQLNullStringToString(oldRegistration.OtherDescription),
-			NewValue:  utils.SQLNullStringToString(registration.OtherDescription),
-		})
-	}
-
 	oldDataCategories, err := qtx.GetRegistrationDataCollectionsByRegistrationID(ctx, oldRegistration.ID)
 	if err != nil {
 		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
@@ -1786,17 +1786,36 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 		newDataCategoriesMap[oc.Name], _ = utils.JSONBToStringSlice(oc.Options)
 	}
 
-	for key, cat := range oldDataCategoriesMap {
-		newCat := newDataCategoriesMap[key]
-		if !utils.CompareStringSlices(cat, newCat) {
+	// FIX 3: Compare both directions to catch all changes
+	allKeys := make(map[string]bool)
+	for key := range oldDataCategoriesMap {
+		allKeys[key] = true
+	}
+	for key := range newDataCategoriesMap {
+		allKeys[key] = true
+	}
+
+	for key := range allKeys {
+		oldVal, oldExists := oldDataCategoriesMap[key]
+		newVal, newExists := newDataCategoriesMap[key]
+
+		// If key exists in one but not the other, it's a change
+		if !oldExists || !newExists {
 			dataCategoriesSection.Changes = append(dataCategoriesSection.Changes, utils.ChangeMade{
 				FieldName: key,
-				OldValue:  cat,
-				NewValue:  newCat,
+				OldValue:  oldVal, // will be nil if oldExists is false
+				NewValue:  newVal, // will be nil if newExists is false
+			})
+		} else if !utils.CompareStringSlices(oldVal, newVal) {
+			dataCategoriesSection.Changes = append(dataCategoriesSection.Changes, utils.ChangeMade{
+				FieldName: key,
+				OldValue:  oldVal,
+				NewValue:  newVal,
 			})
 		}
 	}
 
+	// Children Categories Section - APPLY SAME FIX
 	childrenCategoriesSection := utils.SectionChangeMade{
 		Section: "CHILDREN_DATA",
 		Changes: []utils.ChangeMade{},
@@ -1822,19 +1841,31 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 		newChildrenCategoriesMap[oc.Name], _ = utils.JSONBToStringSlice(oc.Options)
 	}
 
-	for key, cat := range oldChildrenCategoriesMap {
-		newCat := newChildrenCategoriesMap[key]
-		if !utils.CompareStringSlices(cat, newCat) {
+	// Compare children categories (same pattern)
+	allChildrenKeys := make(map[string]bool)
+	for key := range oldChildrenCategoriesMap {
+		allChildrenKeys[key] = true
+	}
+	for key := range newChildrenCategoriesMap {
+		allChildrenKeys[key] = true
+	}
+
+	for key := range allChildrenKeys {
+		oldVal, oldExists := oldChildrenCategoriesMap[key]
+		newVal, newExists := newChildrenCategoriesMap[key]
+
+		if !oldExists || !newExists || !utils.CompareStringSlices(oldVal, newVal) {
 			childrenCategoriesSection.Changes = append(childrenCategoriesSection.Changes, utils.ChangeMade{
 				FieldName: key,
-				OldValue:  cat,
-				NewValue:  newCat,
+				OldValue:  oldVal,
+				NewValue:  newVal,
 			})
 		}
 	}
 
+	// Security Measures Section - APPLY SAME FIX
 	securityMeasuresSection := utils.SectionChangeMade{
-		Section: "SECURITY CHANGES",
+		Section: "SECURITY_MEASURES", // Fixed typo from "SECURITY CHANGES"
 		Changes: []utils.ChangeMade{},
 	}
 
@@ -1858,16 +1889,28 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 		newSecurityMeasuresMap[oc.Name], _ = utils.JSONBToStringSlice(oc.Options)
 	}
 
-	for key, cat := range oldSecurityMeasuresMap {
-		newCat := newSecurityMeasuresMap[key]
-		if !utils.CompareStringSlices(cat, newCat) {
+	// Compare security measures
+	allSecurityKeys := make(map[string]bool)
+	for key := range oldSecurityMeasuresMap {
+		allSecurityKeys[key] = true
+	}
+	for key := range newSecurityMeasuresMap {
+		allSecurityKeys[key] = true
+	}
+
+	for key := range allSecurityKeys {
+		oldVal, oldExists := oldSecurityMeasuresMap[key]
+		newVal, newExists := newSecurityMeasuresMap[key]
+
+		if !oldExists || !newExists || !utils.CompareStringSlices(oldVal, newVal) {
 			securityMeasuresSection.Changes = append(securityMeasuresSection.Changes, utils.ChangeMade{
 				FieldName: key,
-				OldValue:  cat,
-				NewValue:  newCat,
+				OldValue:  oldVal,
+				NewValue:  newVal,
 			})
 		}
 	}
+
 	dataCollectionPurposeSection := utils.SectionChangeMade{
 		Section: "DATA_COLLECTION_PURPOSE",
 		Changes: []utils.ChangeMade{},
@@ -1930,26 +1973,62 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 			NewValue:  newPurpose.PercentageAnnualGrowth,
 		})
 	}
-	//oldBodies, err := qtx.ListDataDisclosureBodyAndPurposesByRegistrationID(ctx, oldRegistration.ID)
-	//if err != nil {
-	//	return utils.SectionsChangesMade{}, pkgError.SQLError[any](errors.New(err.Error()), nil)
-	//}
-	//
-	//newBodies, err := qtx.ListDataDisclosureBodyAndPurposesByRegistrationID(ctx, oldRegistration.ID)
-	//if err != nil {
-	//	return utils.SectionsChangesMade{}, pkgError.SQLError[any](errors.New(err.Error()), nil)
-	//}
 
-	//oldCountries, err := qtx.ListDataDisclosureCountryPurposeDescriptionByRegistrationID(ctx, oldRegistration.ID)
-	//if err != nil {
-	//	return utils.SectionsChangesMade{}, pkgError.SQLError[any](errors.New(err.Error()), nil)
-	//}
-	//newCountries, err := qtx.ListDataDisclosureCountryPurposeDescriptionByRegistrationID(ctx, registration.ID)
-	//if err != nil {
-	//	return utils.SectionsChangesMade{}, pkgError.SQLError[any](errors.New(err.Error()), nil)
-	//}
+	// Data Disclosure Bodies Section - NEW SECTION
+	dataDisclosureSection := utils.SectionChangeMade{
+		Section: "DATA_DISCLOSURE",
+		Changes: []utils.ChangeMade{},
+	}
+
+	oldBodies, err := qtx.ListDataDisclosureBodyAndPurposesByRegistrationID(ctx, oldRegistration.ID)
+	if err != nil && !strings.Contains(err.Error(), "no rows in result set") {
+		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	}
+
+	newBodies, err := qtx.ListDataDisclosureBodyAndPurposesByRegistrationID(ctx, registration.ID)
+	if err != nil && !strings.Contains(err.Error(), "no rows in result set") {
+		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	}
+
+	// Create sets for comparison
+	oldBodySet := make(map[string]bool)
+	for _, body := range oldBodies {
+		key := fmt.Sprintf("%s|%s", body.DisclosureBodyName, body.DisclosurePurposeName)
+		oldBodySet[key] = true
+	}
+
+	newBodySet := make(map[string]bool)
+	for _, body := range newBodies {
+		key := fmt.Sprintf("%s|%s", body.DisclosureBodyName, body.DisclosurePurposeName)
+		newBodySet[key] = true
+	}
+
+	// Find added bodies
+	for key := range newBodySet {
+		if !oldBodySet[key] {
+			parts := strings.Split(key, "|")
+			dataDisclosureSection.Changes = append(dataDisclosureSection.Changes, utils.ChangeMade{
+				FieldName: "DisclosureBody",
+				OldValue:  nil,
+				NewValue:  fmt.Sprintf("%s (%s)", parts[0], parts[1]),
+			})
+		}
+	}
+
+	// Find removed bodies
+	for key := range oldBodySet {
+		if !newBodySet[key] {
+			parts := strings.Split(key, "|")
+			dataDisclosureSection.Changes = append(dataDisclosureSection.Changes, utils.ChangeMade{
+				FieldName: "DisclosureBody",
+				OldValue:  fmt.Sprintf("%s (%s)", parts[0], parts[1]),
+				NewValue:  nil,
+			})
+		}
+	}
 
 	return utils.SectionsChangesMade{Sections: []utils.SectionChangeMade{
-		introSection, dpoSection, dataCategoriesSection, childrenCategoriesSection, securityMeasuresSection, dataCollectionPurposeSection,
+		introSection, dpoSection, dataCategoriesSection, childrenCategoriesSection,
+		securityMeasuresSection, dataCollectionPurposeSection, dataDisclosureSection,
 	}}, nil
 }
