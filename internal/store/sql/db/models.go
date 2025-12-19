@@ -486,6 +486,45 @@ type Account struct {
 	UpdatedAt     time.Time        `json:"updatedAt"`
 }
 
+type AdequacyAssessment struct {
+	ID            uuid.UUID `json:"id"`
+	ApplicationID uuid.UUID `json:"applicationId"`
+	RegistryID    uuid.UUID `json:"registryId"`
+	CreatedAt     time.Time `json:"createdAt"`
+	UpdatedAt     time.Time `json:"updatedAt"`
+}
+
+type AdequacyAssessmentComplianceRequirement struct {
+	ID                                uuid.UUID `json:"id"`
+	AdequacyAssessmentID              uuid.UUID `json:"adequacyAssessmentId"`
+	SectionID                         uuid.UUID `json:"sectionId"`
+	ApplicableSectionUgandanLaw       string    `json:"applicableSectionUgandanLaw"`
+	ApplicableSectionTargetCountryLaw string    `json:"applicableSectionTargetCountryLaw"`
+	DetailedComplianceAnalysis        string    `json:"detailedComplianceAnalysis"`
+	CreatedAt                         time.Time `json:"createdAt"`
+	UpdatedAt                         time.Time `json:"updatedAt"`
+}
+
+type AdequacyAssessmentDueDiligence struct {
+	ID                          uuid.UUID `json:"id"`
+	AdequacyAssessmentID        uuid.UUID `json:"adequacyAssessmentId"`
+	IsRegistered                bool      `json:"isRegistered"`
+	HasReviewedDocumentPolicies bool      `json:"hasReviewedDocumentPolicies"`
+	HasInvestigatedMediaReports bool      `json:"hasInvestigatedMediaReports"`
+	HasCertifications           bool      `json:"hasCertifications"`
+	CreatedAt                   time.Time `json:"createdAt"`
+	UpdatedAt                   time.Time `json:"updatedAt"`
+}
+
+type AdequacyAssessmentSection struct {
+	ID          uuid.UUID `json:"id"`
+	Description string    `json:"description"`
+	Position    int64     `json:"position"`
+	Status      string    `json:"status"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+}
+
 type AdminUnit struct {
 	ID       uuid.UUID     `json:"id"`
 	Name     string        `json:"name"`

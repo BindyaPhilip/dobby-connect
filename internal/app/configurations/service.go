@@ -55,11 +55,74 @@ type ServiceImp interface {
 	AddLawsForDataCollection(ctx context.Context, request LawsForDataCollectionRequest) (LawsForDataCollectionResponse, pkgErrors.Error)
 	AddDataDisclosurePurposes(ctx context.Context, request DataDisclosurePurposeRequest) (DataDisclosurePurposeResponse, pkgErrors.Error)
 	AddBreachType(ctx context.Context, request BreachTypeRequest) (BreachTypeResponse, pkgErrors.Error)
+
+	DpiaRisks(ctx context.Context, request httpRequests.PagedRequest) ([]DpiaRiskResponse, pkgErrors.Error)
+	AdequacyAssessmentSections(ctx context.Context, request httpRequests.PagedRequest) ([]AdequacyAssessmentSectionResponse, pkgErrors.Error)
 }
 
 type service struct {
 	db     *sql.SqlDB
 	config *config.Config
+}
+
+func (s service) AdequacyAssessmentSections(ctx context.Context, request httpRequests.PagedRequest) ([]AdequacyAssessmentSectionResponse, pkgErrors.Error) {
+	status := request.Status
+	if status == "" {
+		status = utils.StatusActive
+	}
+
+	data, err := s.db.ListAdequacyAssessmentSections(ctx, db.ListAdequacyAssessmentSectionsParams{
+		Column1: request.Search,
+		Column2: status,
+	})
+	if err != nil {
+		if errors2.Is(err, pgx.ErrNoRows) {
+			return []AdequacyAssessmentSectionResponse{}, nil
+		}
+	}
+
+	response := make([]AdequacyAssessmentSectionResponse, 0)
+
+	for _, i := range data {
+		response = append(response, AdequacyAssessmentSectionResponse{
+			Id:          i.ID,
+			Status:      i.Status,
+			Description: i.Description,
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) DpiaRisks(ctx context.Context, request httpRequests.PagedRequest) ([]DpiaRiskResponse, pkgErrors.Error) {
+	status := request.Status
+	if status == "" {
+		status = utils.StatusActive
+	}
+
+	data, err := s.db.ListDpiaRisks(ctx, db.ListDpiaRisksParams{
+		Column1: request.Search,
+		Column2: status,
+	})
+	if err != nil {
+		if errors2.Is(err, pgx.ErrNoRows) {
+			return []DpiaRiskResponse{}, nil
+		}
+	}
+
+	response := make([]DpiaRiskResponse, 0)
+
+	for _, i := range data {
+		response = append(response, DpiaRiskResponse{
+			Id:          i.ID,
+			Name:        i.Name,
+			Status:      i.Status,
+			Description: i.Description.String,
+		})
+	}
+
+	return response, nil
+
 }
 
 func (s service) DeleteBreachType(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {

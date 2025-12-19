@@ -187,10 +187,11 @@ func CleanEmail(email string) string {
 }
 
 const (
-	DataCollectionScopeBreaches         string = "BREACHES"
-	DataCollectionScopePersonalData     string = "PERSONAL"
-	DataCollectionScopeChildren         string = "CHILDREN"
-	DataCollectionScopeSecurityMeasures string = "SECURITY_MEASURES"
+	DataCollectionScopeBreaches                 string = "BREACHES"
+	DataCollectionScopePersonalData             string = "PERSONAL"
+	DataCollectionScopeChildren                 string = "CHILDREN"
+	DataCollectionScopeSecurityMeasures         string = "SECURITY_MEASURES"
+	DataCollectionScopeDpiaProcessingActivities string = "DPIA_PROCESSING_ACTIVITIES"
 )
 
 func TxOptions() pgx.TxOptions {

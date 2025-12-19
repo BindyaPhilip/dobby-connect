@@ -358,13 +358,13 @@ func (s service) SaveBackGroundInformation(ctx context.Context, request Backgrou
 		trackingNumber = app.TrackingNumber
 		registryID = registry.ID
 	} else {
-		breach, err := s.canUpdate(ctx, request.TrackingNumber)
+		dpia, err := s.canUpdate(ctx, request.TrackingNumber)
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
-		appID = breach.ApplicationID
-		registryID = breach.RegistryID
-		trackingNumber = breach.TrackingNumber
+		appID = dpia.ApplicationID
+		registryID = dpia.RegistryID
+		trackingNumber = dpia.TrackingNumber
 	}
 	_, err := s.db.UpsertDpia(ctx, db.UpsertDpiaParams{
 		ApplicationID:                 appID,
@@ -399,7 +399,9 @@ func (s service) SavePrivacyAssessment(ctx context.Context, request PrivacyAsses
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
-	// Upsert containment_recovery
+	if collection.Scope != utils.DataCollectionScopeDpiaProcessingActivities {
+		return "", pkgError.ValidationError[any](errors.New("Invalid scope for the processing activity data"), request)
+	}
 	_, err = s.db.UpsertDpiaPrivacyAssessment(ctx, db.UpsertDpiaPrivacyAssessmentParams{
 		DpiaID:           dpia.ID,
 		DataCollectionID: collection.ID,

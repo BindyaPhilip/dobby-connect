@@ -7,6 +7,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/external"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/accounts"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/addresses"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/adequacy_assessment"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 	applicationqueue "github.com/govnet-pdpo/pdpo-core-api/internal/app/application_queue"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
@@ -49,6 +50,7 @@ type Handler struct {
 	DeRegistrationService     deregistration.DeRegistrationServiceImpl
 	CertificationService      certification.CertificationServiceImpl
 	DpiaService               dpia.DpiaServiceImpl
+	AdequacyAssessmentService adequacy_assessment.AdequacyAssessmentServiceImpl
 }
 
 func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
@@ -77,6 +79,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		DeRegistrationService:     deregistration.NewDeRegistrationServiceImpl(db, config, applicationService, docfy, notify),
 		CertificationService:      certification.NewCertificationServiceImpl(db, config, applicationService, docfy, notify),
 		DpiaService:               dpia.NewDpiaServiceImpl(db, config, applicationService, attachmentService),
+		AdequacyAssessmentService: adequacy_assessment.NewAdequacyAssessmentServiceImpl(db, config, applicationService, attachmentService),
 	}
 
 	handler._initRoutines(db, logger, config)
@@ -103,6 +106,8 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	deregistration.InitializeRoutes(router, h.DeRegistrationService, _transport, authorize)
 	certification.InitializeRoutes(router, h.CertificationService, _transport, authorize)
 	dpia.InitializeRoutes(router, h.DpiaService, _transport, authorize)
+	adequacy_assessment.InitializeRoutes(router, h.AdequacyAssessmentService, _transport, authorize)
+
 }
 
 func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config) {

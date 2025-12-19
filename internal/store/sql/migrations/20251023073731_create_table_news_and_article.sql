@@ -18,7 +18,6 @@ CREATE TABLE news_articles
     title             VARCHAR(200)                   NOT NULL,
     short_description TEXT                           NOT NULL,
     body              TEXT                           NOT NULL,
-
     created_at        timestamptz      DEFAULT now() NOT NULL,
     updated_at        timestamptz      DEFAULT now() NOT NULL,
     CONSTRAINT fk_news_articles_category

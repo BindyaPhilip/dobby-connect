@@ -284,6 +284,10 @@ CREATE TABLE dpia_sign_off_and_record_outcomes
 
 CREATE INDEX idx_dpia_sign_off_dpia_id
     ON dpia_sign_off_and_record_outcomes (dpia_id);
+
+INSERT INTO data_collections (id, name, description, options, status, selection_type, scope)
+VALUES
+    (gen_random_uuid(), 'Select the processing activity(ies) that apply to your operation and are likely to result in high risk to the rights and freedoms of natural persons: *', NULL, '["INNOVATIVE_TECHNOLOGY","DENIAL_OF_SERVICE","LARGE_SCALE_PROFILING","BIOMETRIC DATA","GENETIC_DATA","DATA_MATCHING","INVISIBLE_PROCESSING","TRACKING"]', 'ACTIVE', 'multiple','DPIA_PROCESSING_ACTIVITIES');
 -- +goose StatementEnd
 
 

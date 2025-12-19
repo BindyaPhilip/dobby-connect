@@ -1,0 +1,19 @@
+package adequacy_assessment
+
+import (
+	"net/http"
+
+	"github.com/gorilla/mux"
+	"github.com/govnet-pdpo/pdpo-core-api/api/http/middleware"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpEncoders"
+)
+
+func InitializeRoutes(router *mux.Router, svc AdequacyAssessmentServiceImpl, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) http.Handler {
+	group := router.PathPrefix("/adequacy-assessment").Subrouter()
+	_transport.Post(group, "/requirements", authorize(httpEncoders.EndpointHandler(svc.SaveRequirements)))
+	_transport.Post(group, "/attachments", authorize(httpEncoders.EndpointHandler(svc.SaveAttachments)))
+	_transport.Post(group, "/submit", authorize(httpEncoders.EndpointHandler(svc.Submit)))
+
+	_transport.GetWithQuery(group, "/attachments", authorize(httpEncoders.EndpointHandler(svc.GetAttachments)))
+	return group
+}

@@ -36,6 +36,19 @@ type DpoTitleResponse struct {
 	Status      string    `json:"status"`
 }
 
+type DpiaRiskResponse struct {
+	Id          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	Status      string    `json:"status"`
+}
+
+type AdequacyAssessmentSectionResponse struct {
+	Id          uuid.UUID `json:"id"`
+	Description string    `json:"description"`
+	Status      string    `json:"status"`
+}
+
 type ProfessionalQualificationResponse struct {
 	Id          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`

@@ -1874,11 +1874,11 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 		}
 	}
 
-	attachments, err := qtx.GetAttachmentsByApplicationId(ctx, oldRegistration.ApplicationID)
+	applicationAttachments, err := qtx.GetAttachmentsByApplicationId(ctx, oldRegistration.ApplicationID)
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	for i, att := range attachments {
+	for i, att := range applicationAttachments {
 		_, err = qtx.CreateAttachment(ctx, db.CreateAttachmentParams{
 			ApplicationID: newApplication.ID,
 			FileName:      att.FileName,
