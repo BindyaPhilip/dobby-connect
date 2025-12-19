@@ -1,5 +1,7 @@
 package registration
 
+import _ "github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
+
 // @Summary		Save Entity/Organization Details
 // @Description	Save or update entity/organization registration details
 // @Tags			Registration
@@ -118,11 +120,11 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth
-// @Param			request	body		AttachmentUploadRequest	true	"Attachments data"
-// @Success		200		{object}	map[string]string		"Returns tracking number"
-// @Failure		400		{object}	map[string]string		"Invalid request"
-// @Failure		401		{object}	map[string]string		"Unauthorized"
-// @Failure		500		{object}	map[string]string		"Internal server error"
+// @Param			request	body		attachments.AttachmentUploadRequest	true	"Attachments data"
+// @Success		200		{object}	map[string]string					"Returns tracking number"
+// @Failure		400		{object}	map[string]string					"Invalid request"
+// @Failure		401		{object}	map[string]string					"Unauthorized"
+// @Failure		500		{object}	map[string]string					"Internal server error"
 // @Router			/registration/attachments [post]
 func _() {}
 
@@ -334,11 +336,11 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth
-// @Param			trackingNumber	query		string						true	"Tracking number"
-// @Success		200				{object}	AttachmentUploadResponse	"Registration attachments"
-// @Failure		400				{object}	map[string]string			"Invalid tracking number"
-// @Failure		401				{object}	map[string]string			"Unauthorized"
-// @Failure		404				{object}	map[string]string			"Attachments not found"
-// @Failure		500				{object}	map[string]string			"Internal server error"
+// @Param			trackingNumber	query		string									true	"Tracking number"
+// @Success		200				{object}	attachments.AttachmentUploadResponse	"Registration attachments"
+// @Failure		400				{object}	map[string]string						"Invalid tracking number"
+// @Failure		401				{object}	map[string]string						"Unauthorized"
+// @Failure		404				{object}	map[string]string						"Attachments not found"
+// @Failure		500				{object}	map[string]string						"Internal server error"
 // @Router			/registration/attachments [get]
 func _() {}

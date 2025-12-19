@@ -5154,15 +5154,6 @@ const docTemplate = `{
                     "DeRegistrationService"
                 ],
                 "summary": "Get DeRegistrationService",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Tracking number",
-                        "name": "trackingNumber",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
                 "responses": {
                     "200": {
                         "description": "DeRegistrationService details",
@@ -5354,6 +5345,1195 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Invalid request parameters",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dpia/attachments": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get DPIA attachments by tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DPIA"
+                ],
+                "summary": "Get Attachments",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "DPIA attachments",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentUploadResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Attachments not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Save DPIA attachments and documents",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DPIA"
+                ],
+                "summary": "Save Attachments",
+                "parameters": [
+                    {
+                        "description": "DPIA attachments data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentUploadRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dpia/background-information": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get DPIA background information by tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DPIA"
+                ],
+                "summary": "Get Background Information",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "DPIA background information",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_dpia.BackgroundInformationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Background information not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Save or update DPIA background information",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DPIA"
+                ],
+                "summary": "Save Background Information",
+                "parameters": [
+                    {
+                        "description": "DPIA background information data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_dpia.BackgroundInformationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dpia/consultation-and-rights": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get DPIA consultation and rights by tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DPIA"
+                ],
+                "summary": "Get Consultation and Rights",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "DPIA consultation and rights",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_dpia.ConsultationAndRightsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Consultation and rights not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Save or update DPIA consultation and rights",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DPIA"
+                ],
+                "summary": "Save Consultation and Rights",
+                "parameters": [
+                    {
+                        "description": "DPIA consultation and rights data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_dpia.ConsultationAndRightsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dpia/context-of-processing": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get DPIA context of processing by tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DPIA"
+                ],
+                "summary": "Get Context of Processing",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "DPIA context of processing",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_dpia.ContextOfProcessingResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Context of processing not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Save or update DPIA context of processing",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DPIA"
+                ],
+                "summary": "Save Context of Processing",
+                "parameters": [
+                    {
+                        "description": "DPIA context of processing data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_dpia.ContextOfProcessingRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dpia/nature-of-processing": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get DPIA nature of processing by tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DPIA"
+                ],
+                "summary": "Get Nature of Processing",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "DPIA nature of processing",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_dpia.NatureOfDataProcessingResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nature of processing not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Save or update DPIA nature of processing",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DPIA"
+                ],
+                "summary": "Save Nature of Processing",
+                "parameters": [
+                    {
+                        "description": "DPIA nature of processing data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_dpia.NatureOfDataProcessingRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dpia/privacy-assessment": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get DPIA privacy assessment by tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DPIA"
+                ],
+                "summary": "Get Privacy Assessment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "DPIA privacy assessment",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_dpia.PrivacyAssessmentResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Privacy assessment not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Save or update DPIA privacy assessment",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DPIA"
+                ],
+                "summary": "Save Privacy Assessment",
+                "parameters": [
+                    {
+                        "description": "DPIA privacy assessment data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_dpia.PrivacyAssessmentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dpia/risk-assessment-matrix": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get DPIA risk assessment matrix by tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DPIA"
+                ],
+                "summary": "Get Risk Assessment Matrix",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "DPIA risk assessment matrix",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_dpia.RiskAssessmentMatrixResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Risk assessment matrix not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Save or update DPIA risk assessment matrix",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DPIA"
+                ],
+                "summary": "Save Risk Assessment Matrix",
+                "parameters": [
+                    {
+                        "description": "DPIA risk assessment matrix data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_dpia.RiskAssessmentMatrixRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dpia/scope-of-processing": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get DPIA scope of processing by tracking number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DPIA"
+                ],
+                "summary": "Get Scope of Processing",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "DPIA scope of processing",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_dpia.ScopeOfProcessingResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Scope of processing not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Save or update DPIA scope of processing",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DPIA"
+                ],
+                "summary": "Save Scope of Processing",
+                "parameters": [
+                    {
+                        "description": "DPIA scope of processing data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_dpia.ScopeOfProcessingRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dpia/submit": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Submit DPIA for review and approval",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DPIA"
+                ],
+                "summary": "Submit DPIA",
+                "parameters": [
+                    {
+                        "description": "DPIA submission data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_dpia.SubmitRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns tracking number",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -6578,7 +7758,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Registration attachments",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_registration.AttachmentUploadResponse"
+                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentUploadResponse"
                         }
                     },
                     "400": {
@@ -6643,7 +7823,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_registration.AttachmentUploadRequest"
+                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentUploadRequest"
                         }
                     }
                 ],
@@ -8639,6 +9819,59 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentRequest": {
+            "type": "object",
+            "properties": {
+                "fileName": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentResponse": {
+            "type": "object",
+            "properties": {
+                "fileName": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentUploadRequest": {
+            "type": "object",
+            "properties": {
+                "attachments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentRequest"
+                    }
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentUploadResponse": {
+            "type": "object",
+            "properties": {
+                "attachments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentResponse"
+                    }
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.AuditCategoryTypeEnum": {
             "type": "string",
             "enum": [
@@ -8661,6 +9894,23 @@ const docTemplate = `{
             "x-enum-varnames": [
                 "CertificationTypeEXTRACTFROMREGISTRY",
                 "CertificationTypeCERTIFICATEOFREGISTRATION"
+            ]
+        },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.DpiaDataCollectionFrequency": {
+            "type": "string",
+            "enum": [
+                "once",
+                "daily",
+                "weekly",
+                "monthly",
+                "quarterly"
+            ],
+            "x-enum-varnames": [
+                "DpiaDataCollectionFrequencyOnce",
+                "DpiaDataCollectionFrequencyDaily",
+                "DpiaDataCollectionFrequencyWeekly",
+                "DpiaDataCollectionFrequencyMonthly",
+                "DpiaDataCollectionFrequencyQuarterly"
             ]
         },
         "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.InformationCenterResourceType": {
@@ -10033,6 +11283,9 @@ const docTemplate = `{
         "internal_app_compliance.ComplaincePolicy": {
             "type": "object",
             "properties": {
+                "PolicyFileName": {
+                    "type": "string"
+                },
                 "approvalDate": {
                     "type": "string"
                 },
@@ -10991,6 +12244,626 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_app_dpia.BackgroundInformationRequest": {
+            "type": "object",
+            "properties": {
+                "companyProcessingBenefits": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "dataCollectedSecondaryPurpose": {
+                    "type": "string"
+                },
+                "functionCreepPrevention": {
+                    "type": "string"
+                },
+                "individualProcessingBenefits": {
+                    "type": "string"
+                },
+                "processingActivityDescription": {
+                    "type": "string"
+                },
+                "processingActivityLegalBasis": {
+                    "type": "string"
+                },
+                "processingActivityPurpose": {
+                    "type": "string"
+                },
+                "secondaryProcessingLegalBasis": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.BackgroundInformationResponse": {
+            "type": "object",
+            "properties": {
+                "companyProcessingBenefits": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "dataCollectedSecondaryPurpose": {
+                    "type": "string"
+                },
+                "functionCreepPrevention": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "individualProcessingBenefits": {
+                    "type": "string"
+                },
+                "processingActivityDescription": {
+                    "type": "string"
+                },
+                "processingActivityLegalBasis": {
+                    "type": "string"
+                },
+                "processingActivityPurpose": {
+                    "type": "string"
+                },
+                "secondaryProcessingLegalBasis": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.ConsultationAndRightsRequest": {
+            "type": "object",
+            "properties": {
+                "consentMechanism": {
+                    "type": "string"
+                },
+                "dataSubjectRights": {
+                    "type": "string"
+                },
+                "hasSufficientInformationForTransparency": {
+                    "type": "boolean"
+                },
+                "individualDataControl": {
+                    "type": "string"
+                },
+                "internationalSafeguardMechanisms": {
+                    "type": "string"
+                },
+                "notificationMechanism": {
+                    "type": "string"
+                },
+                "organizationInvolvement": {
+                    "type": "string"
+                },
+                "reliesOnConsent": {
+                    "type": "boolean"
+                },
+                "requiresExpertAssistance": {
+                    "type": "boolean"
+                },
+                "requiresProcessorAssistance": {
+                    "type": "boolean"
+                },
+                "stakeholderConsultation": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                },
+                "unplannedConsultationJustification": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.ConsultationAndRightsResponse": {
+            "type": "object",
+            "properties": {
+                "consentMechanism": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "dataSubjectRights": {
+                    "type": "string"
+                },
+                "hasSufficientInformationForTransparency": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "individualDataControl": {
+                    "type": "string"
+                },
+                "internationalSafeguardMechanisms": {
+                    "type": "string"
+                },
+                "notificationMechanism": {
+                    "type": "string"
+                },
+                "organizationInvolvement": {
+                    "type": "string"
+                },
+                "reliesOnConsent": {
+                    "type": "boolean"
+                },
+                "requiresExpertAssistance": {
+                    "type": "boolean"
+                },
+                "requiresProcessorAssistance": {
+                    "type": "boolean"
+                },
+                "stakeholderConsultation": {
+                    "type": "string"
+                },
+                "unplannedConsultationJustification": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.ContextOfProcessingRequest": {
+            "type": "object",
+            "properties": {
+                "adheresToApprovedCodeOfConduct": {
+                    "type": "boolean"
+                },
+                "dataAccuracyMeasures": {
+                    "type": "string"
+                },
+                "hasPublicConcern": {
+                    "type": "boolean"
+                },
+                "includesChildrenOrVulnerableData": {
+                    "type": "boolean"
+                },
+                "individualDataControl": {
+                    "type": "string"
+                },
+                "individualRelationship": {
+                    "type": "string"
+                },
+                "individualsArePaid": {
+                    "type": "boolean"
+                },
+                "individualsExpectDataUsage": {
+                    "type": "boolean"
+                },
+                "isNovelProcessing": {
+                    "type": "boolean"
+                },
+                "otherIndividualRelationship": {
+                    "type": "string"
+                },
+                "priorRiskAndInnovationAssessment": {
+                    "type": "string"
+                },
+                "stateOfTechnology": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.ContextOfProcessingResponse": {
+            "type": "object",
+            "properties": {
+                "adheresToApprovedCodeOfConduct": {
+                    "type": "boolean"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "dataAccuracyMeasures": {
+                    "type": "string"
+                },
+                "hasPublicConcern": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "includesChildrenOrVulnerableData": {
+                    "type": "boolean"
+                },
+                "individualDataControl": {
+                    "type": "string"
+                },
+                "individualRelationship": {
+                    "type": "string"
+                },
+                "individualsArePaid": {
+                    "type": "boolean"
+                },
+                "individualsExpectDataUsage": {
+                    "type": "boolean"
+                },
+                "isNovelProcessing": {
+                    "type": "boolean"
+                },
+                "otherIndividualRelationship": {
+                    "type": "string"
+                },
+                "priorRiskAndInnovationAssessment": {
+                    "type": "string"
+                },
+                "stateOfTechnology": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.NatureOfDataProcessingRequest": {
+            "type": "object",
+            "properties": {
+                "dataAutomatedDecisionsProcessing": {
+                    "type": "string"
+                },
+                "dataDeletionProtocol": {
+                    "type": "string"
+                },
+                "dataRecipients": {
+                    "type": "string"
+                },
+                "dataSources": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "dataSourcesOtherDescription": {
+                    "type": "string"
+                },
+                "dataThirdPartyRecipients": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.NatureOfDataProcessingResponse": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "dataAutomatedDecisionsProcessing": {
+                    "type": "string"
+                },
+                "dataDeletionProtocol": {
+                    "type": "string"
+                },
+                "dataRecipients": {
+                    "type": "string"
+                },
+                "dataSources": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "dataSourcesOtherDescription": {
+                    "type": "string"
+                },
+                "dataThirdPartyRecipients": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.PrivacyAssessmentRequest": {
+            "type": "object",
+            "properties": {
+                "dataCollectionId": {
+                    "type": "string"
+                },
+                "dpiaPlace": {
+                    "type": "string"
+                },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.PrivacyAssessmentResponse": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "dataCollectionId": {
+                    "type": "string"
+                },
+                "dpiaPlace": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.RiskActionPlan": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "responsible": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.RiskAssessment": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "likelyHood": {
+                    "type": "integer"
+                },
+                "overall": {
+                    "type": "integer"
+                },
+                "riskId": {
+                    "type": "string"
+                },
+                "severity": {
+                    "type": "integer"
+                }
+            }
+        },
+        "internal_app_dpia.RiskAssessmentMatrixRequest": {
+            "type": "object",
+            "properties": {
+                "actionPlans": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_dpia.RiskActionPlan"
+                    }
+                },
+                "consultations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_dpia.RiskConsultation"
+                    }
+                },
+                "risks": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_dpia.RiskAssessment"
+                    }
+                },
+                "signOffData": {
+                    "$ref": "#/definitions/internal_app_dpia.SignOffData"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.RiskAssessmentMatrixResponse": {
+            "type": "object",
+            "properties": {
+                "actionPlans": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_dpia.RiskActionPlan"
+                    }
+                },
+                "consultations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_dpia.RiskConsultation"
+                    }
+                },
+                "risks": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_dpia.RiskAssessment"
+                    }
+                },
+                "signOffData": {
+                    "$ref": "#/definitions/internal_app_dpia.SignOffData"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.RiskConsultation": {
+            "type": "object",
+            "properties": {
+                "adviceSummary": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "peopleInvolved": {
+                    "type": "string"
+                },
+                "signoffData": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.ScopeOfProcessingRequest": {
+            "type": "object",
+            "properties": {
+                "dataCollectionFrequency": {
+                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.DpiaDataCollectionFrequency"
+                },
+                "dataCollectionProcedure": {
+                    "type": "string"
+                },
+                "dataProcessingJustification": {
+                    "type": "string"
+                },
+                "geographicalScopeAndRegulatoryImpact": {
+                    "type": "string"
+                },
+                "personalData": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest"
+                    }
+                },
+                "processingIntrusivenessAssessment": {
+                    "type": "string"
+                },
+                "retentionJustification": {
+                    "type": "string"
+                },
+                "retentionPolicy": {
+                    "type": "string"
+                },
+                "storageMethodsAndSecurity": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.ScopeOfProcessingResponse": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "dataCollectionFrequency": {
+                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.DpiaDataCollectionFrequency"
+                },
+                "dataCollectionProcedure": {
+                    "type": "string"
+                },
+                "dataProcessingJustification": {
+                    "type": "string"
+                },
+                "geographicalScopeAndRegulatoryImpact": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "processingIntrusivenessAssessment": {
+                    "type": "string"
+                },
+                "retentionJustification": {
+                    "type": "string"
+                },
+                "retentionPolicy": {
+                    "type": "string"
+                },
+                "storageMethodsAndSecurity": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.SignOffData": {
+            "type": "object",
+            "properties": {
+                "dpiaReviewedAt": {
+                    "type": "string"
+                },
+                "dpiaReviewedBy": {
+                    "type": "string"
+                },
+                "dpiaReviewedNotes": {
+                    "type": "string"
+                },
+                "dpoAdviceProvidedAt": {
+                    "type": "string"
+                },
+                "dpoAdviceProvidedNotes": {
+                    "type": "string"
+                },
+                "dpoAdviceSummary": {
+                    "type": "string"
+                },
+                "measuresApprovedAt": {
+                    "type": "string"
+                },
+                "measuresApprovedBy": {
+                    "type": "string"
+                },
+                "measuresApprovedNotes": {
+                    "type": "string"
+                },
+                "residualRisksApprovedAt": {
+                    "type": "string"
+                },
+                "residualRisksApprovedBy": {
+                    "type": "string"
+                },
+                "residualRisksApprovedNotes": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.SubmitRequest": {
+            "type": "object",
+            "properties": {
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
         "internal_app_information_centers.CategoryRequest": {
             "type": "object",
             "required": [
@@ -11242,62 +13115,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_registration.AttachmentRequest": {
-            "type": "object",
-            "properties": {
-                "fileName": {
-                    "type": "string"
-                },
-                "key": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_registration.AttachmentResponse": {
-            "type": "object",
-            "properties": {
-                "fileName": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "key": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_registration.AttachmentUploadRequest": {
-            "type": "object",
-            "required": [
-                "attachments"
-            ],
-            "properties": {
-                "attachments": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_registration.AttachmentRequest"
-                    }
-                },
-                "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_registration.AttachmentUploadResponse": {
-            "type": "object",
-            "properties": {
-                "attachments": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_registration.AttachmentResponse"
-                    }
-                },
-                "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
         "internal_app_registration.ClassificationResponse": {
             "type": "object",
             "properties": {
@@ -11311,11 +13128,6 @@ const docTemplate = `{
         },
         "internal_app_registration.DataCategoryRequest": {
             "type": "object",
-            "required": [
-                "dataCategories",
-                "dataSources",
-                "trackingNumber"
-            ],
             "properties": {
                 "dataCategories": {
                     "type": "array",
@@ -11366,14 +13178,6 @@ const docTemplate = `{
         },
         "internal_app_registration.DataCollectionPurposeRequest": {
             "type": "object",
-            "required": [
-                "lawForDataCollectionId",
-                "percentageAnnualGrowth",
-                "purpose",
-                "retentionPeriod",
-                "totalRecords",
-                "trackingNumber"
-            ],
             "properties": {
                 "lawForDataCollectionId": {
                     "type": "string"
@@ -11423,9 +13227,6 @@ const docTemplate = `{
         },
         "internal_app_registration.DataDisclosureTransferRequest": {
             "type": "object",
-            "required": [
-                "trackingNumber"
-            ],
             "properties": {
                 "bodies": {
                     "type": "array",
@@ -11540,20 +13341,6 @@ const docTemplate = `{
         },
         "internal_app_registration.DpoDetailsRequest": {
             "type": "object",
-            "required": [
-                "certifications",
-                "countryId",
-                "email",
-                "firstName",
-                "lastName",
-                "memberships",
-                "phone",
-                "qualifications",
-                "titleId",
-                "trackingNumber",
-                "type",
-                "villageId"
-            ],
             "properties": {
                 "certifications": {
                     "type": "array",
@@ -11677,19 +13464,6 @@ const docTemplate = `{
         },
         "internal_app_registration.EntityRegistrationRequest": {
             "type": "object",
-            "required": [
-                "category",
-                "classificationId",
-                "entityType",
-                "nationalityId",
-                "natureOfBusinessId",
-                "organizationName",
-                "phone",
-                "primaryRegulatorId",
-                "registrationNumber",
-                "streetAddress",
-                "villageId"
-            ],
             "properties": {
                 "category": {
                     "type": "array",
@@ -11784,20 +13558,6 @@ const docTemplate = `{
         },
         "internal_app_registration.IndividualRegistrationRequest": {
             "type": "object",
-            "required": [
-                "category",
-                "classificationId",
-                "firstName",
-                "idNumber",
-                "idType",
-                "lastName",
-                "nationalityId",
-                "natureOfBusinessId",
-                "phone",
-                "primaryRegulatorId",
-                "streetAddress",
-                "villageId"
-            ],
             "properties": {
                 "category": {
                     "type": "array",
@@ -11984,10 +13744,6 @@ const docTemplate = `{
         },
         "internal_app_registration.SecurityMeasuresRequest": {
             "type": "object",
-            "required": [
-                "dataCategories",
-                "trackingNumber"
-            ],
             "properties": {
                 "dataCategories": {
                     "type": "array",

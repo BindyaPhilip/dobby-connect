@@ -24,11 +24,11 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth
-// @Success		200				{object}	DeRegistrationResponse	"DeRegistrationService details"
-// @Failure		400				{object}	map[string]string		"Invalid tracking number"
-// @Failure		401				{object}	map[string]string		"Unauthorized"
-// @Failure		404				{object}	map[string]string		"DeRegistrationService not found"
-// @Failure		500				{object}	map[string]string		"Internal server error"
+// @Success		200	{object}	DeRegistrationResponse	"DeRegistrationService details"
+// @Failure		400	{object}	map[string]string		"Invalid tracking number"
+// @Failure		401	{object}	map[string]string		"Unauthorized"
+// @Failure		404	{object}	map[string]string		"DeRegistrationService not found"
+// @Failure		500	{object}	map[string]string		"Internal server error"
 // @Router			/deregistration/list [get]
 func _() {}
 

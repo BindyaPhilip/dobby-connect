@@ -26,6 +26,40 @@ definitions:
       villageId:
         type: string
     type: object
+  github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentRequest:
+    properties:
+      fileName:
+        type: string
+      key:
+        type: string
+    type: object
+  github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentResponse:
+    properties:
+      fileName:
+        type: string
+      id:
+        type: string
+      key:
+        type: string
+    type: object
+  github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentUploadRequest:
+    properties:
+      attachments:
+        items:
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentRequest'
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentUploadResponse:
+    properties:
+      attachments:
+        items:
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentResponse'
+        type: array
+      trackingNumber:
+        type: string
+    type: object
   github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.AuditCategoryTypeEnum:
     enum:
     - 1st_party
@@ -44,6 +78,20 @@ definitions:
     x-enum-varnames:
     - CertificationTypeEXTRACTFROMREGISTRY
     - CertificationTypeCERTIFICATEOFREGISTRATION
+  github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.DpiaDataCollectionFrequency:
+    enum:
+    - once
+    - daily
+    - weekly
+    - monthly
+    - quarterly
+    type: string
+    x-enum-varnames:
+    - DpiaDataCollectionFrequencyOnce
+    - DpiaDataCollectionFrequencyDaily
+    - DpiaDataCollectionFrequencyWeekly
+    - DpiaDataCollectionFrequencyMonthly
+    - DpiaDataCollectionFrequencyQuarterly
   github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.InformationCenterResourceType:
     enum:
     - PDF
@@ -952,6 +1000,8 @@ definitions:
     type: object
   internal_app_compliance.ComplaincePolicy:
     properties:
+      PolicyFileName:
+        type: string
       approvalDate:
         type: string
       attachments:
@@ -1575,6 +1625,413 @@ definitions:
       trackingNumber:
         type: string
     type: object
+  internal_app_dpia.BackgroundInformationRequest:
+    properties:
+      companyProcessingBenefits:
+        type: string
+      createdAt:
+        type: string
+      dataCollectedSecondaryPurpose:
+        type: string
+      functionCreepPrevention:
+        type: string
+      individualProcessingBenefits:
+        type: string
+      processingActivityDescription:
+        type: string
+      processingActivityLegalBasis:
+        type: string
+      processingActivityPurpose:
+        type: string
+      secondaryProcessingLegalBasis:
+        type: string
+      trackingNumber:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  internal_app_dpia.BackgroundInformationResponse:
+    properties:
+      companyProcessingBenefits:
+        type: string
+      createdAt:
+        type: string
+      dataCollectedSecondaryPurpose:
+        type: string
+      functionCreepPrevention:
+        type: string
+      id:
+        type: string
+      individualProcessingBenefits:
+        type: string
+      processingActivityDescription:
+        type: string
+      processingActivityLegalBasis:
+        type: string
+      processingActivityPurpose:
+        type: string
+      secondaryProcessingLegalBasis:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  internal_app_dpia.ConsultationAndRightsRequest:
+    properties:
+      consentMechanism:
+        type: string
+      dataSubjectRights:
+        type: string
+      hasSufficientInformationForTransparency:
+        type: boolean
+      individualDataControl:
+        type: string
+      internationalSafeguardMechanisms:
+        type: string
+      notificationMechanism:
+        type: string
+      organizationInvolvement:
+        type: string
+      reliesOnConsent:
+        type: boolean
+      requiresExpertAssistance:
+        type: boolean
+      requiresProcessorAssistance:
+        type: boolean
+      stakeholderConsultation:
+        type: string
+      trackingNumber:
+        type: string
+      unplannedConsultationJustification:
+        type: string
+    type: object
+  internal_app_dpia.ConsultationAndRightsResponse:
+    properties:
+      consentMechanism:
+        type: string
+      createdAt:
+        type: string
+      dataSubjectRights:
+        type: string
+      hasSufficientInformationForTransparency:
+        type: boolean
+      id:
+        type: string
+      individualDataControl:
+        type: string
+      internationalSafeguardMechanisms:
+        type: string
+      notificationMechanism:
+        type: string
+      organizationInvolvement:
+        type: string
+      reliesOnConsent:
+        type: boolean
+      requiresExpertAssistance:
+        type: boolean
+      requiresProcessorAssistance:
+        type: boolean
+      stakeholderConsultation:
+        type: string
+      unplannedConsultationJustification:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  internal_app_dpia.ContextOfProcessingRequest:
+    properties:
+      adheresToApprovedCodeOfConduct:
+        type: boolean
+      dataAccuracyMeasures:
+        type: string
+      hasPublicConcern:
+        type: boolean
+      includesChildrenOrVulnerableData:
+        type: boolean
+      individualDataControl:
+        type: string
+      individualRelationship:
+        type: string
+      individualsArePaid:
+        type: boolean
+      individualsExpectDataUsage:
+        type: boolean
+      isNovelProcessing:
+        type: boolean
+      otherIndividualRelationship:
+        type: string
+      priorRiskAndInnovationAssessment:
+        type: string
+      stateOfTechnology:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_dpia.ContextOfProcessingResponse:
+    properties:
+      adheresToApprovedCodeOfConduct:
+        type: boolean
+      createdAt:
+        type: string
+      dataAccuracyMeasures:
+        type: string
+      hasPublicConcern:
+        type: boolean
+      id:
+        type: string
+      includesChildrenOrVulnerableData:
+        type: boolean
+      individualDataControl:
+        type: string
+      individualRelationship:
+        type: string
+      individualsArePaid:
+        type: boolean
+      individualsExpectDataUsage:
+        type: boolean
+      isNovelProcessing:
+        type: boolean
+      otherIndividualRelationship:
+        type: string
+      priorRiskAndInnovationAssessment:
+        type: string
+      stateOfTechnology:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  internal_app_dpia.NatureOfDataProcessingRequest:
+    properties:
+      dataAutomatedDecisionsProcessing:
+        type: string
+      dataDeletionProtocol:
+        type: string
+      dataRecipients:
+        type: string
+      dataSources:
+        items:
+          type: string
+        type: array
+      dataSourcesOtherDescription:
+        type: string
+      dataThirdPartyRecipients:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_dpia.NatureOfDataProcessingResponse:
+    properties:
+      createdAt:
+        type: string
+      dataAutomatedDecisionsProcessing:
+        type: string
+      dataDeletionProtocol:
+        type: string
+      dataRecipients:
+        type: string
+      dataSources:
+        items:
+          type: string
+        type: array
+      dataSourcesOtherDescription:
+        type: string
+      dataThirdPartyRecipients:
+        type: string
+      id:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  internal_app_dpia.PrivacyAssessmentRequest:
+    properties:
+      dataCollectionId:
+        type: string
+      dpiaPlace:
+        type: string
+      options:
+        items:
+          type: string
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_dpia.PrivacyAssessmentResponse:
+    properties:
+      createdAt:
+        type: string
+      dataCollectionId:
+        type: string
+      dpiaPlace:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      options:
+        items:
+          type: string
+        type: array
+      updatedAt:
+        type: string
+    type: object
+  internal_app_dpia.RiskActionPlan:
+    properties:
+      action:
+        type: string
+      date:
+        type: string
+      id:
+        type: string
+      responsible:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_dpia.RiskAssessment:
+    properties:
+      id:
+        type: string
+      likelyHood:
+        type: integer
+      overall:
+        type: integer
+      riskId:
+        type: string
+      severity:
+        type: integer
+    type: object
+  internal_app_dpia.RiskAssessmentMatrixRequest:
+    properties:
+      actionPlans:
+        items:
+          $ref: '#/definitions/internal_app_dpia.RiskActionPlan'
+        type: array
+      consultations:
+        items:
+          $ref: '#/definitions/internal_app_dpia.RiskConsultation'
+        type: array
+      risks:
+        items:
+          $ref: '#/definitions/internal_app_dpia.RiskAssessment'
+        type: array
+      signOffData:
+        $ref: '#/definitions/internal_app_dpia.SignOffData'
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_dpia.RiskAssessmentMatrixResponse:
+    properties:
+      actionPlans:
+        items:
+          $ref: '#/definitions/internal_app_dpia.RiskActionPlan'
+        type: array
+      consultations:
+        items:
+          $ref: '#/definitions/internal_app_dpia.RiskConsultation'
+        type: array
+      risks:
+        items:
+          $ref: '#/definitions/internal_app_dpia.RiskAssessment'
+        type: array
+      signOffData:
+        $ref: '#/definitions/internal_app_dpia.SignOffData'
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_dpia.RiskConsultation:
+    properties:
+      adviceSummary:
+        type: string
+      id:
+        type: string
+      peopleInvolved:
+        type: string
+      signoffData:
+        type: string
+      type:
+        type: string
+    type: object
+  internal_app_dpia.ScopeOfProcessingRequest:
+    properties:
+      dataCollectionFrequency:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.DpiaDataCollectionFrequency'
+      dataCollectionProcedure:
+        type: string
+      dataProcessingJustification:
+        type: string
+      geographicalScopeAndRegulatoryImpact:
+        type: string
+      personalData:
+        items:
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryRequest'
+        type: array
+      processingIntrusivenessAssessment:
+        type: string
+      retentionJustification:
+        type: string
+      retentionPolicy:
+        type: string
+      storageMethodsAndSecurity:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_dpia.ScopeOfProcessingResponse:
+    properties:
+      createdAt:
+        type: string
+      dataCollectionFrequency:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.DpiaDataCollectionFrequency'
+      dataCollectionProcedure:
+        type: string
+      dataProcessingJustification:
+        type: string
+      geographicalScopeAndRegulatoryImpact:
+        type: string
+      id:
+        type: string
+      processingIntrusivenessAssessment:
+        type: string
+      retentionJustification:
+        type: string
+      retentionPolicy:
+        type: string
+      storageMethodsAndSecurity:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  internal_app_dpia.SignOffData:
+    properties:
+      dpiaReviewedAt:
+        type: string
+      dpiaReviewedBy:
+        type: string
+      dpiaReviewedNotes:
+        type: string
+      dpoAdviceProvidedAt:
+        type: string
+      dpoAdviceProvidedNotes:
+        type: string
+      dpoAdviceSummary:
+        type: string
+      measuresApprovedAt:
+        type: string
+      measuresApprovedBy:
+        type: string
+      measuresApprovedNotes:
+        type: string
+      residualRisksApprovedAt:
+        type: string
+      residualRisksApprovedBy:
+        type: string
+      residualRisksApprovedNotes:
+        type: string
+    type: object
+  internal_app_dpia.SubmitRequest:
+    properties:
+      trackingNumber:
+        type: string
+    type: object
   internal_app_information_centers.CategoryRequest:
     properties:
       icon:
@@ -1743,42 +2200,6 @@ definitions:
     - prn
     - trackingNumber
     type: object
-  internal_app_registration.AttachmentRequest:
-    properties:
-      fileName:
-        type: string
-      key:
-        type: string
-    type: object
-  internal_app_registration.AttachmentResponse:
-    properties:
-      fileName:
-        type: string
-      id:
-        type: string
-      key:
-        type: string
-    type: object
-  internal_app_registration.AttachmentUploadRequest:
-    properties:
-      attachments:
-        items:
-          $ref: '#/definitions/internal_app_registration.AttachmentRequest'
-        type: array
-      trackingNumber:
-        type: string
-    required:
-    - attachments
-    type: object
-  internal_app_registration.AttachmentUploadResponse:
-    properties:
-      attachments:
-        items:
-          $ref: '#/definitions/internal_app_registration.AttachmentResponse'
-        type: array
-      trackingNumber:
-        type: string
-    type: object
   internal_app_registration.ClassificationResponse:
     properties:
       description:
@@ -1800,10 +2221,6 @@ definitions:
         type: string
       trackingNumber:
         type: string
-    required:
-    - dataCategories
-    - dataSources
-    - trackingNumber
     type: object
   internal_app_registration.DataCategoryResponse:
     properties:
@@ -1837,13 +2254,6 @@ definitions:
         type: integer
       trackingNumber:
         type: string
-    required:
-    - lawForDataCollectionId
-    - percentageAnnualGrowth
-    - purpose
-    - retentionPeriod
-    - totalRecords
-    - trackingNumber
     type: object
   internal_app_registration.DataCollectionPurposeResponse:
     properties:
@@ -1876,8 +2286,6 @@ definitions:
         type: string
       transferDataOutside:
         type: boolean
-    required:
-    - trackingNumber
     type: object
   internal_app_registration.DataDisclosureTransferResponse:
     properties:
@@ -1977,19 +2385,6 @@ definitions:
         type: string
       yearsOfExperience:
         type: integer
-    required:
-    - certifications
-    - countryId
-    - email
-    - firstName
-    - lastName
-    - memberships
-    - phone
-    - qualifications
-    - titleId
-    - trackingNumber
-    - type
-    - villageId
     type: object
   internal_app_registration.DpoDetailsResponse:
     properties:
@@ -2065,18 +2460,6 @@ definitions:
         type: string
       villageId:
         type: string
-    required:
-    - category
-    - classificationId
-    - entityType
-    - nationalityId
-    - natureOfBusinessId
-    - organizationName
-    - phone
-    - primaryRegulatorId
-    - registrationNumber
-    - streetAddress
-    - villageId
     type: object
   internal_app_registration.EntityRegistrationResponse:
     properties:
@@ -2142,19 +2525,6 @@ definitions:
         type: string
       villageId:
         type: string
-    required:
-    - category
-    - classificationId
-    - firstName
-    - idNumber
-    - idType
-    - lastName
-    - nationalityId
-    - natureOfBusinessId
-    - phone
-    - primaryRegulatorId
-    - streetAddress
-    - villageId
     type: object
   internal_app_registration.IndividualRegistrationResponse:
     properties:
@@ -2252,9 +2622,6 @@ definitions:
         type: array
       trackingNumber:
         type: string
-    required:
-    - dataCategories
-    - trackingNumber
     type: object
   internal_app_registration.SecurityMeasuresResponse:
     properties:
@@ -5727,12 +6094,6 @@ paths:
       consumes:
       - application/json
       description: Get DeRegistrationService details by tracking number
-      parameters:
-      - description: Tracking number
-        in: query
-        name: trackingNumber
-        required: true
-        type: string
       produces:
       - application/json
       responses:
@@ -5881,6 +6242,770 @@ paths:
       summary: Get User's DeRegistrations
       tags:
       - DeRegistrationService
+  /dpia/attachments:
+    get:
+      consumes:
+      - application/json
+      description: Get DPIA attachments by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: DPIA attachments
+          schema:
+            $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentUploadResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Attachments not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Attachments
+      tags:
+      - DPIA
+    post:
+      consumes:
+      - application/json
+      description: Save DPIA attachments and documents
+      parameters:
+      - description: DPIA attachments data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentUploadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Attachments
+      tags:
+      - DPIA
+  /dpia/background-information:
+    get:
+      consumes:
+      - application/json
+      description: Get DPIA background information by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: DPIA background information
+          schema:
+            $ref: '#/definitions/internal_app_dpia.BackgroundInformationResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Background information not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Background Information
+      tags:
+      - DPIA
+    post:
+      consumes:
+      - application/json
+      description: Save or update DPIA background information
+      parameters:
+      - description: DPIA background information data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_dpia.BackgroundInformationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Background Information
+      tags:
+      - DPIA
+  /dpia/consultation-and-rights:
+    get:
+      consumes:
+      - application/json
+      description: Get DPIA consultation and rights by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: DPIA consultation and rights
+          schema:
+            $ref: '#/definitions/internal_app_dpia.ConsultationAndRightsResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Consultation and rights not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Consultation and Rights
+      tags:
+      - DPIA
+    post:
+      consumes:
+      - application/json
+      description: Save or update DPIA consultation and rights
+      parameters:
+      - description: DPIA consultation and rights data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_dpia.ConsultationAndRightsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Consultation and Rights
+      tags:
+      - DPIA
+  /dpia/context-of-processing:
+    get:
+      consumes:
+      - application/json
+      description: Get DPIA context of processing by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: DPIA context of processing
+          schema:
+            $ref: '#/definitions/internal_app_dpia.ContextOfProcessingResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Context of processing not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Context of Processing
+      tags:
+      - DPIA
+    post:
+      consumes:
+      - application/json
+      description: Save or update DPIA context of processing
+      parameters:
+      - description: DPIA context of processing data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_dpia.ContextOfProcessingRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Context of Processing
+      tags:
+      - DPIA
+  /dpia/nature-of-processing:
+    get:
+      consumes:
+      - application/json
+      description: Get DPIA nature of processing by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: DPIA nature of processing
+          schema:
+            $ref: '#/definitions/internal_app_dpia.NatureOfDataProcessingResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Nature of processing not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Nature of Processing
+      tags:
+      - DPIA
+    post:
+      consumes:
+      - application/json
+      description: Save or update DPIA nature of processing
+      parameters:
+      - description: DPIA nature of processing data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_dpia.NatureOfDataProcessingRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Nature of Processing
+      tags:
+      - DPIA
+  /dpia/privacy-assessment:
+    get:
+      consumes:
+      - application/json
+      description: Get DPIA privacy assessment by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: DPIA privacy assessment
+          schema:
+            $ref: '#/definitions/internal_app_dpia.PrivacyAssessmentResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Privacy assessment not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Privacy Assessment
+      tags:
+      - DPIA
+    post:
+      consumes:
+      - application/json
+      description: Save or update DPIA privacy assessment
+      parameters:
+      - description: DPIA privacy assessment data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_dpia.PrivacyAssessmentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Privacy Assessment
+      tags:
+      - DPIA
+  /dpia/risk-assessment-matrix:
+    get:
+      consumes:
+      - application/json
+      description: Get DPIA risk assessment matrix by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: DPIA risk assessment matrix
+          schema:
+            $ref: '#/definitions/internal_app_dpia.RiskAssessmentMatrixResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Risk assessment matrix not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Risk Assessment Matrix
+      tags:
+      - DPIA
+    post:
+      consumes:
+      - application/json
+      description: Save or update DPIA risk assessment matrix
+      parameters:
+      - description: DPIA risk assessment matrix data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_dpia.RiskAssessmentMatrixRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Risk Assessment Matrix
+      tags:
+      - DPIA
+  /dpia/scope-of-processing:
+    get:
+      consumes:
+      - application/json
+      description: Get DPIA scope of processing by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: DPIA scope of processing
+          schema:
+            $ref: '#/definitions/internal_app_dpia.ScopeOfProcessingResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Scope of processing not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Scope of Processing
+      tags:
+      - DPIA
+    post:
+      consumes:
+      - application/json
+      description: Save or update DPIA scope of processing
+      parameters:
+      - description: DPIA scope of processing data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_dpia.ScopeOfProcessingRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Scope of Processing
+      tags:
+      - DPIA
+  /dpia/submit:
+    post:
+      consumes:
+      - application/json
+      description: Submit DPIA for review and approval
+      parameters:
+      - description: DPIA submission data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_dpia.SubmitRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Submit DPIA
+      tags:
+      - DPIA
   /information_center/categories:
     get:
       consumes:
@@ -6669,7 +7794,7 @@ paths:
         "200":
           description: Registration attachments
           schema:
-            $ref: '#/definitions/internal_app_registration.AttachmentUploadResponse'
+            $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentUploadResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -6709,7 +7834,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_registration.AttachmentUploadRequest'
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentUploadRequest'
       produces:
       - application/json
       responses:

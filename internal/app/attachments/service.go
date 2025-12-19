@@ -2,10 +2,11 @@ package attachments
 
 import (
 	"context"
+	"path/filepath"
+
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/pkg/errors"
-	"path/filepath"
 
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"

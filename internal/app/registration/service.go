@@ -5,10 +5,11 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
 	"math"
 	"strings"
 	"time"
+
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
 
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/addresses"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
