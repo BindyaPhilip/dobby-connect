@@ -1475,7 +1475,7 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 			NewValue:  registration.IsBanking,
 		})
 	}
-	if oldRegistration.VillageID != registration.VillageID {
+	if oldRegistration.VillageID.UUID != registration.VillageID.UUID {
 		oldVillage, err := qtx.GetAdminUnitByID(ctx, oldRegistration.VillageID.UUID)
 		if err != nil {
 			return utils.SectionsChangesMade{}, err

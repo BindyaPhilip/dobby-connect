@@ -1,65 +1,308 @@
--- -- +goose Up
--- -- +goose StatementBegin
--- CREATE TABLE data_protection_impact_assessment
--- (
---     id                               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
---     application_id                   UUID                           NOT NULL REFERENCES applications (id)
---         ON DELETE CASCADE ON UPDATE CASCADE,
---     processing_activity_description  TEXT                           NOT NULL,
---     processing_activity_purpose      TEXT                           NOT NULL,
---     processing_activity_legal_basis  TEXT                           NOT NULL,
---     data_collected_secondary_purpose TEXT                           NOT NULL,
---     secondary_processing_legal_basis TEXT                           NOT NULL,
---     function_creep_prevention        TEXT                           NOT NULL,
---     individual_processing_benefits   TEXT                           NOT NULL,
---     company_processing_benefits      TEXT                           NOT NULL,
---     created_at                       TIMESTAMPTZ      DEFAULT NOW() NOT NULL,
---     updated_at                       TIMESTAMPTZ      DEFAULT NOW() NOT NULL,
---
---     CONSTRAINT uq_dpia_application_id UNIQUE (application_id)
--- );
---
--- CREATE TABLE dpia_privacy_questions
--- (
---     id                 UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
---     dpia_id            UUID         NOT NULL UNIQUE REFERENCES data_protection_impact_assessment (id)
---         ON DELETE CASCADE ON UPDATE CASCADE,
---     data_collection_id UUID         NOT NULL REFERENCES data_collections (id) ON DELETE RESTRICT ON UPDATE CASCADE,
---     name               VARCHAR(255) NOT NULL,
---     options            JSONB        NOT NULL,
---     dpia_place TEXT,
---     created_at         TIMESTAMP    NOT NULL DEFAULT now(),
---     updated_at         TIMESTAMP    NOT NULL DEFAULT now(),
---     UNIQUE (dpia_id, data_collection_id)
--- );
---
--- CREATE TABLE dpia_processing_scope
--- (
---     id                 UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
---     dpia_id            UUID         NOT NULL UNIQUE REFERENCES data_protection_impact_assessment (id)
---         ON DELETE CASCADE ON UPDATE CASCADE,
---
---
---     created_at         TIMESTAMP    NOT NULL DEFAULT now(),
---     updated_at         TIMESTAMP    NOT NULL DEFAULT now()
--- );
---
--- -- Indexes
--- CREATE INDEX idx_rcd_dpia_id ON dpia_privacy_questions (dpia_id);
--- CREATE INDEX idx_rcd_data_collection_id ON dpia_privacy_questions (data_collection_id);
--- CREATE INDEX idx_rcd_name ON dpia_privacy_questions (name);
---
--- CREATE TABLE dpia_privacy_assessment
--- (
---     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
---     dpia_id    UUID NOT NULL UNIQUE REFERENCES data_protection_impact_assessment (id) ON DELETE CASCADE ON UPDATE CASCADE,
---
---     created_at TIMESTAMPTZ      DEFAULT NOW() NOT NULL,
---     updated_at TIMESTAMPTZ      DEFAULT NOW() NOT NULL
--- );
--- -- +goose StatementEnd
---
--- -- +goose Down
--- -- +goose StatementBegin
--- SELECT 'down SQL query';
--- -- +goose StatementEnd
+-- +goose Up
+-- +goose StatementBegin
+
+CREATE TABLE data_protection_impact_assessment
+(
+    id                               UUID PRIMARY KEY     DEFAULT gen_random_uuid(),
+    application_id                   UUID        NOT NULL
+        REFERENCES applications (id)
+            ON DELETE CASCADE
+            ON UPDATE CASCADE,
+    registry_id                      UUID        NOT NULL REFERENCES registry (id) ON DELETE CASCADE,
+    processing_activity_description  TEXT        NOT NULL,
+    processing_activity_purpose      TEXT        NOT NULL,
+    processing_activity_legal_basis  TEXT        NOT NULL,
+    data_collected_secondary_purpose TEXT        NOT NULL,
+    secondary_processing_legal_basis TEXT        NOT NULL,
+    function_creep_prevention        TEXT        NOT NULL,
+    individual_processing_benefits   TEXT        NOT NULL,
+    company_processing_benefits      TEXT        NOT NULL,
+    created_at                       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at                       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_dpia_application_id UNIQUE (application_id)
+);
+
+CREATE INDEX idx_dpia_application_id
+    ON data_protection_impact_assessment (application_id);
+
+CREATE TABLE dpia_privacy_assessment
+(
+    id                 UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
+    dpia_id            UUID         NOT NULL UNIQUE
+        REFERENCES data_protection_impact_assessment (id)
+            ON DELETE CASCADE
+            ON UPDATE CASCADE,
+    data_collection_id UUID         NOT NULL
+        REFERENCES data_collections (id)
+            ON DELETE RESTRICT
+            ON UPDATE CASCADE,
+    name               VARCHAR(255) NOT NULL,
+    options            JSONB        NOT NULL,
+    dpia_place         TEXT,
+    created_at         TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at         TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    UNIQUE (dpia_id, data_collection_id)
+);
+
+CREATE INDEX idx_dpia_privacy_assessment_dpia_id
+    ON dpia_privacy_assessment (dpia_id);
+
+CREATE INDEX idx_dpia_privacy_assessment_options
+    ON dpia_privacy_assessment USING GIN (options);
+
+CREATE TYPE dpia_data_collection_frequency AS ENUM (
+    'once', 'daily', 'weekly', 'monthly', 'quarterly'
+    );
+
+CREATE TABLE dpia_data_collection_procedures
+(
+    id          UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
+    name        VARCHAR(255) NOT NULL UNIQUE,
+    description VARCHAR(500),
+    status      VARCHAR(8)   NOT NULL
+        CHECK (status IN ('ACTIVE', 'INACTIVE')),
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_dpia_data_collection_procedures_status
+    ON dpia_data_collection_procedures (status);
+
+CREATE TABLE dpia_processing_scope
+(
+    id                                       UUID PRIMARY KEY                        DEFAULT gen_random_uuid(),
+    dpia_id                                  UUID                           NOT NULL UNIQUE
+        REFERENCES data_protection_impact_assessment (id)
+            ON DELETE CASCADE
+            ON UPDATE CASCADE,
+    data_processing_justification            TEXT                           NOT NULL,
+    data_collection_frequency                dpia_data_collection_frequency NOT NULL,
+    data_collection_procedure                UUID                           NOT NULL
+        REFERENCES dpia_data_collection_procedures (id),
+    retention_policy                         VARCHAR(100)                   NOT NULL,
+    retention_justification                  TEXT                           NOT NULL,
+    geographical_scope_and_regulatory_impact TEXT                           NOT NULL,
+    storage_methods_and_security             TEXT                           NOT NULL,
+    processing_intrusiveness_assessment      TEXT                           NOT NULL,
+    created_at                               TIMESTAMPTZ                    NOT NULL DEFAULT NOW(),
+    updated_at                               TIMESTAMPTZ                    NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_dpia_processing_scope_dpia_id
+    ON dpia_processing_scope (dpia_id);
+
+CREATE TABLE dpia_processing_scope_person_data
+(
+    id                 UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
+    dpia_id            UUID         NOT NULL UNIQUE
+        REFERENCES data_protection_impact_assessment (id)
+            ON DELETE CASCADE
+            ON UPDATE CASCADE,
+    data_collection_id UUID         NOT NULL
+        REFERENCES data_collections (id)
+            ON DELETE RESTRICT
+            ON UPDATE CASCADE,
+    name               VARCHAR(255) NOT NULL,
+    options            JSONB        NOT NULL,
+    created_at         TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at         TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    UNIQUE (dpia_id, data_collection_id)
+);
+
+CREATE INDEX idx_dpia_processing_scope_person_data_dpia_id
+    ON dpia_processing_scope_person_data (dpia_id);
+
+CREATE INDEX idx_dpia_processing_scope_person_data_options
+    ON dpia_processing_scope_person_data USING GIN (options);
+
+CREATE TABLE dpia_data_processing_nature
+(
+    id                                  UUID PRIMARY KEY     DEFAULT gen_random_uuid(),
+    dpia_id                             UUID        NOT NULL UNIQUE
+        REFERENCES data_protection_impact_assessment (id)
+            ON DELETE CASCADE
+            ON UPDATE CASCADE,
+    data_deletion_protocol              TEXT        NOT NULL,
+    data_sources                        JSONB,
+    data_sources_other_description      VARCHAR(200),
+    data_recipients                     TEXT,
+    data_third_party_recipients         TEXT,
+    data_automated_decisions_processing TEXT,
+    created_at                          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at                          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_dpia_data_processing_nature_dpia_id
+    ON dpia_data_processing_nature (dpia_id);
+
+CREATE TABLE dpia_data_processing_context
+(
+    id                                   UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
+    dpia_id                              UUID         NOT NULL UNIQUE
+        REFERENCES data_protection_impact_assessment (id)
+            ON DELETE CASCADE
+            ON UPDATE CASCADE,
+    individual_relationship              VARCHAR(200) NOT NULL,
+    other_individual_relationship        TEXT,
+    individual_data_control              TEXT         NOT NULL,
+    individuals_expect_data_usage        BOOLEAN      NOT NULL DEFAULT false,
+    includes_children_or_vulnerable_data BOOLEAN      NOT NULL DEFAULT false,
+    individuals_are_paid                 BOOLEAN      NOT NULL DEFAULT false,
+    data_accuracy_measures               TEXT         NOT NULL,
+    prior_risk_and_innovation_assessment TEXT         NOT NULL,
+    is_novel_processing                  BOOLEAN      NOT NULL DEFAULT false,
+    state_of_technology                  VARCHAR(200) NOT NULL,
+    has_public_concern                   BOOLEAN      NOT NULL DEFAULT false,
+    adheres_to_approved_code_of_conduct  BOOLEAN      NOT NULL DEFAULT false,
+    created_at                           TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at                           TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_dpia_data_processing_context_dpia_id
+    ON dpia_data_processing_context (dpia_id);
+
+CREATE TABLE dpia_consultation_and_rights
+(
+    id                                          UUID PRIMARY KEY     DEFAULT gen_random_uuid(),
+    dpia_id                                     UUID        NOT NULL UNIQUE
+        REFERENCES data_protection_impact_assessment (id)
+            ON DELETE CASCADE
+            ON UPDATE CASCADE,
+    individual_data_control                     TEXT        NOT NULL,
+    has_sufficient_information_for_transparency BOOLEAN     NOT NULL DEFAULT false,
+    stakeholder_consultation                    TEXT        NOT NULL,
+    unplanned_consultation_justification        TEXT        NOT NULL,
+    organization_involvement                    TEXT        NOT NULL,
+    notification_mechanism                      TEXT        NOT NULL,
+    requires_processor_assistance               BOOLEAN     NOT NULL DEFAULT false,
+    requires_expert_assistance                  BOOLEAN     NOT NULL DEFAULT false,
+    data_subject_rights                         TEXT        NOT NULL,
+    relies_on_consent                           BOOLEAN     NOT NULL DEFAULT false,
+    consent_mechanism                           TEXT,
+    international_safeguard_mechanisms          TEXT,
+    created_at                                  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at                                  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_dpia_consultation_and_rights_dpia_id
+    ON dpia_consultation_and_rights (dpia_id);
+
+CREATE TABLE dpia_risks
+(
+    id          UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
+    name        VARCHAR(255) NOT NULL UNIQUE,
+    description VARCHAR(500),
+    status      VARCHAR(8)   NOT NULL
+        CHECK (status IN ('ACTIVE', 'INACTIVE')),
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE dpia_risk_assessment_matrix
+(
+    id          UUID PRIMARY KEY     DEFAULT gen_random_uuid(),
+    dpia_id     UUID        NOT NULL UNIQUE
+        REFERENCES data_protection_impact_assessment (id)
+            ON DELETE CASCADE
+            ON UPDATE CASCADE,
+    risk_id     UUID        NOT NULL
+        REFERENCES dpia_risks (id)
+            ON DELETE CASCADE
+            ON UPDATE CASCADE,
+    likely_hood BIGINT      NOT NULL DEFAULT 1,
+    severity    BIGINT      NOT NULL,
+    overall     BIGINT      NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_dpia_risk_assessment_matrix_dpia_id
+    ON dpia_risk_assessment_matrix (dpia_id);
+
+CREATE INDEX idx_dpia_risk_assessment_matrix_risk_id
+    ON dpia_risk_assessment_matrix (risk_id);
+
+CREATE TABLE dpia_risk_assessment_consultations
+(
+    id              UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
+    dpia_id         UUID         NOT NULL UNIQUE
+        REFERENCES data_protection_impact_assessment (id)
+            ON DELETE CASCADE
+            ON UPDATE CASCADE,
+    type            VARCHAR(200) NOT NULL,
+    people_involved VARCHAR(200) NOT NULL,
+    advice_summary  VARCHAR(200) NOT NULL,
+    signoff_date    DATE         NOT NULL,
+    created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_dpia_risk_assessment_consultations_dpia_id
+    ON dpia_risk_assessment_consultations (dpia_id);
+
+CREATE TABLE dpia_risk_assessment_action_plan_and_progress
+(
+    id          UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
+    dpia_id     UUID         NOT NULL UNIQUE
+        REFERENCES data_protection_impact_assessment (id)
+            ON DELETE CASCADE
+            ON UPDATE CASCADE,
+    action      VARCHAR(200) NOT NULL,
+    date        DATE         NOT NULL,
+    responsible VARCHAR(200) NOT NULL,
+    status      VARCHAR(12)  NOT NULL
+        CHECK (status IN ('NOT_STARTED', 'IN_PROGRESS', 'COMPLETED')),
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_dpia_risk_assessment_action_plan_dpia_id
+    ON dpia_risk_assessment_action_plan_and_progress (dpia_id);
+
+CREATE TABLE dpia_sign_off_and_record_outcomes
+(
+    id                            UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
+    dpia_id                       UUID         NOT NULL UNIQUE
+        REFERENCES data_protection_impact_assessment (id)
+            ON DELETE CASCADE
+            ON UPDATE CASCADE,
+    measures_approved_by          VARCHAR(200) NOT NULL,
+    measures_approved_at          DATE         NOT NULL,
+    measures_approved_notes       TEXT,
+    residual_risks_approved_by    VARCHAR(200) NOT NULL,
+    residual_risks_approved_at    DATE         NOT NULL,
+    residual_risks_approved_notes TEXT,
+    dpo_advice_provided_at        DATE         NOT NULL,
+    dpo_advice_provided_notes     TEXT,
+    dpo_advice_summary            TEXT,
+    dpia_reviewed_by              VARCHAR(200) NOT NULL,
+    dpia_reviewed_at              DATE         NOT NULL,
+    dpia_reviewed_notes           TEXT,
+    created_at                    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at                    TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_dpia_sign_off_dpia_id
+    ON dpia_sign_off_and_record_outcomes (dpia_id);
+-- +goose StatementEnd
+
+
+-- +goose Down
+-- +goose StatementBegin
+DROP TABLE IF EXISTS dpia_sign_off_and_record_outcomes;
+DROP TABLE IF EXISTS dpia_risk_assessment_action_plan_and_progress;
+DROP TABLE IF EXISTS dpia_risk_assessment_consultations;
+DROP TABLE IF EXISTS dpia_risk_assessment_matrix;
+DROP TABLE IF EXISTS dpia_risks;
+DROP TABLE IF EXISTS dpia_consultation_and_rights;
+DROP TABLE IF EXISTS dpia_data_processing_context;
+DROP TABLE IF EXISTS dpia_data_processing_nature;
+DROP TABLE IF EXISTS dpia_processing_scope_person_data;
+DROP TABLE IF EXISTS dpia_processing_scope;
+DROP TABLE IF EXISTS dpia_data_collection_procedures;
+DROP TABLE IF EXISTS dpia_privacy_assessment;
+DROP TABLE IF EXISTS data_protection_impact_assessment;
+
+DROP TYPE IF EXISTS dpia_data_collection_frequency;
+
+-- +goose StatementEnd

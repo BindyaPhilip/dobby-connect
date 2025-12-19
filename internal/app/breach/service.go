@@ -86,26 +86,39 @@ func (s service) CreateBreach(ctx context.Context, request CreateBreachRequest) 
 	if err := user.ContextLoad(ctx); err != nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
-
-	var err error
-	app, err := s.applicationService.CreateApplication(ctx, utils.NullUUID(user.ID()), db.ApplicationTypeBREACH, "BR")
-	if err != nil {
-		return "", pkgError.SQLError[any](err, nil)
+	var appID, registryID uuid.UUID
+	var trackingNumber string
+	if request.TrackingNumber == "" {
+		var err error
+		app, err := s.applicationService.CreateApplication(ctx, utils.NullUUID(user.ID()), db.ApplicationTypeBREACH, "BR")
+		if err != nil {
+			return "", pkgError.SQLError[any](err, nil)
+		}
+		registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+		if err != nil {
+			return "", pkgError.SQLError[CreateBreachRequest](err, request)
+		}
+		appID = app.ID
+		trackingNumber = app.TrackingNumber
+		registryID = registry.ID
+	} else {
+		breach, err := s.canUpdate(ctx, request.TrackingNumber)
+		if err != nil {
+			return "", pkgError.SQLError[CreateBreachRequest](err, request)
+		}
+		appID = breach.ApplicationID
+		registryID = breach.RegistryID
+		trackingNumber = breach.TrackingNumber
 	}
-	registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
-	if err != nil {
-		return "", pkgError.SQLError[CreateBreachRequest](err, request)
-	}
-	// Upsert breach
-	_, err = s.db.UpsertBreach(ctx, db.UpsertBreachParams{
-		ApplicationID: app.ID,
-		RegistryID:    registry.ID,
+	_, err := s.db.UpsertBreach(ctx, db.UpsertBreachParams{
+		ApplicationID: appID,
+		RegistryID:    registryID,
 	})
 	if err != nil {
 		return "", pkgError.SQLError[CreateBreachRequest](err, request)
 	}
 
-	return app.TrackingNumber, nil
+	return trackingNumber, nil
 }
 
 func (s service) GetBreachByTrackingNumber(ctx context.Context, req httpRequests.PagedRequest) (BreachResponse, pkgError.Error) {

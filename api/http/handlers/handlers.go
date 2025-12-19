@@ -9,12 +9,14 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/addresses"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 	applicationqueue "github.com/govnet-pdpo/pdpo-core-api/internal/app/application_queue"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/breach"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/certification"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/complaints"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/compliance"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/configurations"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/deregistration"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/dpia"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/information_centers"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/news"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/payments"
@@ -46,6 +48,7 @@ type Handler struct {
 	ApplicationService        application.ApplicationServiceImpl
 	DeRegistrationService     deregistration.DeRegistrationServiceImpl
 	CertificationService      certification.CertificationServiceImpl
+	DpiaService               dpia.DpiaServiceImpl
 }
 
 func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
@@ -54,11 +57,12 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 	notify := external.NewNotificationClient(config.App.Notify.BaseUrl)
 	applicationService := application.NewApplicationServiceImpl(db, config)
 	addressService := addresses.NewAddressServiceImpl(db, config)
+	attachmentService := attachments.NewAttachmentServiceImpl(db, config)
 	handler := &Handler{
 		ApplicationService:        applicationService,
 		RegistryService:           registry.NewRegistryServiceImpl(db, config, logger, applicationService),
 		ComplainceService:         compliance.NewComplainceServiceImpl(db, config, applicationService, docfy, notify),
-		RegistrationService:       registration.NewRegistrationServiceImpl(db, config, applicationService, addressService, docfy, notify),
+		RegistrationService:       registration.NewRegistrationServiceImpl(db, config, applicationService, addressService, attachmentService, docfy),
 		ConfigurationsService:     configurations.NewConfigurationsServiceImpl(db, config),
 		PaymentsService:           payments.NewPaymentServiceImpl(db, config, logger),
 		UserService:               user.NewUserServiceImpl(db, config),
@@ -72,6 +76,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		RemedialActionPlanService: remedial_action.NewRemedialActionPlanServiceImpl(db, config, applicationService, docfy, notify),
 		DeRegistrationService:     deregistration.NewDeRegistrationServiceImpl(db, config, applicationService, docfy, notify),
 		CertificationService:      certification.NewCertificationServiceImpl(db, config, applicationService, docfy, notify),
+		DpiaService:               dpia.NewDpiaServiceImpl(db, config, applicationService, attachmentService),
 	}
 
 	handler._initRoutines(db, logger, config)
@@ -97,6 +102,7 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	remedial_action.InitializeRoutes(router, h.RemedialActionPlanService, _transport, authorize)
 	deregistration.InitializeRoutes(router, h.DeRegistrationService, _transport, authorize)
 	certification.InitializeRoutes(router, h.CertificationService, _transport, authorize)
+	dpia.InitializeRoutes(router, h.DpiaService, _transport, authorize)
 }
 
 func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config) {

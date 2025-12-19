@@ -248,6 +248,51 @@ func (ns NullCertificationType) Value() (driver.Value, error) {
 	return string(ns.CertificationType), nil
 }
 
+type DpiaDataCollectionFrequency string
+
+const (
+	DpiaDataCollectionFrequencyOnce      DpiaDataCollectionFrequency = "once"
+	DpiaDataCollectionFrequencyDaily     DpiaDataCollectionFrequency = "daily"
+	DpiaDataCollectionFrequencyWeekly    DpiaDataCollectionFrequency = "weekly"
+	DpiaDataCollectionFrequencyMonthly   DpiaDataCollectionFrequency = "monthly"
+	DpiaDataCollectionFrequencyQuarterly DpiaDataCollectionFrequency = "quarterly"
+)
+
+func (e *DpiaDataCollectionFrequency) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = DpiaDataCollectionFrequency(s)
+	case string:
+		*e = DpiaDataCollectionFrequency(s)
+	default:
+		return fmt.Errorf("unsupported scan type for DpiaDataCollectionFrequency: %T", src)
+	}
+	return nil
+}
+
+type NullDpiaDataCollectionFrequency struct {
+	DpiaDataCollectionFrequency DpiaDataCollectionFrequency `json:"dpiaDataCollectionFrequency"`
+	Valid                       bool                        `json:"valid"` // Valid is true if DpiaDataCollectionFrequency is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullDpiaDataCollectionFrequency) Scan(value interface{}) error {
+	if value == nil {
+		ns.DpiaDataCollectionFrequency, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.DpiaDataCollectionFrequency.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullDpiaDataCollectionFrequency) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.DpiaDataCollectionFrequency), nil
+}
+
 type InformationCenterResourceType string
 
 const (
@@ -916,6 +961,7 @@ type DataDisclosurePurpose struct {
 type DataProtectionImpactAssessment struct {
 	ID                            uuid.UUID `json:"id"`
 	ApplicationID                 uuid.UUID `json:"applicationId"`
+	RegistryID                    uuid.UUID `json:"registryId"`
 	ProcessingActivityDescription string    `json:"processingActivityDescription"`
 	ProcessingActivityPurpose     string    `json:"processingActivityPurpose"`
 	ProcessingActivityLegalBasis  string    `json:"processingActivityLegalBasis"`
@@ -943,14 +989,67 @@ type Deregistration struct {
 	UpdatedAt          time.Time      `json:"updatedAt"`
 }
 
-type DpiaPrivacyAssessment struct {
-	ID        uuid.UUID `json:"id"`
-	DpiaID    uuid.UUID `json:"dpiaId"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+type DpiaConsultationAndRight struct {
+	ID                                      uuid.UUID      `json:"id"`
+	DpiaID                                  uuid.UUID      `json:"dpiaId"`
+	IndividualDataControl                   string         `json:"individualDataControl"`
+	HasSufficientInformationForTransparency bool           `json:"hasSufficientInformationForTransparency"`
+	StakeholderConsultation                 string         `json:"stakeholderConsultation"`
+	UnplannedConsultationJustification      string         `json:"unplannedConsultationJustification"`
+	OrganizationInvolvement                 string         `json:"organizationInvolvement"`
+	NotificationMechanism                   string         `json:"notificationMechanism"`
+	RequiresProcessorAssistance             bool           `json:"requiresProcessorAssistance"`
+	RequiresExpertAssistance                bool           `json:"requiresExpertAssistance"`
+	DataSubjectRights                       string         `json:"dataSubjectRights"`
+	ReliesOnConsent                         bool           `json:"reliesOnConsent"`
+	ConsentMechanism                        sql.NullString `json:"consentMechanism"`
+	InternationalSafeguardMechanisms        sql.NullString `json:"internationalSafeguardMechanisms"`
+	CreatedAt                               time.Time      `json:"createdAt"`
+	UpdatedAt                               time.Time      `json:"updatedAt"`
 }
 
-type DpiaPrivacyQuestion struct {
+type DpiaDataCollectionProcedure struct {
+	ID          uuid.UUID      `json:"id"`
+	Name        string         `json:"name"`
+	Description sql.NullString `json:"description"`
+	Status      string         `json:"status"`
+	CreatedAt   time.Time      `json:"createdAt"`
+	UpdatedAt   time.Time      `json:"updatedAt"`
+}
+
+type DpiaDataProcessingContext struct {
+	ID                               uuid.UUID      `json:"id"`
+	DpiaID                           uuid.UUID      `json:"dpiaId"`
+	IndividualRelationship           string         `json:"individualRelationship"`
+	OtherIndividualRelationship      sql.NullString `json:"otherIndividualRelationship"`
+	IndividualDataControl            string         `json:"individualDataControl"`
+	IndividualsExpectDataUsage       bool           `json:"individualsExpectDataUsage"`
+	IncludesChildrenOrVulnerableData bool           `json:"includesChildrenOrVulnerableData"`
+	IndividualsArePaid               bool           `json:"individualsArePaid"`
+	DataAccuracyMeasures             string         `json:"dataAccuracyMeasures"`
+	PriorRiskAndInnovationAssessment string         `json:"priorRiskAndInnovationAssessment"`
+	IsNovelProcessing                bool           `json:"isNovelProcessing"`
+	StateOfTechnology                string         `json:"stateOfTechnology"`
+	HasPublicConcern                 bool           `json:"hasPublicConcern"`
+	AdheresToApprovedCodeOfConduct   bool           `json:"adheresToApprovedCodeOfConduct"`
+	CreatedAt                        time.Time      `json:"createdAt"`
+	UpdatedAt                        time.Time      `json:"updatedAt"`
+}
+
+type DpiaDataProcessingNature struct {
+	ID                               uuid.UUID      `json:"id"`
+	DpiaID                           uuid.UUID      `json:"dpiaId"`
+	DataDeletionProtocol             string         `json:"dataDeletionProtocol"`
+	DataSources                      pgtype.JSONB   `json:"dataSources"`
+	DataSourcesOtherDescription      sql.NullString `json:"dataSourcesOtherDescription"`
+	DataRecipients                   sql.NullString `json:"dataRecipients"`
+	DataThirdPartyRecipients         sql.NullString `json:"dataThirdPartyRecipients"`
+	DataAutomatedDecisionsProcessing sql.NullString `json:"dataAutomatedDecisionsProcessing"`
+	CreatedAt                        time.Time      `json:"createdAt"`
+	UpdatedAt                        time.Time      `json:"updatedAt"`
+}
+
+type DpiaPrivacyAssessment struct {
 	ID               uuid.UUID      `json:"id"`
 	DpiaID           uuid.UUID      `json:"dpiaId"`
 	DataCollectionID uuid.UUID      `json:"dataCollectionId"`
@@ -962,10 +1061,89 @@ type DpiaPrivacyQuestion struct {
 }
 
 type DpiaProcessingScope struct {
-	ID        uuid.UUID `json:"id"`
-	DpiaID    uuid.UUID `json:"dpiaId"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	ID                                   uuid.UUID                   `json:"id"`
+	DpiaID                               uuid.UUID                   `json:"dpiaId"`
+	DataProcessingJustification          string                      `json:"dataProcessingJustification"`
+	DataCollectionFrequency              DpiaDataCollectionFrequency `json:"dataCollectionFrequency"`
+	DataCollectionProcedure              uuid.UUID                   `json:"dataCollectionProcedure"`
+	RetentionPolicy                      string                      `json:"retentionPolicy"`
+	RetentionJustification               string                      `json:"retentionJustification"`
+	GeographicalScopeAndRegulatoryImpact string                      `json:"geographicalScopeAndRegulatoryImpact"`
+	StorageMethodsAndSecurity            string                      `json:"storageMethodsAndSecurity"`
+	ProcessingIntrusivenessAssessment    string                      `json:"processingIntrusivenessAssessment"`
+	CreatedAt                            time.Time                   `json:"createdAt"`
+	UpdatedAt                            time.Time                   `json:"updatedAt"`
+}
+
+type DpiaProcessingScopePersonDatum struct {
+	ID               uuid.UUID    `json:"id"`
+	DpiaID           uuid.UUID    `json:"dpiaId"`
+	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
+	Name             string       `json:"name"`
+	Options          pgtype.JSONB `json:"options"`
+	CreatedAt        time.Time    `json:"createdAt"`
+	UpdatedAt        time.Time    `json:"updatedAt"`
+}
+
+type DpiaRisk struct {
+	ID          uuid.UUID      `json:"id"`
+	Name        string         `json:"name"`
+	Description sql.NullString `json:"description"`
+	Status      string         `json:"status"`
+	CreatedAt   time.Time      `json:"createdAt"`
+	UpdatedAt   time.Time      `json:"updatedAt"`
+}
+
+type DpiaRiskAssessmentActionPlanAndProgress struct {
+	ID          uuid.UUID `json:"id"`
+	DpiaID      uuid.UUID `json:"dpiaId"`
+	Action      string    `json:"action"`
+	Date        time.Time `json:"date"`
+	Responsible string    `json:"responsible"`
+	Status      string    `json:"status"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+}
+
+type DpiaRiskAssessmentConsultation struct {
+	ID             uuid.UUID `json:"id"`
+	DpiaID         uuid.UUID `json:"dpiaId"`
+	Type           string    `json:"type"`
+	PeopleInvolved string    `json:"peopleInvolved"`
+	AdviceSummary  string    `json:"adviceSummary"`
+	SignoffDate    time.Time `json:"signoffDate"`
+	CreatedAt      time.Time `json:"createdAt"`
+	UpdatedAt      time.Time `json:"updatedAt"`
+}
+
+type DpiaRiskAssessmentMatrix struct {
+	ID         uuid.UUID `json:"id"`
+	DpiaID     uuid.UUID `json:"dpiaId"`
+	RiskID     uuid.UUID `json:"riskId"`
+	LikelyHood int64     `json:"likelyHood"`
+	Severity   int64     `json:"severity"`
+	Overall    int64     `json:"overall"`
+	CreatedAt  time.Time `json:"createdAt"`
+	UpdatedAt  time.Time `json:"updatedAt"`
+}
+
+type DpiaSignOffAndRecordOutcome struct {
+	ID                         uuid.UUID      `json:"id"`
+	DpiaID                     uuid.UUID      `json:"dpiaId"`
+	MeasuresApprovedBy         string         `json:"measuresApprovedBy"`
+	MeasuresApprovedAt         time.Time      `json:"measuresApprovedAt"`
+	MeasuresApprovedNotes      sql.NullString `json:"measuresApprovedNotes"`
+	ResidualRisksApprovedBy    string         `json:"residualRisksApprovedBy"`
+	ResidualRisksApprovedAt    time.Time      `json:"residualRisksApprovedAt"`
+	ResidualRisksApprovedNotes sql.NullString `json:"residualRisksApprovedNotes"`
+	DpoAdviceProvidedAt        time.Time      `json:"dpoAdviceProvidedAt"`
+	DpoAdviceProvidedNotes     sql.NullString `json:"dpoAdviceProvidedNotes"`
+	DpoAdviceSummary           sql.NullString `json:"dpoAdviceSummary"`
+	DpiaReviewedBy             string         `json:"dpiaReviewedBy"`
+	DpiaReviewedAt             time.Time      `json:"dpiaReviewedAt"`
+	DpiaReviewedNotes          sql.NullString `json:"dpiaReviewedNotes"`
+	CreatedAt                  time.Time      `json:"createdAt"`
+	UpdatedAt                  time.Time      `json:"updatedAt"`
 }
 
 type DpoDetail struct {

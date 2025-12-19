@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
 	"math"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -38,7 +38,7 @@ type RegistrationServiceImpl interface {
 	SaveDataCollectionPurpose(ctx context.Context, request DataCollectionPurposeRequest) (string, pkgError.Error)
 	SaveDataDisclosure(ctx context.Context, request DataDisclosureTransferRequest) (string, pkgError.Error)
 	SaveSecurityMeasures(ctx context.Context, request SecurityMeasuresRequest) (string, pkgError.Error)
-	SaveAttachments(ctx context.Context, request AttachmentUploadRequest) (string, pkgError.Error)
+	SaveAttachments(ctx context.Context, request attachments.AttachmentUploadRequest) (string, pkgError.Error)
 
 	GetRegistrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetUserRegistrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
@@ -49,7 +49,7 @@ type RegistrationServiceImpl interface {
 	GetDataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error)
 	GetDataDisclosure(ctx context.Context, request httpRequests.PagedRequest) (DataDisclosureTransferResponse, pkgError.Error)
 	GetSecurityMeasures(ctx context.Context, request httpRequests.PagedRequest) (SecurityMeasuresResponse, pkgError.Error)
-	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (AttachmentUploadResponse, pkgError.Error)
+	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (attachments.AttachmentUploadResponse, pkgError.Error)
 	GetEntityDetails(ctx context.Context, request httpRequests.PagedRequest) (EntityRegistrationResponse, pkgError.Error)
 	GetIndividualDetails(ctx context.Context, request httpRequests.PagedRequest) (IndividualRegistrationResponse, pkgError.Error)
 	GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
@@ -58,7 +58,6 @@ type RegistrationServiceImpl interface {
 
 	StartRenewal(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	StartChangeOfParticulars(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
-
 	Submit(ctx context.Context, request SubmitRequest) (string, pkgError.Error)
 }
 
@@ -66,15 +65,16 @@ func NewRegistrationServiceImpl(db *internalSql.SqlDB,
 	config *config.Config,
 	applicationService application.ApplicationServiceImpl,
 	addressService addresses.AddressServiceImpl,
-	docfyService external.DocfyService, notificationClient external.NotificationClient) RegistrationServiceImpl {
+	attachmentService attachments.AttachmentServiceImpl,
+	docfyService external.DocfyService) RegistrationServiceImpl {
 
 	return &service{
 		db:                 db,
 		config:             config,
 		docfyService:       docfyService,
-		notificationClient: notificationClient,
 		applicationService: applicationService,
 		addressService:     addressService,
+		attachmentService:  attachmentService,
 	}
 }
 
@@ -82,9 +82,9 @@ type service struct {
 	db                 *internalSql.SqlDB
 	config             *config.Config
 	docfyService       external.DocfyService
-	notificationClient external.NotificationClient
 	applicationService application.ApplicationServiceImpl
 	addressService     addresses.AddressServiceImpl
+	attachmentService  attachments.AttachmentServiceImpl
 }
 
 func (s service) GetDataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error) {
@@ -916,49 +916,12 @@ func (s service) SaveSecurityMeasures(ctx context.Context, request SecurityMeasu
 	return request.TrackingNumber, nil
 }
 
-func (s service) SaveAttachments(ctx context.Context, request AttachmentUploadRequest) (string, pkgError.Error) {
-	registrationByTrackingNumberRow, err := s.canUpdate(ctx, request.TrackingNumber)
+func (s service) SaveAttachments(ctx context.Context, request attachments.AttachmentUploadRequest) (string, pkgError.Error) {
+	_, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
-
-	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
-
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
-	}
-
-	defer func() {
-		if r := recover(); r != nil {
-			_ = tx.Rollback(ctx)
-			panic(r)
-		} else if err != nil {
-
-			_ = tx.Rollback(ctx)
-		}
-	}()
-
-	qtx := s.db.WithTx(tx)
-	for _, att := range request.Attachments {
-		_, err = qtx.CreateAttachment(ctx, db.CreateAttachmentParams{
-			ApplicationID: registrationByTrackingNumberRow.ApplicationID,
-			Key:           att.Key,
-			FileName:      att.FileName,
-			MimeType:      filepath.Ext(att.FileName),
-			Section:       utils.StringToNullString(""),
-		})
-		if err != nil {
-
-			return "", pkgError.ValidationError[any](err, request)
-		}
-	}
-
-	err = tx.Commit(ctx)
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
-	}
-
-	return request.TrackingNumber, nil
+	return s.attachmentService.SaveAttachments(ctx, request)
 }
 
 func (s service) GetRegistrationResponse(ctx context.Context, request httpRequests.PagedRequest) (RegistrationResponse, pkgError.Error) {
@@ -1097,40 +1060,8 @@ func (s service) GetDataDisclosure(ctx context.Context, request httpRequests.Pag
 	}, nil
 }
 
-func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (AttachmentUploadResponse, pkgError.Error) {
-
-	trackingNumber := request.TrackingNumber
-	if trackingNumber == "" {
-		return AttachmentUploadResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required! "), nil)
-	}
-
-	registration, err := s.db.GetRegistrationByTrackingNumber(ctx, trackingNumber)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return AttachmentUploadResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number "), request.TrackingNumber)
-		}
-		return AttachmentUploadResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
-	}
-
-	dbAttachments, err := s.db.GetAttachmentsByApplicationId(ctx, registration.ApplicationID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return AttachmentUploadResponse{}, pkgError.ValidationError[any](errors.New("Purpose for data collection not submitted for this tracking number! "), registration.ID)
-		}
-	}
-	attachments := make([]AttachmentResponse, 0)
-	for _, attachment := range dbAttachments {
-		attachments = append(attachments, AttachmentResponse{
-			ID:       attachment.ID.String(),
-			Key:      attachment.Key,
-			FileName: attachment.FileName,
-		})
-	}
-
-	return AttachmentUploadResponse{
-		TrackingNumber: registration.TrackingNumber,
-		Attachments:    attachments,
-	}, nil
+func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (attachments.AttachmentUploadResponse, pkgError.Error) {
+	return s.attachmentService.GetAttachments(ctx, request)
 }
 
 func (s service) GetDataCategories(ctx context.Context, request httpRequests.PagedRequest) (DataCategoryResponse, pkgError.Error) {

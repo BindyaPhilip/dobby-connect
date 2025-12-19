@@ -1,0 +1,766 @@
+package dpia
+
+import (
+	"context"
+	"fmt"
+	"github.com/google/uuid"
+	"github.com/govnet-pdpo/pdpo-core-api/auth"
+	"github.com/govnet-pdpo/pdpo-core-api/config"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
+	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
+	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
+	"github.com/jackc/pgtype"
+	"github.com/jackc/pgx/v4"
+	"github.com/pkg/errors"
+	"time"
+)
+
+type DpiaServiceImpl interface {
+	SaveBackGroundInformation(ctx context.Context, request BackgroundInformationRequest) (string, pkgError.Error)
+	SavePrivacyAssessment(ctx context.Context, request PrivacyAssessmentRequest) (string, pkgError.Error)
+	SaveScopeOfProcessing(ctx context.Context, request ScopeOfProcessingRequest) (string, pkgError.Error)
+	SaveNatureOfProcessing(ctx context.Context, request NatureOfDataProcessingRequest) (string, pkgError.Error)
+	SaveContextOfProcessing(ctx context.Context, request ContextOfProcessingRequest) (string, pkgError.Error)
+	SaveConsultationAndRights(ctx context.Context, request ConsultationAndRightsRequest) (string, pkgError.Error)
+	SaveAttachments(ctx context.Context, request attachments.AttachmentUploadRequest) (string, pkgError.Error)
+	SaveRiskAssessmentMatrix(ctx context.Context, request RiskAssessmentMatrixRequest) (string, pkgError.Error)
+	Submit(ctx context.Context, request SubmitRequest) (string, pkgError.Error)
+
+	GetBackGroundInformation(ctx context.Context, request httpRequests.PagedRequest) (BackgroundInformationResponse, pkgError.Error)
+	GetPrivacyAssessment(ctx context.Context, request httpRequests.PagedRequest) (PrivacyAssessmentResponse, pkgError.Error)
+	GetScopeOfProcessing(ctx context.Context, request httpRequests.PagedRequest) (ScopeOfProcessingResponse, pkgError.Error)
+	GetNatureOfProcessing(ctx context.Context, request httpRequests.PagedRequest) (NatureOfDataProcessingResponse, pkgError.Error)
+	GetContextOfProcessing(ctx context.Context, request httpRequests.PagedRequest) (ContextOfProcessingResponse, pkgError.Error)
+	GetConsultationAndRights(ctx context.Context, request httpRequests.PagedRequest) (ConsultationAndRightsResponse, pkgError.Error)
+	GetRiskAssessmentMatrix(ctx context.Context, request httpRequests.PagedRequest) (RiskAssessmentMatrixResponse, pkgError.Error)
+	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (attachments.AttachmentUploadResponse, pkgError.Error)
+}
+
+func NewDpiaServiceImpl(db *internalSql.SqlDB,
+	config *config.Config,
+	applicationService application.ApplicationServiceImpl,
+	attachmentService attachments.AttachmentServiceImpl) DpiaServiceImpl {
+
+	return &service{
+		db:                 db,
+		config:             config,
+		applicationService: applicationService,
+		attachmentService:  attachmentService,
+	}
+}
+
+type service struct {
+	db                 *internalSql.SqlDB
+	config             *config.Config
+	applicationService application.ApplicationServiceImpl
+	attachmentService  attachments.AttachmentServiceImpl
+}
+
+func (s service) GetBackGroundInformation(ctx context.Context, request httpRequests.PagedRequest) (BackgroundInformationResponse, pkgError.Error) {
+	dpia, err := s.db.GetDpiaByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return BackgroundInformationResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), nil)
+		}
+	}
+	return BackgroundInformationResponse{
+		Id:                            dpia.ID,
+		ProcessingActivityDescription: dpia.ProcessingActivityDescription,
+		ProcessingActivityPurpose:     dpia.ProcessingActivityPurpose,
+		ProcessingActivityLegalBasis:  dpia.ProcessingActivityLegalBasis,
+		DataCollectedSecondaryPurpose: dpia.DataCollectedSecondaryPurpose,
+		SecondaryProcessingLegalBasis: dpia.SecondaryProcessingLegalBasis,
+		FunctionCreepPrevention:       dpia.FunctionCreepPrevention,
+		IndividualProcessingBenefits:  dpia.IndividualProcessingBenefits,
+		CompanyProcessingBenefits:     dpia.CompanyProcessingBenefits,
+		CreatedAt:                     dpia.CreatedAt.Format(time.DateTime),
+		UpdatedAt:                     dpia.UpdatedAt.Format(time.DateTime),
+	}, nil
+}
+
+func (s service) GetPrivacyAssessment(ctx context.Context, request httpRequests.PagedRequest) (PrivacyAssessmentResponse, pkgError.Error) {
+	privacyAssessment, err := s.db.GetDpiaPrivacyAssessmentByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return PrivacyAssessmentResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), nil)
+		}
+	}
+
+	options, err := utils.JSONBToStringSlice(privacyAssessment.Options)
+	if err != nil {
+		return PrivacyAssessmentResponse{}, pkgError.ValidationError[any](err, nil)
+	}
+
+	return PrivacyAssessmentResponse{
+		Id:               privacyAssessment.ID,
+		DataCollectionID: privacyAssessment.DataCollectionID,
+		Name:             privacyAssessment.Name,
+		Options:          options,
+		DpiaPlace:        utils.SQLNullStringToString(privacyAssessment.DpiaPlace),
+		CreatedAt:        privacyAssessment.CreatedAt.Format(time.DateTime),
+		UpdatedAt:        privacyAssessment.UpdatedAt.Format(time.DateTime),
+	}, nil
+}
+
+func (s service) GetScopeOfProcessing(ctx context.Context, request httpRequests.PagedRequest) (ScopeOfProcessingResponse, pkgError.Error) {
+	processingScope, err := s.db.GetDpiaProcessingScopeByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ScopeOfProcessingResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), nil)
+		}
+	}
+
+	return ScopeOfProcessingResponse{
+		Id:                                   processingScope.ID,
+		DataProcessingJustification:          processingScope.DataProcessingJustification,
+		DataCollectionFrequency:              processingScope.DataCollectionFrequency,
+		DataCollectionProcedure:              processingScope.DataCollectionProcedure,
+		RetentionPolicy:                      processingScope.RetentionPolicy,
+		RetentionJustification:               processingScope.RetentionJustification,
+		GeographicalScopeAndRegulatoryImpact: processingScope.GeographicalScopeAndRegulatoryImpact,
+		StorageMethodsAndSecurity:            processingScope.StorageMethodsAndSecurity,
+		ProcessingIntrusivenessAssessment:    processingScope.ProcessingIntrusivenessAssessment,
+		CreatedAt:                            processingScope.CreatedAt.Format(time.DateTime),
+		UpdatedAt:                            processingScope.UpdatedAt.Format(time.DateTime),
+	}, nil
+}
+
+func (s service) GetNatureOfProcessing(ctx context.Context, request httpRequests.PagedRequest) (NatureOfDataProcessingResponse, pkgError.Error) {
+	processingNature, err := s.db.GetDpiaProcessingNatureByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return NatureOfDataProcessingResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), nil)
+		}
+	}
+
+	dataSource, err := utils.JSONBToStringSlice(processingNature.DataSources)
+	if err != nil {
+		return NatureOfDataProcessingResponse{}, pkgError.ValidationError[any](err, nil)
+	}
+
+	return NatureOfDataProcessingResponse{
+		Id:                               processingNature.ID,
+		DataDeletionProtocol:             processingNature.DataDeletionProtocol,
+		DataSources:                      dataSource,
+		DataSourcesOtherDescription:      utils.SQLNullStringToString(processingNature.DataSourcesOtherDescription),
+		DataRecipients:                   utils.SQLNullStringToString(processingNature.DataRecipients),
+		DataThirdPartyRecipients:         utils.SQLNullStringToString(processingNature.DataThirdPartyRecipients),
+		DataAutomatedDecisionsProcessing: utils.SQLNullStringToString(processingNature.DataAutomatedDecisionsProcessing),
+		CreatedAt:                        processingNature.CreatedAt.Format(time.DateTime),
+		UpdatedAt:                        processingNature.UpdatedAt.Format(time.DateTime),
+	}, nil
+}
+
+func (s service) GetContextOfProcessing(ctx context.Context, request httpRequests.PagedRequest) (ContextOfProcessingResponse, pkgError.Error) {
+	processingContext, err := s.db.GetDpiaProcessingContextByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ContextOfProcessingResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), nil)
+		}
+	}
+
+	return ContextOfProcessingResponse{
+		Id:                               processingContext.ID,
+		IndividualRelationship:           processingContext.IndividualRelationship,
+		OtherIndividualRelationship:      utils.SQLNullStringToString(processingContext.OtherIndividualRelationship),
+		IndividualDataControl:            processingContext.IndividualDataControl,
+		IndividualsExpectDataUsage:       processingContext.IndividualsExpectDataUsage,
+		IncludesChildrenOrVulnerableData: processingContext.IncludesChildrenOrVulnerableData,
+		IndividualsArePaid:               processingContext.IndividualsArePaid,
+		DataAccuracyMeasures:             processingContext.DataAccuracyMeasures,
+		PriorRiskAndInnovationAssessment: processingContext.PriorRiskAndInnovationAssessment,
+		IsNovelProcessing:                processingContext.IsNovelProcessing,
+		StateOfTechnology:                processingContext.StateOfTechnology,
+		HasPublicConcern:                 processingContext.HasPublicConcern,
+		AdheresToApprovedCodeOfConduct:   processingContext.AdheresToApprovedCodeOfConduct,
+		CreatedAt:                        processingContext.CreatedAt.Format(time.DateTime),
+		UpdatedAt:                        processingContext.UpdatedAt.Format(time.DateTime),
+	}, nil
+}
+
+func (s service) GetConsultationAndRights(ctx context.Context, request httpRequests.PagedRequest) (ConsultationAndRightsResponse, pkgError.Error) {
+	consultationAndRights, err := s.db.GetDpiaConsultationAndRightsByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ConsultationAndRightsResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), nil)
+		}
+	}
+
+	return ConsultationAndRightsResponse{
+		Id:                                      consultationAndRights.ID,
+		IndividualDataControl:                   consultationAndRights.IndividualDataControl,
+		HasSufficientInformationForTransparency: consultationAndRights.HasSufficientInformationForTransparency,
+		StakeholderConsultation:                 consultationAndRights.StakeholderConsultation,
+		UnplannedConsultationJustification:      consultationAndRights.UnplannedConsultationJustification,
+		OrganizationInvolvement:                 consultationAndRights.OrganizationInvolvement,
+		NotificationMechanism:                   consultationAndRights.NotificationMechanism,
+		RequiresProcessorAssistance:             consultationAndRights.RequiresProcessorAssistance,
+		RequiresExpertAssistance:                consultationAndRights.RequiresExpertAssistance,
+		DataSubjectRights:                       consultationAndRights.DataSubjectRights,
+		ReliesOnConsent:                         consultationAndRights.ReliesOnConsent,
+		ConsentMechanism:                        utils.SQLNullStringToString(consultationAndRights.ConsentMechanism),
+		InternationalSafeguardMechanisms:        utils.SQLNullStringToString(consultationAndRights.InternationalSafeguardMechanisms),
+		CreatedAt:                               consultationAndRights.CreatedAt.Format(time.DateTime),
+		UpdatedAt:                               consultationAndRights.UpdatedAt.Format(time.DateTime),
+	}, nil
+}
+
+func (s service) GetRiskAssessmentMatrix(ctx context.Context, request httpRequests.PagedRequest) (RiskAssessmentMatrixResponse, pkgError.Error) {
+	dpia, err := s.db.GetDpiaByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return RiskAssessmentMatrixResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), nil)
+		}
+		return RiskAssessmentMatrixResponse{}, pkgError.SQLError[any](err, request)
+	}
+	riskAssessmentMatrix := RiskAssessmentMatrixResponse{}
+	dbRiskMatrix, err := s.db.GetDpiaRiskAssessmentMatrixByDpiaID(ctx, dpia.ID)
+	if err != nil {
+		return RiskAssessmentMatrixResponse{}, pkgError.SQLError[any](err, request)
+	}
+	dbRiskConsultation, err := s.db.GetDpiaRiskAssessmentConsultationByDpiaID(ctx, dpia.ID)
+	if err != nil {
+		return RiskAssessmentMatrixResponse{}, pkgError.SQLError[any](err, request)
+	}
+	dbRiskActionPlan, err := s.db.GetDpiaRiskAssessmentActionPlanAndProgressByDpiaID(ctx, dpia.ID)
+	if err != nil {
+		return RiskAssessmentMatrixResponse{}, pkgError.SQLError[any](err, request)
+	}
+
+	signOffData, err := s.db.GetDpiaSignOffAndRecordOutcomeByDpiaID(ctx, dpia.ID)
+	if err != nil {
+		return RiskAssessmentMatrixResponse{}, pkgError.SQLError[any](err, request)
+	}
+	riskMatrix := make([]RiskAssessment, 0)
+	for _, matrix := range dbRiskMatrix {
+		riskMatrix = append(riskMatrix, RiskAssessment{
+			Id:         matrix.ID,
+			RiskID:     matrix.RiskID,
+			LikelyHood: matrix.LikelyHood,
+			Severity:   matrix.Severity,
+			Overall:    matrix.Overall,
+		})
+	}
+	riskAssessmentMatrix.Risks = riskMatrix
+
+	riskConsultation := make([]RiskConsultation, 0)
+	for _, consultation := range dbRiskConsultation {
+		riskConsultation = append(riskConsultation, RiskConsultation{
+			Id:             consultation.ID,
+			Type:           consultation.Type,
+			PeopleInvolved: consultation.PeopleInvolved,
+			AdviceSummary:  consultation.AdviceSummary,
+			SignoffDate:    consultation.SignoffDate.Format(time.DateOnly),
+		})
+	}
+	riskAssessmentMatrix.Consultations = riskConsultation
+
+	riskActionPlan := make([]RiskActionPlan, 0)
+	for _, plan := range dbRiskActionPlan {
+		riskActionPlan = append(riskActionPlan, RiskActionPlan{
+			Id:          plan.ID,
+			Action:      plan.Action,
+			Date:        plan.Date.Format(time.DateOnly),
+			Responsible: plan.Responsible,
+			Status:      plan.Status,
+		})
+	}
+	riskAssessmentMatrix.ActionPlans = riskActionPlan
+
+	riskAssessmentMatrix.SignOffData = SignOffData{
+		MeasuresApprovedBy:         signOffData.MeasuresApprovedBy,
+		MeasuresApprovedAt:         signOffData.MeasuresApprovedAt.Format(time.DateOnly),
+		MeasuresApprovedNotes:      utils.SQLNullStringToString(signOffData.MeasuresApprovedNotes),
+		ResidualRisksApprovedBy:    signOffData.ResidualRisksApprovedBy,
+		ResidualRisksApprovedAt:    signOffData.ResidualRisksApprovedAt.Format(time.DateOnly),
+		ResidualRisksApprovedNotes: utils.SQLNullStringToString(signOffData.MeasuresApprovedNotes),
+		DpoAdviceProvidedAt:        signOffData.DpoAdviceProvidedAt.Format(time.DateOnly),
+		DpoAdviceProvidedNotes:     utils.SQLNullStringToString(signOffData.MeasuresApprovedNotes),
+		DpoAdviceSummary:           utils.SQLNullStringToString(signOffData.MeasuresApprovedNotes),
+		DpiaReviewedBy:             signOffData.DpiaReviewedBy,
+		DpiaReviewedAt:             signOffData.DpiaReviewedAt.Format(time.DateOnly),
+		DpiaReviewedNotes:          utils.SQLNullStringToString(signOffData.MeasuresApprovedNotes),
+	}
+
+	return riskAssessmentMatrix, nil
+
+}
+
+func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (attachments.AttachmentUploadResponse, pkgError.Error) {
+
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return attachments.AttachmentUploadResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required! "), nil)
+	}
+
+	return s.attachmentService.GetAttachments(ctx, request)
+
+}
+
+func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetDpiaByTrackingNumberRow, error) {
+
+	dpiaByTrackingNumberRow, err := s.db.GetDpiaByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return db.GetDpiaByTrackingNumberRow{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", trackingNumber)), nil)
+		}
+	}
+
+	if dpiaByTrackingNumberRow.ApplicationStatus != utils.ApplicationStatusDraft && dpiaByTrackingNumberRow.ApplicationStatus != utils.ApplicationStatusQueried {
+		return db.GetDpiaByTrackingNumberRow{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update while the dpiaByTrackingNumberRow status is: %s", dpiaByTrackingNumberRow.ApplicationStatus)), nil)
+	}
+
+	return dpiaByTrackingNumberRow, nil
+}
+
+func (s service) validateDataOption(ctx context.Context, itemId uuid.UUID, options []string) (db.DataCollection, error) {
+	item, err := s.db.GetDataCollectionByID(ctx, itemId)
+	if err != nil {
+
+		if errors.Is(err, pgx.ErrNoRows) {
+			return db.DataCollection{}, pkgError.ValidationError[any](errors.New("Invalid item ID "), err)
+		}
+
+		return db.DataCollection{}, pkgError.SQLError[any](err, nil)
+	}
+
+	check, missingItems := utils.CheckIfElementsExists(options, item.Options)
+	if !check {
+		return db.DataCollection{}, errors.New(fmt.Sprintf("Invalid item(s) '%s' selected for %s", missingItems, item.Name))
+	}
+
+	return item, nil
+}
+
+func (s service) SaveBackGroundInformation(ctx context.Context, request BackgroundInformationRequest) (string, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+	var appID, registryID uuid.UUID
+	var trackingNumber string
+	if request.TrackingNumber == "" {
+		var err error
+		app, err := s.applicationService.CreateApplication(ctx, utils.NullUUID(user.ID()), db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT, "DPIA")
+		if err != nil {
+			return "", pkgError.SQLError[any](err, nil)
+		}
+		registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+		appID = app.ID
+		trackingNumber = app.TrackingNumber
+		registryID = registry.ID
+	} else {
+		breach, err := s.canUpdate(ctx, request.TrackingNumber)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+		appID = breach.ApplicationID
+		registryID = breach.RegistryID
+		trackingNumber = breach.TrackingNumber
+	}
+	_, err := s.db.UpsertDpia(ctx, db.UpsertDpiaParams{
+		ApplicationID:                 appID,
+		RegistryID:                    registryID,
+		ProcessingActivityDescription: request.ProcessingActivityDescription,
+		ProcessingActivityPurpose:     request.ProcessingActivityPurpose,
+		ProcessingActivityLegalBasis:  request.ProcessingActivityLegalBasis,
+		DataCollectedSecondaryPurpose: request.DataCollectedSecondaryPurpose,
+		SecondaryProcessingLegalBasis: request.SecondaryProcessingLegalBasis,
+		FunctionCreepPrevention:       request.FunctionCreepPrevention,
+		IndividualProcessingBenefits:  request.IndividualProcessingBenefits,
+		CompanyProcessingBenefits:     request.CompanyProcessingBenefits,
+	})
+
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	return trackingNumber, nil
+}
+
+func (s service) SavePrivacyAssessment(ctx context.Context, request PrivacyAssessmentRequest) (string, pkgError.Error) {
+	err := request.Validate()
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	dpia, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	collection, err := s.validateDataOption(ctx, request.DataCollectionID, request.Options)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	// Upsert containment_recovery
+	_, err = s.db.UpsertDpiaPrivacyAssessment(ctx, db.UpsertDpiaPrivacyAssessmentParams{
+		DpiaID:           dpia.ID,
+		DataCollectionID: collection.ID,
+		Name:             collection.Name,
+		Options:          utils.StringSliceToJsonB(request.Options),
+		DpiaPlace:        utils.StringToNullString(request.DpiaPlace),
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf(
+			"unable to save containment/recovery info: %w", err), request)
+	}
+
+	return request.TrackingNumber, nil
+}
+
+func (s service) SaveScopeOfProcessing(ctx context.Context, request ScopeOfProcessingRequest) (string, pkgError.Error) {
+	err := request.Validate()
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	dpia, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+	qtx := s.db.WithTx(tx)
+
+	err = qtx.DeleteDpiaProcessingScopePersonDataByDpiaID(ctx, dpia.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	for _, item := range request.PersonalData {
+
+		dataCollection, err := s.validateDataOption(ctx, utils.StringToUUID(item.ItemId), item.Options)
+		if err != nil {
+			return "", pkgError.ValidationError[any](err, request)
+		}
+
+		if dataCollection.Scope != utils.DataCollectionScopePersonalData {
+			return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid data collection scope: %s, its not for SECURITY_MEASURES", dataCollection.Scope)), request)
+		}
+
+		_, err = qtx.CreateDpiaProcessingScopePersonData(ctx, db.CreateDpiaProcessingScopePersonDataParams{
+			DpiaID:           dpia.ID,
+			DataCollectionID: dataCollection.ID,
+			Name:             dataCollection.Name,
+			Options:          utils.StringSliceToJsonB(item.Options),
+		})
+
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save children data collection point: %s", dataCollection.Name)), request)
+		}
+	}
+
+	_, err = qtx.UpsertDpiaProcessingScope(ctx, db.UpsertDpiaProcessingScopeParams{
+		DpiaID:                               dpia.ID,
+		DataProcessingJustification:          request.DataProcessingJustification,
+		DataCollectionFrequency:              request.DataCollectionFrequency,
+		DataCollectionProcedure:              request.DataCollectionProcedure,
+		RetentionPolicy:                      request.RetentionPolicy,
+		RetentionJustification:               request.RetentionJustification,
+		GeographicalScopeAndRegulatoryImpact: request.GeographicalScopeAndRegulatoryImpact,
+		StorageMethodsAndSecurity:            request.StorageMethodsAndSecurity,
+		ProcessingIntrusivenessAssessment:    request.ProcessingIntrusivenessAssessment,
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf(
+			"unable to save processing scope info: %w", err), request)
+	}
+
+	// Commit transaction
+	if err = tx.Commit(ctx); err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf(
+			"unable to commit transaction: %w", err), request)
+	}
+
+	return request.TrackingNumber, nil
+}
+
+func (s service) SaveNatureOfProcessing(ctx context.Context, request NatureOfDataProcessingRequest) (string, pkgError.Error) {
+	err := request.Validate()
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	dpia, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	// Upsert containment_recovery
+	_, err = s.db.UpsertDpiaProcessingNature(ctx, db.UpsertDpiaProcessingNatureParams{
+		DpiaID:                           dpia.ID,
+		DataDeletionProtocol:             request.DataDeletionProtocol,
+		DataSources:                      utils.StringSliceToJsonB(request.DataSources),
+		DataSourcesOtherDescription:      utils.StringToNullString(request.DataSourcesOtherDescription),
+		DataRecipients:                   utils.StringToNullString(request.DataRecipients),
+		DataThirdPartyRecipients:         utils.StringToNullString(request.DataThirdPartyRecipients),
+		DataAutomatedDecisionsProcessing: utils.StringToNullString(request.DataAutomatedDecisionsProcessing),
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf(
+			"unable to save nature of processing info: %w", err), request)
+	}
+
+	return request.TrackingNumber, nil
+}
+
+func (s service) SaveContextOfProcessing(ctx context.Context, request ContextOfProcessingRequest) (string, pkgError.Error) {
+	err := request.Validate()
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	dpia, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	_, err = s.db.UpsertDpiaProcessingContext(ctx, db.UpsertDpiaProcessingContextParams{
+		DpiaID:                           dpia.ID,
+		IndividualRelationship:           request.IndividualRelationship,
+		OtherIndividualRelationship:      utils.StringToNullString(request.OtherIndividualRelationship),
+		IndividualDataControl:            request.IndividualDataControl,
+		IndividualsExpectDataUsage:       request.IndividualsExpectDataUsage,
+		IncludesChildrenOrVulnerableData: request.IncludesChildrenOrVulnerableData,
+		IndividualsArePaid:               request.IndividualsArePaid,
+		DataAccuracyMeasures:             request.DataAccuracyMeasures,
+		PriorRiskAndInnovationAssessment: request.PriorRiskAndInnovationAssessment,
+		IsNovelProcessing:                request.IsNovelProcessing,
+		StateOfTechnology:                request.StateOfTechnology,
+		HasPublicConcern:                 request.HasPublicConcern,
+		AdheresToApprovedCodeOfConduct:   request.AdheresToApprovedCodeOfConduct,
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf(
+			"unable to save context of processing info: %w", err), request)
+	}
+
+	return request.TrackingNumber, nil
+}
+
+func (s service) SaveConsultationAndRights(ctx context.Context, request ConsultationAndRightsRequest) (string, pkgError.Error) {
+	err := request.Validate()
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	dpia, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	_, err = s.db.UpsertDpiaConsultationAndRights(ctx, db.UpsertDpiaConsultationAndRightsParams{
+		DpiaID:                                  dpia.ID,
+		IndividualDataControl:                   request.IndividualDataControl,
+		HasSufficientInformationForTransparency: request.HasSufficientInformationForTransparency,
+		StakeholderConsultation:                 request.StakeholderConsultation,
+		UnplannedConsultationJustification:      request.UnplannedConsultationJustification,
+		OrganizationInvolvement:                 request.OrganizationInvolvement,
+		NotificationMechanism:                   request.NotificationMechanism,
+		RequiresProcessorAssistance:             request.RequiresProcessorAssistance,
+		RequiresExpertAssistance:                request.RequiresExpertAssistance,
+		DataSubjectRights:                       request.DataSubjectRights,
+		ReliesOnConsent:                         request.ReliesOnConsent,
+		ConsentMechanism:                        utils.StringToNullString(request.ConsentMechanism),
+		InternationalSafeguardMechanisms:        utils.StringToNullString(request.InternationalSafeguardMechanisms),
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf(
+			"unable to save DPIA consultation and rights info: %w", err), request)
+	}
+
+	return request.TrackingNumber, nil
+}
+
+func (s service) SaveRiskAssessmentMatrix(ctx context.Context, request RiskAssessmentMatrixRequest) (string, pkgError.Error) {
+	dpia, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+	qtx := s.db.WithTx(tx)
+
+	err = qtx.DeleteDpiaRiskAssessmentMatrixByDpiaID(ctx, dpia.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	for index, risk := range request.Risks {
+		_, err = qtx.CreateDpiaRiskAssessmentMatrix(ctx, db.CreateDpiaRiskAssessmentMatrixParams{
+			DpiaID:     dpia.ID,
+			RiskID:     risk.RiskID,
+			LikelyHood: risk.LikelyHood,
+			Severity:   risk.Severity,
+			Overall:    risk.Overall,
+		})
+
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save risk assessment matrix at position %d", index)), request)
+		}
+	}
+	err = qtx.DeleteDpiaRiskAssessmentActionPlanByDpiaID(ctx, dpia.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	for position, ap := range request.ActionPlans {
+		_, err = qtx.CreateDpiaRiskAssessmentActionPlanAndProgress(ctx, db.CreateDpiaRiskAssessmentActionPlanAndProgressParams{
+			DpiaID:      dpia.ID,
+			Action:      ap.Action,
+			Date:        utils.StringToTime(ap.Date),
+			Responsible: ap.Responsible,
+			Status:      ap.Status,
+		})
+
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save risk assessment action plan at position: %d", position)), request)
+		}
+	}
+
+	err = qtx.DeleteDpiaRiskAssessmentActionPlanByDpiaID(ctx, dpia.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	for index, con := range request.Consultations {
+		_, err = qtx.CreateDpiaRiskAssessmentConsultation(ctx, db.CreateDpiaRiskAssessmentConsultationParams{
+			DpiaID:         dpia.ID,
+			Type:           con.Type,
+			PeopleInvolved: con.PeopleInvolved,
+			AdviceSummary:  con.AdviceSummary,
+			SignoffDate:    utils.StringToTime(con.SignoffDate),
+		})
+
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save risk assessement consultation at position %d", index)), request)
+		}
+	}
+
+	_, err = qtx.UpsertDpiaSignOffAndRecordOutcome(ctx, db.UpsertDpiaSignOffAndRecordOutcomeParams{
+		DpiaID:                     dpia.ID,
+		MeasuresApprovedBy:         request.SignOffData.MeasuresApprovedBy,
+		MeasuresApprovedAt:         utils.StringToTime(request.SignOffData.MeasuresApprovedAt),
+		MeasuresApprovedNotes:      utils.StringToNullString(request.SignOffData.MeasuresApprovedNotes),
+		ResidualRisksApprovedBy:    request.SignOffData.ResidualRisksApprovedBy,
+		ResidualRisksApprovedAt:    utils.StringToTime(request.SignOffData.ResidualRisksApprovedAt),
+		ResidualRisksApprovedNotes: utils.StringToNullString(request.SignOffData.ResidualRisksApprovedNotes),
+		DpoAdviceProvidedAt:        utils.StringToTime(request.SignOffData.DpoAdviceProvidedAt),
+		DpoAdviceProvidedNotes:     utils.StringToNullString(request.SignOffData.DpoAdviceProvidedNotes),
+		DpoAdviceSummary:           utils.StringToNullString(request.SignOffData.DpoAdviceSummary),
+		DpiaReviewedBy:             request.SignOffData.DpiaReviewedBy,
+		DpiaReviewedAt:             utils.StringToTime(request.SignOffData.DpiaReviewedAt),
+		DpiaReviewedNotes:          utils.StringToNullString(request.SignOffData.DpiaReviewedNotes),
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	// Commit transaction
+	if err = tx.Commit(ctx); err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf(
+			"unable to commit transaction: %w", err), request)
+	}
+
+	return request.TrackingNumber, nil
+}
+
+func (s service) SaveAttachments(ctx context.Context, request attachments.AttachmentUploadRequest) (string, pkgError.Error) {
+	_, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	return s.attachmentService.SaveAttachments(ctx, request)
+}
+
+func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkgError.Error) {
+	reg, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to begin tx: %w", err), request)
+	}
+
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback(ctx)
+			return
+		}
+		err = tx.Commit(ctx)
+	}()
+
+	qtx := s.db.WithTx(tx)
+	app, err := qtx.FindApplicationByID(ctx, reg.ApplicationID)
+	if err != nil {
+		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+	}
+	if _, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		Status: "SUBMITTED",
+		ID:     app.ID,
+	}); err != nil {
+		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+	}
+
+	var data pgtype.JSONB
+	data.Set(nil)
+
+	if _, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: app.ID,
+		Status:        utils.ApplicationStatusSubmitted,
+		Type:          "USER",
+		UserID:        app.UserID.UUID,
+		Data:          data,
+		Level:         1,
+	}); err != nil {
+		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+	}
+
+	// batch
+	batch := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
+		{ApplicationID: app.ID, UserType: "TECHNICAL", ApprovalLevel: 1},
+		{ApplicationID: app.ID, UserType: "LEGAL", ApprovalLevel: 1},
+	})
+
+	errFound := false
+	batch.Query(func(i int, actions []db.PendingAction, berr error) {
+		if berr != nil {
+			errFound = true
+		}
+	})
+	if cerr := batch.Close(); cerr != nil {
+		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+	}
+	if errFound {
+		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+	}
+
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	return reg.TrackingNumber, nil
+
+}

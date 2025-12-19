@@ -76,13 +76,12 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 		if err != nil {
 			return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("invalid organization"), request)
 		}
-		orgID = uuid.NullUUID{UUID: reg.ID}
+		orgID = utils.NullUUID(reg.ID)
 		orgName = utils.StringToNullString(reg.Name)
 		orgEmail = utils.StringToNullString(reg.Email)
 		orgAddress = utils.StringToNullString(reg.StreetAddress)
 		orgPhone = utils.StringToNullString(reg.Phone)
 	} else {
-		orgID = uuid.NullUUID{Valid: false}
 		orgName = utils.StringToNullString(request.OrganizationName)
 		orgEmail = utils.StringToNullString(request.OrganizationEmail)
 		orgAddress = utils.StringToNullString(request.OrganizationAddress)
