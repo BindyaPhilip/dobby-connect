@@ -242,8 +242,7 @@ func (s service) GetRiskAssessmentMatrix(ctx context.Context, request httpReques
 	riskMatrix := make([]RiskAssessment, 0)
 	for _, matrix := range dbRiskMatrix {
 		riskMatrix = append(riskMatrix, RiskAssessment{
-			Id:         matrix.ID,
-			RiskID:     matrix.RiskID,
+			RiskID:     matrix.RiskID.String(),
 			LikelyHood: matrix.LikelyHood,
 			Severity:   matrix.Severity,
 			Overall:    matrix.Overall,
@@ -254,7 +253,6 @@ func (s service) GetRiskAssessmentMatrix(ctx context.Context, request httpReques
 	riskConsultation := make([]RiskConsultation, 0)
 	for _, consultation := range dbRiskConsultation {
 		riskConsultation = append(riskConsultation, RiskConsultation{
-			Id:             consultation.ID,
 			Type:           consultation.Type,
 			PeopleInvolved: consultation.PeopleInvolved,
 			AdviceSummary:  consultation.AdviceSummary,
@@ -266,7 +264,6 @@ func (s service) GetRiskAssessmentMatrix(ctx context.Context, request httpReques
 	riskActionPlan := make([]RiskActionPlan, 0)
 	for _, plan := range dbRiskActionPlan {
 		riskActionPlan = append(riskActionPlan, RiskActionPlan{
-			Id:          plan.ID,
 			Action:      plan.Action,
 			Date:        plan.Date.Format(time.DateOnly),
 			Responsible: plan.Responsible,
@@ -398,7 +395,7 @@ func (s service) SavePrivacyAssessment(ctx context.Context, request PrivacyAsses
 		return "", pkgError.SQLError[any](err, request)
 	}
 
-	collection, err := s.validateDataOption(ctx, request.DataCollectionID, request.Options)
+	collection, err := s.validateDataOption(ctx, utils.StringToUUID(request.DataCollectionID), request.Options)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -476,7 +473,7 @@ func (s service) SaveScopeOfProcessing(ctx context.Context, request ScopeOfProce
 		DpiaID:                               dpia.ID,
 		DataProcessingJustification:          request.DataProcessingJustification,
 		DataCollectionFrequency:              request.DataCollectionFrequency,
-		DataCollectionProcedure:              request.DataCollectionProcedure,
+		DataCollectionProcedure:              utils.StringToUUID(request.DataCollectionProcedure),
 		RetentionPolicy:                      request.RetentionPolicy,
 		RetentionJustification:               request.RetentionJustification,
 		GeographicalScopeAndRegulatoryImpact: request.GeographicalScopeAndRegulatoryImpact,
@@ -619,7 +616,7 @@ func (s service) SaveRiskAssessmentMatrix(ctx context.Context, request RiskAsses
 	for index, risk := range request.Risks {
 		_, err = qtx.CreateDpiaRiskAssessmentMatrix(ctx, db.CreateDpiaRiskAssessmentMatrixParams{
 			DpiaID:     dpia.ID,
-			RiskID:     risk.RiskID,
+			RiskID:     utils.StringToUUID(risk.RiskID),
 			LikelyHood: risk.LikelyHood,
 			Severity:   risk.Severity,
 			Overall:    risk.Overall,

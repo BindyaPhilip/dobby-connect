@@ -1,7 +1,6 @@
 package dpia
 
 import (
-	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 )
@@ -21,10 +20,10 @@ type BackgroundInformationRequest struct {
 }
 
 type PrivacyAssessmentRequest struct {
-	TrackingNumber   string    `json:"trackingNumber"`
-	DataCollectionID uuid.UUID `json:"dataCollectionId"`
-	Options          []string  `json:"options"`
-	DpiaPlace        string    `json:"dpiaPlace"`
+	TrackingNumber   string   `json:"trackingNumber"`
+	DataCollectionID string   `json:"dataCollectionId"`
+	Options          []string `json:"options"`
+	DpiaPlace        string   `json:"dpiaPlace"`
 }
 
 func (r PrivacyAssessmentRequest) Validate() error {
@@ -36,7 +35,7 @@ type ScopeOfProcessingRequest struct {
 	PersonalData                         []utils.SingleDataCategoryRequest `json:"personalData"`
 	DataProcessingJustification          string                            `json:"dataProcessingJustification"`
 	DataCollectionFrequency              db.DpiaDataCollectionFrequency    `json:"dataCollectionFrequency"`
-	DataCollectionProcedure              uuid.UUID                         `json:"dataCollectionProcedure"`
+	DataCollectionProcedure              string                            `json:"dataCollectionProcedure"`
 	RetentionPolicy                      string                            `json:"retentionPolicy"`
 	RetentionJustification               string                            `json:"retentionJustification"`
 	GeographicalScopeAndRegulatoryImpact string                            `json:"geographicalScopeAndRegulatoryImpact"`
@@ -103,26 +102,24 @@ func (r ConsultationAndRightsRequest) Validate() error {
 }
 
 type RiskAssessment struct {
-	Id         uuid.UUID `json:"id"`
-	RiskID     uuid.UUID `json:"riskId"`
-	LikelyHood int64     `json:"likelyHood"`
-	Severity   int64     `json:"severity"`
-	Overall    int64     `json:"overall"`
+	RiskID     string `json:"riskId"`
+	LikelyHood int64  `json:"likelyHood"`
+	Severity   int64  `json:"severity"`
+	Overall    int64  `json:"overall"`
 }
 
 type RiskConsultation struct {
-	Id             uuid.UUID `json:"id"`
-	Type           string    `json:"type"`
-	PeopleInvolved string    `json:"peopleInvolved"`
-	AdviceSummary  string    `json:"adviceSummary"`
-	SignoffDate    string    `json:"signoffData"`
+	Type           string `json:"type"`
+	PeopleInvolved string `json:"peopleInvolved"`
+	AdviceSummary  string `json:"adviceSummary"`
+	SignoffDate    string `json:"signoffData"`
 }
+
 type RiskActionPlan struct {
-	Id          uuid.UUID `json:"id"`
-	Action      string    `json:"action"`
-	Date        string    `json:"date"`
-	Responsible string    `json:"responsible"`
-	Status      string    `json:"status"`
+	Action      string `json:"action"`
+	Date        string `json:"date"`
+	Responsible string `json:"responsible"`
+	Status      string `json:"status"`
 }
 
 type RiskAssessmentMatrixRequest struct {
