@@ -465,7 +465,7 @@ func (s service) SaveScopeOfProcessing(ctx context.Context, request ScopeOfProce
 		})
 
 		if err != nil {
-			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save children data collection point: %s", dataCollection.Name)), request)
+			return "", pkgError.SQLError[any](errors.Errorf("Unable to save personal data collection point: %s:%w", dataCollection.Name, err), request)
 		}
 	}
 
