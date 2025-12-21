@@ -16,12 +16,16 @@ import (
 	"github.com/jackc/pgtype"
 	"github.com/jackc/pgx/v4"
 	"github.com/pkg/errors"
+	"math"
+	"time"
 )
 
 type AdequacyAssessmentServiceImpl interface {
 	SaveRequirements(ctx context.Context, request AssessmentRequirementRequest) (string, pkgError.Error)
 	SaveAttachments(ctx context.Context, request attachments.AttachmentUploadRequest) (string, pkgError.Error)
 	Submit(ctx context.Context, request SubmitRequest) (string, pkgError.Error)
+	GetUserAdequacyAssessmentApplications(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	GetAdequacyAssessmentApplications(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (attachments.AttachmentUploadResponse, pkgError.Error)
 }
 
@@ -219,4 +223,100 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 	}
 	return reg.TrackingNumber, nil
 
+}
+
+func (s service) GetUserAdequacyAssessmentApplications(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return httpRequests.Pagination{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+	return s.FilterAdequacyAssessmentApplications(ctx, user.ID(), request)
+}
+func (s service) FilterAdequacyAssessmentApplications(ctx context.Context, userId uuid.UUID, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+
+	pagination := httpRequests.Pagination{}
+
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
+	}
+
+	if limit < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
+	}
+
+	pagination.Page = int(page)
+	pagination.Limit = int(limit)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.CountAdequacyAssessmentApplications(ctx, db.CountAdequacyAssessmentApplicationsParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		HasUserID: userId != uuid.Nil,
+		UserID:    utils.NullUUID(userId),
+		StartDate: startDate,
+		EndDate:   endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListAdequacyAssessmentApplications(ctx, db.ListAdequacyAssessmentApplicationsParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		HasUserID: userId != uuid.Nil,
+		UserID:    utils.NullUUID(userId),
+		StartDate: startDate,
+		EndDate:   endDate,
+		Limit:     limit,
+		Offset:    (page - 1) * limit,
+	})
+
+	if err != nil {
+		return pagination, pkgError.SQLError[any](err, nil)
+	}
+
+	res := make([]AdequacyAssessmentRowResponse, 0)
+
+	for _, item := range data {
+		res = append(res, AdequacyAssessmentRowResponse{
+			ID:                item.ID,
+			TrackingNumber:    item.TrackingNumber,
+			ApplicationID:     item.ApplicationID,
+			ApplicationStatus: item.ApplicationStatus,
+			RegistryID:        item.RegistryID,
+			Handlers:          item.Handlers,
+			Name:              item.Name,
+			Email:             item.Email,
+			Phone:             item.Phone,
+			Address:           item.StreetAddress,
+			VillageID:         item.VillageID,
+			CreatedAt:         item.ApplicationCreatedAt.Format(time.DateTime),
+			UpdatedAt:         item.ApplicationUpdatedAt.Format(time.DateTime),
+		})
+	}
+
+	pagination.Rows = res
+
+	return pagination, nil
+}
+
+func (s service) GetAdequacyAssessmentApplications(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	return s.FilterAdequacyAssessmentApplications(ctx, uuid.Nil, request)
 }

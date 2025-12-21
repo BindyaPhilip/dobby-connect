@@ -10,7 +10,63 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 )
+
+const countAdequacyAssessmentApplications = `-- name: CountAdequacyAssessmentApplications :one
+SELECT COUNT(*) AS total
+FROM adequacy_assessment b
+         JOIN applications a ON a.id = b.application_id
+         JOIN registry r ON b.registry_id = r.id
+WHERE (NOT COALESCE($1::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               r.name, r.email, r.street_address, r.phone
+       ) ILIKE '%' || $2::text || '%'
+    )
+  AND (
+    (NOT COALESCE($3::boolean, false)
+        OR (
+         a.status = $4
+         ))
+    )
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         a.user_id = $6
+         ))
+    )
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $8::timestamp)
+`
+
+type CountAdequacyAssessmentApplicationsParams struct {
+	HasSearch bool          `json:"hasSearch"`
+	Search    string        `json:"search"`
+	HasStatus bool          `json:"hasStatus"`
+	Status    string        `json:"status"`
+	HasUserID bool          `json:"hasUserId"`
+	UserID    uuid.NullUUID `json:"userId"`
+	StartDate time.Time     `json:"startDate"`
+	EndDate   time.Time     `json:"endDate"`
+}
+
+func (q *Queries) CountAdequacyAssessmentApplications(ctx context.Context, arg CountAdequacyAssessmentApplicationsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countAdequacyAssessmentApplications,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.HasUserID,
+		arg.UserID,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
+}
 
 const createAdequacyAssessment = `-- name: CreateAdequacyAssessment :one
 INSERT INTO adequacy_assessment (application_id, registry_id,
@@ -196,6 +252,127 @@ func (q *Queries) GetAdequacyAssessmentSectionById(ctx context.Context, id uuid.
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const listAdequacyAssessmentApplications = `-- name: ListAdequacyAssessmentApplications :many
+SELECT b.id, b.application_id, b.registry_id, b.created_at, b.updated_at,
+       r.name,
+       r.email,
+       r.street_address,
+       r.phone,
+       r.village_id,
+       a.id                              AS application_id,
+       get_application_handlers(a.id) AS handlers,
+       a.tracking_number,
+       a.status                          AS application_status,
+       a.created_at                      AS application_created_at,
+       a.updated_at                      AS application_updated_at
+FROM adequacy_assessment b
+         JOIN applications a ON a.id = b.application_id
+         JOIN registry r ON b.registry_id = r.id
+WHERE (NOT COALESCE($3::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               r.name, r.email, r.street_address, r.phone
+       ) ILIKE '%' || $4::text || '%'
+    )
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         a.status = $6
+         ))
+    )
+  AND (
+    (NOT COALESCE($7::boolean, false)
+        OR (
+         a.user_id = $8
+         ))
+    )
+  AND ($9::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $9::timestamp)
+  AND ($10::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $10::timestamp)
+ORDER BY a.created_at DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListAdequacyAssessmentApplicationsParams struct {
+	Limit     int32         `json:"limit"`
+	Offset    int32         `json:"offset"`
+	HasSearch bool          `json:"hasSearch"`
+	Search    string        `json:"search"`
+	HasStatus bool          `json:"hasStatus"`
+	Status    string        `json:"status"`
+	HasUserID bool          `json:"hasUserId"`
+	UserID    uuid.NullUUID `json:"userId"`
+	StartDate time.Time     `json:"startDate"`
+	EndDate   time.Time     `json:"endDate"`
+}
+
+type ListAdequacyAssessmentApplicationsRow struct {
+	ID                   uuid.UUID    `json:"id"`
+	ApplicationID        uuid.UUID    `json:"applicationId"`
+	RegistryID           uuid.UUID    `json:"registryId"`
+	CreatedAt            time.Time    `json:"createdAt"`
+	UpdatedAt            time.Time    `json:"updatedAt"`
+	Name                 string       `json:"name"`
+	Email                string       `json:"email"`
+	StreetAddress        string       `json:"streetAddress"`
+	Phone                string       `json:"phone"`
+	VillageID            uuid.UUID    `json:"villageId"`
+	ApplicationID_2      uuid.UUID    `json:"applicationId2"`
+	Handlers             pgtype.JSONB `json:"handlers"`
+	TrackingNumber       string       `json:"trackingNumber"`
+	ApplicationStatus    string       `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time    `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time    `json:"applicationUpdatedAt"`
+}
+
+func (q *Queries) ListAdequacyAssessmentApplications(ctx context.Context, arg ListAdequacyAssessmentApplicationsParams) ([]ListAdequacyAssessmentApplicationsRow, error) {
+	rows, err := q.db.Query(ctx, listAdequacyAssessmentApplications,
+		arg.Limit,
+		arg.Offset,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.HasUserID,
+		arg.UserID,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAdequacyAssessmentApplicationsRow
+	for rows.Next() {
+		var i ListAdequacyAssessmentApplicationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.RegistryID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Name,
+			&i.Email,
+			&i.StreetAddress,
+			&i.Phone,
+			&i.VillageID,
+			&i.ApplicationID_2,
+			&i.Handlers,
+			&i.TrackingNumber,
+			&i.ApplicationStatus,
+			&i.ApplicationCreatedAt,
+			&i.ApplicationUpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listAdequacyAssessmentSections = `-- name: ListAdequacyAssessmentSections :many

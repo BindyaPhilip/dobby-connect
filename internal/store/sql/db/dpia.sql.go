@@ -10,7 +10,63 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 )
+
+const countDpiaApplications = `-- name: CountDpiaApplications :one
+SELECT COUNT(*) AS total
+FROM data_protection_impact_assessment b
+         JOIN applications a ON a.id = b.application_id
+         JOIN registry r ON b.registry_id = r.id
+WHERE (NOT COALESCE($1::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               r.name, r.email, r.street_address, r.phone
+       ) ILIKE '%' || $2::text || '%'
+    )
+  AND (
+    (NOT COALESCE($3::boolean, false)
+        OR (
+         a.status = $4
+         ))
+    )
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         a.user_id = $6
+         ))
+    )
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $8::timestamp)
+`
+
+type CountDpiaApplicationsParams struct {
+	HasSearch bool          `json:"hasSearch"`
+	Search    string        `json:"search"`
+	HasStatus bool          `json:"hasStatus"`
+	Status    string        `json:"status"`
+	HasUserID bool          `json:"hasUserId"`
+	UserID    uuid.NullUUID `json:"userId"`
+	StartDate time.Time     `json:"startDate"`
+	EndDate   time.Time     `json:"endDate"`
+}
+
+func (q *Queries) CountDpiaApplications(ctx context.Context, arg CountDpiaApplicationsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countDpiaApplications,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.HasUserID,
+		arg.UserID,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
+}
 
 const getDpiaByApplicationID = `-- name: GetDpiaByApplicationID :one
 SELECT id, application_id, registry_id, processing_activity_description, processing_activity_purpose, processing_activity_legal_basis, data_collected_secondary_purpose, secondary_processing_legal_basis, function_creep_prevention, individual_processing_benefits, company_processing_benefits, created_at, updated_at
@@ -87,6 +143,143 @@ func (q *Queries) GetDpiaByTrackingNumber(ctx context.Context, trackingNumber st
 		&i.ApplicationStatus,
 	)
 	return i, err
+}
+
+const listDpiaApplications = `-- name: ListDpiaApplications :many
+SELECT b.id, b.application_id, b.registry_id, b.processing_activity_description, b.processing_activity_purpose, b.processing_activity_legal_basis, b.data_collected_secondary_purpose, b.secondary_processing_legal_basis, b.function_creep_prevention, b.individual_processing_benefits, b.company_processing_benefits, b.created_at, b.updated_at,
+       r.name,
+       r.email,
+       r.street_address,
+       r.phone,
+       r.village_id,
+       a.id                              AS application_id,
+       get_application_handlers(a.id) AS handlers,
+       a.tracking_number,
+       a.status                          AS application_status,
+       a.created_at                      AS application_created_at,
+       a.updated_at                      AS application_updated_at
+FROM data_protection_impact_assessment b
+         JOIN applications a ON a.id = b.application_id
+         JOIN registry r ON b.registry_id = r.id
+WHERE (NOT COALESCE($3::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               r.name, r.email, r.street_address, r.phone
+       ) ILIKE '%' || $4::text || '%'
+    )
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         a.status = $6
+         ))
+    )
+  AND (
+    (NOT COALESCE($7::boolean, false)
+        OR (
+         a.user_id = $8
+         ))
+    )
+  AND ($9::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $9::timestamp)
+  AND ($10::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $10::timestamp)
+ORDER BY a.created_at DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListDpiaApplicationsParams struct {
+	Limit     int32         `json:"limit"`
+	Offset    int32         `json:"offset"`
+	HasSearch bool          `json:"hasSearch"`
+	Search    string        `json:"search"`
+	HasStatus bool          `json:"hasStatus"`
+	Status    string        `json:"status"`
+	HasUserID bool          `json:"hasUserId"`
+	UserID    uuid.NullUUID `json:"userId"`
+	StartDate time.Time     `json:"startDate"`
+	EndDate   time.Time     `json:"endDate"`
+}
+
+type ListDpiaApplicationsRow struct {
+	ID                            uuid.UUID    `json:"id"`
+	ApplicationID                 uuid.UUID    `json:"applicationId"`
+	RegistryID                    uuid.UUID    `json:"registryId"`
+	ProcessingActivityDescription string       `json:"processingActivityDescription"`
+	ProcessingActivityPurpose     string       `json:"processingActivityPurpose"`
+	ProcessingActivityLegalBasis  string       `json:"processingActivityLegalBasis"`
+	DataCollectedSecondaryPurpose string       `json:"dataCollectedSecondaryPurpose"`
+	SecondaryProcessingLegalBasis string       `json:"secondaryProcessingLegalBasis"`
+	FunctionCreepPrevention       string       `json:"functionCreepPrevention"`
+	IndividualProcessingBenefits  string       `json:"individualProcessingBenefits"`
+	CompanyProcessingBenefits     string       `json:"companyProcessingBenefits"`
+	CreatedAt                     time.Time    `json:"createdAt"`
+	UpdatedAt                     time.Time    `json:"updatedAt"`
+	Name                          string       `json:"name"`
+	Email                         string       `json:"email"`
+	StreetAddress                 string       `json:"streetAddress"`
+	Phone                         string       `json:"phone"`
+	VillageID                     uuid.UUID    `json:"villageId"`
+	ApplicationID_2               uuid.UUID    `json:"applicationId2"`
+	Handlers                      pgtype.JSONB `json:"handlers"`
+	TrackingNumber                string       `json:"trackingNumber"`
+	ApplicationStatus             string       `json:"applicationStatus"`
+	ApplicationCreatedAt          time.Time    `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt          time.Time    `json:"applicationUpdatedAt"`
+}
+
+func (q *Queries) ListDpiaApplications(ctx context.Context, arg ListDpiaApplicationsParams) ([]ListDpiaApplicationsRow, error) {
+	rows, err := q.db.Query(ctx, listDpiaApplications,
+		arg.Limit,
+		arg.Offset,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.HasUserID,
+		arg.UserID,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListDpiaApplicationsRow
+	for rows.Next() {
+		var i ListDpiaApplicationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.RegistryID,
+			&i.ProcessingActivityDescription,
+			&i.ProcessingActivityPurpose,
+			&i.ProcessingActivityLegalBasis,
+			&i.DataCollectedSecondaryPurpose,
+			&i.SecondaryProcessingLegalBasis,
+			&i.FunctionCreepPrevention,
+			&i.IndividualProcessingBenefits,
+			&i.CompanyProcessingBenefits,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Name,
+			&i.Email,
+			&i.StreetAddress,
+			&i.Phone,
+			&i.VillageID,
+			&i.ApplicationID_2,
+			&i.Handlers,
+			&i.TrackingNumber,
+			&i.ApplicationStatus,
+			&i.ApplicationCreatedAt,
+			&i.ApplicationUpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const upsertDpia = `-- name: UpsertDpia :one

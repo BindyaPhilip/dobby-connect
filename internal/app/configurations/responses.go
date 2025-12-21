@@ -42,6 +42,12 @@ type DpiaRiskResponse struct {
 	Description string    `json:"description"`
 	Status      string    `json:"status"`
 }
+type DpiaDataCollectionProcedureResponse struct {
+	Id          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	Status      string    `json:"status"`
+}
 
 type AdequacyAssessmentSectionResponse struct {
 	Id          uuid.UUID `json:"id"`

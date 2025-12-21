@@ -731,7 +731,7 @@ func (s service) validateDataOption(ctx context.Context, category utils.SingleDa
 		return db.DataCollection{}, err
 	}
 
-	valid, missing := checkIfElementsExists(category.Options, dataCollection.Options)
+	valid, missing := utils.CheckIfElementsExists(category.Options, dataCollection.Options)
 	if !valid {
 		return db.DataCollection{}, fmt.Errorf("invalid option(s) '%s' for %s", missing, dataCollection.Name)
 	}
@@ -739,29 +739,10 @@ func (s service) validateDataOption(ctx context.Context, category utils.SingleDa
 	return dataCollection, nil
 }
 
-func checkIfElementsExists(optionsA []string, data pgtype.JSONB) (allExist bool, missing []string) {
-
-	optionsB, err := utils.JSONBToStringSlice(data)
-	if err != nil {
-
-		return false, optionsA
-	}
-
-	bSet := make(map[string]struct{}, len(optionsB))
-	for _, v := range optionsB {
-		bSet[v] = struct{}{}
-	}
-
-	for _, v := range optionsA {
-		if _, ok := bSet[v]; !ok {
-			missing = append(missing, v)
-		}
-	}
-
-	return len(missing) == 0, missing
-}
-
 func (s service) GetBreaches(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	return s.FilterBreaches(ctx, uuid.Nil, request)
+}
+func (s service) FilterBreaches(ctx context.Context, userId uuid.UUID, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 
 	pagination := httpRequests.Pagination{}
 
@@ -795,8 +776,8 @@ func (s service) GetBreaches(ctx context.Context, request httpRequests.PagedRequ
 		Search:    request.Search,
 		HasStatus: request.Status != "",
 		Status:    request.Status,
-		HasUserID: request.UserId != "",
-		UserID:    utils.NullUUID(utils.StringToUUID(request.UserId)),
+		HasUserID: userId != uuid.Nil,
+		UserID:    utils.NullUUID(userId),
 		StartDate: startDate,
 		EndDate:   endDate,
 	})
@@ -809,8 +790,8 @@ func (s service) GetBreaches(ctx context.Context, request httpRequests.PagedRequ
 		Search:    request.Search,
 		HasStatus: request.Status != "",
 		Status:    request.Status,
-		HasUserID: request.UserId != "",
-		UserID:    utils.NullUUID(utils.StringToUUID(request.UserId)),
+		HasUserID: userId != uuid.Nil,
+		UserID:    utils.NullUUID(userId),
 		StartDate: startDate,
 		EndDate:   endDate,
 		Limit:     limit,
@@ -851,86 +832,7 @@ func (s service) GetUserBreaches(ctx context.Context, request httpRequests.Paged
 	if err := user.ContextLoad(ctx); err != nil {
 		return httpRequests.Pagination{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
-	pagination := httpRequests.Pagination{}
-
-	limit := request.Limit
-	page := request.Page
-	if page < 1 {
-		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
-	}
-
-	if limit < 1 {
-		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
-	}
-
-	pagination.Page = int(page)
-	pagination.Limit = int(limit)
-
-	startDate_ := request.StartDate
-	endDate_ := request.EndDate
-
-	var startDate, endDate time.Time
-	if startDate_ != "" {
-		startDate = utils.StringToTime(startDate_)
-	}
-
-	if endDate_ != "" {
-		endDate = utils.StringToTime(endDate_)
-	}
-
-	count, err := s.db.CountBreaches(ctx, db.CountBreachesParams{
-		HasSearch: request.Search != "",
-		Search:    request.Search,
-		HasStatus: request.Status != "",
-		Status:    request.Status,
-		HasUserID: true,
-		UserID:    utils.NullUUID(user.ID()),
-		StartDate: startDate,
-		EndDate:   endDate,
-	})
-
-	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
-	pagination.TotalRows = count
-
-	data, err := s.db.ListBreaches(ctx, db.ListBreachesParams{
-		HasSearch: request.Search != "",
-		Search:    request.Search,
-		HasStatus: request.Status != "",
-		Status:    request.Status,
-		HasUserID: true,
-		UserID:    utils.NullUUID(user.ID()),
-		StartDate: startDate,
-		EndDate:   endDate,
-		Limit:     limit,
-		Offset:    (page - 1) * limit,
-	})
-
-	if err != nil {
-		return pagination, pkgError.SQLError[any](err, nil)
-	}
-
-	res := make([]BreachResponse, 0)
-
-	for _, item := range data {
-		res = append(res, BreachResponse{
-			ID:                item.ID,
-			TrackingNumber:    item.TrackingNumber,
-			ApplicationID:     item.ApplicationID,
-			ApplicationStatus: item.ApplicationStatus,
-			RegistryID:        item.RegistryID,
-			Name:              item.Name,
-			Email:             item.Email,
-			Phone:             item.Phone,
-			Address:           item.StreetAddress,
-			VillageID:         item.VillageID,
-			CreatedAt:         item.ApplicationCreatedAt.Format(time.DateTime),
-			UpdatedAt:         item.ApplicationUpdatedAt.Format(time.DateTime),
-		})
-	}
-
-	pagination.Rows = res
-
-	return pagination, nil
+	return s.FilterBreaches(ctx, user.ID(), request)
 }
 
 func (s service) Submit(ctx context.Context, request SubmitBreachRequest) (string, pkgError.Error) {

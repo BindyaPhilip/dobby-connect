@@ -25,6 +25,7 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.GetWithQuery(group, "/breach-types", httpEncoders.EndpointHandler(svc.BreachTypes))
 	_transport.GetWithQuery(group, "/complaint-types", httpEncoders.EndpointHandler(svc.ComplaintTypes))
 	_transport.GetWithQuery(group, "/dpia-risks", httpEncoders.EndpointHandler(svc.DpiaRisks))
+	_transport.GetWithQuery(group, "/dpia-data-collection-procedures", httpEncoders.EndpointHandler(svc.DpiaDataCollectionProcedures))
 	_transport.GetWithQuery(group, "/adequacy-assessment-sections", httpEncoders.EndpointHandler(svc.AdequacyAssessmentSections))
 
 	_transport.Post(group, "/classifications", httpEncoders.EndpointHandler(svc.AddClassifications))
