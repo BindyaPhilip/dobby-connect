@@ -201,7 +201,7 @@ CREATE TABLE dpia_risks
 CREATE TABLE dpia_risk_assessment_matrix
 (
     id          UUID PRIMARY KEY     DEFAULT gen_random_uuid(),
-    dpia_id     UUID        NOT NULL UNIQUE
+    dpia_id     UUID        NOT NULL
         REFERENCES data_protection_impact_assessment (id)
             ON DELETE CASCADE
             ON UPDATE CASCADE,
@@ -225,7 +225,7 @@ CREATE INDEX idx_dpia_risk_assessment_matrix_risk_id
 CREATE TABLE dpia_risk_assessment_consultations
 (
     id              UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
-    dpia_id         UUID         NOT NULL UNIQUE
+    dpia_id         UUID         NOT NULL
         REFERENCES data_protection_impact_assessment (id)
             ON DELETE CASCADE
             ON UPDATE CASCADE,
@@ -243,7 +243,7 @@ CREATE INDEX idx_dpia_risk_assessment_consultations_dpia_id
 CREATE TABLE dpia_risk_assessment_action_plan_and_progress
 (
     id          UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
-    dpia_id     UUID         NOT NULL UNIQUE
+    dpia_id     UUID         NOT NULL
         REFERENCES data_protection_impact_assessment (id)
             ON DELETE CASCADE
             ON UPDATE CASCADE,

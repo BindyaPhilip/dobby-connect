@@ -640,7 +640,7 @@ func (s service) SaveRiskAssessmentMatrix(ctx context.Context, request RiskAsses
 		})
 
 		if err != nil {
-			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save risk assessment action plan at position: %d", position)), request)
+			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save risk assessment action plan at position: %d:%w", position, err)), request)
 		}
 	}
 
