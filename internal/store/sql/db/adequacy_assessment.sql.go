@@ -192,11 +192,11 @@ func (q *Queries) DeleteAdequacyAssessmentSectionById(ctx context.Context, id uu
 }
 
 const getAdequacyAssessmentByTrackingNumber = `-- name: GetAdequacyAssessmentByTrackingNumber :one
-SELECT dpia.id, dpia.application_id, dpia.registry_id, dpia.created_at, dpia.updated_at,
+SELECT ads.id, ads.application_id, ads.registry_id, ads.created_at, ads.updated_at,
        a.tracking_number,
        a.status as application_status
-FROM adequacy_assessment dpia
-         JOIN applications a ON dpia.application_id = a.id
+FROM adequacy_assessment ads
+         JOIN applications a ON ads.application_id = a.id
 WHERE a.tracking_number = $1
 `
 
@@ -245,6 +245,68 @@ func (q *Queries) GetAdequacyAssessmentDueDiligenceByTrackingNumber(ctx context.
 		&i.HasCertifications,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getAdequacyAssessmentFullByTrackingNumber = `-- name: GetAdequacyAssessmentFullByTrackingNumber :one
+SELECT b.id, b.application_id, b.registry_id, b.created_at, b.updated_at,
+       r.name,
+       r.email,
+       r.street_address,
+       r.phone,
+       r.village_id,
+       a.id                           AS application_id,
+       get_application_handlers(a.id) AS handlers,
+       a.tracking_number,
+       a.status                       AS application_status,
+       a.created_at                   AS application_created_at,
+       a.updated_at                   AS application_updated_at
+FROM adequacy_assessment b
+         JOIN applications a ON a.id = b.application_id
+         JOIN registry r ON b.registry_id = r.id
+WHERE a.tracking_number = $1
+`
+
+type GetAdequacyAssessmentFullByTrackingNumberRow struct {
+	ID                   uuid.UUID    `json:"id"`
+	ApplicationID        uuid.UUID    `json:"applicationId"`
+	RegistryID           uuid.UUID    `json:"registryId"`
+	CreatedAt            time.Time    `json:"createdAt"`
+	UpdatedAt            time.Time    `json:"updatedAt"`
+	Name                 string       `json:"name"`
+	Email                string       `json:"email"`
+	StreetAddress        string       `json:"streetAddress"`
+	Phone                string       `json:"phone"`
+	VillageID            uuid.UUID    `json:"villageId"`
+	ApplicationID_2      uuid.UUID    `json:"applicationId2"`
+	Handlers             pgtype.JSONB `json:"handlers"`
+	TrackingNumber       string       `json:"trackingNumber"`
+	ApplicationStatus    string       `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time    `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time    `json:"applicationUpdatedAt"`
+}
+
+func (q *Queries) GetAdequacyAssessmentFullByTrackingNumber(ctx context.Context, trackingNumber string) (GetAdequacyAssessmentFullByTrackingNumberRow, error) {
+	row := q.db.QueryRow(ctx, getAdequacyAssessmentFullByTrackingNumber, trackingNumber)
+	var i GetAdequacyAssessmentFullByTrackingNumberRow
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.RegistryID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Name,
+		&i.Email,
+		&i.StreetAddress,
+		&i.Phone,
+		&i.VillageID,
+		&i.ApplicationID_2,
+		&i.Handlers,
+		&i.TrackingNumber,
+		&i.ApplicationStatus,
+		&i.ApplicationCreatedAt,
+		&i.ApplicationUpdatedAt,
 	)
 	return i, err
 }

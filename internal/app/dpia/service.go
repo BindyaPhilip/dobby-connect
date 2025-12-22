@@ -42,6 +42,7 @@ type DpiaServiceImpl interface {
 	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (attachments.AttachmentUploadResponse, pkgError.Error)
 	GetDpiaApplications(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetUserDpiaApplications(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	GetDpiaByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) (DpiaRowResponse, pkgError.Error)
 }
 
 func NewDpiaServiceImpl(db *internalSql.SqlDB,
@@ -62,6 +63,28 @@ type service struct {
 	config             *config.Config
 	applicationService application.ApplicationServiceImpl
 	attachmentService  attachments.AttachmentServiceImpl
+}
+
+func (s service) GetDpiaByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) (DpiaRowResponse, pkgError.Error) {
+	dpia, err := s.db.GetDpiaFullByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DpiaRowResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), nil)
+		}
+	}
+	return DpiaRowResponse{
+		TrackingNumber:    dpia.TrackingNumber,
+		ApplicationID:     dpia.ApplicationID,
+		ApplicationStatus: dpia.ApplicationStatus,
+		RegistryID:        dpia.RegistryID,
+		Name:              dpia.Name,
+		Email:             dpia.Email,
+		Address:           dpia.StreetAddress,
+		Phone:             dpia.Phone,
+		VillageID:         dpia.VillageID,
+		CreatedAt:         dpia.CreatedAt.Format(time.DateTime),
+		UpdatedAt:         dpia.UpdatedAt.Format(time.DateTime),
+	}, nil
 }
 
 func (s service) GetBackGroundInformation(ctx context.Context, request httpRequests.PagedRequest) (BackgroundInformationResponse, pkgError.Error) {

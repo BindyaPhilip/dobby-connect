@@ -145,6 +145,81 @@ func (q *Queries) GetDpiaByTrackingNumber(ctx context.Context, trackingNumber st
 	return i, err
 }
 
+const getDpiaFullByTrackingNumber = `-- name: GetDpiaFullByTrackingNumber :one
+SELECT b.id, b.application_id, b.registry_id, b.processing_activity_description, b.processing_activity_purpose, b.processing_activity_legal_basis, b.data_collected_secondary_purpose, b.secondary_processing_legal_basis, b.function_creep_prevention, b.individual_processing_benefits, b.company_processing_benefits, b.created_at, b.updated_at,
+       r.name,
+       r.email,
+       r.street_address,
+       r.phone,
+       r.village_id,
+       a.id                              AS application_id,
+       a.tracking_number,
+       a.status                          AS application_status,
+       a.created_at                      AS application_created_at,
+       a.updated_at                      AS application_updated_at
+FROM data_protection_impact_assessment b
+         JOIN applications a ON a.id = b.application_id
+         JOIN registry r ON b.registry_id = r.id
+WHERE a.tracking_number = $1
+`
+
+type GetDpiaFullByTrackingNumberRow struct {
+	ID                            uuid.UUID `json:"id"`
+	ApplicationID                 uuid.UUID `json:"applicationId"`
+	RegistryID                    uuid.UUID `json:"registryId"`
+	ProcessingActivityDescription string    `json:"processingActivityDescription"`
+	ProcessingActivityPurpose     string    `json:"processingActivityPurpose"`
+	ProcessingActivityLegalBasis  string    `json:"processingActivityLegalBasis"`
+	DataCollectedSecondaryPurpose string    `json:"dataCollectedSecondaryPurpose"`
+	SecondaryProcessingLegalBasis string    `json:"secondaryProcessingLegalBasis"`
+	FunctionCreepPrevention       string    `json:"functionCreepPrevention"`
+	IndividualProcessingBenefits  string    `json:"individualProcessingBenefits"`
+	CompanyProcessingBenefits     string    `json:"companyProcessingBenefits"`
+	CreatedAt                     time.Time `json:"createdAt"`
+	UpdatedAt                     time.Time `json:"updatedAt"`
+	Name                          string    `json:"name"`
+	Email                         string    `json:"email"`
+	StreetAddress                 string    `json:"streetAddress"`
+	Phone                         string    `json:"phone"`
+	VillageID                     uuid.UUID `json:"villageId"`
+	ApplicationID_2               uuid.UUID `json:"applicationId2"`
+	TrackingNumber                string    `json:"trackingNumber"`
+	ApplicationStatus             string    `json:"applicationStatus"`
+	ApplicationCreatedAt          time.Time `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt          time.Time `json:"applicationUpdatedAt"`
+}
+
+func (q *Queries) GetDpiaFullByTrackingNumber(ctx context.Context, trackingNumber string) (GetDpiaFullByTrackingNumberRow, error) {
+	row := q.db.QueryRow(ctx, getDpiaFullByTrackingNumber, trackingNumber)
+	var i GetDpiaFullByTrackingNumberRow
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.RegistryID,
+		&i.ProcessingActivityDescription,
+		&i.ProcessingActivityPurpose,
+		&i.ProcessingActivityLegalBasis,
+		&i.DataCollectedSecondaryPurpose,
+		&i.SecondaryProcessingLegalBasis,
+		&i.FunctionCreepPrevention,
+		&i.IndividualProcessingBenefits,
+		&i.CompanyProcessingBenefits,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Name,
+		&i.Email,
+		&i.StreetAddress,
+		&i.Phone,
+		&i.VillageID,
+		&i.ApplicationID_2,
+		&i.TrackingNumber,
+		&i.ApplicationStatus,
+		&i.ApplicationCreatedAt,
+		&i.ApplicationUpdatedAt,
+	)
+	return i, err
+}
+
 const listDpiaApplications = `-- name: ListDpiaApplications :many
 SELECT b.id, b.application_id, b.registry_id, b.processing_activity_description, b.processing_activity_purpose, b.processing_activity_legal_basis, b.data_collected_secondary_purpose, b.secondary_processing_legal_basis, b.function_creep_prevention, b.individual_processing_benefits, b.company_processing_benefits, b.created_at, b.updated_at,
        r.name,

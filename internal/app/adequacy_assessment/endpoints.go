@@ -15,6 +15,7 @@ func InitializeRoutes(router *mux.Router, svc AdequacyAssessmentServiceImpl, _tr
 	_transport.Post(group, "/attachments", authorize(httpEncoders.EndpointHandler(svc.SaveAttachments)))
 	_transport.Post(group, "/submit", authorize(httpEncoders.EndpointHandler(svc.Submit)))
 
+	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetAdequacyAssessmentByTrackingNumber)))
 	_transport.GetWithQuery(group, "/list", authorize(httpEncoders.EndpointHandler(svc.GetAdequacyAssessmentApplications)))
 	_transport.GetWithQuery(group, "/user", authorize(httpEncoders.EndpointHandler(svc.GetUserAdequacyAssessmentApplications)))
 	_transport.GetWithQuery(group, "/attachments", authorize(httpEncoders.EndpointHandler(svc.GetAttachments)))

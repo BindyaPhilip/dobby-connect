@@ -101,12 +101,30 @@ VALUES ($1, $2,
         $5)
 RETURNING *;
 
+-- name: GetAdequacyAssessmentFullByTrackingNumber :one
+SELECT b.*,
+       r.name,
+       r.email,
+       r.street_address,
+       r.phone,
+       r.village_id,
+       a.id                           AS application_id,
+       get_application_handlers(a.id) AS handlers,
+       a.tracking_number,
+       a.status                       AS application_status,
+       a.created_at                   AS application_created_at,
+       a.updated_at                   AS application_updated_at
+FROM adequacy_assessment b
+         JOIN applications a ON a.id = b.application_id
+         JOIN registry r ON b.registry_id = r.id
+WHERE a.tracking_number = $1;
+
 -- name: GetAdequacyAssessmentByTrackingNumber :one
-SELECT dpia.*,
+SELECT ads.*,
        a.tracking_number,
        a.status as application_status
-FROM adequacy_assessment dpia
-         JOIN applications a ON dpia.application_id = a.id
+FROM adequacy_assessment ads
+         JOIN applications a ON ads.application_id = a.id
 WHERE a.tracking_number = $1;
 
 -- name: UpsertAdequacyAssessment :one

@@ -32,6 +32,8 @@ type AdequacyAssessmentServiceImpl interface {
 	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (attachments.AttachmentUploadResponse, pkgError.Error)
 	GetUserAdequacyAssessmentApplications(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetAdequacyAssessmentApplications(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+
+	GetAdequacyAssessmentByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) (AdequacyAssessmentRowResponse, pkgError.Error)
 }
 
 func NewAdequacyAssessmentServiceImpl(db *internalSql.SqlDB,
@@ -52,6 +54,28 @@ type service struct {
 	config             *config.Config
 	applicationService application.ApplicationServiceImpl
 	attachmentService  attachments.AttachmentServiceImpl
+}
+
+func (s service) GetAdequacyAssessmentByTrackingNumber(ctx context.Context, request httpRequests.PagedRequest) (AdequacyAssessmentRowResponse, pkgError.Error) {
+	dpia, err := s.db.GetAdequacyAssessmentFullByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return AdequacyAssessmentRowResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), nil)
+		}
+	}
+	return AdequacyAssessmentRowResponse{
+		TrackingNumber:    dpia.TrackingNumber,
+		ApplicationID:     dpia.ApplicationID,
+		ApplicationStatus: dpia.ApplicationStatus,
+		RegistryID:        dpia.RegistryID,
+		Name:              dpia.Name,
+		Email:             dpia.Email,
+		Address:           dpia.StreetAddress,
+		Phone:             dpia.Phone,
+		VillageID:         dpia.VillageID,
+		CreatedAt:         dpia.CreatedAt.Format(time.DateTime),
+		UpdatedAt:         dpia.UpdatedAt.Format(time.DateTime),
+	}, nil
 }
 
 func (s service) GetRequirements(ctx context.Context, request httpRequests.PagedRequest) (AssessmentRequirementResponse, pkgError.Error) {

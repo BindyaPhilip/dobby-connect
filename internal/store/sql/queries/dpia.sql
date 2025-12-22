@@ -22,6 +22,25 @@ ON CONFLICT (application_id) DO UPDATE
         updated_at                       = now()
 RETURNING *;
 
+
+
+-- name: GetDpiaFullByTrackingNumber :one
+SELECT b.*,
+       r.name,
+       r.email,
+       r.street_address,
+       r.phone,
+       r.village_id,
+       a.id                              AS application_id,
+       a.tracking_number,
+       a.status                          AS application_status,
+       a.created_at                      AS application_created_at,
+       a.updated_at                      AS application_updated_at
+FROM data_protection_impact_assessment b
+         JOIN applications a ON a.id = b.application_id
+         JOIN registry r ON b.registry_id = r.id
+WHERE a.tracking_number = $1;
+
 -- name: GetDpiaByTrackingNumber :one
 SELECT dpia.*,
        a.tracking_number,
@@ -29,7 +48,6 @@ SELECT dpia.*,
 FROM data_protection_impact_assessment dpia
          JOIN applications a ON dpia.application_id = a.id
 WHERE a.tracking_number = $1;
-
 
 -- name: GetDpiaByApplicationID :one
 SELECT *
