@@ -1,9 +1,9 @@
 -- +goose Up
 -- +goose StatementBegin
-CREATE TABLE compliance_recommendations
+CREATE TABLE recommendations
 (
     id          uuid default gen_random_uuid() not null primary key,
-    compliance_id UUID references complaince(id) not null,
+    application_id UUID references applications(id) not null,
     Section        VARCHAR(100) NOT NULL,
 	Recommendation TEXT not null,
 	Position       BIGINT not null,
@@ -11,14 +11,14 @@ CREATE TABLE compliance_recommendations
     updated_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     -- Unique constraint for the upsert
-    UNIQUE (compliance_id, section)
+    UNIQUE (application_id, section)
 );
 
-CREATE INDEX idx_compliance_recommendations_compliance_section
-    ON compliance_recommendations(compliance_id, section);
+CREATE INDEX idx_application_recommendations_compliance_section
+    ON recommendations(application_id, section);
 -- +goose StatementEnd
 
 -- +goose Down
 -- +goose StatementBegin
-DROP TABLE compliance_recommendations;
+DROP TABLE recommendations;
 -- +goose StatementEnd

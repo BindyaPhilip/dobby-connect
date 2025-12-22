@@ -309,17 +309,30 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 
 	var data pgtype.JSONB
 	_ = data.Set(nil)
-	if app.Type == db.ApplicationTypeCOMPLIANCE {
-		compliance, err := qtx.GetComplainceByTrackingNumber(ctx, app.TrackingNumber)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return "", pkgError.ValidationError[any](errors.New("compliance with tracking number not found"), app.TrackingNumber)
+	if app.Type == db.ApplicationTypeCOMPLIANCE || app.Type == db.ApplicationTypeADEQUACYASSESSMENT {
+		var applicationId uuid.UUID
+		if app.Type == db.ApplicationTypeCOMPLIANCE {
+			compliance, err := qtx.GetComplainceByTrackingNumber(ctx, app.TrackingNumber)
+			if err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return "", pkgError.ValidationError[any](errors.New("application with tracking number not found"), app.TrackingNumber)
+				}
+				return "", pkgError.SQLError[any](err, request)
 			}
-			return "", pkgError.SQLError[any](err, request)
+			applicationId = compliance.ApplicationID
+		} else {
+			dpia, err := qtx.GetDpiaByTrackingNumber(ctx, app.TrackingNumber)
+			if err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return "", pkgError.ValidationError[any](errors.New("application with tracking number not found"), app.TrackingNumber)
+				}
+				return "", pkgError.SQLError[any](err, request)
+			}
+			applicationId = dpia.ApplicationID
 		}
 		for _, recommendation := range request.Recommendations {
-			_, err := qtx.UpsertComplianceRecommendation(ctx, db.UpsertComplianceRecommendationParams{
-				ComplianceID:   compliance.ID,
+			_, err := qtx.UpsertRecommendation(ctx, db.UpsertRecommendationParams{
+				ApplicationID:  applicationId,
 				Section:        recommendation.Section,
 				Recommendation: recommendation.Recommendation,
 				Position:       recommendation.Position,
@@ -421,6 +434,11 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		}
 	} else if app.Type == db.ApplicationTypeDEREGISTRATION {
 		resultErr = s.approveDeRegistration(ctx, qtx, app, request)
+		if resultErr != nil {
+			return "", resultErr
+		}
+	} else if app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT {
+		resultErr = s.approveDpia(ctx, qtx, user, app, request)
 		if resultErr != nil {
 			return "", resultErr
 		}
@@ -874,7 +892,7 @@ func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user au
 		return pkgError.SQLError[any](err, request)
 	}
 
-	dbRecommendations, err := s.db.ListComplianceRecommendations(ctx, compliance.ID)
+	dbRecommendations, err := s.db.ListRecommendations(ctx, compliance.ID)
 	if err != nil {
 		return pkgError.SQLError[any](err, request)
 	}
@@ -936,6 +954,85 @@ func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user au
 		}},
 		Data: map[string]any{
 			"name": compliance.Name,
+		},
+		Attachments: []string{fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName)},
+	})
+	if notificationErr != nil {
+		fmt.Printf("Failed to send notification: %v\n", notificationErr)
+	}
+
+	return nil
+}
+
+func (s service) approveDpia(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
+	signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return pkgError.ValidationError[any](fmt.Errorf("no signature configured for you"), nil)
+		}
+		return pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil)
+	}
+
+	dpia, err := qtx.GetDpiaFullByTrackingNumber(ctx, app.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return pkgError.ValidationError[any](errors.New("dpia with tracking number not found"), app.TrackingNumber)
+		}
+		return pkgError.SQLError[any](err, request)
+	}
+
+	dbRecommendations, err := s.db.ListRecommendations(ctx, dpia.ApplicationID)
+	if err != nil {
+		return pkgError.SQLError[any](err, request)
+	}
+	recommendations := make([]Recommendation, 0)
+	for _, recommendation := range dbRecommendations {
+		recommendations = append(recommendations, Recommendation{
+			ID:             recommendation.ID.String(),
+			Section:        recommendation.Section,
+			Recommendation: recommendation.Recommendation,
+			Position:       recommendation.Position,
+		})
+	}
+	sort.SliceStable(recommendations, func(i, j int) bool {
+		return recommendations[i].Position < recommendations[j].Position
+	})
+
+	// Generate document
+	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "DPIA_REPORT", app.TrackingNumber, map[string]interface{}{
+		"Cover": map[string]interface{}{
+			"Address":     dpia.StreetAddress,
+			"CompanyName": dpia.Name,
+			"Date":        dpia.ApplicationCreatedAt.Format(time.DateOnly),
+			"Ref":         dpia.PdpoRegistrationNumber,
+		},
+		"OrganizationName":   dpia.Name,
+		"Sections":           recommendations,
+		"SignatoryName":      user.FirstName,
+		"SignatorySignature": fmt.Sprintf("%s/storage/preview?fileName=%s", s.config.App.Docfy.BaseUrl, signature.FileName),
+	})
+	if err != nil {
+		return pkgError.ValidationError[any](fmt.Errorf("failed to generate document: %w", err), request)
+	}
+
+	// Final approval status update
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     dpia.ApplicationID,
+		Status: utils.ApplicationStatusReviewed,
+	})
+	if err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("unable to update application status: %w", err), request)
+	}
+
+	notificationErr := s.notificationClient.Send(context.Background(), external.NotificationPayload{
+		Template: external.TemplateDpiaReviewed,
+		Recipients: []external.Recipient{{
+			Name:  dpia.Name,
+			Email: dpia.Email,
+			Phone: utils.FormatUgandanNumber(dpia.Phone),
+		}},
+		Data: map[string]any{
+			"name": dpia.Name,
 		},
 		Attachments: []string{fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName)},
 	})
@@ -1366,7 +1463,7 @@ func (s service) GetRecommendations(ctx context.Context, request httpRequests.Pa
 		return []Recommendation{}, pkgError.SQLError[any](err, request)
 	}
 
-	dbRecommendations, err := s.db.ListComplianceRecommendations(ctx, compliance.ID)
+	dbRecommendations, err := s.db.ListRecommendations(ctx, compliance.ApplicationID)
 	if err != nil {
 		return []Recommendation{}, pkgError.SQLError[any](err, request)
 	}
@@ -1391,6 +1488,7 @@ func (s service) getRequiredManagerApprovalCount(applicationType db.ApplicationT
 		applicationType == db.ApplicationTypeDEREGISTRATION ||
 		applicationType == db.ApplicationTypeDOCUMENTCERTIFICATION ||
 		applicationType == db.ApplicationTypeCHANGEOFPARTICULARS ||
+		applicationType == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT ||
 		applicationType == db.ApplicationTypeBREACH {
 		return 2
 	}

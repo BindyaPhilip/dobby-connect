@@ -152,6 +152,7 @@ SELECT b.id, b.application_id, b.registry_id, b.processing_activity_description,
        r.street_address,
        r.phone,
        r.village_id,
+       r.pdpo_registration_number,
        a.id                              AS application_id,
        a.tracking_number,
        a.status                          AS application_status,
@@ -182,6 +183,7 @@ type GetDpiaFullByTrackingNumberRow struct {
 	StreetAddress                 string    `json:"streetAddress"`
 	Phone                         string    `json:"phone"`
 	VillageID                     uuid.UUID `json:"villageId"`
+	PdpoRegistrationNumber        string    `json:"pdpoRegistrationNumber"`
 	ApplicationID_2               uuid.UUID `json:"applicationId2"`
 	TrackingNumber                string    `json:"trackingNumber"`
 	ApplicationStatus             string    `json:"applicationStatus"`
@@ -211,6 +213,7 @@ func (q *Queries) GetDpiaFullByTrackingNumber(ctx context.Context, trackingNumbe
 		&i.StreetAddress,
 		&i.Phone,
 		&i.VillageID,
+		&i.PdpoRegistrationNumber,
 		&i.ApplicationID_2,
 		&i.TrackingNumber,
 		&i.ApplicationStatus,

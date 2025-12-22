@@ -291,8 +291,7 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 
 	// batch
 	batch := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
-		{ApplicationID: app.ID, UserType: "TECHNICAL", ApprovalLevel: 1},
-		{ApplicationID: app.ID, UserType: "LEGAL", ApprovalLevel: 1},
+		{ApplicationID: app.ID, UserType: "COMPLIANCE", ApprovalLevel: 1},
 	})
 
 	errFound := false

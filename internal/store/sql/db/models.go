@@ -944,16 +944,6 @@ type ComplianceDeclaration struct {
 	UpdatedAt             sql.NullTime `json:"updatedAt"`
 }
 
-type ComplianceRecommendation struct {
-	ID             uuid.UUID    `json:"id"`
-	ComplianceID   uuid.UUID    `json:"complianceId"`
-	Section        string       `json:"section"`
-	Recommendation string       `json:"recommendation"`
-	Position       int64        `json:"position"`
-	CreatedAt      sql.NullTime `json:"createdAt"`
-	UpdatedAt      sql.NullTime `json:"updatedAt"`
-}
-
 type ContainmentRecovery struct {
 	ID                     uuid.UUID      `json:"id"`
 	BreachID               uuid.UUID      `json:"breachId"`
@@ -1401,6 +1391,16 @@ type ProfessionalQualification struct {
 	Status      string         `json:"status"`
 	CreatedAt   time.Time      `json:"createdAt"`
 	UpdatedAt   time.Time      `json:"updatedAt"`
+}
+
+type Recommendation struct {
+	ID             uuid.UUID    `json:"id"`
+	ApplicationID  uuid.UUID    `json:"applicationId"`
+	Section        string       `json:"section"`
+	Recommendation string       `json:"recommendation"`
+	Position       int64        `json:"position"`
+	CreatedAt      sql.NullTime `json:"createdAt"`
+	UpdatedAt      sql.NullTime `json:"updatedAt"`
 }
 
 type Registration struct {
