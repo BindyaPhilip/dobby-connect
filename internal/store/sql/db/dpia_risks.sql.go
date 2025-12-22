@@ -8,6 +8,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -16,30 +17,39 @@ const createDpiaRisk = `-- name: CreateDpiaRisk :one
 INSERT INTO dpia_risks (
     name,
     description,
+                        position,
     status
 ) VALUES (
              UPPER($1),
              $2,
-             COALESCE($3, 'ACTIVE')
+          $3,
+             COALESCE($4, 'ACTIVE')
          )
 ON CONFLICT (name) DO UPDATE
     SET description = EXCLUDED.description,
         status      = COALESCE(EXCLUDED.status, 'ACTIVE')
-RETURNING id, name, description, status, created_at, updated_at
+RETURNING id, name, position, description, status, created_at, updated_at
 `
 
 type CreateDpiaRiskParams struct {
 	Upper       interface{}    `json:"upper"`
 	Description sql.NullString `json:"description"`
-	Column3     interface{}    `json:"column3"`
+	Position    int64          `json:"position"`
+	Column4     interface{}    `json:"column4"`
 }
 
 func (q *Queries) CreateDpiaRisk(ctx context.Context, arg CreateDpiaRiskParams) (DpiaRisk, error) {
-	row := q.db.QueryRow(ctx, createDpiaRisk, arg.Upper, arg.Description, arg.Column3)
+	row := q.db.QueryRow(ctx, createDpiaRisk,
+		arg.Upper,
+		arg.Description,
+		arg.Position,
+		arg.Column4,
+	)
 	var i DpiaRisk
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
+		&i.Position,
 		&i.Description,
 		&i.Status,
 		&i.CreatedAt,
@@ -69,9 +79,18 @@ FROM dpia_risks
 WHERE id = $1
 `
 
-func (q *Queries) GetDpiaRiskById(ctx context.Context, id uuid.UUID) (DpiaRisk, error) {
+type GetDpiaRiskByIdRow struct {
+	ID          uuid.UUID      `json:"id"`
+	Name        string         `json:"name"`
+	Description sql.NullString `json:"description"`
+	Status      string         `json:"status"`
+	CreatedAt   time.Time      `json:"createdAt"`
+	UpdatedAt   time.Time      `json:"updatedAt"`
+}
+
+func (q *Queries) GetDpiaRiskById(ctx context.Context, id uuid.UUID) (GetDpiaRiskByIdRow, error) {
 	row := q.db.QueryRow(ctx, getDpiaRiskById, id)
-	var i DpiaRisk
+	var i GetDpiaRiskByIdRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -104,7 +123,7 @@ WHERE (
     $2::text = '' OR
     status = $2::text
     )
-ORDER BY created_at DESC
+ORDER BY position
 `
 
 type ListDpiaRisksParams struct {
@@ -112,15 +131,24 @@ type ListDpiaRisksParams struct {
 	Column2 string `json:"column2"`
 }
 
-func (q *Queries) ListDpiaRisks(ctx context.Context, arg ListDpiaRisksParams) ([]DpiaRisk, error) {
+type ListDpiaRisksRow struct {
+	ID          uuid.UUID      `json:"id"`
+	Name        string         `json:"name"`
+	Description sql.NullString `json:"description"`
+	Status      string         `json:"status"`
+	CreatedAt   time.Time      `json:"createdAt"`
+	UpdatedAt   time.Time      `json:"updatedAt"`
+}
+
+func (q *Queries) ListDpiaRisks(ctx context.Context, arg ListDpiaRisksParams) ([]ListDpiaRisksRow, error) {
 	rows, err := q.db.Query(ctx, listDpiaRisks, arg.Column1, arg.Column2)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []DpiaRisk
+	var items []ListDpiaRisksRow
 	for rows.Next() {
-		var i DpiaRisk
+		var i ListDpiaRisksRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
@@ -147,7 +175,7 @@ SET
     status = $4,
     updated_at = NOW()
 WHERE id = $1
-returning id, name, description, status, created_at, updated_at
+returning id, name, position, description, status, created_at, updated_at
 `
 
 type UpdateDpiaRiskByIdParams struct {
@@ -168,6 +196,7 @@ func (q *Queries) UpdateDpiaRiskById(ctx context.Context, arg UpdateDpiaRiskById
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
+		&i.Position,
 		&i.Description,
 		&i.Status,
 		&i.CreatedAt,

@@ -466,7 +466,7 @@ WHERE (
     $2::text = '' OR
     status = $2::text
     )
-ORDER BY created_at DESC
+ORDER BY position
 `
 
 type ListAdequacyAssessmentSectionsParams struct {

@@ -191,6 +191,7 @@ CREATE TABLE dpia_risks
 (
     id          UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
     name        VARCHAR(255) NOT NULL UNIQUE,
+    position BIGINT NOT NULL,
     description VARCHAR(500),
     status      VARCHAR(8)   NOT NULL
         CHECK (status IN ('ACTIVE', 'INACTIVE')),

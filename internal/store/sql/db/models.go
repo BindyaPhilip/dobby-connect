@@ -1127,6 +1127,7 @@ type DpiaProcessingScopePersonDatum struct {
 type DpiaRisk struct {
 	ID          uuid.UUID      `json:"id"`
 	Name        string         `json:"name"`
+	Position    int64          `json:"position"`
 	Description sql.NullString `json:"description"`
 	Status      string         `json:"status"`
 	CreatedAt   time.Time      `json:"createdAt"`

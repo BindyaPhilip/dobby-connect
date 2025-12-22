@@ -2,11 +2,13 @@
 INSERT INTO dpia_risks (
     name,
     description,
+                        position,
     status
 ) VALUES (
              UPPER($1),
              $2,
-             COALESCE($3, 'ACTIVE')
+          $3,
+             COALESCE($4, 'ACTIVE')
          )
 ON CONFLICT (name) DO UPDATE
     SET description = EXCLUDED.description,
@@ -45,7 +47,7 @@ WHERE (
     $2::text = '' OR
     status = $2::text
     )
-ORDER BY created_at DESC;
+ORDER BY position;
 
 -- name: DeleteDpiaRiskById :exec
 DELETE FROM dpia_risks WHERE id = $1;
