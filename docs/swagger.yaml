@@ -199,6 +199,81 @@ definitions:
       userId:
         type: string
     type: object
+  internal_app_adequacy_assessment.AssessmentRequirementRequest:
+    properties:
+      sections:
+        items:
+          properties:
+            applicableSectionTargetCountryLaw:
+              type: string
+            applicableSectionUgandanLaw:
+              type: string
+            detailedComplianceAnalysis:
+              type: string
+            sectionId:
+              type: string
+          type: object
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_adequacy_assessment.AssessmentRequirementResponse:
+    properties:
+      createdAt:
+        type: string
+      sections:
+        items:
+          $ref: '#/definitions/internal_app_adequacy_assessment.ComplianceRequirementSections'
+        type: array
+      trackingNumber:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  internal_app_adequacy_assessment.ComplianceRequirementSections:
+    properties:
+      applicableSectionTargetCountryLaw:
+        type: string
+      applicableSectionUgandanLaw:
+        type: string
+      detailedComplianceAnalysis:
+        type: string
+      sectionDescription:
+        type: string
+      sectionId:
+        type: string
+    type: object
+  internal_app_adequacy_assessment.DueDiligenceRequest:
+    properties:
+      hasCertifications:
+        type: boolean
+      hasInvestigatedMediaReports:
+        type: boolean
+      hasReviewedDocumentPolicies:
+        type: boolean
+      isRegistered:
+        type: boolean
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_adequacy_assessment.DueDiligenceResponse:
+    properties:
+      hasCertifications:
+        type: boolean
+      hasInvestigatedMediaReports:
+        type: boolean
+      hasReviewedDocumentPolicies:
+        type: boolean
+      isRegistered:
+        type: boolean
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_adequacy_assessment.SubmitRequest:
+    properties:
+      trackingNumber:
+        type: string
+    type: object
   internal_app_breach.BreachAttachmentResponse:
     properties:
       createdAt:
@@ -1879,8 +1954,6 @@ definitions:
         type: string
       date:
         type: string
-      id:
-        type: string
       responsible:
         type: string
       status:
@@ -1888,12 +1961,12 @@ definitions:
     type: object
   internal_app_dpia.RiskAssessment:
     properties:
-      id:
-        type: string
       likelyHood:
         type: integer
       overall:
         type: integer
+      riskDescription:
+        type: string
       riskId:
         type: string
       severity:
@@ -1940,8 +2013,6 @@ definitions:
   internal_app_dpia.RiskConsultation:
     properties:
       adviceSummary:
-        type: string
-      id:
         type: string
       peopleInvolved:
         type: string
@@ -2784,6 +2855,402 @@ paths:
       summary: Save Account
       tags:
       - Accounts
+  /adequacy-assessment/attachments:
+    get:
+      description: Get adequacy assessment attachments by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentUploadResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Attachments
+      tags:
+      - Adequacy Assessment
+    post:
+      consumes:
+      - application/json
+      description: Upload adequacy assessment attachments
+      parameters:
+      - description: Attachments payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentUploadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Attachments
+      tags:
+      - Adequacy Assessment
+  /adequacy-assessment/due-diligence:
+    get:
+      description: Get adequacy assessment due diligence by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_app_adequacy_assessment.DueDiligenceResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Due Diligence
+      tags:
+      - Adequacy Assessment
+    post:
+      consumes:
+      - application/json
+      description: Create or update adequacy assessment due diligence
+      parameters:
+      - description: Due diligence payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_adequacy_assessment.DueDiligenceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Due Diligence
+      tags:
+      - Adequacy Assessment
+  /adequacy-assessment/list:
+    get:
+      description: Get paginated adequacy assessment applications (admin)
+      parameters:
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: limit
+        type: integer
+      - description: Search
+        in: query
+        name: search
+        type: string
+      - description: Application status
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List All Adequacy Assessments
+      tags:
+      - Adequacy Assessment
+  /adequacy-assessment/requirements:
+    get:
+      description: Get adequacy assessment compliance requirements by tracking number
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_app_adequacy_assessment.AssessmentRequirementResponse'
+        "400":
+          description: Invalid tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get Compliance Requirements
+      tags:
+      - Adequacy Assessment
+    post:
+      consumes:
+      - application/json
+      description: Create or update adequacy assessment compliance requirements
+      parameters:
+      - description: Compliance requirements payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_adequacy_assessment.AssessmentRequirementRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save Compliance Requirements
+      tags:
+      - Adequacy Assessment
+  /adequacy-assessment/submit:
+    post:
+      consumes:
+      - application/json
+      description: Submit adequacy assessment for review
+      parameters:
+      - description: Submission payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_adequacy_assessment.SubmitRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid state
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Submit Adequacy Assessment
+      tags:
+      - Adequacy Assessment
+  /adequacy-assessment/user:
+    get:
+      description: Get paginated adequacy assessment applications for current user
+      parameters:
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: limit
+        type: integer
+      - description: Search
+        in: query
+        name: search
+        type: string
+      - description: Application status
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List User Adequacy Assessments
+      tags:
+      - Adequacy Assessment
   /breaches:
     get:
       consumes:

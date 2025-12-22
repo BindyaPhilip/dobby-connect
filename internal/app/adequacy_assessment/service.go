@@ -3,6 +3,9 @@ package adequacy_assessment
 import (
 	"context"
 	"fmt"
+	"math"
+	"time"
+
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/auth"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -16,17 +19,19 @@ import (
 	"github.com/jackc/pgtype"
 	"github.com/jackc/pgx/v4"
 	"github.com/pkg/errors"
-	"math"
-	"time"
 )
 
 type AdequacyAssessmentServiceImpl interface {
 	SaveRequirements(ctx context.Context, request AssessmentRequirementRequest) (string, pkgError.Error)
+	SaveDueDiligence(ctx context.Context, request DueDiligenceRequest) (string, pkgError.Error)
 	SaveAttachments(ctx context.Context, request attachments.AttachmentUploadRequest) (string, pkgError.Error)
 	Submit(ctx context.Context, request SubmitRequest) (string, pkgError.Error)
+
+	GetRequirements(ctx context.Context, request httpRequests.PagedRequest) (AssessmentRequirementResponse, pkgError.Error)
+	GetDueDiligence(ctx context.Context, request httpRequests.PagedRequest) (DueDiligenceResponse, pkgError.Error)
+	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (attachments.AttachmentUploadResponse, pkgError.Error)
 	GetUserAdequacyAssessmentApplications(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetAdequacyAssessmentApplications(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
-	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (attachments.AttachmentUploadResponse, pkgError.Error)
 }
 
 func NewAdequacyAssessmentServiceImpl(db *internalSql.SqlDB,
@@ -47,6 +52,49 @@ type service struct {
 	config             *config.Config
 	applicationService application.ApplicationServiceImpl
 	attachmentService  attachments.AttachmentServiceImpl
+}
+
+func (s service) GetRequirements(ctx context.Context, request httpRequests.PagedRequest) (AssessmentRequirementResponse, pkgError.Error) {
+	dueDiligence, err := s.db.GetAdequacyAssessmentByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return AssessmentRequirementResponse{}, pkgError.SQLError[any](err, request)
+	}
+	dbSections, err := s.db.ListAdequacyAssessmentComplianceRequirementByID(
+		ctx, dueDiligence.ID)
+	if err != nil {
+		return AssessmentRequirementResponse{}, pkgError.SQLError[any](err, request)
+	}
+
+	sections := make([]ComplianceRequirementSections, 0)
+	for _, dbSection := range dbSections {
+		sections = append(sections, ComplianceRequirementSections{
+			SectionID:                         dbSection.ID,
+			SectionDescription:                dbSection.Description,
+			ApplicableSectionUgandanLaw:       dbSection.ApplicableSectionUgandanLaw,
+			ApplicableSectionTargetCountryLaw: dbSection.ApplicableSectionTargetCountryLaw,
+			DetailedComplianceAnalysis:        dbSection.DetailedComplianceAnalysis,
+		})
+	}
+	return AssessmentRequirementResponse{
+		TrackingNumber: dueDiligence.TrackingNumber,
+		Sections:       sections,
+		CreatedAt:      dueDiligence.CreatedAt.Format(time.DateTime),
+		UpdatedAt:      dueDiligence.UpdatedAt.Format(time.DateTime),
+	}, nil
+}
+
+func (s service) GetDueDiligence(ctx context.Context, request httpRequests.PagedRequest) (DueDiligenceResponse, pkgError.Error) {
+	dueDiligence, err := s.db.GetAdequacyAssessmentDueDiligenceByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return DueDiligenceResponse{}, pkgError.SQLError[any](err, request)
+	}
+	return DueDiligenceResponse{
+		TrackingNumber:              request.TrackingNumber,
+		IsRegistered:                dueDiligence.IsRegistered,
+		HasReviewedDocumentPolicies: dueDiligence.HasReviewedDocumentPolicies,
+		HasInvestigatedMediaReports: dueDiligence.HasInvestigatedMediaReports,
+		HasCertifications:           dueDiligence.HasCertifications,
+	}, nil
 }
 
 func (s service) SaveRequirements(ctx context.Context, request AssessmentRequirementRequest) (string, pkgError.Error) {
@@ -118,6 +166,24 @@ func (s service) SaveRequirements(ctx context.Context, request AssessmentRequire
 
 	}
 	return trackingNumber, nil
+}
+
+func (s service) SaveDueDiligence(ctx context.Context, request DueDiligenceRequest) (string, pkgError.Error) {
+	ads, err := s.canUpdate(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	_, err = s.db.UpsertAdequacyAssessmentDueDiligence(ctx, db.UpsertAdequacyAssessmentDueDiligenceParams{
+		AdequacyAssessmentID:        ads.ID,
+		IsRegistered:                request.IsRegistered,
+		HasReviewedDocumentPolicies: request.HasReviewedDocumentPolicies,
+		HasInvestigatedMediaReports: request.HasInvestigatedMediaReports,
+		HasCertifications:           request.HasCertifications,
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	return request.TrackingNumber, nil
 }
 
 func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (attachments.AttachmentUploadResponse, pkgError.Error) {

@@ -16,6 +16,18 @@ func (r AssessmentRequirementRequest) Validate() error {
 	return nil
 }
 
+type DueDiligenceRequest struct {
+	TrackingNumber              string `json:"trackingNumber"`
+	IsRegistered                bool   `json:"isRegistered"`
+	HasReviewedDocumentPolicies bool   `json:"hasReviewedDocumentPolicies"`
+	HasInvestigatedMediaReports bool   `json:"hasInvestigatedMediaReports"`
+	HasCertifications           bool   `json:"hasCertifications"`
+}
+
+func (r DueDiligenceRequest) Validate() error {
+	return nil
+}
+
 type SubmitRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
 }

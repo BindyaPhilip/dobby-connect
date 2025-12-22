@@ -242,10 +242,11 @@ func (s service) GetRiskAssessmentMatrix(ctx context.Context, request httpReques
 	riskMatrix := make([]RiskAssessment, 0)
 	for _, matrix := range dbRiskMatrix {
 		riskMatrix = append(riskMatrix, RiskAssessment{
-			RiskID:     matrix.RiskID.String(),
-			LikelyHood: matrix.LikelyHood,
-			Severity:   matrix.Severity,
-			Overall:    matrix.Overall,
+			RiskID:          matrix.RiskID.String(),
+			RiskDescription: matrix.Description.String,
+			LikelyHood:      matrix.LikelyHood,
+			Severity:        matrix.Severity,
+			Overall:         matrix.Overall,
 		})
 	}
 	riskAssessmentMatrix.Risks = riskMatrix

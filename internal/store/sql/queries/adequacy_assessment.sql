@@ -1,11 +1,11 @@
 -- name: CreateAdequacyAssessmentSection :one
-INSERT INTO adequacy_assessment_sections (name,
+INSERT INTO adequacy_assessment_sections (position,
                                           description,
                                           status)
-VALUES (UPPER($1),
+VALUES ($1,
         $2,
         COALESCE($3, 'ACTIVE'))
-ON CONFLICT (name) DO UPDATE
+ON CONFLICT (description) DO UPDATE
     SET description = EXCLUDED.description,
         status      = COALESCE(EXCLUDED.status, 'ACTIVE')
 RETURNING *;
@@ -56,8 +56,39 @@ INSERT INTO adequacy_assessment (application_id, registry_id,
 VALUES ($1, $2, now(), now())
 RETURNING *;
 
+-- name: UpsertAdequacyAssessmentDueDiligence :one
+insert into adequacy_assessment_due_diligence (adequacy_assessment_id, is_registered,
+                                               has_reviewed_document_policies,
+                                               has_investigated_media_reports,
+                                               has_certifications, created_at, updated_at)
+values ($1, $2, $3,
+        $4, $5, now(), now())
+ON CONFLICT (adequacy_assessment_id) DO UPDATE
+    SET is_registered                  = excluded.is_registered,
+        has_reviewed_document_policies = excluded.has_reviewed_document_policies,
+        has_investigated_media_reports = excluded.has_investigated_media_reports,
+        has_certifications             = excluded.has_investigated_media_reports
+RETURNING *;
+
+-- name: GetAdequacyAssessmentDueDiligenceByTrackingNumber :one
+SELECT asdd.*
+FROM adequacy_assessment_due_diligence asdd
+         JOIN adequacy_assessment ad ON asdd.adequacy_assessment_id = ad.id
+         JOIN applications a ON ad.application_id = a.id
+WHERE a.tracking_number = $1;
+
+-- name: ListAdequacyAssessmentComplianceRequirementByID :many
+SELECT asdd.*,ass.description
+FROM adequacy_assessment_compliance_requirement asdd
+         JOIN adequacy_assessment_sections ass ON asdd.section_id = ass.id
+
+WHERE asdd.adequacy_assessment_id = $1;
+
 -- name: DeleteAdequacyAssessmentComplianceRequirement :exec
-    DELETE FROM adequacy_assessment_compliance_requirement WHERE adequacy_assessment_id = $1;
+DELETE
+FROM adequacy_assessment_compliance_requirement
+WHERE adequacy_assessment_id = $1;
+
 
 -- name: CreateAdequacyAssessmentComplianceRequirement :one
 INSERT INTO adequacy_assessment_compliance_requirement(adequacy_assessment_id,
@@ -80,11 +111,11 @@ WHERE a.tracking_number = $1;
 
 -- name: UpsertAdequacyAssessment :one
 INSERT INTO adequacy_assessment (application_id,
-                                               registry_id,
-                                               created_at, updated_at)
+                                 registry_id,
+                                 created_at, updated_at)
 VALUES ($1, $2, now(), now())
 ON CONFLICT (application_id) DO UPDATE
-    SET updated_at                       = now()
+    SET updated_at = now()
 RETURNING *;
 
 
@@ -95,12 +126,12 @@ SELECT b.*,
        r.street_address,
        r.phone,
        r.village_id,
-       a.id                              AS application_id,
+       a.id                           AS application_id,
        get_application_handlers(a.id) AS handlers,
        a.tracking_number,
-       a.status                          AS application_status,
-       a.created_at                      AS application_created_at,
-       a.updated_at                      AS application_updated_at
+       a.status                       AS application_status,
+       a.created_at                   AS application_created_at,
+       a.updated_at                   AS application_updated_at
 FROM adequacy_assessment b
          JOIN applications a ON a.id = b.application_id
          JOIN registry r ON b.registry_id = r.id

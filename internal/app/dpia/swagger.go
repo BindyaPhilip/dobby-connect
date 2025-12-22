@@ -239,11 +239,11 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth
-// @Param			trackingNumber	query		string								true	"Tracking number"
+// @Param			trackingNumber	query		string									true	"Tracking number"
 // @Success		200				{object}	attachments.AttachmentUploadResponse	"DPIA attachments"
-// @Failure		400				{object}	map[string]string					"Invalid tracking number"
-// @Failure		401				{object}	map[string]string					"Unauthorized"
-// @Failure		404				{object}	map[string]string					"Attachments not found"
-// @Failure		500				{object}	map[string]string					"Internal server error"
+// @Failure		400				{object}	map[string]string						"Invalid tracking number"
+// @Failure		401				{object}	map[string]string						"Unauthorized"
+// @Failure		404				{object}	map[string]string						"Attachments not found"
+// @Failure		500				{object}	map[string]string						"Internal server error"
 // @Router			/dpia/attachments [get]
 func _() {}

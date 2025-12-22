@@ -102,10 +102,11 @@ func (r ConsultationAndRightsRequest) Validate() error {
 }
 
 type RiskAssessment struct {
-	RiskID     string `json:"riskId"`
-	LikelyHood int64  `json:"likelyHood"`
-	Severity   int64  `json:"severity"`
-	Overall    int64  `json:"overall"`
+	RiskID          string `json:"riskId"`
+	RiskDescription string `json:"riskDescription"`
+	LikelyHood      int64  `json:"likelyHood"`
+	Severity        int64  `json:"severity"`
+	Overall         int64  `json:"overall"`
 }
 
 type RiskConsultation struct {

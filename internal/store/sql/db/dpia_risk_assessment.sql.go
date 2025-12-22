@@ -301,20 +301,33 @@ func (q *Queries) GetDpiaRiskAssessmentConsultationByDpiaID(ctx context.Context,
 }
 
 const getDpiaRiskAssessmentMatrixByDpiaID = `-- name: GetDpiaRiskAssessmentMatrixByDpiaID :many
-SELECT id, dpia_id, risk_id, likely_hood, severity, overall, created_at, updated_at
-FROM dpia_risk_assessment_matrix
+SELECT dram.id, dram.dpia_id, dram.risk_id, dram.likely_hood, dram.severity, dram.overall, dram.created_at, dram.updated_at,dr.description
+FROM dpia_risk_assessment_matrix dram
+JOIN dpia_risks dr on dram.risk_id = dr.id
 WHERE dpia_id = $1
 `
 
-func (q *Queries) GetDpiaRiskAssessmentMatrixByDpiaID(ctx context.Context, dpiaID uuid.UUID) ([]DpiaRiskAssessmentMatrix, error) {
+type GetDpiaRiskAssessmentMatrixByDpiaIDRow struct {
+	ID          uuid.UUID      `json:"id"`
+	DpiaID      uuid.UUID      `json:"dpiaId"`
+	RiskID      uuid.UUID      `json:"riskId"`
+	LikelyHood  int64          `json:"likelyHood"`
+	Severity    int64          `json:"severity"`
+	Overall     int64          `json:"overall"`
+	CreatedAt   time.Time      `json:"createdAt"`
+	UpdatedAt   time.Time      `json:"updatedAt"`
+	Description sql.NullString `json:"description"`
+}
+
+func (q *Queries) GetDpiaRiskAssessmentMatrixByDpiaID(ctx context.Context, dpiaID uuid.UUID) ([]GetDpiaRiskAssessmentMatrixByDpiaIDRow, error) {
 	rows, err := q.db.Query(ctx, getDpiaRiskAssessmentMatrixByDpiaID, dpiaID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []DpiaRiskAssessmentMatrix
+	var items []GetDpiaRiskAssessmentMatrixByDpiaIDRow
 	for rows.Next() {
-		var i DpiaRiskAssessmentMatrix
+		var i GetDpiaRiskAssessmentMatrixByDpiaIDRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.DpiaID,
@@ -324,6 +337,7 @@ func (q *Queries) GetDpiaRiskAssessmentMatrixByDpiaID(ctx context.Context, dpiaI
 			&i.Overall,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Description,
 		); err != nil {
 			return nil, err
 		}

@@ -137,26 +137,26 @@ func (q *Queries) CreateAdequacyAssessmentComplianceRequirement(ctx context.Cont
 }
 
 const createAdequacyAssessmentSection = `-- name: CreateAdequacyAssessmentSection :one
-INSERT INTO adequacy_assessment_sections (name,
+INSERT INTO adequacy_assessment_sections (position,
                                           description,
                                           status)
-VALUES (UPPER($1),
+VALUES ($1,
         $2,
         COALESCE($3, 'ACTIVE'))
-ON CONFLICT (name) DO UPDATE
+ON CONFLICT (description) DO UPDATE
     SET description = EXCLUDED.description,
         status      = COALESCE(EXCLUDED.status, 'ACTIVE')
 RETURNING id, description, position, status, created_at, updated_at
 `
 
 type CreateAdequacyAssessmentSectionParams struct {
-	Upper       interface{} `json:"upper"`
+	Position    int64       `json:"position"`
 	Description string      `json:"description"`
 	Column3     interface{} `json:"column3"`
 }
 
 func (q *Queries) CreateAdequacyAssessmentSection(ctx context.Context, arg CreateAdequacyAssessmentSectionParams) (AdequacyAssessmentSection, error) {
-	row := q.db.QueryRow(ctx, createAdequacyAssessmentSection, arg.Upper, arg.Description, arg.Column3)
+	row := q.db.QueryRow(ctx, createAdequacyAssessmentSection, arg.Position, arg.Description, arg.Column3)
 	var i AdequacyAssessmentSection
 	err := row.Scan(
 		&i.ID,
@@ -170,7 +170,9 @@ func (q *Queries) CreateAdequacyAssessmentSection(ctx context.Context, arg Creat
 }
 
 const deleteAdequacyAssessmentComplianceRequirement = `-- name: DeleteAdequacyAssessmentComplianceRequirement :exec
-    DELETE FROM adequacy_assessment_compliance_requirement WHERE adequacy_assessment_id = $1
+DELETE
+FROM adequacy_assessment_compliance_requirement
+WHERE adequacy_assessment_id = $1
 `
 
 func (q *Queries) DeleteAdequacyAssessmentComplianceRequirement(ctx context.Context, adequacyAssessmentID uuid.UUID) error {
@@ -223,6 +225,30 @@ func (q *Queries) GetAdequacyAssessmentByTrackingNumber(ctx context.Context, tra
 	return i, err
 }
 
+const getAdequacyAssessmentDueDiligenceByTrackingNumber = `-- name: GetAdequacyAssessmentDueDiligenceByTrackingNumber :one
+SELECT asdd.id, asdd.adequacy_assessment_id, asdd.is_registered, asdd.has_reviewed_document_policies, asdd.has_investigated_media_reports, asdd.has_certifications, asdd.created_at, asdd.updated_at
+FROM adequacy_assessment_due_diligence asdd
+         JOIN adequacy_assessment ad ON asdd.adequacy_assessment_id = ad.id
+         JOIN applications a ON ad.application_id = a.id
+WHERE a.tracking_number = $1
+`
+
+func (q *Queries) GetAdequacyAssessmentDueDiligenceByTrackingNumber(ctx context.Context, trackingNumber string) (AdequacyAssessmentDueDiligence, error) {
+	row := q.db.QueryRow(ctx, getAdequacyAssessmentDueDiligenceByTrackingNumber, trackingNumber)
+	var i AdequacyAssessmentDueDiligence
+	err := row.Scan(
+		&i.ID,
+		&i.AdequacyAssessmentID,
+		&i.IsRegistered,
+		&i.HasReviewedDocumentPolicies,
+		&i.HasInvestigatedMediaReports,
+		&i.HasCertifications,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getAdequacyAssessmentSectionById = `-- name: GetAdequacyAssessmentSectionById :one
 SELECT id,
        description,
@@ -261,12 +287,12 @@ SELECT b.id, b.application_id, b.registry_id, b.created_at, b.updated_at,
        r.street_address,
        r.phone,
        r.village_id,
-       a.id                              AS application_id,
+       a.id                           AS application_id,
        get_application_handlers(a.id) AS handlers,
        a.tracking_number,
-       a.status                          AS application_status,
-       a.created_at                      AS application_created_at,
-       a.updated_at                      AS application_updated_at
+       a.status                       AS application_status,
+       a.created_at                   AS application_created_at,
+       a.updated_at                   AS application_updated_at
 FROM adequacy_assessment b
          JOIN applications a ON a.id = b.application_id
          JOIN registry r ON b.registry_id = r.id
@@ -375,6 +401,56 @@ func (q *Queries) ListAdequacyAssessmentApplications(ctx context.Context, arg Li
 	return items, nil
 }
 
+const listAdequacyAssessmentComplianceRequirementByID = `-- name: ListAdequacyAssessmentComplianceRequirementByID :many
+SELECT asdd.id, asdd.adequacy_assessment_id, asdd.section_id, asdd.applicable_section_ugandan_law, asdd.applicable_section_target_country_law, asdd.detailed_compliance_analysis, asdd.created_at, asdd.updated_at,ass.description
+FROM adequacy_assessment_compliance_requirement asdd
+         JOIN adequacy_assessment_sections ass ON asdd.section_id = ass.id
+
+WHERE asdd.adequacy_assessment_id = $1
+`
+
+type ListAdequacyAssessmentComplianceRequirementByIDRow struct {
+	ID                                uuid.UUID `json:"id"`
+	AdequacyAssessmentID              uuid.UUID `json:"adequacyAssessmentId"`
+	SectionID                         uuid.UUID `json:"sectionId"`
+	ApplicableSectionUgandanLaw       string    `json:"applicableSectionUgandanLaw"`
+	ApplicableSectionTargetCountryLaw string    `json:"applicableSectionTargetCountryLaw"`
+	DetailedComplianceAnalysis        string    `json:"detailedComplianceAnalysis"`
+	CreatedAt                         time.Time `json:"createdAt"`
+	UpdatedAt                         time.Time `json:"updatedAt"`
+	Description                       string    `json:"description"`
+}
+
+func (q *Queries) ListAdequacyAssessmentComplianceRequirementByID(ctx context.Context, adequacyAssessmentID uuid.UUID) ([]ListAdequacyAssessmentComplianceRequirementByIDRow, error) {
+	rows, err := q.db.Query(ctx, listAdequacyAssessmentComplianceRequirementByID, adequacyAssessmentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAdequacyAssessmentComplianceRequirementByIDRow
+	for rows.Next() {
+		var i ListAdequacyAssessmentComplianceRequirementByIDRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.AdequacyAssessmentID,
+			&i.SectionID,
+			&i.ApplicableSectionUgandanLaw,
+			&i.ApplicableSectionTargetCountryLaw,
+			&i.DetailedComplianceAnalysis,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Description,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAdequacyAssessmentSections = `-- name: ListAdequacyAssessmentSections :many
 SELECT id,
        description,
@@ -463,11 +539,11 @@ func (q *Queries) UpdateAdequacyAssessmentSectionById(ctx context.Context, arg U
 
 const upsertAdequacyAssessment = `-- name: UpsertAdequacyAssessment :one
 INSERT INTO adequacy_assessment (application_id,
-                                               registry_id,
-                                               created_at, updated_at)
+                                 registry_id,
+                                 created_at, updated_at)
 VALUES ($1, $2, now(), now())
 ON CONFLICT (application_id) DO UPDATE
-    SET updated_at                       = now()
+    SET updated_at = now()
 RETURNING id, application_id, registry_id, created_at, updated_at
 `
 
@@ -483,6 +559,51 @@ func (q *Queries) UpsertAdequacyAssessment(ctx context.Context, arg UpsertAdequa
 		&i.ID,
 		&i.ApplicationID,
 		&i.RegistryID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const upsertAdequacyAssessmentDueDiligence = `-- name: UpsertAdequacyAssessmentDueDiligence :one
+insert into adequacy_assessment_due_diligence (adequacy_assessment_id, is_registered,
+                                               has_reviewed_document_policies,
+                                               has_investigated_media_reports,
+                                               has_certifications, created_at, updated_at)
+values ($1, $2, $3,
+        $4, $5, now(), now())
+ON CONFLICT (adequacy_assessment_id) DO UPDATE
+    SET is_registered                  = excluded.is_registered,
+        has_reviewed_document_policies = excluded.has_reviewed_document_policies,
+        has_investigated_media_reports = excluded.has_investigated_media_reports,
+        has_certifications             = excluded.has_investigated_media_reports
+RETURNING id, adequacy_assessment_id, is_registered, has_reviewed_document_policies, has_investigated_media_reports, has_certifications, created_at, updated_at
+`
+
+type UpsertAdequacyAssessmentDueDiligenceParams struct {
+	AdequacyAssessmentID        uuid.UUID `json:"adequacyAssessmentId"`
+	IsRegistered                bool      `json:"isRegistered"`
+	HasReviewedDocumentPolicies bool      `json:"hasReviewedDocumentPolicies"`
+	HasInvestigatedMediaReports bool      `json:"hasInvestigatedMediaReports"`
+	HasCertifications           bool      `json:"hasCertifications"`
+}
+
+func (q *Queries) UpsertAdequacyAssessmentDueDiligence(ctx context.Context, arg UpsertAdequacyAssessmentDueDiligenceParams) (AdequacyAssessmentDueDiligence, error) {
+	row := q.db.QueryRow(ctx, upsertAdequacyAssessmentDueDiligence,
+		arg.AdequacyAssessmentID,
+		arg.IsRegistered,
+		arg.HasReviewedDocumentPolicies,
+		arg.HasInvestigatedMediaReports,
+		arg.HasCertifications,
+	)
+	var i AdequacyAssessmentDueDiligence
+	err := row.Scan(
+		&i.ID,
+		&i.AdequacyAssessmentID,
+		&i.IsRegistered,
+		&i.HasReviewedDocumentPolicies,
+		&i.HasInvestigatedMediaReports,
+		&i.HasCertifications,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

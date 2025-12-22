@@ -8,8 +8,9 @@ VALUES ($1, $2, $3, $4, $5)
 RETURNING *;
 
 -- name: GetDpiaRiskAssessmentMatrixByDpiaID :many
-SELECT *
-FROM dpia_risk_assessment_matrix
+SELECT dram.*,dr.description
+FROM dpia_risk_assessment_matrix dram
+JOIN dpia_risks dr on dram.risk_id = dr.id
 WHERE dpia_id = $1;
 
 

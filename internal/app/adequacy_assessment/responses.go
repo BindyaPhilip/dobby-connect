@@ -4,16 +4,26 @@ import (
 	"github.com/google/uuid"
 )
 
+type ComplianceRequirementSections struct {
+	SectionID                         uuid.UUID `json:"sectionId"`
+	SectionDescription                string    `json:"sectionDescription"`
+	ApplicableSectionUgandanLaw       string    `json:"applicableSectionUgandanLaw"`
+	ApplicableSectionTargetCountryLaw string    `json:"applicableSectionTargetCountryLaw"`
+	DetailedComplianceAnalysis        string    `json:"detailedComplianceAnalysis"`
+}
 type AssessmentRequirementResponse struct {
-	TrackingNumber string `json:"trackingNumber"`
-	Sections       struct {
-		SectionID                         uuid.UUID `json:"sectionId"`
-		ApplicableSectionUgandanLaw       string    `json:"applicableSectionUgandanLaw"`
-		ApplicableSectionTargetCountryLaw string    `json:"applicableSectionTargetCountryLaw"`
-		DetailedComplianceAnalysis        string    `json:"detailedComplianceAnalysis"`
-	}
-	CreatedAt string `json:"createdAt"`
-	UpdatedAt string `json:"updatedAt"`
+	TrackingNumber string                          `json:"trackingNumber"`
+	Sections       []ComplianceRequirementSections `json:"sections"`
+	CreatedAt      string                          `json:"createdAt"`
+	UpdatedAt      string                          `json:"updatedAt"`
+}
+
+type DueDiligenceResponse struct {
+	TrackingNumber              string `json:"trackingNumber"`
+	IsRegistered                bool   `json:"isRegistered"`
+	HasReviewedDocumentPolicies bool   `json:"hasReviewedDocumentPolicies"`
+	HasInvestigatedMediaReports bool   `json:"hasInvestigatedMediaReports"`
+	HasCertifications           bool   `json:"hasCertifications"`
 }
 
 type AdequacyAssessmentRowResponse struct {
