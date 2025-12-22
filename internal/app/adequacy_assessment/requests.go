@@ -1,14 +1,12 @@
 package adequacy_assessment
 
-import "github.com/google/uuid"
-
 type AssessmentRequirementRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
 	Sections       []struct {
-		SectionID                         uuid.UUID `json:"sectionId"`
-		ApplicableSectionUgandanLaw       string    `json:"applicableSectionUgandanLaw"`
-		ApplicableSectionTargetCountryLaw string    `json:"applicableSectionTargetCountryLaw"`
-		DetailedComplianceAnalysis        string    `json:"detailedComplianceAnalysis"`
+		SectionID                         string `json:"sectionId"`
+		ApplicableSectionUgandanLaw       string `json:"applicableSectionUgandanLaw"`
+		ApplicableSectionTargetCountryLaw string `json:"applicableSectionTargetCountryLaw"`
+		DetailedComplianceAnalysis        string `json:"detailedComplianceAnalysis"`
 	}
 }
 

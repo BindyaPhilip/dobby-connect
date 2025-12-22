@@ -177,9 +177,13 @@ func (s service) SaveRequirements(ctx context.Context, request AssessmentRequire
 	}
 
 	for position, sec := range request.Sections {
+		section, err := qtx.GetAdequacyAssessmentSectionById(ctx, utils.StringToUUID(sec.SectionID))
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.Errorf("Section at position %d is invalid: %w", position, err), request)
+		}
 		_, err = qtx.CreateAdequacyAssessmentComplianceRequirement(ctx, db.CreateAdequacyAssessmentComplianceRequirementParams{
 			AdequacyAssessmentID:              ads.ID,
-			SectionID:                         sec.SectionID,
+			SectionID:                         section.ID,
 			ApplicableSectionUgandanLaw:       sec.ApplicableSectionUgandanLaw,
 			ApplicableSectionTargetCountryLaw: sec.ApplicableSectionTargetCountryLaw,
 			DetailedComplianceAnalysis:        sec.DetailedComplianceAnalysis,
