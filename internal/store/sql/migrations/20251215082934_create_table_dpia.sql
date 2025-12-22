@@ -229,9 +229,9 @@ CREATE TABLE dpia_risk_assessment_consultations
         REFERENCES data_protection_impact_assessment (id)
             ON DELETE CASCADE
             ON UPDATE CASCADE,
-    type            VARCHAR(200) NOT NULL,
-    people_involved VARCHAR(200) NOT NULL,
-    advice_summary  VARCHAR(200) NOT NULL,
+    type            TEXT NOT NULL,
+    people_involved TEXT NOT NULL,
+    advice_summary  TEXT NOT NULL,
     signoff_date    DATE         NOT NULL,
     created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW()
@@ -247,11 +247,11 @@ CREATE TABLE dpia_risk_assessment_action_plan_and_progress
         REFERENCES data_protection_impact_assessment (id)
             ON DELETE CASCADE
             ON UPDATE CASCADE,
-    action      VARCHAR(200) NOT NULL,
+    action      TEXT NOT NULL,
     date        DATE         NOT NULL,
-    responsible VARCHAR(200) NOT NULL,
+    responsible TEXT NOT NULL,
     status      VARCHAR(12)  NOT NULL
-        CHECK (status IN ('NOT_STARTED', 'IN_PROGRESS', 'COMPLETED')),
+        CHECK (status IN ('NOT_STARTED', 'IN_PROGRESS', 'COMPLETED','CANCELLED','ON_HOLD')),
     created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     updated_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
@@ -266,16 +266,16 @@ CREATE TABLE dpia_sign_off_and_record_outcomes
         REFERENCES data_protection_impact_assessment (id)
             ON DELETE CASCADE
             ON UPDATE CASCADE,
-    measures_approved_by          VARCHAR(200) NOT NULL,
+    measures_approved_by          TEXT NOT NULL,
     measures_approved_at          DATE         NOT NULL,
     measures_approved_notes       TEXT,
-    residual_risks_approved_by    VARCHAR(200) NOT NULL,
+    residual_risks_approved_by    TEXT NOT NULL,
     residual_risks_approved_at    DATE         NOT NULL,
     residual_risks_approved_notes TEXT,
     dpo_advice_provided_at        DATE         NOT NULL,
     dpo_advice_provided_notes     TEXT,
     dpo_advice_summary            TEXT,
-    dpia_reviewed_by              VARCHAR(200) NOT NULL,
+    dpia_reviewed_by              TEXT NOT NULL,
     dpia_reviewed_at              DATE         NOT NULL,
     dpia_reviewed_notes           TEXT,
     created_at                    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
