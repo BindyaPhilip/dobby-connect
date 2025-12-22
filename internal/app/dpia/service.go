@@ -623,7 +623,7 @@ func (s service) SaveRiskAssessmentMatrix(ctx context.Context, request RiskAsses
 		})
 
 		if err != nil {
-			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save risk assessment matrix at position %d", index)), request)
+			return "", pkgError.SQLError[any](errors.Errorf("Unable to save risk assessment matrix at position %d: %w", index, err), request)
 		}
 	}
 	err = qtx.DeleteDpiaRiskAssessmentActionPlanByDpiaID(ctx, dpia.ID)
@@ -658,7 +658,7 @@ func (s service) SaveRiskAssessmentMatrix(ctx context.Context, request RiskAsses
 		})
 
 		if err != nil {
-			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save risk assessement consultation at position %d", index)), request)
+			return "", pkgError.SQLError[any](errors.Errorf("Unable to save risk assessment consultation at position %d: %w", index, err), request)
 		}
 	}
 

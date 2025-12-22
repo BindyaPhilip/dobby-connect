@@ -94,7 +94,7 @@ CREATE INDEX idx_dpia_processing_scope_dpia_id
 CREATE TABLE dpia_processing_scope_person_data
 (
     id                 UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
-    dpia_id            UUID         NOT NULL UNIQUE
+    dpia_id            UUID         NOT NULL
         REFERENCES data_protection_impact_assessment (id)
             ON DELETE CASCADE
             ON UPDATE CASCADE,
