@@ -1,7 +1,9 @@
 package adequacy_assessment
 
-import _ "github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
-import _ "github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
+import (
+	_ "github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
+	_ "github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
+)
 
 //
 // ==========================

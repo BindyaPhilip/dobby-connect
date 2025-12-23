@@ -45,6 +45,6 @@ type QueryResponse struct {
 	UserID        uuid.UUID `json:"userId"`
 	Type          string    `json:"type"`
 	Comment       string    `json:"comment"`
+	Sections      []Section `json:"sections"`
 	CreatedAt     string    `json:"createdAt"`
-	Data          QueryData `json:"data"`
 }

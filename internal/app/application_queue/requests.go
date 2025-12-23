@@ -16,18 +16,20 @@ type ManualAssignmentRequest struct {
 	OfficerId      uuid.UUID `json:"officerId"`
 }
 
-type QueryData struct {
-	Sections []struct {
-		Message string   `json:"message"`
-		Section string   `json:"section"`
-		Fields  []string `json:"fields"`
-	} `json:"sections"`
+type FieldData struct {
+	FieldName string `json:"fieldName"`
+	Message   string `json:"message"`
+}
+
+type Section struct {
+	Section string      `json:"section"`
+	Fields  []FieldData `json:"fields"`
 }
 
 type QueryApplicationRequest struct {
-	TaskID  string    `json:"taskId"`
-	Comment string    `json:"comment"`
-	Data    QueryData `json:"data"`
+	TaskID   string    `json:"taskId"`
+	Comment  string    `json:"comment"`
+	Sections []Section `json:"sections"`
 }
 
 type ResolvedIssue struct {

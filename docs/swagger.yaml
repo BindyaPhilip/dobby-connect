@@ -274,6 +274,151 @@ definitions:
       trackingNumber:
         type: string
     type: object
+  internal_app_application_queue.ApprovalRequest:
+    properties:
+      comment:
+        type: string
+      decision:
+        $ref: '#/definitions/internal_app_application_queue.Decision'
+      recommendations:
+        items:
+          $ref: '#/definitions/internal_app_application_queue.Recommendation'
+        type: array
+      taskId:
+        type: string
+    type: object
+  internal_app_application_queue.Decision:
+    properties:
+      backgroundFacts:
+        items:
+          type: string
+        type: array
+      declarations:
+        items:
+          type: string
+        type: array
+      issues:
+        items:
+          type: string
+        type: array
+      orders:
+        items:
+          type: string
+        type: array
+      resolvedIssues:
+        items:
+          $ref: '#/definitions/internal_app_application_queue.ResolvedIssue'
+        type: array
+    type: object
+  internal_app_application_queue.FieldData:
+    properties:
+      fieldName:
+        type: string
+      message:
+        type: string
+    type: object
+  internal_app_application_queue.ManualAssignmentRequest:
+    properties:
+      officerId:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_application_queue.QueryApplicationRequest:
+    properties:
+      comment:
+        type: string
+      sections:
+        items:
+          $ref: '#/definitions/internal_app_application_queue.Section'
+        type: array
+      taskId:
+        type: string
+    type: object
+  internal_app_application_queue.QueryResponse:
+    properties:
+      applicationId:
+        type: string
+      comment:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      sections:
+        items:
+          $ref: '#/definitions/internal_app_application_queue.Section'
+        type: array
+      status:
+        type: string
+      type:
+        type: string
+      userId:
+        type: string
+    type: object
+  internal_app_application_queue.QueryResponseRequest:
+    properties:
+      comment:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_application_queue.Recommendation:
+    properties:
+      id:
+        type: string
+      position:
+        type: integer
+      recommendation:
+        type: string
+      section:
+        type: string
+    type: object
+  internal_app_application_queue.ResolvedIssue:
+    properties:
+      complainantsSubmission:
+        type: string
+      determination:
+        type: string
+      respondentSubmission:
+        type: string
+      title:
+        type: string
+    type: object
+  internal_app_application_queue.Section:
+    properties:
+      fields:
+        items:
+          $ref: '#/definitions/internal_app_application_queue.FieldData'
+        type: array
+      section:
+        type: string
+    type: object
+  internal_app_application_queue.TaskResponse:
+    properties:
+      applicationId:
+        type: string
+      approvalLevel:
+        type: integer
+      createdAt:
+        type: string
+      fromUserId:
+        type: string
+      id:
+        type: string
+      status:
+        type: string
+      taskId:
+        type: string
+      trackingNumber:
+        type: string
+      type:
+        type: string
+      updatedAt:
+        type: string
+      userId:
+        type: string
+    type: object
   internal_app_breach.BreachAttachmentResponse:
     properties:
       createdAt:
@@ -3251,6 +3396,525 @@ paths:
       summary: List User Adequacy Assessments
       tags:
       - Adequacy Assessment
+  /application-queue:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve all tasks associated with a specific application using
+        its tracking number
+      parameters:
+      - description: Application tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns list of tasks for the application
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_application_queue.TaskResponse'
+            type: array
+        "400":
+          description: Invalid request (validation error)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get all tasks for an application
+      tags:
+      - Application Queue
+  /application-queue/approve:
+    post:
+      consumes:
+      - application/json
+      description: Approve a task that has been assigned to the authenticated user.
+        For complaints, includes decision details. For compliance/DPIA, includes recommendations.
+      parameters:
+      - description: Approval request with recommendations/decision
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_application_queue.ApprovalRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number of approved application
+          schema:
+            type: string
+        "400":
+          description: Invalid request (validation error)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Task does not belong to user
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Task not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Task already approved
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Approve a task
+      tags:
+      - Application Queue
+  /application-queue/assign:
+    post:
+      consumes:
+      - application/json
+      description: Manually assign a specific application task to a user (Not yet
+        implemented)
+      parameters:
+      - description: Manual assignment request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_application_queue.ManualAssignmentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns the assigned task
+          schema:
+            $ref: '#/definitions/internal_app_application_queue.TaskResponse'
+        "400":
+          description: Invalid request (validation error)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Manually assign application task
+      tags:
+      - Application Queue
+  /application-queue/decision:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve the decision document for a complaint application using
+        tracking number
+      parameters:
+      - description: Complaint tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns decision details
+          schema:
+            $ref: '#/definitions/internal_app_application_queue.Decision'
+        "400":
+          description: Invalid request (validation error)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Decision not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get decision for a complaint
+      tags:
+      - Application Queue
+  /application-queue/next:
+    get:
+      consumes:
+      - application/json
+      description: Automatically assigns the next pending task to the authenticated
+        user based on user type, application type, and approval level. If user already
+        has an assigned task, returns that task.
+      parameters:
+      - description: Type of application (COMPLIANCE, COMPLAINT, REGISTRATION, etc.)
+        in: query
+        name: applicationType
+        required: true
+        type: string
+      - description: Approval level (1, 2, etc.)
+        in: query
+        name: approvalLevel
+        required: true
+        type: string
+      - description: User type (MANAGER, DIRECTOR, etc.)
+        in: query
+        name: userType
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns the assigned task
+          schema:
+            $ref: '#/definitions/internal_app_application_queue.TaskResponse'
+        "400":
+          description: Invalid request (validation error)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: No pending tasks available
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Auto-assign next application task
+      tags:
+      - Application Queue
+  /application-queue/queries:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve all query responses for an application using tracking
+        number
+      parameters:
+      - description: Application tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns list of query responses
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_application_queue.QueryResponse'
+            type: array
+        "400":
+          description: Invalid request (validation error)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Application not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get all query responses for an application
+      tags:
+      - Application Queue
+  /application-queue/queries/latest:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve the most recent query response for an application using
+        tracking number
+      parameters:
+      - description: Application tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns the latest query response
+          schema:
+            $ref: '#/definitions/internal_app_application_queue.QueryResponse'
+        "400":
+          description: Invalid request (validation error)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Application not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get latest query response for an application
+      tags:
+      - Application Queue
+  /application-queue/query:
+    post:
+      consumes:
+      - application/json
+      description: Query an application that has been assigned to the authenticated
+        user. This changes the application status to QUERIED and sends notification
+        to applicant.
+      parameters:
+      - description: Query request with sections to query and comment
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_application_queue.QueryApplicationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number of queried application
+          schema:
+            type: string
+        "400":
+          description: Invalid request (validation error)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Task does not belong to user
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Task not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Task is not in ASSIGNED status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Query an application
+      tags:
+      - Application Queue
+  /application-queue/recommendations:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve recommendations for compliance or DPIA applications using
+        tracking number
+      parameters:
+      - description: Application tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns list of recommendations
+          schema:
+            items:
+              $ref: '#/definitions/internal_app_application_queue.Recommendation'
+            type: array
+        "400":
+          description: Invalid request (validation error)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Application not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get compliance/DPIA recommendations
+      tags:
+      - Application Queue
+  /application-queue/respond-query:
+    post:
+      consumes:
+      - application/json
+      description: Submit a response to queries raised on an application. This changes
+        the application status back to SUBMITTED and creates pending actions for previous
+        approvers.
+      parameters:
+      - description: Query response request with comment
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_application_queue.QueryResponseRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns tracking number of responded application
+          schema:
+            type: string
+        "400":
+          description: Invalid request (validation error)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Application not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Application is not in QUERIED status
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Respond to application query
+      tags:
+      - Application Queue
   /breaches:
     get:
       consumes:

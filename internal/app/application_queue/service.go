@@ -507,7 +507,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		return "", pkgError.SQLError[any](err, request)
 	}
 
-	data, err := json.Marshal(request.Data)
+	data, err := json.Marshal(request.Sections)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -588,6 +588,24 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		email = dr.ApplicantEmail
 		phone = dr.ApplicantPhone
 
+	} else if app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT {
+		dr, err := qtx.GetDpiaFullByTrackingNumber(ctx, app.TrackingNumber)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+		notificationTemplate = external.TemplateDpiaQueried
+		email = dr.Email
+		phone = dr.Phone
+
+	} else if app.Type == db.ApplicationTypeADEQUACYASSESSMENT {
+		dr, err := qtx.GetAdequacyAssessmentFullByTrackingNumber(ctx, app.TrackingNumber)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+		notificationTemplate = external.TemplateAdequacyAssessmentQueried
+		email = dr.Email
+		phone = dr.Phone
+
 	} else {
 		return "", pkgError.ValidationError[any](fmt.Errorf("unknown application type %s", app.Type), request)
 	}
@@ -642,7 +660,7 @@ func (s service) GetQueryResponse(ctx context.Context, request httpRequests.Page
 
 	response := make([]QueryResponse, 0)
 	for _, d := range data {
-		var data QueryData
+		var data []Section
 		if err := json.Unmarshal(d.Data.Bytes, &data); err != nil {
 			return nil, pkgError.ValidationError[any](err, "Failed to convert data")
 		}
@@ -653,7 +671,7 @@ func (s service) GetQueryResponse(ctx context.Context, request httpRequests.Page
 			UserID:        d.UserID,
 			Type:          d.Type,
 			Comment:       d.Description.String,
-			Data:          data,
+			Sections:      data,
 			CreatedAt:     d.CreatedAt.Format(time.DateOnly),
 		})
 	}
@@ -678,7 +696,7 @@ func (s service) GetLatestQueryResponse(ctx context.Context, request httpRequest
 
 		return QueryResponse{}, pkgError.SQLError[any](err, nil)
 	}
-	var data QueryData
+	var data []Section
 	if err := json.Unmarshal(d.Data.Bytes, &data); err != nil {
 		return QueryResponse{}, pkgError.ValidationError[any](err, "Failed to convert data")
 	}
@@ -690,7 +708,7 @@ func (s service) GetLatestQueryResponse(ctx context.Context, request httpRequest
 		UserID:        d.UserID,
 		Type:          d.Type,
 		Comment:       d.Description.String,
-		Data:          data,
+		Sections:      data,
 		CreatedAt:     d.CreatedAt.Format(time.DateOnly),
 	}, nil
 }

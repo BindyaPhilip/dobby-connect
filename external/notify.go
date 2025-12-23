@@ -20,6 +20,8 @@ const (
 	TemplateRenewalApproved                = "renewal.approved"
 	TemplateRegistrationApproved           = "registration.approved"
 	TemplateDeRegistrationApproved         = "deregistration.approved"
+	TemplateAdequacyAssessmentQueried      = "adequacy_assessment.queried"
+	TemplateDpiaQueried                    = "dpia.queried"
 	TemplateDpiaReviewed                   = "dpia.reviewed"
 	TemplateComplianceReviewed             = "compliance.reviewed"
 	TemplateRegistrationQueried            = "registration.queried"
