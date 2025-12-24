@@ -1,5 +1,5 @@
 -- name: CreateClassification :one
-INSERT INTO classifications (id, description, code, parent_id)
+INSERT INTO classifications (description, code, parent_id)
 VALUES ($1, $2, $3)
 RETURNING *;
 
