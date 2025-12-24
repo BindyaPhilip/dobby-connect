@@ -624,6 +624,7 @@ func (s service) AddClassifications(ctx context.Context, request Classifications
 		classification, err = s.db.CreateClassification(ctx, db.CreateClassificationParams{
 			Code:        utils.StringToNullString(request.Code),
 			Description: request.Description,
+			Column3:     utils.StatusActive,
 			ParentID:    utils.NullUUID(utils.StringToUUID(request.ParentId)),
 		})
 	} else {
@@ -631,6 +632,7 @@ func (s service) AddClassifications(ctx context.Context, request Classifications
 			ID:          utils.StringToUUID(request.Id),
 			Code:        utils.StringToNullString(request.Code),
 			Description: request.Description,
+			Status:      utils.StatusActive,
 			ParentID:    utils.NullUUID(utils.StringToUUID(request.ParentId)),
 		})
 	}
