@@ -1,13 +1,13 @@
 -- name: CreateClassification :one
-INSERT INTO classifications (code, description, status, parent_id)
-VALUES ($1, $2, COALESCE($3, 'ACTIVE'), $4)
+INSERT INTO classifications (id, description, code, parent_id)
+VALUES ($1, $2, $3)
 RETURNING *;
 
 
 -- name: UpdateClassification :one
 UPDATE classifications
-SET code        = $2,
-    description = $3,
+SET description        = $2,
+    code = $3,
     status = COALESCE($4, 'ACTIVE'),
     parent_id   = $5
 WHERE id = $1

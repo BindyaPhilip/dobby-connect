@@ -7,40 +7,33 @@ package db
 
 import (
 	"context"
-	"database/sql"
 
 	"github.com/google/uuid"
 )
 
 const createClassification = `-- name: CreateClassification :one
-INSERT INTO classifications (code, description, status, parent_id)
-VALUES ($1, $2, COALESCE($3, 'ACTIVE'), $4)
-RETURNING id, description, status, parent_id, created_at, updated_at, code
+INSERT INTO classifications (description, code, parent_id)
+VALUES ($1, $2, $3)
+RETURNING id, description, code, status, parent_id, created_at, updated_at
 `
 
 type CreateClassificationParams struct {
-	Code        sql.NullString `json:"code"`
-	Description string         `json:"description"`
-	Column3     interface{}    `json:"column3"`
-	ParentID    uuid.NullUUID  `json:"parentId"`
+	Description string        `json:"description"`
+	Code        string        `json:"code"`
+	ParentID    uuid.NullUUID `json:"parentId"`
 }
 
 func (q *Queries) CreateClassification(ctx context.Context, arg CreateClassificationParams) (Classification, error) {
-	row := q.db.QueryRow(ctx, createClassification,
-		arg.Code,
-		arg.Description,
-		arg.Column3,
-		arg.ParentID,
-	)
+	row := q.db.QueryRow(ctx, createClassification, arg.Description, arg.Code, arg.ParentID)
 	var i Classification
 	err := row.Scan(
 		&i.ID,
 		&i.Description,
+		&i.Code,
 		&i.Status,
 		&i.ParentID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.Code,
 	)
 	return i, err
 }
@@ -57,7 +50,7 @@ func (q *Queries) DeleteClassificationById(ctx context.Context, id uuid.UUID) er
 }
 
 const getClassificationById = `-- name: GetClassificationById :one
-SELECT id, description, status, parent_id, created_at, updated_at, code
+SELECT id, description, code, status, parent_id, created_at, updated_at
 FROM classifications
 WHERE id = $1
 LIMIT 1
@@ -69,17 +62,17 @@ func (q *Queries) GetClassificationById(ctx context.Context, id uuid.UUID) (Clas
 	err := row.Scan(
 		&i.ID,
 		&i.Description,
+		&i.Code,
 		&i.Status,
 		&i.ParentID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.Code,
 	)
 	return i, err
 }
 
 const listClassifications = `-- name: ListClassifications :many
-SELECT id, description, status, parent_id, created_at, updated_at, code
+SELECT id, description, code, status, parent_id, created_at, updated_at
 FROM classifications
 WHERE (
     -- when has_parent_id = false → parent_id IS NULL
@@ -117,11 +110,11 @@ func (q *Queries) ListClassifications(ctx context.Context, arg ListClassificatio
 		if err := rows.Scan(
 			&i.ID,
 			&i.Description,
+			&i.Code,
 			&i.Status,
 			&i.ParentID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
-			&i.Code,
 		); err != nil {
 			return nil, err
 		}
@@ -135,27 +128,27 @@ func (q *Queries) ListClassifications(ctx context.Context, arg ListClassificatio
 
 const updateClassification = `-- name: UpdateClassification :one
 UPDATE classifications
-SET code        = $2,
-    description = $3,
+SET description        = $2,
+    code = $3,
     status = COALESCE($4, 'ACTIVE'),
     parent_id   = $5
 WHERE id = $1
-RETURNING id, description, status, parent_id, created_at, updated_at, code
+RETURNING id, description, code, status, parent_id, created_at, updated_at
 `
 
 type UpdateClassificationParams struct {
-	ID          uuid.UUID      `json:"id"`
-	Code        sql.NullString `json:"code"`
-	Description string         `json:"description"`
-	Status      string         `json:"status"`
-	ParentID    uuid.NullUUID  `json:"parentId"`
+	ID          uuid.UUID     `json:"id"`
+	Description string        `json:"description"`
+	Code        string        `json:"code"`
+	Status      string        `json:"status"`
+	ParentID    uuid.NullUUID `json:"parentId"`
 }
 
 func (q *Queries) UpdateClassification(ctx context.Context, arg UpdateClassificationParams) (Classification, error) {
 	row := q.db.QueryRow(ctx, updateClassification,
 		arg.ID,
-		arg.Code,
 		arg.Description,
+		arg.Code,
 		arg.Status,
 		arg.ParentID,
 	)
@@ -163,11 +156,11 @@ func (q *Queries) UpdateClassification(ctx context.Context, arg UpdateClassifica
 	err := row.Scan(
 		&i.ID,
 		&i.Description,
+		&i.Code,
 		&i.Status,
 		&i.ParentID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.Code,
 	)
 	return i, err
 }

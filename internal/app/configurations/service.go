@@ -265,8 +265,8 @@ func (s service) DeleteClassifications(ctx context.Context, request httpRequests
 	_, err = s.db.UpdateClassification(ctx, db.UpdateClassificationParams{
 		Status:      utils.StatusInActive,
 		ID:          id,
-		Code:        data.Code,
 		Description: data.Description,
+		Code:        data.Code,
 		ParentID:    data.ParentID,
 	})
 
@@ -622,15 +622,14 @@ func (s service) AddClassifications(ctx context.Context, request Classifications
 
 	if request.Id == "" {
 		classification, err = s.db.CreateClassification(ctx, db.CreateClassificationParams{
-			Code:        utils.StringToNullString(request.Code),
+			Code:        request.Code,
 			Description: request.Description,
-			Column3:     utils.StatusActive,
 			ParentID:    utils.NullUUID(utils.StringToUUID(request.ParentId)),
 		})
 	} else {
 		classification, err = s.db.UpdateClassification(ctx, db.UpdateClassificationParams{
 			ID:          utils.StringToUUID(request.Id),
-			Code:        utils.StringToNullString(request.Code),
+			Code:        request.Code,
 			Description: request.Description,
 			Status:      utils.StatusActive,
 			ParentID:    utils.NullUUID(utils.StringToUUID(request.ParentId)),
@@ -644,7 +643,7 @@ func (s service) AddClassifications(ctx context.Context, request Classifications
 	return ClassificationResponse{
 		Id:          classification.ID,
 		ParentId:    classification.ParentID,
-		Code:        classification.Code.String,
+		Code:        classification.Code,
 		Description: classification.Description,
 		Status:      utils.StatusActive,
 	}, nil
@@ -1109,7 +1108,7 @@ func (s service) Classifications(ctx context.Context, request httpRequests.Paged
 			Description: d.Description,
 			Id:          d.ID,
 			ParentId:    d.ParentID,
-			Code:        d.Code.String,
+			Code:        d.Code,
 			Status:      d.Status,
 		}
 

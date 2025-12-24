@@ -737,13 +737,13 @@ type ChangesMade struct {
 }
 
 type Classification struct {
-	ID          uuid.UUID      `json:"id"`
-	Description string         `json:"description"`
-	Status      string         `json:"status"`
-	ParentID    uuid.NullUUID  `json:"parentId"`
-	CreatedAt   time.Time      `json:"createdAt"`
-	UpdatedAt   time.Time      `json:"updatedAt"`
-	Code        sql.NullString `json:"code"`
+	ID          uuid.UUID     `json:"id"`
+	Description string        `json:"description"`
+	Code        string        `json:"code"`
+	Status      string        `json:"status"`
+	ParentID    uuid.NullUUID `json:"parentId"`
+	CreatedAt   time.Time     `json:"createdAt"`
+	UpdatedAt   time.Time     `json:"updatedAt"`
 }
 
 type Complaince struct {
