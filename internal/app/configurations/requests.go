@@ -3,7 +3,7 @@ package configurations
 type ClassificationsRequest struct {
 	Id          string `json:"id"`
 	Description string `json:"description" validate:"required"`
-	ParentId    string `json:"parentId"`
+	ParentId    string `json:"parentId" validate:"required"`
 	Code        string `json:"code"`
 }
 

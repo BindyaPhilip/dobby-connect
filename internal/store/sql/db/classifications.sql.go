@@ -71,14 +71,32 @@ func (q *Queries) GetClassificationById(ctx context.Context, id uuid.UUID) (Clas
 	return i, err
 }
 
+const getRootClassification = `-- name: GetRootClassification :one
+    SELECT id, description, code, status, parent_id, created_at, updated_at FROM classifications WHERE parent_id IS NULL LIMIT 1
+`
+
+func (q *Queries) GetRootClassification(ctx context.Context) (Classification, error) {
+	row := q.db.QueryRow(ctx, getRootClassification)
+	var i Classification
+	err := row.Scan(
+		&i.ID,
+		&i.Description,
+		&i.Code,
+		&i.Status,
+		&i.ParentID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const listClassifications = `-- name: ListClassifications :many
 SELECT id, description, code, status, parent_id, created_at, updated_at
 FROM classifications
-WHERE (
-    $1 AND parent_id = $2)
-  AND (
-    (NOT $3) OR status = $4
-    )
+WHERE
+    (NOT $1 OR parent_id = $2)
+  AND
+    (NOT $3 OR status = $4)
 ORDER BY description
 `
 

@@ -13,6 +13,8 @@ CREATE TABLE classifications
         FOREIGN KEY (parent_id) REFERENCES classifications (id)
             ON DELETE SET NULL
 );
+
+INSERT INTO classifications(description, code, parent_id) VALUES ('Root', 'RT', null);
 -- +goose StatementEnd
 
 -- +goose StatementBegin
