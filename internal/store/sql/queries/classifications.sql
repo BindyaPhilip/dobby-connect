@@ -17,11 +17,7 @@ RETURNING *;
 SELECT *
 FROM classifications
 WHERE (
-    -- when has_parent_id = false → parent_id IS NULL
-    (NOT @has_parent_id AND parent_id IS NULL)
-        -- when has_parent_id = true → parent_id = @parent_id
-        OR (@has_parent_id AND parent_id = @parent_id)
-    )
+    @has_parent_id AND parent_id = @parent_id)
   AND (
     (NOT @has_status) OR status = @status
     )

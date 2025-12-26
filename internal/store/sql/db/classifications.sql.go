@@ -75,11 +75,7 @@ const listClassifications = `-- name: ListClassifications :many
 SELECT id, description, code, status, parent_id, created_at, updated_at
 FROM classifications
 WHERE (
-    -- when has_parent_id = false → parent_id IS NULL
-    (NOT $1 AND parent_id IS NULL)
-        -- when has_parent_id = true → parent_id = @parent_id
-        OR ($1 AND parent_id = $2)
-    )
+    $1 AND parent_id = $2)
   AND (
     (NOT $3) OR status = $4
     )
