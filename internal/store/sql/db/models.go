@@ -636,7 +636,6 @@ type BreachConsequence struct {
 	ID                uuid.UUID      `json:"id"`
 	BreachID          uuid.UUID      `json:"breachId"`
 	ConsequenceTypeID uuid.UUID      `json:"consequenceTypeId"`
-	ScaleID           uuid.NullUUID  `json:"scaleId"`
 	Notes             sql.NullString `json:"notes"`
 	CreatedAt         time.Time      `json:"createdAt"`
 	UpdatedAt         time.Time      `json:"updatedAt"`
@@ -1414,6 +1413,7 @@ type Registration struct {
 	StreetAddress      string           `json:"streetAddress"`
 	NatureOfBusinessID uuid.NullUUID    `json:"natureOfBusinessId"`
 	UpdatedAt          time.Time        `json:"updatedAt"`
+	CreatedAt          time.Time        `json:"createdAt"`
 	ApplicationID      uuid.UUID        `json:"applicationId"`
 	Type               RegistrationType `json:"type"`
 	Category           pgtype.JSONB     `json:"category"`

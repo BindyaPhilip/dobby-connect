@@ -16,7 +16,6 @@ CREATE TABLE registrations (
 );
 
 -- Optimized indexes
-CREATE UNIQUE INDEX idx_registration_email ON registrations(email);
 CREATE INDEX idx_registration_phone ON registrations(phone);
 CREATE INDEX idx_registration_classification_id ON registrations(classification_id);
 CREATE INDEX idx_registration_primary_regulator_id ON registrations(primary_regulator_id);

@@ -212,16 +212,11 @@ SELECT bc.id,
        bc.consequence_type_id,
        ctype.name         AS consequence_type_name,
        ctype.description  AS consequence_type_description,
-       bc.scale_id,
-       cscale.value       AS scale_value,
-       cscale.name        AS scale_name,
-       cscale.description AS scale_description,
        bc.notes,
        bc.created_at,
        bc.updated_at
 FROM breach_consequences bc
          JOIN breach_consequence_types ctype ON bc.consequence_type_id = ctype.id
-         JOIN breach_consequence_scales cscale ON bc.scale_id = cscale.id
          JOIN breaches br ON br.id = bc.breach_id
          JOIN applications a ON a.id = br.application_id
 WHERE a.tracking_number = $1

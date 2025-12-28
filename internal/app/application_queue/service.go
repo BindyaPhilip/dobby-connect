@@ -309,7 +309,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 
 	var data pgtype.JSONB
 	_ = data.Set(nil)
-	if app.Type == db.ApplicationTypeCOMPLIANCE || app.Type == db.ApplicationTypeADEQUACYASSESSMENT {
+	if app.Type == db.ApplicationTypeCOMPLIANCE || app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT {
 		var applicationId uuid.UUID
 		if app.Type == db.ApplicationTypeCOMPLIANCE {
 			compliance, err := qtx.GetComplainceByTrackingNumber(ctx, app.TrackingNumber)
@@ -434,6 +434,11 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		}
 	} else if app.Type == db.ApplicationTypeDEREGISTRATION {
 		resultErr = s.approveDeRegistration(ctx, qtx, app, request)
+		if resultErr != nil {
+			return "", resultErr
+		}
+	} else if app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT {
+		resultErr = s.approveDpia(ctx, qtx, user, app, request)
 		if resultErr != nil {
 			return "", resultErr
 		}

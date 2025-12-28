@@ -28,7 +28,7 @@ INSERT INTO registrations (application_id,
                            nature_of_business_id, nationality_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 RETURNING
-    id, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, updated_at, application_id, type, category, data_sources, other_description, nationality_id
+    id, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, updated_at, created_at, application_id, type, category, data_sources, other_description, nationality_id
 `
 
 type CreateRegistrationParams struct {
@@ -73,6 +73,7 @@ func (q *Queries) CreateRegistration(ctx context.Context, arg CreateRegistration
 		&i.StreetAddress,
 		&i.NatureOfBusinessID,
 		&i.UpdatedAt,
+		&i.CreatedAt,
 		&i.ApplicationID,
 		&i.Type,
 		&i.Category,
@@ -569,7 +570,7 @@ ON CONFLICT (application_id) DO UPDATE
         nationality_id              = EXCLUDED.nationality_id,
         nature_of_business_id = EXCLUDED.nature_of_business_id,
         updated_at            = now()
-RETURNING id, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, updated_at, application_id, type, category, data_sources, other_description, nationality_id
+RETURNING id, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, updated_at, created_at, application_id, type, category, data_sources, other_description, nationality_id
 `
 
 type UpsertRegistrationParams struct {
@@ -614,6 +615,7 @@ func (q *Queries) UpsertRegistration(ctx context.Context, arg UpsertRegistration
 		&i.StreetAddress,
 		&i.NatureOfBusinessID,
 		&i.UpdatedAt,
+		&i.CreatedAt,
 		&i.ApplicationID,
 		&i.Type,
 		&i.Category,

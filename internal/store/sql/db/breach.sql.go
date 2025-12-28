@@ -72,7 +72,7 @@ func (q *Queries) CountBreaches(ctx context.Context, arg CountBreachesParams) (i
 const createBreachConsequence = `-- name: CreateBreachConsequence :one
 INSERT INTO breach_consequences (breach_id, consequence_type_id, notes)
 VALUES ($1, $2, $3)
-returning id, breach_id, consequence_type_id, scale_id, notes, created_at, updated_at
+returning id, breach_id, consequence_type_id, notes, created_at, updated_at
 `
 
 type CreateBreachConsequenceParams struct {
@@ -88,7 +88,6 @@ func (q *Queries) CreateBreachConsequence(ctx context.Context, arg CreateBreachC
 		&i.ID,
 		&i.BreachID,
 		&i.ConsequenceTypeID,
-		&i.ScaleID,
 		&i.Notes,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -413,16 +412,11 @@ SELECT bc.id,
        bc.consequence_type_id,
        ctype.name         AS consequence_type_name,
        ctype.description  AS consequence_type_description,
-       bc.scale_id,
-       cscale.value       AS scale_value,
-       cscale.name        AS scale_name,
-       cscale.description AS scale_description,
        bc.notes,
        bc.created_at,
        bc.updated_at
 FROM breach_consequences bc
          JOIN breach_consequence_types ctype ON bc.consequence_type_id = ctype.id
-         JOIN breach_consequence_scales cscale ON bc.scale_id = cscale.id
          JOIN breaches br ON br.id = bc.breach_id
          JOIN applications a ON a.id = br.application_id
 WHERE a.tracking_number = $1
@@ -435,10 +429,6 @@ type GetBreachConsequencesByTrackingNumberRow struct {
 	ConsequenceTypeID          uuid.UUID      `json:"consequenceTypeId"`
 	ConsequenceTypeName        string         `json:"consequenceTypeName"`
 	ConsequenceTypeDescription sql.NullString `json:"consequenceTypeDescription"`
-	ScaleID                    uuid.NullUUID  `json:"scaleId"`
-	ScaleValue                 int32          `json:"scaleValue"`
-	ScaleName                  string         `json:"scaleName"`
-	ScaleDescription           string         `json:"scaleDescription"`
 	Notes                      sql.NullString `json:"notes"`
 	CreatedAt                  time.Time      `json:"createdAt"`
 	UpdatedAt                  time.Time      `json:"updatedAt"`
@@ -459,10 +449,6 @@ func (q *Queries) GetBreachConsequencesByTrackingNumber(ctx context.Context, tra
 			&i.ConsequenceTypeID,
 			&i.ConsequenceTypeName,
 			&i.ConsequenceTypeDescription,
-			&i.ScaleID,
-			&i.ScaleValue,
-			&i.ScaleName,
-			&i.ScaleDescription,
 			&i.Notes,
 			&i.CreatedAt,
 			&i.UpdatedAt,

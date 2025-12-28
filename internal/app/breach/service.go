@@ -509,23 +509,12 @@ func (s service) GetBreachConsequences(ctx context.Context, req httpRequests.Pag
 	resp := make([]BreachConsequenceResponse, 0)
 	for _, c := range consequences {
 
-		var scaleID *uuid.UUID
-		if c.ScaleID.Valid {
-			scaleID = &c.ScaleID.UUID
-		} else {
-			scaleID = nil
-		}
-
 		resp = append(resp, BreachConsequenceResponse{
 			ID:                  c.ID,
 			BreachID:            c.BreachID,
 			ConsequenceTypeID:   c.ConsequenceTypeID,
 			ConsequenceTypeName: c.ConsequenceTypeName,
 			ConsequenceTypeDesc: utils.SQLNullStringToString(c.ConsequenceTypeDescription),
-			ScaleID:             scaleID,
-			ScaleValue:          fmt.Sprintf("%d", c.ScaleValue),
-			ScaleName:           c.ScaleName,
-			ScaleDescription:    c.ScaleDescription,
 			Notes:               utils.SQLNullStringToString(c.Notes),
 			CreatedAt:           c.CreatedAt.Format(time.DateTime),
 			UpdatedAt:           c.UpdatedAt.Format(time.DateTime),

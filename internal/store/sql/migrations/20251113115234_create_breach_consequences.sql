@@ -25,8 +25,6 @@ CREATE TABLE breach_consequences (
         ON DELETE CASCADE ON UPDATE CASCADE,
     consequence_type_id UUID NOT NULL REFERENCES breach_consequence_types(id)
         ON DELETE CASCADE ON UPDATE CASCADE,
-    scale_id UUID NOT NULL REFERENCES breach_consequence_scales(id)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
     notes TEXT,
     created_at TIMESTAMPTZ DEFAULT now() NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT now() NOT NULL,
