@@ -11,7 +11,8 @@ CREATE TABLE registrations (
                                street_address VARCHAR(255) NOT NULL,
                                category VARCHAR(50),
                                nature_of_business_id UUID REFERENCES nature_of_businesses(id) ON DELETE CASCADE ON UPDATE CASCADE,
-                               updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
+                               updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL,
+                               created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
 );
 
 -- Optimized indexes
