@@ -1,6 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
-CREATE TABLE accounts
+CREATE TABLE if not exists accounts
 (
     id             UUID PRIMARY KEY           DEFAULT gen_random_uuid(),
     user_id        UUID              NOT NULL,
@@ -19,5 +19,5 @@ CREATE TABLE accounts
 
 -- +goose Down
 -- +goose StatementBegin
-DROP TABLE IF EXISTS accounts;
+DROP TABLE accounts;
 -- +goose StatementEnd

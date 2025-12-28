@@ -20,7 +20,7 @@ create table if not exists auth.user_profiles
     updated_at  timestamp default CURRENT_TIMESTAMP not null
 );
 
-create table auth.accounts
+create table if not exists auth.accounts
 (
     id               uuid        default gen_random_uuid()                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             not null
         primary key,
