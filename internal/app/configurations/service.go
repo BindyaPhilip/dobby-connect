@@ -609,7 +609,7 @@ func (s service) DeleteDataToBeCollected(ctx context.Context, request httpReques
 		return "", pkgErrors.ValidationError[any](errors.New("Inactivating item failed!, try again later "), err.Error())
 	}
 
-	return "Could not delete, status updated", nil
+	return "Could not delete, status", nil
 }
 
 func (s service) AddClassifications(ctx context.Context, request ClassificationsRequest) (ClassificationResponse, pkgErrors.Error) {
