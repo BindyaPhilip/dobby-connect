@@ -7,7 +7,6 @@ package db
 
 import (
 	"context"
-	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -187,9 +186,10 @@ func (q *Queries) GetRegistryByRegistrationNumber(ctx context.Context, registrat
 }
 
 const getRegistryEntityById = `-- name: GetRegistryEntityById :one
-SELECT r.id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, r.status, commencement_date, r.created_at, r.updated_at, r.type, r.user_id, pdpo_registration_number, category, nationality_id, a.id, tracking_number, a.type, a.status, a.created_at, a.updated_at, a.user_id, query_responded_at
+SELECT r.id, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.is_banking, r.village_id, r.street_address, r.nature_of_business_id, r.date_of_effect, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at, r.type, r.user_id, r.pdpo_registration_number, r.category, r.nationality_id,c.description as classification,rg.name as regulator_name
 FROM registry r
-         JOIN applications a ON a.id = r.application_id
+         JOIN classifications c ON c.id = r.classification_id
+         JOIN regulators rg ON rg.id = r.primary_regulator_id
 WHERE r.id = $1
 `
 
@@ -216,14 +216,8 @@ type GetRegistryEntityByIdRow struct {
 	PdpoRegistrationNumber string           `json:"pdpoRegistrationNumber"`
 	Category               pgtype.JSONB     `json:"category"`
 	NationalityID          uuid.UUID        `json:"nationalityId"`
-	ID_2                   uuid.UUID        `json:"id2"`
-	TrackingNumber         string           `json:"trackingNumber"`
-	Type_2                 ApplicationType  `json:"type2"`
-	Status_2               string           `json:"status2"`
-	CreatedAt_2            time.Time        `json:"createdAt2"`
-	UpdatedAt_2            time.Time        `json:"updatedAt2"`
-	UserID_2               uuid.NullUUID    `json:"userId2"`
-	QueryRespondedAt       sql.NullTime     `json:"queryRespondedAt"`
+	Classification         string           `json:"classification"`
+	RegulatorName          string           `json:"regulatorName"`
 }
 
 func (q *Queries) GetRegistryEntityById(ctx context.Context, id uuid.UUID) (GetRegistryEntityByIdRow, error) {
@@ -252,14 +246,8 @@ func (q *Queries) GetRegistryEntityById(ctx context.Context, id uuid.UUID) (GetR
 		&i.PdpoRegistrationNumber,
 		&i.Category,
 		&i.NationalityID,
-		&i.ID_2,
-		&i.TrackingNumber,
-		&i.Type_2,
-		&i.Status_2,
-		&i.CreatedAt_2,
-		&i.UpdatedAt_2,
-		&i.UserID_2,
-		&i.QueryRespondedAt,
+		&i.Classification,
+		&i.RegulatorName,
 	)
 	return i, err
 }

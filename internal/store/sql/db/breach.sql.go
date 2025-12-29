@@ -410,8 +410,8 @@ const getBreachConsequencesByTrackingNumber = `-- name: GetBreachConsequencesByT
 SELECT bc.id,
        bc.breach_id,
        bc.consequence_type_id,
-       ctype.name         AS consequence_type_name,
-       ctype.description  AS consequence_type_description,
+       ctype.name        AS consequence_type_name,
+       ctype.description AS consequence_type_description,
        bc.notes,
        bc.created_at,
        bc.updated_at
@@ -545,27 +545,45 @@ func (q *Queries) GetBreachDataSubjectsByBreachID(ctx context.Context, breachID 
 	return items, nil
 }
 
-const getBreachDetailsForTrackingNumber = `-- name: GetBreachDetailsForTrackingNumber :one
-SELECT id,
-       breach_id,
-       breach_date,
-       details,
-       likely_causes,
-       affected_data_subjects_count,
-       individuals_aware,
-       awareness_method,
-       awareness_details,
-       individuals_complained,
-       complaint_details,
-       reported_to_authorities,
-       created_at,
-       updated_at
-FROM breach_details
-WHERE breach_id = $1
+const getBreachDetailsByApplicationId = `-- name: GetBreachDetailsByApplicationId :one
+SELECT bd.id, bd.breach_id, bd.breach_date, bd.details, bd.likely_causes, bd.affected_data_subjects_count, bd.individuals_aware, bd.awareness_method, bd.awareness_details, bd.individuals_complained, bd.complaint_details, bd.reported_to_authorities, bd.created_at, bd.updated_at
+FROM breach_details bd
+         JOIN breaches b ON bd.breach_id = b.id
+WHERE b.application_id = $1
 `
 
-func (q *Queries) GetBreachDetailsForTrackingNumber(ctx context.Context, breachID uuid.UUID) (BreachDetail, error) {
-	row := q.db.QueryRow(ctx, getBreachDetailsForTrackingNumber, breachID)
+func (q *Queries) GetBreachDetailsByApplicationId(ctx context.Context, applicationID uuid.UUID) (BreachDetail, error) {
+	row := q.db.QueryRow(ctx, getBreachDetailsByApplicationId, applicationID)
+	var i BreachDetail
+	err := row.Scan(
+		&i.ID,
+		&i.BreachID,
+		&i.BreachDate,
+		&i.Details,
+		&i.LikelyCauses,
+		&i.AffectedDataSubjectsCount,
+		&i.IndividualsAware,
+		&i.AwarenessMethod,
+		&i.AwarenessDetails,
+		&i.IndividualsComplained,
+		&i.ComplaintDetails,
+		&i.ReportedToAuthorities,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getBreachDetailsByTrackingNumber = `-- name: GetBreachDetailsByTrackingNumber :one
+SELECT bd.id, bd.breach_id, bd.breach_date, bd.details, bd.likely_causes, bd.affected_data_subjects_count, bd.individuals_aware, bd.awareness_method, bd.awareness_details, bd.individuals_complained, bd.complaint_details, bd.reported_to_authorities, bd.created_at, bd.updated_at
+FROM breach_details bd
+         JOIN breaches b ON bd.breach_id = b.id
+         JOIN applications a ON b.application_id = a.id
+WHERE a.tracking_number = $1
+`
+
+func (q *Queries) GetBreachDetailsByTrackingNumber(ctx context.Context, trackingNumber string) (BreachDetail, error) {
+	row := q.db.QueryRow(ctx, getBreachDetailsByTrackingNumber, trackingNumber)
 	var i BreachDetail
 	err := row.Scan(
 		&i.ID,
@@ -854,12 +872,12 @@ SELECT b.id, b.application_id, b.registry_id, b.created_at, b.updated_at,
        r.street_address,
        r.phone,
        r.village_id,
-       a.id                              AS application_id,
+       a.id                           AS application_id,
        get_application_handlers(a.id) AS handlers,
        a.tracking_number,
-       a.status                          AS application_status,
-       a.created_at                      AS application_created_at,
-       a.updated_at                      AS application_updated_at
+       a.status                       AS application_status,
+       a.created_at                   AS application_created_at,
+       a.updated_at                   AS application_updated_at
 FROM breaches b
          JOIN applications a ON a.id = b.application_id
          JOIN registry r ON b.registry_id = r.id

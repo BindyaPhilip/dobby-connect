@@ -103,9 +103,10 @@ FROM registry
 WHERE user_id = $1;
 
 -- name: GetRegistryEntityById :one
-SELECT *
+SELECT r.*,c.description as classification,rg.name as regulator_name
 FROM registry r
-         JOIN applications a ON a.id = r.application_id
+         JOIN classifications c ON c.id = r.classification_id
+         JOIN regulators rg ON rg.id = r.primary_regulator_id
 WHERE r.id = $1;
 
 -- name: GetRegistryByRegistrationNumber :one

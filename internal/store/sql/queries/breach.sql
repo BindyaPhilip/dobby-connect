@@ -132,23 +132,19 @@ FROM breach_data_collections
 WHERE breach_id = $1
 ORDER BY created_at ASC;
 
--- name: GetBreachDetailsForTrackingNumber :one
-SELECT id,
-       breach_id,
-       breach_date,
-       details,
-       likely_causes,
-       affected_data_subjects_count,
-       individuals_aware,
-       awareness_method,
-       awareness_details,
-       individuals_complained,
-       complaint_details,
-       reported_to_authorities,
-       created_at,
-       updated_at
-FROM breach_details
-WHERE breach_id = $1;
+-- name: GetBreachDetailsByTrackingNumber :one
+SELECT bd.*
+FROM breach_details bd
+         JOIN breaches b ON bd.breach_id = b.id
+         JOIN applications a ON b.application_id = a.id
+WHERE a.tracking_number = $1;
+
+
+-- name: GetBreachDetailsByApplicationId :one
+SELECT bd.*
+FROM breach_details bd
+         JOIN breaches b ON bd.breach_id = b.id
+WHERE b.application_id = $1;
 
 -- name: UpsertContainmentRecovery :exec
 INSERT INTO containment_recovery (breach_id,
@@ -210,8 +206,8 @@ WHERE breach_id = $1;
 SELECT bc.id,
        bc.breach_id,
        bc.consequence_type_id,
-       ctype.name         AS consequence_type_name,
-       ctype.description  AS consequence_type_description,
+       ctype.name        AS consequence_type_name,
+       ctype.description AS consequence_type_description,
        bc.notes,
        bc.created_at,
        bc.updated_at
@@ -301,12 +297,12 @@ SELECT b.*,
        r.street_address,
        r.phone,
        r.village_id,
-       a.id                              AS application_id,
+       a.id                           AS application_id,
        get_application_handlers(a.id) AS handlers,
        a.tracking_number,
-       a.status                          AS application_status,
-       a.created_at                      AS application_created_at,
-       a.updated_at                      AS application_updated_at
+       a.status                       AS application_status,
+       a.created_at                   AS application_created_at,
+       a.updated_at                   AS application_updated_at
 FROM breaches b
          JOIN applications a ON a.id = b.application_id
          JOIN registry r ON b.registry_id = r.id

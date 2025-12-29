@@ -442,8 +442,13 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		if resultErr != nil {
 			return "", resultErr
 		}
-	} else if app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT {
-		resultErr = s.approveDpia(ctx, qtx, user, app, request)
+	} else if app.Type == db.ApplicationTypeDOCUMENTCERTIFICATION {
+		resultErr = s.approveDocumentCertification(ctx, qtx, user, app, request)
+		if resultErr != nil {
+			return "", resultErr
+		}
+	} else if app.Type == db.ApplicationTypeADEQUACYASSESSMENT {
+		resultErr = s.approveAdequacyAssessment(ctx, qtx, user, app, request)
 		if resultErr != nil {
 			return "", resultErr
 		}
@@ -724,28 +729,87 @@ func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.U
 		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)
 	}
 
-	// Fetch complaint
 	breach, err := s.db.GetBreachByApplicationID(ctx, app.ID)
 	if err != nil {
-		return pkgError.SQLError[any](errors.New("complaint not found"), request)
+		return pkgError.SQLError[any](errors.New("breach not found"), request)
 	}
+
+	//details, err := s.db.GetBreachDetailsByBreachID(ctx, breach.ID)
+	//if err != nil {
+	//	return pkgError.SQLError[any](errors.New("breach details not found"), request)
+	//}
 
 	registry, err := s.db.GetRegistryEntityById(ctx, breach.RegistryID)
 	if err != nil {
 		return pkgError.SQLError[any](errors.New("registry not found"), request)
 	}
 	approvedAt := time.Now()
+
+	//{
+	//	"Organization": {
+	//	"Name": "National Social Security Fund (NSSF)",
+	//		"Type": "quasi-government agency.",
+	//		"SectorOfBusiness": "responsible for the collection, safekeeping, responsible investment, and distribution of retirement funds from employees of the private sector in Uganda who are not covered by the Government Retirement Scheme.",
+	//		"RegulatorName": "National Social Security Fund Act (As Amended)",
+	//		"RegistrationNumber": "PDPO-202111-0001"
+	//},
+	//	"ReportDate": "March 22, 2024",
+	//	"Breach": {
+	//	"Date": "5th May 2024",
+	//		"Description": "a weekly large cash return report for Financial Intelligence Authority was mistakenly sent to UAP Old Mutual via their customer service email (clientrelationssufs@uap-group.com)",
+	//		"AffectedSubjectsCount": "391",
+	//		"DataExposed": "customer name, NSSF number, benefit amount paid and voluntary amount paid by the customer for all payouts above Twenty (20) million Ugandan shillings"
+	//},
+	//	"Investigation": {
+	//	"Summary": "A representative from NSSF contacted PDPO to officially report a data security breach they had discovered. According to Regulation 33(2) of the Data Protection and Privacy Regulations 2021, the notification of data security breaches must be submitted using Form 7. Following our guidance, they completed Form 7 to provide additional details about the incident and sent it to breachreport@pdpo.go.ug. The form serves as a comprehensive method to document and communicate specific details of the breach."
+	//},
+	//	"ImpactAssessment": {
+	//	"Intro": "Following the receipt of the data security breach notification, the Personal Data Protection decided to carry out an impact assessment of the reported breach on the affected data subjects.",
+	//		"Risk": {
+	//		"Level": "maximum",
+	//			"Reason": "it’s extremely easy to identify people using the exposed data and the data contains financial information which is a special category of personal data",
+	//			"Description": "The disclosure posed a maximum risk to the data subjects since its extremely easy to identify people using the exposed data and the data contains financial information which is a special category of personal data."
+	//	},
+	//	"Harm": {
+	//		"Level": "negligible",
+	//			"Mitigation": "promptly initiated a recall of the personal data copies that were sent to an unauthorized individual at UAP Old Mutual"
+	//	},
+	//	"Consequences": "No potential consequences are anticipated as both the email and the leaked records have been deleted from the UAP database and email systems."
+	//},
+	//	"Findings": {
+	//	"BreachDetails": "As a result of the data security breach, sensitive/special personal data of data subjects was exposed to an unauthorized party. The disclosed information includes customer names, NSSF numbers, and financial details such as the benefits paid amount and voluntary amount paid by the customer. This breach compromises the privacy and confidentiality of the affected individuals' personal information.",
+	//		"Cause": "It was determined that an employee of NSSF accidentally sent an email containing sensitive/special personal data to two unauthorized recipients at UAP Old Mutual instead of the intended recipient at Financial Intelligence Authority.",
+	//		"ActionsIntro": "Two successful actions were executed by the NSSF team:",
+	//		"ActionsTaken": [
+	//"Firstly, they initiated the recall of the email sent to one of the recipients, thereby preventing access to the email's contents.",
+	//"Secondly, they held a meeting with the Head of the IT department at UAP Old Mutual to ensure the permanent deletion of the email from the server containing the email database. A confirmation of this action was subsequently sent to them via email."
+	//],
+	//"DataSubjectNotification": "The affected data subjects were not informed because swift measures were taken to delete the data from UAP Old Mutual’s computer systems. The prompt action ensured that the data was removed before any unauthorized access or dissemination could occur, thus mitigating potential risks to the affected individuals."
+	//},
+	//"Conclusion": {
+	//"Text": "In light of these findings, PDPO intends not to pursue any enforcement action since the data security breach happened as a result of human error. NSSF as the data controller and Data Collector reported the data security breach within regulatory time and promptly initiated a recall of the personal data copies that were sent to an unauthorized individual at UAP Old Mutual to remedy the situation. NSSF further worked with the IT Department at UAP Old Mutual to ensure that any copies of the data are deleted from the IT systems at UAP Old Mutual. The PDPO prioritizes data protection and expects organizations to implement robust safeguards for personal data. We will continue to monitor National Social Security Fund's compliance with the Data Protection and Privacy Act and its Regulations."
+	//},
+	//"Recommendations": [
+	//"Initiate communication with UAP Old Mutual Limited and formally request access to their system logs to verify whether the files were erased.",
+	//"Adopt a policy of password protecting all documents containing personal data prior to dissemination to recipients external to the organization. This measure serves to enhance data security and confidentiality, mitigating the risk of unauthorized access or breaches. The password and data files should be shared using different communication channels to create a layer of added security.",
+	//"Enhance employee awareness on data protection and privacy by conducting regular training sessions. These sessions can cover topics such as the importance of safeguarding personal data, the risks associated with data security breaches, and the legal implications of mishandling sensitive information.",
+	//"Integrate the systems of NSSF and FIA to establish a centralized repository for secure data storage and access. This will reduce the risk of errors associated with manual transfers."
+	//]
+	//}
+
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx,
 		"BREACH_INVESTIGATION_REPORT",
 		app.TrackingNumber,
 		map[string]any{
-			"ApprovedAt": approvedAt.Format(time.RFC1123),
-			"Organization": map[string]any{
-				"Name":               breach.Name,
-				"Phone":              breach.Phone,
-				"Email":              breach.Email,
+			"ApprovedAt": approvedAt.Format(time.DateTime),
+			"ReportDate": approvedAt.Format(time.DateOnly),
+			"Organization": map[string]string{
+				"Name":               utils.SQLNullStringToString(breach.Name),
+				"Phone":              utils.SQLNullStringToString(breach.Phone),
+				"Email":              utils.SQLNullStringToString(breach.Email),
 				"Type":               registry.Name,
-				"RegulatorName":      registry.Name,
+				"RegulatorName":      registry.RegulatorName,
+				"SectorOfBusiness":   registry.Classification,
 				"RegistrationNumber": registry.PdpoRegistrationNumber,
 			},
 
@@ -1521,7 +1585,7 @@ func (s service) getRequiredManagerApprovalCount(applicationType db.ApplicationT
 		return 3
 	}
 
-	if applicationType == db.ApplicationTypeCOMPLAINT {
+	if applicationType == db.ApplicationTypeCOMPLAINT || applicationType == db.ApplicationTypeADEQUACYASSESSMENT {
 		return 1
 	}
 
@@ -2152,4 +2216,76 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 		introSection, dpoSection, dataCategoriesSection, childrenCategoriesSection,
 		securityMeasuresSection, dataCollectionPurposeSection, dataDisclosureSection,
 	}}, nil
+}
+
+func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
+	signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
+	if err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)
+	}
+
+	// Fetch complaint
+	breach, err := s.db.GetBreachByApplicationID(ctx, app.ID)
+	if err != nil {
+		return pkgError.SQLError[any](errors.New("complaint not found"), request)
+	}
+
+	registry, err := s.db.GetRegistryEntityById(ctx, breach.RegistryID)
+	if err != nil {
+		return pkgError.SQLError[any](errors.New("registry not found"), request)
+	}
+	approvedAt := time.Now()
+	fileName, err := s.docfyService.GenerateBinaryDocument(ctx,
+		"BREACH_INVESTIGATION_REPORT",
+		app.TrackingNumber,
+		map[string]any{
+			"ApprovedAt": approvedAt.Format(time.RFC1123),
+			"Organization": map[string]any{
+				"Name":               breach.Name,
+				"Phone":              breach.Phone,
+				"Email":              breach.Email,
+				"Type":               registry.Name,
+				"RegulatorName":      registry.Name,
+				"RegistrationNumber": registry.PdpoRegistrationNumber,
+			},
+
+			"SignatorySignature": fmt.Sprintf(
+				"%s/storage/preview?fileName=%s",
+				s.config.App.Docfy.BaseUrl,
+				signature.FileName,
+			),
+		},
+	)
+	if err != nil {
+		return pkgError.ValidationError[any](err, request)
+	}
+
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     app.ID,
+		Status: utils.ApplicationStatusReviewed,
+	})
+	if err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
+	}
+
+	_ = s.notificationClient.Send(ctx, external.NotificationPayload{
+		Template: external.TemplateBreachReviewed,
+		Recipients: []external.Recipient{{
+			Name:  utils.SQLNullStringToString(breach.Name),
+			Email: utils.SQLNullStringToString(breach.Email),
+			Phone: utils.FormatUgandanNumber(utils.SQLNullStringToString(breach.Phone)),
+		}},
+		Data: map[string]any{
+			"name": utils.SQLNullStringToString(breach.Name),
+		},
+		Attachments: []string{
+			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),
+		},
+	})
+
+	return nil
+}
+
+func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
+	return nil
 }

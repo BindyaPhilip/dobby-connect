@@ -257,31 +257,22 @@ func (s service) GetBreachDetailsAndSubjects(ctx context.Context, req httpReques
 		return GetBreachDetailsAndSubjectsResponse{}, pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), nil)
 	}
 
-	// Get breach
-	breach, err := s.db.GetBreachByTrackingNumber(ctx, trackingNumber)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return GetBreachDetailsAndSubjectsResponse{}, pkgError.NotFoundError[any](fmt.Errorf("breach not found"), trackingNumber)
-		}
-		return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](err, trackingNumber)
-	}
-
 	// Get breach details
-	details, err := s.db.GetBreachDetailsForTrackingNumber(ctx, breach.ID)
+	details, err := s.db.GetBreachDetailsByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return GetBreachDetailsAndSubjectsResponse{}, pkgError.NotFoundError[any](fmt.Errorf("breach details not found"), breach.ID)
+			return GetBreachDetailsAndSubjectsResponse{}, pkgError.NotFoundError[any](fmt.Errorf("breach details not found"), req)
 		}
-		return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](err, breach.ID)
+		return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](err, req)
 	}
 
 	// Get data subjects
-	dbSubjects, err := s.db.GetBreachDataSubjectsByBreachID(ctx, breach.ID)
+	dbSubjects, err := s.db.GetBreachDataSubjectsByBreachID(ctx, details.BreachID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			dbSubjects = []db.BreachDataSubject{}
 		} else {
-			return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](err, breach.ID)
+			return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](err, req)
 		}
 	}
 
@@ -289,7 +280,7 @@ func (s service) GetBreachDetailsAndSubjects(ctx context.Context, req httpReques
 	for _, ds := range dbSubjects {
 		options, err := utils.JSONBToStringSlice(ds.Options)
 		if err != nil {
-			return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to parse data subject options"), breach.ID)
+			return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to parse data subject options"), req)
 		}
 		dataSubjects = append(dataSubjects, utils.SingleDataCategoryResponse{
 			ItemId:   ds.DataCollectionID,
@@ -299,12 +290,12 @@ func (s service) GetBreachDetailsAndSubjects(ctx context.Context, req httpReques
 	}
 
 	// Get personal data affected
-	dbCollections, err := s.db.GetBreachDataCollectionsByBreachID(ctx, breach.ID)
+	dbCollections, err := s.db.GetBreachDataCollectionsByBreachID(ctx, details.BreachID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			dbCollections = []db.BreachDataCollection{}
 		} else {
-			return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](err, breach.ID)
+			return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](err, req)
 		}
 	}
 
@@ -312,7 +303,7 @@ func (s service) GetBreachDetailsAndSubjects(ctx context.Context, req httpReques
 	for _, pd := range dbCollections {
 		options, err := utils.JSONBToStringSlice(pd.Options)
 		if err != nil {
-			return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to parse personal data options"), breach.ID)
+			return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to parse personal data options"), req)
 		}
 		personalData = append(personalData, utils.SingleDataCategoryResponse{
 			ItemId:   pd.DataCollectionID,
@@ -322,16 +313,16 @@ func (s service) GetBreachDetailsAndSubjects(ctx context.Context, req httpReques
 	}
 
 	resp := GetBreachDetailsAndSubjectsResponse{
-		TrackingNumber:        breach.TrackingNumber,
-		BreachDate:            details.BreachDate.String(),
+		TrackingNumber:        req.TrackingNumber,
+		BreachDate:            details.BreachDate.Format(time.DateOnly),
 		Details:               details.Details,
-		LikelyCauses:          details.LikelyCauses.String,
+		LikelyCauses:          utils.SQLNullStringToString(details.LikelyCauses),
 		AffectedDataSubjects:  fmt.Sprintf("%d", details.AffectedDataSubjectsCount),
 		IndividualsAware:      details.IndividualsAware,
-		AwarenessMethod:       details.AwarenessMethod.String,
-		AwarenessDetails:      details.AwarenessDetails.String,
+		AwarenessMethod:       utils.SQLNullStringToString(details.AwarenessMethod),
+		AwarenessDetails:      utils.SQLNullStringToString(details.AwarenessDetails),
 		IndividualsComplained: details.IndividualsComplained,
-		ComplaintDetails:      details.ComplaintDetails.String,
+		ComplaintDetails:      utils.SQLNullStringToString(details.ComplaintDetails),
 		ReportedToAuthorities: details.ReportedToAuthorities,
 		DataSubjects:          dataSubjects,
 		PersonalDataAffected:  personalData,
