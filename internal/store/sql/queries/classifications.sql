@@ -13,27 +13,14 @@ SET description        = $2,
 WHERE id = $1
 RETURNING *;
 
--- -- name: ListClassifications :many
--- SELECT *
--- FROM classifications
--- WHERE
---     (NOT @has_parent_id OR parent_id = @parent_id)
---   AND
---     (NOT @has_status OR status = @status)
--- ORDER BY description;
 -- name: ListClassifications :many
 SELECT *
-FROM public.classifications c
+FROM classifications
 WHERE
-    (
-        CASE
-            WHEN @parent_id::uuid = '00000000-0000-0000-0000-000000000000'::uuid
-                THEN c.parent_id IS NULL
-            ELSE c.parent_id = @parent_id
-            END
-        )
+    (NOT @has_parent_id OR parent_id = @parent_id)
   AND
-    (@status::text = '' OR c.status = @status);
+    (NOT @has_status OR status = @status)
+ORDER BY description;
 
 -- name: GetRootClassification :one
     SELECT * FROM classifications WHERE parent_id IS NULL LIMIT 1;

@@ -98,36 +98,28 @@ func (q *Queries) GetRootClassification(ctx context.Context) (Classification, er
 
 const listClassifications = `-- name: ListClassifications :many
 SELECT id, description, code, status, parent_id, created_at, updated_at
-FROM public.classifications c
+FROM classifications
 WHERE
-    (
-        CASE
-            WHEN $1::uuid = '00000000-0000-0000-0000-000000000000'::uuid
-                THEN c.parent_id IS NULL
-            ELSE c.parent_id = $1
-            END
-        )
+    (NOT $1 OR parent_id = $2)
   AND
-    ($2::text = '' OR c.status = $2)
+    (NOT $3 OR status = $4)
+ORDER BY description
 `
 
 type ListClassificationsParams struct {
-	ParentID uuid.UUID `json:"parentId"`
-	Status   string    `json:"status"`
+	HasParentID interface{}   `json:"hasParentId"`
+	ParentID    uuid.NullUUID `json:"parentId"`
+	HasStatus   interface{}   `json:"hasStatus"`
+	Status      string        `json:"status"`
 }
 
-// -- name: ListClassifications :many
-// SELECT *
-// FROM classifications
-// WHERE
-//
-//	  (NOT @has_parent_id OR parent_id = @parent_id)
-//	AND
-//	  (NOT @has_status OR status = @status)
-//
-// ORDER BY description;
 func (q *Queries) ListClassifications(ctx context.Context, arg ListClassificationsParams) ([]Classification, error) {
-	rows, err := q.db.Query(ctx, listClassifications, arg.ParentID, arg.Status)
+	rows, err := q.db.Query(ctx, listClassifications,
+		arg.HasParentID,
+		arg.ParentID,
+		arg.HasStatus,
+		arg.Status,
+	)
 	if err != nil {
 		return nil, err
 	}
