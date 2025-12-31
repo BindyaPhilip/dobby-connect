@@ -1,8 +1,6 @@
 package certification
 
 import (
-	"time"
-
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 )
@@ -24,7 +22,7 @@ type CertificationResponse struct {
 	ApplicantPhone     string               `json:"applicantPhone"`
 	ApplicantPlace     string               `json:"applicantPlace"`
 	RegistrationNumber string               `json:"registrationNumber"`
-	RegistrationDate   time.Time            `json:"registrationDate"`
+	RegistrationDate   string               `json:"registrationDate"`
 	Purpose            string               `json:"purpose"`
 	CreatedAt          string               `json:"createdAt"`
 	UpdatedAt          string               `json:"updatedAt"`

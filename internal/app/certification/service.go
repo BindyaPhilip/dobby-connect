@@ -135,24 +135,31 @@ func (s service) GetCertification(ctx context.Context, request httpRequests.Page
 		sections = []string{}
 	}
 
+	registry, err := s.db.GetRegistryEntityById(ctx, item.RegistryID)
+	if err != nil {
+		return CertificationResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), nil)
+	}
+
 	return CertificationResponse{
-		ID:                item.ID,
-		ApplicationID:     item.ApplicationID,
-		RegistryID:        item.RegistryID,
-		Name:              item.Name,
-		Email:             item.Email,
-		Phone:             item.Phone,
-		TrackingNumber:    item.TrackingNumber,
-		Status:            item.ApplicationStatus,
-		ApplicantName:     item.ApplicantName,
-		ApplicantEmail:    item.ApplicantEmail,
-		ApplicantPhone:    item.ApplicantPhone,
-		ApplicantPlace:    item.ApplicantPlace,
-		CertificationType: item.CertificationType,
-		Sections:          sections,
-		Purpose:           item.Purpose,
-		CreatedAt:         item.ApplicationCreatedAt.Format(time.DateTime),
-		UpdatedAt:         item.ApplicationUpdatedAt.Format(time.DateTime),
+		ID:                 item.ID,
+		ApplicationID:      item.ApplicationID,
+		RegistryID:         item.RegistryID,
+		Name:               item.Name,
+		Email:              item.Email,
+		Phone:              item.Phone,
+		TrackingNumber:     item.TrackingNumber,
+		Status:             item.ApplicationStatus,
+		ApplicantName:      item.ApplicantName,
+		ApplicantEmail:     item.ApplicantEmail,
+		ApplicantPhone:     item.ApplicantPhone,
+		ApplicantPlace:     item.ApplicantPlace,
+		CertificationType:  item.CertificationType,
+		RegistrationDate:   registry.CreatedAt.Format(time.DateOnly),
+		RegistrationNumber: registry.PdpoRegistrationNumber,
+		Sections:           sections,
+		Purpose:            item.Purpose,
+		CreatedAt:          item.ApplicationCreatedAt.Format(time.DateTime),
+		UpdatedAt:          item.ApplicationUpdatedAt.Format(time.DateTime),
 	}, nil
 }
 
