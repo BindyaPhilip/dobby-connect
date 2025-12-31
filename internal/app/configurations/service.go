@@ -1103,10 +1103,8 @@ func (s service) RootClassification(ctx context.Context, request httpRequests.Pa
 func (s service) Classifications(ctx context.Context, request httpRequests.PagedRequest) ([]ClassificationResponse, pkgErrors.Error) {
 
 	data, err := s.db.ListClassifications(ctx, db.ListClassificationsParams{
-		HasParentID: request.ParentId != "",
-		ParentID:    utils.NullUUID(utils.StringToUUID(request.ParentId)),
-		HasStatus:   request.Status != "",
-		Status:      request.Status,
+		ParentID: utils.StringToUUID(request.ParentId),
+		Status:   request.Status,
 	})
 
 	if err != nil {
