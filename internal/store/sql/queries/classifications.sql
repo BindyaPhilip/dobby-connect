@@ -1,6 +1,6 @@
 -- name: CreateClassification :one
-INSERT INTO classifications (description, code, parent_id)
-VALUES ($1, $2, $3)
+INSERT INTO classifications (description, code, parent_id, status)
+VALUES ($1, $2, $3, COALESCE($4, 'ACTIVE'))
 RETURNING *;
 
 
@@ -36,3 +36,6 @@ LIMIT 1;
 DELETE
 FROM classifications
 WHERE id = $1;
+
+-- name: TruncateTableClassifications :exec
+TRUNCATE TABLE nitaupdpo.public.classifications CASCADE;

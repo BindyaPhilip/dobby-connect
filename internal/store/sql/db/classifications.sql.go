@@ -12,8 +12,8 @@ import (
 )
 
 const createClassification = `-- name: CreateClassification :one
-INSERT INTO classifications (description, code, parent_id)
-VALUES ($1, $2, $3)
+INSERT INTO classifications (description, code, parent_id, status)
+VALUES ($1, $2, $3, COALESCE($4, 'ACTIVE'))
 RETURNING id, description, code, status, parent_id, created_at, updated_at
 `
 
@@ -21,10 +21,16 @@ type CreateClassificationParams struct {
 	Description string        `json:"description"`
 	Code        string        `json:"code"`
 	ParentID    uuid.NullUUID `json:"parentId"`
+	Column4     interface{}   `json:"column4"`
 }
 
 func (q *Queries) CreateClassification(ctx context.Context, arg CreateClassificationParams) (Classification, error) {
-	row := q.db.QueryRow(ctx, createClassification, arg.Description, arg.Code, arg.ParentID)
+	row := q.db.QueryRow(ctx, createClassification,
+		arg.Description,
+		arg.Code,
+		arg.ParentID,
+		arg.Column4,
+	)
 	var i Classification
 	err := row.Scan(
 		&i.ID,
@@ -138,6 +144,15 @@ func (q *Queries) ListClassifications(ctx context.Context, arg ListClassificatio
 		return nil, err
 	}
 	return items, nil
+}
+
+const truncateTableClassifications = `-- name: TruncateTableClassifications :exec
+TRUNCATE TABLE nitaupdpo.public.classifications CASCADE
+`
+
+func (q *Queries) TruncateTableClassifications(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, truncateTableClassifications)
+	return err
 }
 
 const updateClassification = `-- name: UpdateClassification :one

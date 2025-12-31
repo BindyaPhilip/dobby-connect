@@ -9,37 +9,345 @@ import (
 	"context"
 )
 
-const getApplicationKpi = `-- name: GetApplicationKpi :one
+const geRevenueByService = `-- name: GeRevenueByService :many
 SELECT
-    CASE
-        WHEN a.type = 'REGISTRATION' THEN 'registrations'
-        WHEN a.type = 'RENEWAL' THEN 'renewals'
-        WHEN a.type = 'CHANGE_OF_PARTICULARS' THEN 'change_particulars'
-        WHEN a.type = 'DEREGISTRATION' THEN 'deregistrations'
-        WHEN a.type = 'COMPLIANCE' THEN 'compliance'
-        WHEN a.type = 'REMEDIAL_ACTION_PLAN' THEN 'rap'
-        WHEN a.type = 'COMPLAINT' THEN 'complaints'
-        WHEN a.type = 'BREACH' THEN 'breaches'
-        WHEN a.type = 'DOCUMENT_CERTIFICATION' THEN 'document_certification'
-        WHEN a.type = 'DATA_PROTECTION_AND_IMPACT_ASSESSMENT' THEN 'dpia'
-        WHEN a.type = 'ADEQUACY_ASSESSMENT' THEN 'adequacy'
-        WHEN a.type = 'AUDITS' THEN 'audits'
-        WHEN a.type = 'INSPECTIONS' THEN 'inspections'
-        ELSE 'other'
-        END AS kpi_key,
+    a.type,
+    COUNT(p.id) AS cnt,
+    SUM(p.amount) AS amount
+FROM payments p JOIN applications a ON p.application_id = a.id
+GROUP BY a.type, amount
+ORDER BY a.type
+`
+
+type GeRevenueByServiceRow struct {
+	Type   ApplicationType `json:"type"`
+	Cnt    int64           `json:"cnt"`
+	Amount int64           `json:"amount"`
+}
+
+func (q *Queries) GeRevenueByService(ctx context.Context) ([]GeRevenueByServiceRow, error) {
+	rows, err := q.db.Query(ctx, geRevenueByService)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GeRevenueByServiceRow
+	for rows.Next() {
+		var i GeRevenueByServiceRow
+		if err := rows.Scan(&i.Type, &i.Cnt, &i.Amount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getApplicationAgeAnalysis = `-- name: GetApplicationAgeAnalysis :many
+SELECT COUNT(*) AS cnt, '0-7 days' AS age_range
+FROM applications
+WHERE status <> 'DRAFT'
+  AND created_at >= CURRENT_DATE - INTERVAL '7 days'
+
+UNION ALL
+
+SELECT COUNT(*), '8-30 days'
+FROM applications
+WHERE status <> 'DRAFT'
+  AND created_at <  CURRENT_DATE - INTERVAL '7 days'
+  AND created_at >= CURRENT_DATE - INTERVAL '30 days'
+
+UNION ALL
+
+SELECT COUNT(*), '1-2 months'
+FROM applications
+WHERE status <> 'DRAFT'
+  AND created_at <  CURRENT_DATE - INTERVAL '30 days'
+  AND created_at >= CURRENT_DATE - INTERVAL '60 days'
+
+UNION ALL
+
+SELECT COUNT(*), '2-3 months'
+FROM applications
+WHERE status <> 'DRAFT'
+  AND created_at <  CURRENT_DATE - INTERVAL '60 days'
+  AND created_at >= CURRENT_DATE - INTERVAL '90 days'
+
+UNION ALL
+
+SELECT COUNT(*), '3+ months'
+FROM applications
+WHERE status <> 'DRAFT'
+  AND created_at < CURRENT_DATE - INTERVAL '90 days'
+`
+
+type GetApplicationAgeAnalysisRow struct {
+	Cnt      int64  `json:"cnt"`
+	AgeRange string `json:"ageRange"`
+}
+
+func (q *Queries) GetApplicationAgeAnalysis(ctx context.Context) ([]GetApplicationAgeAnalysisRow, error) {
+	rows, err := q.db.Query(ctx, getApplicationAgeAnalysis)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetApplicationAgeAnalysisRow
+	for rows.Next() {
+		var i GetApplicationAgeAnalysisRow
+		if err := rows.Scan(&i.Cnt, &i.AgeRange); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getApplicationByStatus = `-- name: GetApplicationByStatus :many
+SELECT
+    COUNT(*)                                    AS cnt,
+    status
+FROM applications
+group by status
+`
+
+type GetApplicationByStatusRow struct {
+	Cnt    int64  `json:"cnt"`
+	Status string `json:"status"`
+}
+
+func (q *Queries) GetApplicationByStatus(ctx context.Context) ([]GetApplicationByStatusRow, error) {
+	rows, err := q.db.Query(ctx, getApplicationByStatus)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetApplicationByStatusRow
+	for rows.Next() {
+		var i GetApplicationByStatusRow
+		if err := rows.Scan(&i.Cnt, &i.Status); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getApplicationKpi = `-- name: GetApplicationKpi :many
+SELECT
+    a.type,
     COUNT(*) AS total
 FROM applications a
-GROUP BY kpi_key
+GROUP BY a.type
+ORDER BY a.type
 `
 
 type GetApplicationKpiRow struct {
-	KpiKey string `json:"kpiKey"`
-	Total  int64  `json:"total"`
+	Type  ApplicationType `json:"type"`
+	Total int64           `json:"total"`
 }
 
-func (q *Queries) GetApplicationKpi(ctx context.Context) (GetApplicationKpiRow, error) {
-	row := q.db.QueryRow(ctx, getApplicationKpi)
-	var i GetApplicationKpiRow
-	err := row.Scan(&i.KpiKey, &i.Total)
+func (q *Queries) GetApplicationKpi(ctx context.Context) ([]GetApplicationKpiRow, error) {
+	rows, err := q.db.Query(ctx, getApplicationKpi)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetApplicationKpiRow
+	for rows.Next() {
+		var i GetApplicationKpiRow
+		if err := rows.Scan(&i.Type, &i.Total); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getCertificatesExpiringSoon = `-- name: GetCertificatesExpiringSoon :many
+SELECT COUNT(*) AS cnt, 'Next 30 days' AS bucket
+FROM licenses
+WHERE licenses.expiry_date >= CURRENT_DATE
+  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '30 days'
+UNION ALL
+
+SELECT COUNT(*), 'Next 60 days'
+FROM licenses
+
+WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '30 days'
+  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '60 days'
+UNION ALL
+
+SELECT COUNT(*), 'Next 90 days'
+FROM licenses
+WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '60 days'
+  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '90 days'
+
+UNION ALL
+
+SELECT COUNT(*), 'Overdue'
+FROM licenses
+WHERE licenses.expiry_date < CURRENT_DATE
+`
+
+type GetCertificatesExpiringSoonRow struct {
+	Cnt    int64  `json:"cnt"`
+	Bucket string `json:"bucket"`
+}
+
+func (q *Queries) GetCertificatesExpiringSoon(ctx context.Context) ([]GetCertificatesExpiringSoonRow, error) {
+	rows, err := q.db.Query(ctx, getCertificatesExpiringSoon)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetCertificatesExpiringSoonRow
+	for rows.Next() {
+		var i GetCertificatesExpiringSoonRow
+		if err := rows.Scan(&i.Cnt, &i.Bucket); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getLicenseStats = `-- name: GetLicenseStats :one
+SELECT
+    COUNT(*)                                    AS total,
+    COUNT(*) FILTER (WHERE expiry_date >= CURRENT_DATE) AS active,
+    COUNT(*) FILTER (WHERE expiry_date < CURRENT_DATE)  AS expired
+FROM licenses
+`
+
+type GetLicenseStatsRow struct {
+	Total   int64 `json:"total"`
+	Active  int64 `json:"active"`
+	Expired int64 `json:"expired"`
+}
+
+func (q *Queries) GetLicenseStats(ctx context.Context) (GetLicenseStatsRow, error) {
+	row := q.db.QueryRow(ctx, getLicenseStats)
+	var i GetLicenseStatsRow
+	err := row.Scan(&i.Total, &i.Active, &i.Expired)
 	return i, err
+}
+
+const getQueriedApplicationsByType = `-- name: GetQueriedApplicationsByType :many
+SELECT
+    a.type,
+    COUNT(*) AS total
+FROM applications a WHERE a.status='QUERIED'
+GROUP BY a.type
+ORDER BY a.type
+`
+
+type GetQueriedApplicationsByTypeRow struct {
+	Type  ApplicationType `json:"type"`
+	Total int64           `json:"total"`
+}
+
+func (q *Queries) GetQueriedApplicationsByType(ctx context.Context) ([]GetQueriedApplicationsByTypeRow, error) {
+	rows, err := q.db.Query(ctx, getQueriedApplicationsByType)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetQueriedApplicationsByTypeRow
+	for rows.Next() {
+		var i GetQueriedApplicationsByTypeRow
+		if err := rows.Scan(&i.Type, &i.Total); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getReviewProgressBreakdown = `-- name: GetReviewProgressBreakdown :many
+SELECT atq.type as user_type,
+    COUNT(atq.id) AS cnt
+FROM application_task_queue atq
+WHERE atq.status = 'APPROVED'
+GROUP BY atq.type
+ORDER BY atq.type
+`
+
+type GetReviewProgressBreakdownRow struct {
+	UserType ApplicationTaskQueueType `json:"userType"`
+	Cnt      int64                    `json:"cnt"`
+}
+
+func (q *Queries) GetReviewProgressBreakdown(ctx context.Context) ([]GetReviewProgressBreakdownRow, error) {
+	rows, err := q.db.Query(ctx, getReviewProgressBreakdown)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetReviewProgressBreakdownRow
+	for rows.Next() {
+		var i GetReviewProgressBreakdownRow
+		if err := rows.Scan(&i.UserType, &i.Cnt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getServiceTrends = `-- name: GetServiceTrends :many
+SELECT
+    TO_CHAR(created_at, 'Mon') AS month,
+    type AS app_type,
+    COUNT(*) AS total
+FROM applications
+WHERE EXTRACT(YEAR FROM created_at) = EXTRACT(YEAR FROM CURRENT_DATE) AND status != 'DRAFT'
+GROUP BY month, app_type
+ORDER BY app_type
+`
+
+type GetServiceTrendsRow struct {
+	Month   string          `json:"month"`
+	AppType ApplicationType `json:"appType"`
+	Total   int64           `json:"total"`
+}
+
+func (q *Queries) GetServiceTrends(ctx context.Context) ([]GetServiceTrendsRow, error) {
+	rows, err := q.db.Query(ctx, getServiceTrends)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetServiceTrendsRow
+	for rows.Next() {
+		var i GetServiceTrendsRow
+		if err := rows.Scan(&i.Month, &i.AppType, &i.Total); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
