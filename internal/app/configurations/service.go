@@ -1085,12 +1085,11 @@ func (s service) DpoTitles(ctx context.Context, request httpRequests.PagedReques
 
 func (s service) RootClassification(ctx context.Context, request httpRequests.PagedRequest) (ClassificationResponse, pkgErrors.Error) {
 	root, err := s.db.GetRootClassification(ctx)
-
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return ClassificationResponse{}, nil
+			return ClassificationResponse{}, pkgErrors.NotFoundError[any](errors.New("root category does not exist"), request)
 		}
-		return ClassificationResponse{}, pkgErrors.SQLError[any](err, nil)
+		return ClassificationResponse{}, pkgErrors.SQLError[any](err, request)
 	}
 	return ClassificationResponse{
 		Id:          root.ID,
