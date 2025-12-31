@@ -617,14 +617,11 @@ func (s service) AddClassifications(ctx context.Context, request Classifications
 		classification db.Classification
 		err            error
 	)
-	err = s.db.TruncateTableClassifications(ctx)
-	if err != nil {
-		return ClassificationResponse{}, nil
-	}
 	if request.Id == "" {
 		classification, err = s.db.CreateClassification(ctx, db.CreateClassificationParams{
 			Code:        request.Code,
 			Description: request.Description,
+			Column4:     utils.StatusActive,
 			ParentID:    utils.NullUUID(utils.StringToUUID(request.ParentId)),
 		})
 	} else {
