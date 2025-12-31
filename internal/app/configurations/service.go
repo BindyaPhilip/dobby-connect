@@ -63,6 +63,13 @@ type ServiceImp interface {
 	DpiaDataCollectionProcedures(ctx context.Context, request httpRequests.PagedRequest) ([]DpiaDataCollectionProcedureResponse, pkgErrors.Error)
 }
 
+func NewConfigurationsServiceImpl(db *sql.SqlDB, config *config.Config) ServiceImp {
+	return &service{
+		db:     db,
+		config: config,
+	}
+}
+
 type service struct {
 	db     *sql.SqlDB
 	config *config.Config
@@ -1249,11 +1256,4 @@ func (s service) resolveParent(ctx context.Context, id uuid.UUID) (Classificatio
 		Description: data.Description,
 		Id:          data.ID,
 	}, nil
-}
-
-func NewConfigurationsServiceImpl(db *sql.SqlDB, config *config.Config) ServiceImp {
-	return &service{
-		db:     db,
-		config: config,
-	}
 }
