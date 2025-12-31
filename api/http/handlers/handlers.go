@@ -54,12 +54,12 @@ type Handler struct {
 }
 
 func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
-
 	docfy := external.NewDocfyService(config.App.Docfy.BaseUrl)
 	notify := external.NewNotificationClient(config.App.Notify.BaseUrl)
 	applicationService := application.NewApplicationServiceImpl(db, config)
 	addressService := addresses.NewAddressServiceImpl(db, config)
 	attachmentService := attachments.NewAttachmentServiceImpl(db, config)
+
 	handler := &Handler{
 		ApplicationService:        applicationService,
 		RegistryService:           registry.NewRegistryServiceImpl(db, config, logger, applicationService),
@@ -81,7 +81,6 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		DpiaService:               dpia.NewDpiaServiceImpl(db, config, applicationService, attachmentService),
 		AdequacyAssessmentService: adequacy_assessment.NewAdequacyAssessmentServiceImpl(db, config, applicationService, attachmentService),
 	}
-
 	handler._initRoutines(db, logger, config)
 	handler._initRoutes(router, _transport, authorize)
 }

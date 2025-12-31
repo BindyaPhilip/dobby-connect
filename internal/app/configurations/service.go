@@ -17,7 +17,6 @@ import (
 
 type ServiceImp interface {
 	DeleteClassifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
-	RootClassification(ctx context.Context, request httpRequests.PagedRequest) (ClassificationResponse, pkgErrors.Error)
 	Classifications(ctx context.Context, request httpRequests.PagedRequest) ([]ClassificationResponse, pkgErrors.Error)
 	Regulators(ctx context.Context, request httpRequests.PagedRequest) ([]RegulatorResponse, pkgErrors.Error)
 	DeleteRegulators(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
@@ -1081,23 +1080,6 @@ func (s service) DpoTitles(ctx context.Context, request httpRequests.PagedReques
 	}
 
 	return response, nil
-}
-
-func (s service) RootClassification(ctx context.Context, request httpRequests.PagedRequest) (ClassificationResponse, pkgErrors.Error) {
-	root, err := s.db.GetRootClassification(ctx)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ClassificationResponse{}, pkgErrors.NotFoundError[any](errors.New("root category does not exist"), request)
-		}
-		return ClassificationResponse{}, pkgErrors.SQLError[any](err, request)
-	}
-	return ClassificationResponse{
-		Id:          root.ID,
-		Description: root.Description,
-		Code:        root.Code,
-		Status:      root.Status,
-		ParentId:    root.ParentID,
-	}, nil
 }
 
 func (s service) Classifications(ctx context.Context, request httpRequests.PagedRequest) ([]ClassificationResponse, pkgErrors.Error) {

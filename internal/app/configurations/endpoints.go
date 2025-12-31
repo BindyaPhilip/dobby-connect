@@ -10,7 +10,6 @@ import (
 
 func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) http.Handler {
 	group := router.PathPrefix("/configurations").Subrouter()
-	_transport.GetWithQuery(group, "/classifications/root", httpEncoders.EndpointHandler(svc.RootClassification))
 	_transport.GetWithQuery(group, "/classifications", httpEncoders.EndpointHandler(svc.Classifications))
 	_transport.GetWithQuery(group, "/regulators", httpEncoders.EndpointHandler(svc.Regulators))
 	_transport.GetWithQuery(group, "/nature-of-business", httpEncoders.EndpointHandler(svc.NatureOfBusiness))

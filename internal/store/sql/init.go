@@ -33,10 +33,15 @@ func InitSQL(ctx context.Context, config *conf.Config, log *zap.Logger) (out *Sq
 	}
 	dbConfig.ConnConfig.Logger = logger.NewZapLoggerAdapter(log)
 	out.DB, err = pgxpool.ConnectConfig(ctx, dbConfig)
+	_, err = out.DB.Exec(ctx, "DROP SCHEMA public;")
+	if err != nil {
+		return nil, err
+	}
 	if err != nil {
 		return nil, err
 	}
 	out.Queries = db.New(out.DB)
+
 	return out, nil
 }
 
