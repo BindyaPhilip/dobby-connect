@@ -3,10 +3,8 @@ package accounts
 import (
 	"context"
 	"fmt"
-	"log"
-	"time"
-
 	"github.com/jackc/pgx/v4"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
@@ -27,9 +25,6 @@ type AccountServiceImpl interface {
 }
 
 func NewAccountServiceImpl(db *internalSql.SqlDB, config *config.Config) AccountServiceImpl {
-	if err := initBusinessAccount(db.Queries, context.TODO()); err != nil {
-		log.Fatal(err)
-	}
 	return &service{
 		db:     db,
 		config: config,
@@ -108,9 +103,8 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 	}
 
 	newUserArgs := auth.RegisterUserRequest{
-		AccountID: BUSINESS_ACCOUNT_ID,
-		Username:  request.Email,
-		Phone:     request.Phone,
+		Username: request.Email,
+		Phone:    request.Phone,
 	}
 
 	if request.Type == db.RegistrationTypeINDIVIDUAL {

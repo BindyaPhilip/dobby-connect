@@ -14,8 +14,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
-
 	"github.com/go-kit/kit/auth/jwt"
 	"github.com/go-kit/kit/endpoint"
 	errorz "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
@@ -402,10 +400,9 @@ func (c *httpClient) UserCan(token string, permissions ...string) endpoint.Endpo
 }
 
 type RegisterUserRequest struct {
-	Username  string          `json:"username"`
-	Phone     string          `json:"phone"`
-	AccountID uuid.UUID       `json:"accountId"`
-	Profile   *ProfileRequest `json:"profile"`
+	Username string          `json:"username"`
+	Phone    string          `json:"phone"`
+	Profile  *ProfileRequest `json:"profile"`
 }
 
 type ProfileRequest struct {
