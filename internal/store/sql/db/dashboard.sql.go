@@ -109,7 +109,7 @@ const getApplicationKpi = `-- name: GetApplicationKpi :many
 SELECT
     a.type,
     COUNT(*) AS total
-FROM applications a
+FROM applications a WHERE a.status != 'DRAFT'
 GROUP BY a.type
 ORDER BY a.type
 `
