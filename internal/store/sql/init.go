@@ -13,8 +13,6 @@ import (
 	"go.uber.org/zap"
 )
 
-//type Queries struct{ *db.Queries }
-
 type SqlDB struct {
 	DB     *pgxpool.Pool
 	config *conf.Config
