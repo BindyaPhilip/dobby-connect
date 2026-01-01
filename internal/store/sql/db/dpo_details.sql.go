@@ -25,9 +25,11 @@ INSERT INTO dpo_details (
     other_titles,
     registration_id,
     village_id,
+    country_id,
+                         address,
     title_id
 ) VALUES (
-             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
+             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
          )
 ON CONFLICT (registration_id) DO UPDATE
     SET
@@ -39,35 +41,26 @@ ON CONFLICT (registration_id) DO UPDATE
         years_of_experience = EXCLUDED.years_of_experience,
         other_titles = EXCLUDED.other_titles,
         village_id = EXCLUDED.village_id,
+        country_id = EXCLUDED.country_id,
+        address = EXCLUDED.address,
         title_id = EXCLUDED.title_id,
         updated_at = now()
-RETURNING
-    id,
-    email,
-    phone,
-    type,
-    first_name,
-    last_name,
-    years_of_experience,
-    other_titles,
-    registration_id,
-    village_id,
-    title_id,
-    created_at,
-    updated_at
+RETURNING id, email, phone, type, first_name, last_name, years_of_experience, other_titles, registration_id, country_id, village_id, address, title_id, created_at, updated_at
 `
 
 type CreateDPODetailParams struct {
-	Email             string        `json:"email"`
-	Phone             string        `json:"phone"`
-	Type              string        `json:"type"`
-	FirstName         string        `json:"firstName"`
-	LastName          string        `json:"lastName"`
-	YearsOfExperience sql.NullInt32 `json:"yearsOfExperience"`
-	OtherTitles       pgtype.JSONB  `json:"otherTitles"`
-	RegistrationID    uuid.UUID     `json:"registrationId"`
-	VillageID         uuid.UUID     `json:"villageId"`
-	TitleID           uuid.UUID     `json:"titleId"`
+	Email             string         `json:"email"`
+	Phone             string         `json:"phone"`
+	Type              string         `json:"type"`
+	FirstName         string         `json:"firstName"`
+	LastName          string         `json:"lastName"`
+	YearsOfExperience sql.NullInt32  `json:"yearsOfExperience"`
+	OtherTitles       pgtype.JSONB   `json:"otherTitles"`
+	RegistrationID    uuid.UUID      `json:"registrationId"`
+	VillageID         uuid.NullUUID  `json:"villageId"`
+	CountryID         uuid.UUID      `json:"countryId"`
+	Address           sql.NullString `json:"address"`
+	TitleID           uuid.UUID      `json:"titleId"`
 }
 
 func (q *Queries) CreateDPODetail(ctx context.Context, arg CreateDPODetailParams) (DpoDetail, error) {
@@ -81,6 +74,8 @@ func (q *Queries) CreateDPODetail(ctx context.Context, arg CreateDPODetailParams
 		arg.OtherTitles,
 		arg.RegistrationID,
 		arg.VillageID,
+		arg.CountryID,
+		arg.Address,
 		arg.TitleID,
 	)
 	var i DpoDetail
@@ -94,7 +89,9 @@ func (q *Queries) CreateDPODetail(ctx context.Context, arg CreateDPODetailParams
 		&i.YearsOfExperience,
 		&i.OtherTitles,
 		&i.RegistrationID,
+		&i.CountryID,
 		&i.VillageID,
+		&i.Address,
 		&i.TitleID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -196,7 +193,7 @@ func (q *Queries) DeleteDPOQualification(ctx context.Context, dpoDetailID uuid.U
 
 const getDPODetailById = `-- name: GetDPODetailById :one
 SELECT
-    dd.id, dd.email, dd.phone, dd.type, dd.first_name, dd.last_name, dd.years_of_experience, dd.other_titles, dd.registration_id, dd.village_id, dd.title_id, dd.created_at, dd.updated_at,
+    dd.id, dd.email, dd.phone, dd.type, dd.first_name, dd.last_name, dd.years_of_experience, dd.other_titles, dd.registration_id, dd.country_id, dd.village_id, dd.address, dd.title_id, dd.created_at, dd.updated_at,
     pdt.name as title_name
 FROM dpo_details dd
          JOIN pdpo_dpo_titles pdt on dd.title_id = pdt.id
@@ -204,20 +201,22 @@ WHERE dd.id = $1
 `
 
 type GetDPODetailByIdRow struct {
-	ID                uuid.UUID     `json:"id"`
-	Email             string        `json:"email"`
-	Phone             string        `json:"phone"`
-	Type              string        `json:"type"`
-	FirstName         string        `json:"firstName"`
-	LastName          string        `json:"lastName"`
-	YearsOfExperience sql.NullInt32 `json:"yearsOfExperience"`
-	OtherTitles       pgtype.JSONB  `json:"otherTitles"`
-	RegistrationID    uuid.UUID     `json:"registrationId"`
-	VillageID         uuid.UUID     `json:"villageId"`
-	TitleID           uuid.UUID     `json:"titleId"`
-	CreatedAt         time.Time     `json:"createdAt"`
-	UpdatedAt         time.Time     `json:"updatedAt"`
-	TitleName         string        `json:"titleName"`
+	ID                uuid.UUID      `json:"id"`
+	Email             string         `json:"email"`
+	Phone             string         `json:"phone"`
+	Type              string         `json:"type"`
+	FirstName         string         `json:"firstName"`
+	LastName          string         `json:"lastName"`
+	YearsOfExperience sql.NullInt32  `json:"yearsOfExperience"`
+	OtherTitles       pgtype.JSONB   `json:"otherTitles"`
+	RegistrationID    uuid.UUID      `json:"registrationId"`
+	CountryID         uuid.UUID      `json:"countryId"`
+	VillageID         uuid.NullUUID  `json:"villageId"`
+	Address           sql.NullString `json:"address"`
+	TitleID           uuid.UUID      `json:"titleId"`
+	CreatedAt         time.Time      `json:"createdAt"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
+	TitleName         string         `json:"titleName"`
 }
 
 func (q *Queries) GetDPODetailById(ctx context.Context, id uuid.UUID) (GetDPODetailByIdRow, error) {
@@ -233,7 +232,9 @@ func (q *Queries) GetDPODetailById(ctx context.Context, id uuid.UUID) (GetDPODet
 		&i.YearsOfExperience,
 		&i.OtherTitles,
 		&i.RegistrationID,
+		&i.CountryID,
 		&i.VillageID,
+		&i.Address,
 		&i.TitleID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -244,7 +245,7 @@ func (q *Queries) GetDPODetailById(ctx context.Context, id uuid.UUID) (GetDPODet
 
 const getDPODetailByRegistrationId = `-- name: GetDPODetailByRegistrationId :one
 SELECT
-    dd.id, dd.email, dd.phone, dd.type, dd.first_name, dd.last_name, dd.years_of_experience, dd.other_titles, dd.registration_id, dd.village_id, dd.title_id, dd.created_at, dd.updated_at,
+    dd.id, dd.email, dd.phone, dd.type, dd.first_name, dd.last_name, dd.years_of_experience, dd.other_titles, dd.registration_id, dd.country_id, dd.village_id, dd.address, dd.title_id, dd.created_at, dd.updated_at,
     pdt.name as title_name
 FROM dpo_details dd
 JOIN pdpo_dpo_titles pdt on dd.title_id = pdt.id
@@ -252,20 +253,22 @@ WHERE registration_id = $1
 `
 
 type GetDPODetailByRegistrationIdRow struct {
-	ID                uuid.UUID     `json:"id"`
-	Email             string        `json:"email"`
-	Phone             string        `json:"phone"`
-	Type              string        `json:"type"`
-	FirstName         string        `json:"firstName"`
-	LastName          string        `json:"lastName"`
-	YearsOfExperience sql.NullInt32 `json:"yearsOfExperience"`
-	OtherTitles       pgtype.JSONB  `json:"otherTitles"`
-	RegistrationID    uuid.UUID     `json:"registrationId"`
-	VillageID         uuid.UUID     `json:"villageId"`
-	TitleID           uuid.UUID     `json:"titleId"`
-	CreatedAt         time.Time     `json:"createdAt"`
-	UpdatedAt         time.Time     `json:"updatedAt"`
-	TitleName         string        `json:"titleName"`
+	ID                uuid.UUID      `json:"id"`
+	Email             string         `json:"email"`
+	Phone             string         `json:"phone"`
+	Type              string         `json:"type"`
+	FirstName         string         `json:"firstName"`
+	LastName          string         `json:"lastName"`
+	YearsOfExperience sql.NullInt32  `json:"yearsOfExperience"`
+	OtherTitles       pgtype.JSONB   `json:"otherTitles"`
+	RegistrationID    uuid.UUID      `json:"registrationId"`
+	CountryID         uuid.UUID      `json:"countryId"`
+	VillageID         uuid.NullUUID  `json:"villageId"`
+	Address           sql.NullString `json:"address"`
+	TitleID           uuid.UUID      `json:"titleId"`
+	CreatedAt         time.Time      `json:"createdAt"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
+	TitleName         string         `json:"titleName"`
 }
 
 func (q *Queries) GetDPODetailByRegistrationId(ctx context.Context, registrationID uuid.UUID) (GetDPODetailByRegistrationIdRow, error) {
@@ -281,7 +284,9 @@ func (q *Queries) GetDPODetailByRegistrationId(ctx context.Context, registration
 		&i.YearsOfExperience,
 		&i.OtherTitles,
 		&i.RegistrationID,
+		&i.CountryID,
 		&i.VillageID,
+		&i.Address,
 		&i.TitleID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -292,7 +297,7 @@ func (q *Queries) GetDPODetailByRegistrationId(ctx context.Context, registration
 
 const getDPODetailByTrackingNumber = `-- name: GetDPODetailByTrackingNumber :one
 SELECT
-    dd.id, dd.email, dd.phone, dd.type, dd.first_name, dd.last_name, dd.years_of_experience, dd.other_titles, dd.registration_id, dd.village_id, dd.title_id, dd.created_at, dd.updated_at,
+    dd.id, dd.email, dd.phone, dd.type, dd.first_name, dd.last_name, dd.years_of_experience, dd.other_titles, dd.registration_id, dd.country_id, dd.village_id, dd.address, dd.title_id, dd.created_at, dd.updated_at,
     pdt.name as title_name
 FROM dpo_details dd
          JOIN registrations r ON dd.registration_id = r.id
@@ -302,20 +307,22 @@ WHERE a.tracking_number = $1
 `
 
 type GetDPODetailByTrackingNumberRow struct {
-	ID                uuid.UUID     `json:"id"`
-	Email             string        `json:"email"`
-	Phone             string        `json:"phone"`
-	Type              string        `json:"type"`
-	FirstName         string        `json:"firstName"`
-	LastName          string        `json:"lastName"`
-	YearsOfExperience sql.NullInt32 `json:"yearsOfExperience"`
-	OtherTitles       pgtype.JSONB  `json:"otherTitles"`
-	RegistrationID    uuid.UUID     `json:"registrationId"`
-	VillageID         uuid.UUID     `json:"villageId"`
-	TitleID           uuid.UUID     `json:"titleId"`
-	CreatedAt         time.Time     `json:"createdAt"`
-	UpdatedAt         time.Time     `json:"updatedAt"`
-	TitleName         string        `json:"titleName"`
+	ID                uuid.UUID      `json:"id"`
+	Email             string         `json:"email"`
+	Phone             string         `json:"phone"`
+	Type              string         `json:"type"`
+	FirstName         string         `json:"firstName"`
+	LastName          string         `json:"lastName"`
+	YearsOfExperience sql.NullInt32  `json:"yearsOfExperience"`
+	OtherTitles       pgtype.JSONB   `json:"otherTitles"`
+	RegistrationID    uuid.UUID      `json:"registrationId"`
+	CountryID         uuid.UUID      `json:"countryId"`
+	VillageID         uuid.NullUUID  `json:"villageId"`
+	Address           sql.NullString `json:"address"`
+	TitleID           uuid.UUID      `json:"titleId"`
+	CreatedAt         time.Time      `json:"createdAt"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
+	TitleName         string         `json:"titleName"`
 }
 
 func (q *Queries) GetDPODetailByTrackingNumber(ctx context.Context, trackingNumber string) (GetDPODetailByTrackingNumberRow, error) {
@@ -331,7 +338,9 @@ func (q *Queries) GetDPODetailByTrackingNumber(ctx context.Context, trackingNumb
 		&i.YearsOfExperience,
 		&i.OtherTitles,
 		&i.RegistrationID,
+		&i.CountryID,
 		&i.VillageID,
+		&i.Address,
 		&i.TitleID,
 		&i.CreatedAt,
 		&i.UpdatedAt,

@@ -9,42 +9,6 @@ import (
 	"context"
 )
 
-const geRevenueByService = `-- name: GeRevenueByService :many
-SELECT
-    a.type,
-    COUNT(p.id) AS cnt,
-    SUM(p.amount) AS amount
-FROM payments p JOIN applications a ON p.application_id = a.id
-GROUP BY a.type, amount
-ORDER BY a.type
-`
-
-type GeRevenueByServiceRow struct {
-	Type   ApplicationType `json:"type"`
-	Cnt    int64           `json:"cnt"`
-	Amount int64           `json:"amount"`
-}
-
-func (q *Queries) GeRevenueByService(ctx context.Context) ([]GeRevenueByServiceRow, error) {
-	rows, err := q.db.Query(ctx, geRevenueByService)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []GeRevenueByServiceRow
-	for rows.Next() {
-		var i GeRevenueByServiceRow
-		if err := rows.Scan(&i.Type, &i.Cnt, &i.Amount); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getApplicationAgeAnalysis = `-- name: GetApplicationAgeAnalysis :many
 SELECT COUNT(*) AS cnt, '0-7 days' AS age_range
 FROM applications
@@ -271,6 +235,42 @@ func (q *Queries) GetQueriedApplicationsByType(ctx context.Context) ([]GetQuerie
 	for rows.Next() {
 		var i GetQueriedApplicationsByTypeRow
 		if err := rows.Scan(&i.Type, &i.Total); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getRevenueByService = `-- name: GetRevenueByService :many
+SELECT
+    a.type,
+    COUNT(p.id) AS cnt,
+    SUM(p.amount) AS amount
+FROM payments p JOIN applications a ON p.application_id = a.id
+GROUP BY a.type, amount
+ORDER BY a.type
+`
+
+type GetRevenueByServiceRow struct {
+	Type   ApplicationType `json:"type"`
+	Cnt    int64           `json:"cnt"`
+	Amount int64           `json:"amount"`
+}
+
+func (q *Queries) GetRevenueByService(ctx context.Context) ([]GetRevenueByServiceRow, error) {
+	rows, err := q.db.Query(ctx, getRevenueByService)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetRevenueByServiceRow
+	for rows.Next() {
+		var i GetRevenueByServiceRow
+		if err := rows.Scan(&i.Type, &i.Cnt, &i.Amount); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

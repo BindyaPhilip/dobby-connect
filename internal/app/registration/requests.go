@@ -14,6 +14,8 @@ type EntityRegistrationRequest struct {
 	PrimaryRegulatorId string   `json:"primaryRegulatorId"`
 	IsBanking          bool     `json:"isBanking"`
 	VillageId          string   `json:"villageId"`
+	CountryID          string   `json:"countryId" validate:"required"`
+	Address            string   `json:"address"`
 	NationalityId      string   `json:"nationalityId"`
 	StreetAddress      string   `json:"streetAddress"`
 	Category           []string `json:"category"`
@@ -32,6 +34,8 @@ type IndividualRegistrationRequest struct {
 	PrimaryRegulatorId string   `json:"primaryRegulatorId"`
 	IsBanking          bool     `json:"isBanking"`
 	VillageId          string   `json:"villageId"`
+	CountryID          string   `json:"countryId" validate:"required"`
+	Address            string   `json:"address"`
 	StreetAddress      string   `json:"streetAddress"`
 	Category           []string `json:"category"`
 	NatureOfBusinessId string   `json:"natureOfBusinessId"`
@@ -53,7 +57,8 @@ type DpoDetailsRequest struct {
 	YearsOfExperience int      `json:"yearsOfExperience"`
 	OtherTitles       []string `json:"otherTitles"`
 	VillageID         string   `json:"villageId"`
-	CountryID         string   `json:"countryId"`
+	CountryID         string   `json:"countryId" validate:"required"`
+	Address           string   `json:"address"`
 	TitleID           string   `json:"titleId"`
 
 	// Relationships

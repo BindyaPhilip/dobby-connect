@@ -1176,19 +1176,21 @@ type DpiaSignOffAndRecordOutcome struct {
 }
 
 type DpoDetail struct {
-	ID                uuid.UUID     `json:"id"`
-	Email             string        `json:"email"`
-	Phone             string        `json:"phone"`
-	Type              string        `json:"type"`
-	FirstName         string        `json:"firstName"`
-	LastName          string        `json:"lastName"`
-	YearsOfExperience sql.NullInt32 `json:"yearsOfExperience"`
-	OtherTitles       pgtype.JSONB  `json:"otherTitles"`
-	RegistrationID    uuid.UUID     `json:"registrationId"`
-	VillageID         uuid.UUID     `json:"villageId"`
-	TitleID           uuid.UUID     `json:"titleId"`
-	CreatedAt         time.Time     `json:"createdAt"`
-	UpdatedAt         time.Time     `json:"updatedAt"`
+	ID                uuid.UUID      `json:"id"`
+	Email             string         `json:"email"`
+	Phone             string         `json:"phone"`
+	Type              string         `json:"type"`
+	FirstName         string         `json:"firstName"`
+	LastName          string         `json:"lastName"`
+	YearsOfExperience sql.NullInt32  `json:"yearsOfExperience"`
+	OtherTitles       pgtype.JSONB   `json:"otherTitles"`
+	RegistrationID    uuid.UUID      `json:"registrationId"`
+	CountryID         uuid.UUID      `json:"countryId"`
+	VillageID         uuid.NullUUID  `json:"villageId"`
+	Address           sql.NullString `json:"address"`
+	TitleID           uuid.UUID      `json:"titleId"`
+	CreatedAt         time.Time      `json:"createdAt"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
 }
 
 type DpoDetailCertification struct {
@@ -1409,6 +1411,8 @@ type Registration struct {
 	ClassificationID   uuid.NullUUID    `json:"classificationId"`
 	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
 	IsBanking          bool             `json:"isBanking"`
+	CountryID          uuid.NullUUID    `json:"countryId"`
+	Address            sql.NullString   `json:"address"`
 	VillageID          uuid.NullUUID    `json:"villageId"`
 	StreetAddress      string           `json:"streetAddress"`
 	NatureOfBusinessID uuid.NullUUID    `json:"natureOfBusinessId"`
