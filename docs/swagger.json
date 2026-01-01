@@ -6358,6 +6358,353 @@
                 }
             }
         },
+        "/dashboard/application-age-analysis": {
+            "get": {
+                "description": "Get analysis of application ages/durations",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Get Application Age Analysis",
+                "responses": {
+                    "200": {
+                        "description": "Application age analysis",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetApplicationAgeAnalysisRow"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/application-by-status": {
+            "get": {
+                "description": "Get applications grouped by their current status",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Get Applications by Status",
+                "responses": {
+                    "200": {
+                        "description": "Applications by status",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetApplicationByStatusRow"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/application-kpis": {
+            "get": {
+                "description": "Get key performance indicators for applications",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Get Application KPIs",
+                "responses": {
+                    "200": {
+                        "description": "Application KPIs",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetApplicationKpiRow"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/certificate-stats": {
+            "get": {
+                "description": "Get statistics about certificates/licenses",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Get Certificate Statistics",
+                "responses": {
+                    "200": {
+                        "description": "Certificate statistics",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetLicenseStatsRow"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/certificates-expiring-soon": {
+            "get": {
+                "description": "Get list of certificates that are expiring soon",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Get Certificates Expiring Soon",
+                "responses": {
+                    "200": {
+                        "description": "Certificates expiring soon",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetCertificatesExpiringSoonRow"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/queried-applications": {
+            "get": {
+                "description": "Get applications with queries grouped by query type",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Get Queried Applications by Type",
+                "responses": {
+                    "200": {
+                        "description": "Queried applications by type",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetQueriedApplicationsByTypeRow"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/revenue-by-service": {
+            "get": {
+                "description": "Get revenue breakdown by service type",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Get Revenue by Service",
+                "responses": {
+                    "200": {
+                        "description": "Revenue by service",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetRevenueByServiceRow"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/review-progress": {
+            "get": {
+                "description": "Get breakdown of application review progress",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Get Review Progress Breakdown",
+                "responses": {
+                    "200": {
+                        "description": "Review progress breakdown",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetReviewProgressBreakdownRow"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/review-progress-breakdown": {
+            "get": {
+                "description": "Get detailed breakdown of review progress",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Get Review Progress Breakdown",
+                "responses": {
+                    "200": {
+                        "description": "Review progress breakdown",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetReviewProgressBreakdownRow"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/service-trends": {
+            "get": {
+                "description": "Get trends analysis for services over time",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Get Service Trends",
+                "responses": {
+                    "200": {
+                        "description": "Service trends",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetServiceTrendsRow"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/deregistration": {
             "get": {
                 "security": [
@@ -11268,6 +11615,56 @@
                 }
             }
         },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ApplicationTaskQueueType": {
+            "type": "string",
+            "enum": [
+                "NA",
+                "LEGAL",
+                "TECHNICAL",
+                "DIRECTOR",
+                "COMPLIANCE"
+            ],
+            "x-enum-varnames": [
+                "ApplicationTaskQueueTypeNA",
+                "ApplicationTaskQueueTypeLEGAL",
+                "ApplicationTaskQueueTypeTECHNICAL",
+                "ApplicationTaskQueueTypeDIRECTOR",
+                "ApplicationTaskQueueTypeCOMPLIANCE"
+            ]
+        },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ApplicationType": {
+            "type": "string",
+            "enum": [
+                "REGISTRATION",
+                "RENEWAL",
+                "CHANGE_OF_PARTICULARS",
+                "DEREGISTRATION",
+                "COMPLIANCE",
+                "REMEDIAL_ACTION_PLAN",
+                "COMPLAINT",
+                "BREACH",
+                "DOCUMENT_CERTIFICATION",
+                "DATA_PROTECTION_AND_IMPACT_ASSESSMENT",
+                "ADEQUACY_ASSESSMENT",
+                "AUDITS",
+                "INSPECTIONS"
+            ],
+            "x-enum-varnames": [
+                "ApplicationTypeREGISTRATION",
+                "ApplicationTypeRENEWAL",
+                "ApplicationTypeCHANGEOFPARTICULARS",
+                "ApplicationTypeDEREGISTRATION",
+                "ApplicationTypeCOMPLIANCE",
+                "ApplicationTypeREMEDIALACTIONPLAN",
+                "ApplicationTypeCOMPLAINT",
+                "ApplicationTypeBREACH",
+                "ApplicationTypeDOCUMENTCERTIFICATION",
+                "ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT",
+                "ApplicationTypeADEQUACYASSESSMENT",
+                "ApplicationTypeAUDITS",
+                "ApplicationTypeINSPECTIONS"
+            ]
+        },
         "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.AuditCategoryTypeEnum": {
             "type": "string",
             "enum": [
@@ -11308,6 +11705,114 @@
                 "DpiaDataCollectionFrequencyMonthly",
                 "DpiaDataCollectionFrequencyQuarterly"
             ]
+        },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetApplicationAgeAnalysisRow": {
+            "type": "object",
+            "properties": {
+                "ageRange": {
+                    "type": "string"
+                },
+                "cnt": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetApplicationByStatusRow": {
+            "type": "object",
+            "properties": {
+                "cnt": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetApplicationKpiRow": {
+            "type": "object",
+            "properties": {
+                "total": {
+                    "type": "integer"
+                },
+                "type": {
+                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ApplicationType"
+                }
+            }
+        },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetCertificatesExpiringSoonRow": {
+            "type": "object",
+            "properties": {
+                "bucket": {
+                    "type": "string"
+                },
+                "cnt": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetLicenseStatsRow": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "integer"
+                },
+                "expired": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetQueriedApplicationsByTypeRow": {
+            "type": "object",
+            "properties": {
+                "total": {
+                    "type": "integer"
+                },
+                "type": {
+                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ApplicationType"
+                }
+            }
+        },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetRevenueByServiceRow": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "integer"
+                },
+                "cnt": {
+                    "type": "integer"
+                },
+                "type": {
+                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ApplicationType"
+                }
+            }
+        },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetReviewProgressBreakdownRow": {
+            "type": "object",
+            "properties": {
+                "cnt": {
+                    "type": "integer"
+                },
+                "userType": {
+                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ApplicationTaskQueueType"
+                }
+            }
+        },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetServiceTrendsRow": {
+            "type": "object",
+            "properties": {
+                "appType": {
+                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ApplicationType"
+                },
+                "month": {
+                    "type": "string"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
         },
         "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.InformationCenterResourceType": {
             "type": "string",
