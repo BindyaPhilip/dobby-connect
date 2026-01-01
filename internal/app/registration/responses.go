@@ -38,6 +38,7 @@ type RegistrationResponse struct {
 	IsBanking          bool                      `json:"isBanking"`
 	VillageId          string                    `json:"villageId"`
 	CountryId          string                    `json:"countryId"`
+	AddressDescription string                    `json:"addressDescription"`
 	Address            addresses.AddressResponse `json:"address"`
 	NationalityId      string                    `json:"nationalityId"`
 	StreetAddress      string                    `json:"streetAddress"`
@@ -64,6 +65,8 @@ type RegistrationRowResponse struct {
 	PrimaryRegulator   string      `json:"primaryRegulator"`
 	IsBanking          bool        `json:"isBanking"`
 	VillageId          string      `json:"villageId"`
+	CountryId          string      `json:"countryId"`
+	AddressDescription string      `json:"addressDescription"`
 	Village            string      `json:"village"`
 	StreetAddress      string      `json:"streetAddress"`
 	Category           []string    `json:"category"`
@@ -100,19 +103,20 @@ type IdName struct {
 }
 
 type DpoDetailsResponse struct {
-	TrackingNumber    string                    `json:"trackingNumber"`
-	Email             string                    `json:"email"`
-	Phone             string                    `json:"phone"`
-	Type              string                    `json:"type"`
-	FirstName         string                    `json:"firstName"`
-	LastName          string                    `json:"lastName"`
-	YearsOfExperience int                       `json:"yearsOfExperience"`
-	OtherTitles       []string                  `json:"otherTitles"`
-	VillageID         string                    `json:"villageId"`
-	CountryId         string                    `json:"countryId"`
-	Address           addresses.AddressResponse `json:"address"`
-	TitleID           string                    `json:"titleId"`
-	TitleName         string                    `json:"titleName"`
+	TrackingNumber     string                    `json:"trackingNumber"`
+	Email              string                    `json:"email"`
+	Phone              string                    `json:"phone"`
+	Type               string                    `json:"type"`
+	FirstName          string                    `json:"firstName"`
+	LastName           string                    `json:"lastName"`
+	YearsOfExperience  int                       `json:"yearsOfExperience"`
+	OtherTitles        []string                  `json:"otherTitles"`
+	VillageID          string                    `json:"villageId"`
+	CountryId          string                    `json:"countryId"`
+	AddressDescription string                    `json:"addressDescription"`
+	Address            addresses.AddressResponse `json:"address"`
+	TitleID            string                    `json:"titleId"`
+	TitleName          string                    `json:"titleName"`
 	// Relationships
 	Memberships    []IdName `json:"memberships"`
 	Certifications []IdName `json:"certifications"`

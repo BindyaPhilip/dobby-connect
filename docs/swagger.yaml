@@ -1,6 +1,8 @@
 definitions:
   github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse:
     properties:
+      address:
+        type: string
       country:
         type: string
       countryId:
@@ -458,14 +460,6 @@ definitions:
       id:
         type: string
       notes:
-        type: string
-      scaleDescription:
-        type: string
-      scaleId:
-        type: string
-      scaleName:
-        type: string
-      scaleValue:
         type: string
       updatedAt:
         type: string
@@ -1571,6 +1565,7 @@ definitions:
         type: string
     required:
     - description
+    - parentId
     type: object
   internal_app_configurations.DataDisclosurePersonBodyRequest:
     properties:
@@ -2564,6 +2559,8 @@ definitions:
     type: object
   internal_app_registration.DpoDetailsRequest:
     properties:
+      address:
+        type: string
       certifications:
         items:
           type: string
@@ -2601,15 +2598,21 @@ definitions:
         type: string
       yearsOfExperience:
         type: integer
+    required:
+    - countryId
     type: object
   internal_app_registration.DpoDetailsResponse:
     properties:
       address:
         $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse'
+      addressDescription:
+        type: string
       certifications:
         items:
           $ref: '#/definitions/internal_app_registration.IdName'
         type: array
+      countryId:
+        type: string
       email:
         type: string
       firstName:
@@ -2646,11 +2649,15 @@ definitions:
     type: object
   internal_app_registration.EntityRegistrationRequest:
     properties:
+      address:
+        type: string
       category:
         items:
           type: string
         type: array
       classificationId:
+        type: string
+      countryId:
         type: string
       email:
         type: string
@@ -2676,6 +2683,8 @@ definitions:
         type: string
       villageId:
         type: string
+    required:
+    - countryId
     type: object
   internal_app_registration.EntityRegistrationResponse:
     properties:
@@ -2708,11 +2717,15 @@ definitions:
     type: object
   internal_app_registration.IndividualRegistrationRequest:
     properties:
+      address:
+        type: string
       category:
         items:
           type: string
         type: array
       classificationId:
+        type: string
+      countryId:
         type: string
       email:
         type: string
@@ -2741,6 +2754,8 @@ definitions:
         type: string
       villageId:
         type: string
+    required:
+    - countryId
     type: object
   internal_app_registration.IndividualRegistrationResponse:
     properties:
@@ -2764,6 +2779,8 @@ definitions:
     properties:
       address:
         $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse'
+      addressDescription:
+        type: string
       applicationId:
         type: string
       category:
@@ -2776,6 +2793,8 @@ definitions:
         items:
           $ref: '#/definitions/internal_app_registration.ClassificationResponse'
         type: array
+      countryId:
+        type: string
       createdAt:
         type: string
       email:

@@ -1004,6 +1004,8 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		}
 		res.Classifications = classifications
 	}
+	res.CountryId = utils.NullUUIDToString(item.CountryID)
+	res.AddressDescription = utils.SQLNullStringToString(item.Address)
 	if item.VillageID.Valid {
 		res.Address, err = s.addressService.GetAddressFromVillageID(ctx, item.VillageID.UUID)
 		if err != nil {
