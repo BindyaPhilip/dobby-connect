@@ -364,9 +364,8 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
-	var villageId uuid.UUID
+	villageId := utils.StringToUUID(request.VillageID)
 	if request.VillageID != "" {
-		villageId := utils.StringToUUID(request.VillageID)
 		err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId, "VILLAGE")
 		if err != nil {
 			return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
@@ -462,16 +461,19 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 }
 
 func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRegistrationRequest) (string, pkgError.Error) {
-	villageId := utils.StringToUUID(request.VillageId)
-	err := adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId, "VILLAGE")
+
+	countryId := utils.StringToUUID(request.CountryID)
+	err := adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId, "COUNTRY")
 	if err != nil {
 		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
 	}
 
-	countryId := utils.StringToUUID(request.CountryID)
-	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId, "COUNTRY")
-	if err != nil {
-		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
+	villageId := utils.StringToUUID(request.VillageId)
+	if request.VillageId != "" {
+		err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId, "VILLAGE")
+		if err != nil {
+			return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
+		}
 	}
 
 	classificationId := utils.StringToUUID(request.ClassificationId)
@@ -658,18 +660,20 @@ func (s service) GetRegistrations(ctx context.Context, request httpRequests.Page
 }
 
 func (s service) SaveEntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, pkgError.Error) {
-	villageId := utils.StringToUUID(request.VillageId)
-	err := adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId, "VILLAGE")
-	if err != nil {
-		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
-	}
 
 	countryId := utils.StringToUUID(request.CountryID)
-	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId, "COUNTRY")
+	err := adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId, "COUNTRY")
 	if err != nil {
 		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
 	}
 
+	villageId := utils.StringToUUID(request.VillageId)
+	if request.VillageId != "" {
+		err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId, "VILLAGE")
+		if err != nil {
+			return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
+		}
+	}
 	classificationId := utils.StringToUUID(request.ClassificationId)
 	natureOfBusinessId := utils.StringToUUID(request.NatureOfBusinessId)
 	primaryRegulatorId := utils.StringToUUID(request.PrimaryRegulatorId)
