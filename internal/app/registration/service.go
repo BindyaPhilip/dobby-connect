@@ -364,13 +364,19 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
-
-	villageId := utils.StringToUUID(request.VillageID)
-	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId, "VILLAGE")
+	var villageId uuid.UUID
+	if request.VillageID != "" {
+		villageId := utils.StringToUUID(request.VillageID)
+		err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId, "VILLAGE")
+		if err != nil {
+			return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
+		}
+	}
+	countryId := utils.StringToUUID(request.CountryID)
+	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId, "COUNTRY")
 	if err != nil {
 		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
 	}
-
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 
 	if err != nil {
@@ -395,10 +401,12 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 		Type:              request.Type,
 		FirstName:         request.FirstName,
 		LastName:          request.LastName,
+		CountryID:         countryId,
+		Address:           utils.StringToNullString(request.Address),
 		YearsOfExperience: sql.NullInt32{Int32: int32(request.YearsOfExperience), Valid: true},
 		OtherTitles:       utils.StringSliceToJsonB(request.OtherTitles),
 		RegistrationID:    registration.ID,
-		VillageID:         villageId,
+		VillageID:         utils.NullUUID(villageId),
 		TitleID:           utils.StringToUUID(request.TitleID),
 	})
 
@@ -460,6 +468,12 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
 	}
 
+	countryId := utils.StringToUUID(request.CountryID)
+	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId, "COUNTRY")
+	if err != nil {
+		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
+	}
+
 	classificationId := utils.StringToUUID(request.ClassificationId)
 	natureOfBusinessId := utils.StringToUUID(request.NatureOfBusinessId)
 	primaryRegulatorId := utils.StringToUUID(request.PrimaryRegulatorId)
@@ -488,6 +502,8 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		Phone:              request.Phone,
 		ClassificationID:   utils.NullUUID(classificationId),
 		NatureOfBusinessID: utils.NullUUID(natureOfBusinessId),
+		CountryID:          utils.NullUUID(countryId),
+		Address:            utils.StringToNullString(request.Address),
 		VillageID:          utils.NullUUID(villageId),
 		IsBanking:          request.IsBanking,
 		NationalityID:      utils.NullUUID(nationalityID),
@@ -648,6 +664,12 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
 	}
 
+	countryId := utils.StringToUUID(request.CountryID)
+	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId, "COUNTRY")
+	if err != nil {
+		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
+	}
+
 	classificationId := utils.StringToUUID(request.ClassificationId)
 	natureOfBusinessId := utils.StringToUUID(request.NatureOfBusinessId)
 	primaryRegulatorId := utils.StringToUUID(request.PrimaryRegulatorId)
@@ -679,6 +701,8 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 		ClassificationID:   utils.NullUUID(classificationId),
 		NatureOfBusinessID: utils.NullUUID(natureOfBusinessId),
 		NationalityID:      utils.NullUUID(nationalityID),
+		CountryID:          utils.NullUUID(countryId),
+		Address:            utils.StringToNullString(request.Address),
 		VillageID:          utils.NullUUID(villageId),
 		IsBanking:          request.IsBanking,
 		StreetAddress:      request.StreetAddress,
@@ -701,26 +725,6 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 		return "", pkgError.ValidationError[any](err, request)
 	}
 	return trackingNumber, nil
-}
-
-func (s service) createAdminUnit(ctx context.Context, villageId uuid.UUID) (uuid.UUID, error) {
-
-	marshal, _ := json.Marshal(villageId)
-	data, err := s.db.CreateAdminUnit(ctx, db.CreateAdminUnitParams{
-		ID:   villageId,
-		Name: "Admin Unit " + villageId.String(),
-		Type: "VILLAGE",
-		Data: pgtype.JSONB{
-			Status: pgtype.Present,
-			Bytes:  marshal,
-		},
-	})
-
-	if err != nil {
-		return uuid.UUID{}, err
-	}
-
-	return data.ID, nil
 }
 
 func (s service) createIndividualBasicDetails(ctx context.Context, registrationId uuid.UUID, request IndividualRegistrationRequest) error {
@@ -948,6 +952,7 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		PrimaryRegulatorId: utils.NullUUIDToString(item.PrimaryRegulatorID),
 		PrimaryRegulator:   utils.SQLNullStringToString(item.PrimaryRegulatorName),
 		IsBanking:          item.IsBanking,
+		CountryId:          utils.NullUUIDToString(item.CountryID),
 		VillageId:          utils.NullUUIDToString(item.VillageID),
 		StreetAddress:      item.StreetAddress,
 		Category:           categories,
@@ -1000,7 +1005,20 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		res.Classifications = classifications
 	}
 	if item.VillageID.Valid {
-		res.Address, _ = s.addressService.GetAddressFromVillageID(ctx, item.VillageID.UUID)
+		res.Address, err = s.addressService.GetAddressFromVillageID(ctx, item.VillageID.UUID)
+		if err != nil {
+			return RegistrationResponse{}, pkgError.SQLError[any](errors.New("Error fetching DPO address"), request)
+		}
+	} else if item.CountryID.Valid {
+		country, err := s.db.GetAdminUnitByID(ctx, item.CountryID.UUID)
+		if err != nil {
+			return RegistrationResponse{}, pkgError.SQLError[any](errors.New("Error fetching country"), request)
+		}
+		res.Address = addresses.AddressResponse{
+			CountryId: country.ID.String(),
+			Country:   country.Name,
+			Address:   utils.SQLNullStringToString(item.Address),
+		}
 	}
 	return res, nil
 }
@@ -1209,9 +1227,22 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 	if err != nil {
 		otherTitles = []string{}
 	}
-	address, err := s.addressService.GetAddressFromVillageID(ctx, dpoDetails.VillageID)
-	if err != nil {
-		return DpoDetailsResponse{}, pkgError.SQLError[any](errors.New("Error fetching DPO address"), request)
+	var addr addresses.AddressResponse
+	if dpoDetails.VillageID.Valid {
+		addr, err = s.addressService.GetAddressFromVillageID(ctx, dpoDetails.VillageID.UUID)
+		if err != nil {
+			return DpoDetailsResponse{}, pkgError.SQLError[any](errors.New("Error fetching DPO address"), request)
+		}
+	} else {
+		country, err := s.db.GetAdminUnitByID(ctx, dpoDetails.CountryID)
+		if err != nil {
+			return DpoDetailsResponse{}, pkgError.SQLError[any](errors.New("Error fetching country"), request)
+		}
+		addr = addresses.AddressResponse{
+			CountryId: dpoDetails.CountryID.String(),
+			Country:   country.Name,
+			Address:   utils.SQLNullStringToString(dpoDetails.Address),
+		}
 	}
 
 	return DpoDetailsResponse{
@@ -1223,8 +1254,9 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 		LastName:          dpoDetails.LastName,
 		YearsOfExperience: int(dpoDetails.YearsOfExperience.Int32),
 		OtherTitles:       otherTitles,
-		VillageID:         dpoDetails.VillageID.String(),
-		Address:           address,
+		CountryId:         dpoDetails.CountryID.String(),
+		VillageID:         utils.NullUUIDToString(dpoDetails.VillageID),
+		Address:           addr,
 		TitleID:           dpoDetails.TitleID.String(),
 		TitleName:         dpoDetails.TitleName,
 		Memberships:       memberships,
@@ -1658,6 +1690,8 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 		ClassificationID:   oldRegistration.ClassificationID,
 		PrimaryRegulatorID: oldRegistration.PrimaryRegulatorID,
 		IsBanking:          oldRegistration.IsBanking,
+		CountryID:          oldRegistration.CountryID,
+		Address:            oldRegistration.Address,
 		VillageID:          oldRegistration.VillageID,
 		StreetAddress:      oldRegistration.StreetAddress,
 		Category:           oldRegistration.Category,
@@ -1715,6 +1749,8 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 		OtherTitles:       oldDpo.OtherTitles,
 		RegistrationID:    newRegistration.ID,
 		VillageID:         oldDpo.VillageID,
+		CountryID:         oldDpo.CountryID,
+		Address:           oldDpo.Address,
 		TitleID:           oldDpo.TitleID,
 	})
 

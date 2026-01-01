@@ -38,7 +38,7 @@ SELECT
     COUNT(*) FILTER (WHERE expiry_date < CURRENT_DATE)  AS expired
 FROM licenses;
 
--- name: GeRevenueByService :many
+-- name: GetRevenueByService :many
 SELECT
     a.type,
     COUNT(p.id) AS cnt,

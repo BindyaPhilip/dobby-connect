@@ -7,6 +7,8 @@ CREATE TABLE registrations (
                                classification_id UUID REFERENCES classifications(id) ON DELETE CASCADE ON UPDATE CASCADE,
                                primary_regulator_id UUID REFERENCES regulators(id) ON DELETE SET NULL ON UPDATE CASCADE,
                                is_banking BOOLEAN NOT NULL,
+                               country_id UUID references admin_units (id) ON DELETE CASCADE,
+                               address TEXT,
                                village_id UUID REFERENCES admin_units(id) ON DELETE CASCADE ON UPDATE CASCADE,
                                street_address VARCHAR(255) NOT NULL,
                                category VARCHAR(50),

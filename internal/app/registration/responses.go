@@ -37,6 +37,7 @@ type RegistrationResponse struct {
 	PrimaryRegulator   string                    `json:"primaryRegulator"`
 	IsBanking          bool                      `json:"isBanking"`
 	VillageId          string                    `json:"villageId"`
+	CountryId          string                    `json:"countryId"`
 	Address            addresses.AddressResponse `json:"address"`
 	NationalityId      string                    `json:"nationalityId"`
 	StreetAddress      string                    `json:"streetAddress"`
@@ -108,6 +109,7 @@ type DpoDetailsResponse struct {
 	YearsOfExperience int                       `json:"yearsOfExperience"`
 	OtherTitles       []string                  `json:"otherTitles"`
 	VillageID         string                    `json:"villageId"`
+	CountryId         string                    `json:"countryId"`
 	Address           addresses.AddressResponse `json:"address"`
 	TitleID           string                    `json:"titleId"`
 	TitleName         string                    `json:"titleName"`

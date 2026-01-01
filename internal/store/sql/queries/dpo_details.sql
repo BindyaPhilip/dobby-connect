@@ -96,9 +96,11 @@ INSERT INTO dpo_details (
     other_titles,
     registration_id,
     village_id,
+    country_id,
+                         address,
     title_id
 ) VALUES (
-             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
+             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
          )
 ON CONFLICT (registration_id) DO UPDATE
     SET
@@ -110,22 +112,11 @@ ON CONFLICT (registration_id) DO UPDATE
         years_of_experience = EXCLUDED.years_of_experience,
         other_titles = EXCLUDED.other_titles,
         village_id = EXCLUDED.village_id,
+        country_id = EXCLUDED.country_id,
+        address = EXCLUDED.address,
         title_id = EXCLUDED.title_id,
         updated_at = now()
-RETURNING
-    id,
-    email,
-    phone,
-    type,
-    first_name,
-    last_name,
-    years_of_experience,
-    other_titles,
-    registration_id,
-    village_id,
-    title_id,
-    created_at,
-    updated_at;
+RETURNING *;
 
 -- name: DeleteDPODetail :exec
 DELETE FROM dpo_details

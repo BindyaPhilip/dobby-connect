@@ -16,6 +16,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/complaints"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/compliance"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/configurations"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/dashboard"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/deregistration"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/dpia"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/information_centers"
@@ -50,6 +51,7 @@ type Handler struct {
 	DeRegistrationService     deregistration.DeRegistrationServiceImpl
 	CertificationService      certification.CertificationServiceImpl
 	DpiaService               dpia.DpiaServiceImpl
+	DashboardService          dashboard.DashboardServiceImp
 	AdequacyAssessmentService adequacy_assessment.AdequacyAssessmentServiceImpl
 }
 
@@ -79,6 +81,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		DeRegistrationService:     deregistration.NewDeRegistrationServiceImpl(db, config, applicationService, docfy, notify),
 		CertificationService:      certification.NewCertificationServiceImpl(db, config, applicationService, docfy, notify),
 		DpiaService:               dpia.NewDpiaServiceImpl(db, config, applicationService, attachmentService),
+		DashboardService:          dashboard.NewDashboardServiceImpl(db, config),
 		AdequacyAssessmentService: adequacy_assessment.NewAdequacyAssessmentServiceImpl(db, config, applicationService, attachmentService),
 	}
 	handler._initRoutines(db, logger, config)
@@ -89,6 +92,7 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	// init routes
 	application.InitializeRoutes(router, h.ApplicationService, _transport, authorize)
 	compliance.InitializeRoutes(router, h.ComplainceService, _transport, authorize)
+	dashboard.InitializeRoutes(router, h.DashboardService, _transport, authorize)
 	registration.InitializeRoutes(router, h.RegistrationService, _transport, authorize)
 	configurations.InitializeRoutes(router, h.ConfigurationsService, _transport, authorize)
 	payments.InitializeRoutes(router, h.PaymentsService, _transport, authorize)

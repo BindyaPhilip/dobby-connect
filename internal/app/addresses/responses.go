@@ -1,6 +1,7 @@
 package addresses
 
 type AddressResponse struct {
+	Address     string `json:"address"`
 	VillageId   string `json:"villageId"`
 	Village     string `json:"village"`
 	ParishId    string `json:"parishId"`
