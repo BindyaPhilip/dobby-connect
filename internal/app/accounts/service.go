@@ -3,8 +3,9 @@ package accounts
 import (
 	"context"
 	"fmt"
-	"github.com/jackc/pgx/v4"
 	"time"
+
+	"github.com/jackc/pgx/v4"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"

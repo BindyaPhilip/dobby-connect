@@ -11182,6 +11182,9 @@ const docTemplate = `{
         "github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse": {
             "type": "object",
             "properties": {
+                "address": {
+                    "type": "string"
+                },
                 "country": {
                     "type": "string"
                 },
@@ -11868,18 +11871,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "notes": {
-                    "type": "string"
-                },
-                "scaleDescription": {
-                    "type": "string"
-                },
-                "scaleId": {
-                    "type": "string"
-                },
-                "scaleName": {
-                    "type": "string"
-                },
-                "scaleValue": {
                     "type": "string"
                 },
                 "updatedAt": {
@@ -13547,7 +13538,8 @@ const docTemplate = `{
         "internal_app_configurations.ClassificationsRequest": {
             "type": "object",
             "required": [
-                "description"
+                "description",
+                "parentId"
             ],
             "properties": {
                 "code": {
@@ -15075,7 +15067,13 @@ const docTemplate = `{
         },
         "internal_app_registration.DpoDetailsRequest": {
             "type": "object",
+            "required": [
+                "countryId"
+            ],
             "properties": {
+                "address": {
+                    "type": "string"
+                },
                 "certifications": {
                     "type": "array",
                     "items": {
@@ -15139,11 +15137,17 @@ const docTemplate = `{
                 "address": {
                     "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse"
                 },
+                "addressDescription": {
+                    "type": "string"
+                },
                 "certifications": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/internal_app_registration.IdName"
                     }
+                },
+                "countryId": {
+                    "type": "string"
                 },
                 "email": {
                     "type": "string"
@@ -15198,7 +15202,13 @@ const docTemplate = `{
         },
         "internal_app_registration.EntityRegistrationRequest": {
             "type": "object",
+            "required": [
+                "countryId"
+            ],
             "properties": {
+                "address": {
+                    "type": "string"
+                },
                 "category": {
                     "type": "array",
                     "items": {
@@ -15206,6 +15216,9 @@ const docTemplate = `{
                     }
                 },
                 "classificationId": {
+                    "type": "string"
+                },
+                "countryId": {
                     "type": "string"
                 },
                 "email": {
@@ -15292,7 +15305,13 @@ const docTemplate = `{
         },
         "internal_app_registration.IndividualRegistrationRequest": {
             "type": "object",
+            "required": [
+                "countryId"
+            ],
             "properties": {
+                "address": {
+                    "type": "string"
+                },
                 "category": {
                     "type": "array",
                     "items": {
@@ -15300,6 +15319,9 @@ const docTemplate = `{
                     }
                 },
                 "classificationId": {
+                    "type": "string"
+                },
+                "countryId": {
                     "type": "string"
                 },
                 "email": {
@@ -15376,6 +15398,9 @@ const docTemplate = `{
                 "address": {
                     "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse"
                 },
+                "addressDescription": {
+                    "type": "string"
+                },
                 "applicationId": {
                     "type": "string"
                 },
@@ -15393,6 +15418,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/internal_app_registration.ClassificationResponse"
                     }
+                },
+                "countryId": {
+                    "type": "string"
                 },
                 "createdAt": {
                     "type": "string"
