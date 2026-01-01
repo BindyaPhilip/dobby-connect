@@ -250,8 +250,10 @@ SELECT
     a.type,
     COUNT(p.id) AS cnt,
     SUM(p.amount) AS amount
-FROM payments p JOIN applications a ON p.application_id = a.id
-GROUP BY a.type, amount
+FROM payments p
+         JOIN applications a ON p.application_id = a.id
+WHERE p.status = 'SUCCESS'
+GROUP BY a.type
 ORDER BY a.type
 `
 
