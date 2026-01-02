@@ -277,7 +277,7 @@ func (q *Queries) GetComplaintTypeByID(ctx context.Context, id uuid.UUID) (Compl
 }
 
 const getPersonMakingComplaintByComplaintID = `-- name: GetPersonMakingComplaintByComplaintID :one
-SELECT id, complaint_id, first_name, last_name, email_address, phone_number, age_bracket, gender, village_id, street, submission_type, created_at, updated_at
+SELECT id, complaint_id, first_name, last_name, email_address, phone_number, age_bracket, gender, village_id, country_id, address, street, submission_type, created_at, updated_at
 FROM person_making_complaint
 WHERE complaint_id = $1
 `
@@ -295,6 +295,8 @@ func (q *Queries) GetPersonMakingComplaintByComplaintID(ctx context.Context, com
 		&i.AgeBracket,
 		&i.Gender,
 		&i.VillageID,
+		&i.CountryID,
+		&i.Address,
 		&i.Street,
 		&i.SubmissionType,
 		&i.CreatedAt,
@@ -304,7 +306,7 @@ func (q *Queries) GetPersonMakingComplaintByComplaintID(ctx context.Context, com
 }
 
 const getPersonMakingComplaintByTrackingNumber = `-- name: GetPersonMakingComplaintByTrackingNumber :one
-SELECT pmc.id, complaint_id, first_name, last_name, email_address, phone_number, age_bracket, gender, village_id, street, submission_type, pmc.created_at, pmc.updated_at, cp.id, application_id, complaint_type_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, cp.created_at, cp.updated_at, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id, query_responded_at
+SELECT pmc.id, complaint_id, first_name, last_name, email_address, phone_number, age_bracket, gender, village_id, country_id, address, street, submission_type, pmc.created_at, pmc.updated_at, cp.id, application_id, complaint_type_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, cp.created_at, cp.updated_at, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id, query_responded_at
 FROM person_making_complaint pmc
          JOIN complaints cp ON pmc.complaint_id = cp.id
          JOIN applications a ON a.id = cp.application_id
@@ -320,7 +322,9 @@ type GetPersonMakingComplaintByTrackingNumberRow struct {
 	PhoneNumber                string          `json:"phoneNumber"`
 	AgeBracket                 string          `json:"ageBracket"`
 	Gender                     string          `json:"gender"`
-	VillageID                  uuid.UUID       `json:"villageId"`
+	VillageID                  uuid.NullUUID   `json:"villageId"`
+	CountryID                  uuid.UUID       `json:"countryId"`
+	Address                    sql.NullString  `json:"address"`
 	Street                     string          `json:"street"`
 	SubmissionType             string          `json:"submissionType"`
 	CreatedAt                  time.Time       `json:"createdAt"`
@@ -369,6 +373,8 @@ func (q *Queries) GetPersonMakingComplaintByTrackingNumber(ctx context.Context, 
 		&i.AgeBracket,
 		&i.Gender,
 		&i.VillageID,
+		&i.CountryID,
+		&i.Address,
 		&i.Street,
 		&i.SubmissionType,
 		&i.CreatedAt,
@@ -892,11 +898,13 @@ INSERT INTO person_making_complaint (complaint_id,
                                      age_bracket,
                                      gender,
                                      village_id,
+                                     country_id,
+                                     address,
                                      street,
                                      submission_type,
                                      created_at,
                                      updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now(), now())
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,$11, $12, now(), now())
 ON CONFLICT (complaint_id)
     DO UPDATE SET first_name      = EXCLUDED.first_name,
                   last_name       = EXCLUDED.last_name,
@@ -905,23 +913,27 @@ ON CONFLICT (complaint_id)
                   age_bracket     = EXCLUDED.age_bracket,
                   gender          = EXCLUDED.gender,
                   village_id      = EXCLUDED.village_id,
+                  country_id      = EXCLUDED.country_id,
+                  address      = EXCLUDED.address,
                   street          = EXCLUDED.street,
                   submission_type = EXCLUDED.submission_type,
                   updated_at      = now()
-RETURNING id, complaint_id, first_name, last_name, email_address, phone_number, age_bracket, gender, village_id, street, submission_type, created_at, updated_at
+RETURNING id, complaint_id, first_name, last_name, email_address, phone_number, age_bracket, gender, village_id, country_id, address, street, submission_type, created_at, updated_at
 `
 
 type UpsertPersonMakingComplaintParams struct {
-	ComplaintID    uuid.UUID `json:"complaintId"`
-	FirstName      string    `json:"firstName"`
-	LastName       string    `json:"lastName"`
-	EmailAddress   string    `json:"emailAddress"`
-	PhoneNumber    string    `json:"phoneNumber"`
-	AgeBracket     string    `json:"ageBracket"`
-	Gender         string    `json:"gender"`
-	VillageID      uuid.UUID `json:"villageId"`
-	Street         string    `json:"street"`
-	SubmissionType string    `json:"submissionType"`
+	ComplaintID    uuid.UUID      `json:"complaintId"`
+	FirstName      string         `json:"firstName"`
+	LastName       string         `json:"lastName"`
+	EmailAddress   string         `json:"emailAddress"`
+	PhoneNumber    string         `json:"phoneNumber"`
+	AgeBracket     string         `json:"ageBracket"`
+	Gender         string         `json:"gender"`
+	VillageID      uuid.NullUUID  `json:"villageId"`
+	CountryID      uuid.UUID      `json:"countryId"`
+	Address        sql.NullString `json:"address"`
+	Street         string         `json:"street"`
+	SubmissionType string         `json:"submissionType"`
 }
 
 func (q *Queries) UpsertPersonMakingComplaint(ctx context.Context, arg UpsertPersonMakingComplaintParams) (PersonMakingComplaint, error) {
@@ -934,6 +946,8 @@ func (q *Queries) UpsertPersonMakingComplaint(ctx context.Context, arg UpsertPer
 		arg.AgeBracket,
 		arg.Gender,
 		arg.VillageID,
+		arg.CountryID,
+		arg.Address,
 		arg.Street,
 		arg.SubmissionType,
 	)
@@ -948,6 +962,8 @@ func (q *Queries) UpsertPersonMakingComplaint(ctx context.Context, arg UpsertPer
 		&i.AgeBracket,
 		&i.Gender,
 		&i.VillageID,
+		&i.CountryID,
+		&i.Address,
 		&i.Street,
 		&i.SubmissionType,
 		&i.CreatedAt,

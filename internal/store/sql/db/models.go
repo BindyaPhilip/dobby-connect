@@ -1345,19 +1345,21 @@ type PendingAction struct {
 }
 
 type PersonMakingComplaint struct {
-	ID             uuid.UUID `json:"id"`
-	ComplaintID    uuid.UUID `json:"complaintId"`
-	FirstName      string    `json:"firstName"`
-	LastName       string    `json:"lastName"`
-	EmailAddress   string    `json:"emailAddress"`
-	PhoneNumber    string    `json:"phoneNumber"`
-	AgeBracket     string    `json:"ageBracket"`
-	Gender         string    `json:"gender"`
-	VillageID      uuid.UUID `json:"villageId"`
-	Street         string    `json:"street"`
-	SubmissionType string    `json:"submissionType"`
-	CreatedAt      time.Time `json:"createdAt"`
-	UpdatedAt      time.Time `json:"updatedAt"`
+	ID             uuid.UUID      `json:"id"`
+	ComplaintID    uuid.UUID      `json:"complaintId"`
+	FirstName      string         `json:"firstName"`
+	LastName       string         `json:"lastName"`
+	EmailAddress   string         `json:"emailAddress"`
+	PhoneNumber    string         `json:"phoneNumber"`
+	AgeBracket     string         `json:"ageBracket"`
+	Gender         string         `json:"gender"`
+	VillageID      uuid.NullUUID  `json:"villageId"`
+	CountryID      uuid.UUID      `json:"countryId"`
+	Address        sql.NullString `json:"address"`
+	Street         string         `json:"street"`
+	SubmissionType string         `json:"submissionType"`
+	CreatedAt      time.Time      `json:"createdAt"`
+	UpdatedAt      time.Time      `json:"updatedAt"`
 }
 
 type PotentialHarm struct {

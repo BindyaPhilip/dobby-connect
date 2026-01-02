@@ -71,11 +71,13 @@ INSERT INTO person_making_complaint (complaint_id,
                                      age_bracket,
                                      gender,
                                      village_id,
+                                     country_id,
+                                     address,
                                      street,
                                      submission_type,
                                      created_at,
                                      updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now(), now())
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,$11, $12, now(), now())
 ON CONFLICT (complaint_id)
     DO UPDATE SET first_name      = EXCLUDED.first_name,
                   last_name       = EXCLUDED.last_name,
@@ -84,6 +86,8 @@ ON CONFLICT (complaint_id)
                   age_bracket     = EXCLUDED.age_bracket,
                   gender          = EXCLUDED.gender,
                   village_id      = EXCLUDED.village_id,
+                  country_id      = EXCLUDED.country_id,
+                  address      = EXCLUDED.address,
                   street          = EXCLUDED.street,
                   submission_type = EXCLUDED.submission_type,
                   updated_at      = now()

@@ -410,7 +410,7 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 	})
 
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to save dpo detail "), request)
+		return "", pkgError.SQLError[any](errors.Errorf("Unable to save dpo detail %w", err), request)
 	}
 
 	err = qtx.DeleteDPOMembership(ctx, dpo.ID)

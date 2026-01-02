@@ -31,20 +31,21 @@ type ComplaintResponse struct {
 }
 
 type PersonMakingComplaintResponse struct {
-	ID             uuid.UUID                 `json:"id"`
-	ComplaintID    uuid.UUID                 `json:"complaintId"`
-	FirstName      string                    `json:"firstName"`
-	LastName       string                    `json:"lastName"`
-	EmailAddress   string                    `json:"emailAddress"`
-	PhoneNumber    string                    `json:"phoneNumber"`
-	AgeBracket     string                    `json:"ageBracket"`
-	Gender         string                    `json:"gender"`
-	VillageID      uuid.UUID                 `json:"villageId"`
-	Street         string                    `json:"street"`
-	SubmissionType string                    `json:"submissionType"`
-	CreatedAt      string                    `json:"createdAt"`
-	UpdatedAt      string                    `json:"updatedAt"`
-	Address        addresses.AddressResponse `json:"address"`
+	ID                 uuid.UUID                 `json:"id"`
+	ComplaintID        uuid.UUID                 `json:"complaintId"`
+	FirstName          string                    `json:"firstName"`
+	LastName           string                    `json:"lastName"`
+	EmailAddress       string                    `json:"emailAddress"`
+	PhoneNumber        string                    `json:"phoneNumber"`
+	AgeBracket         string                    `json:"ageBracket"`
+	Gender             string                    `json:"gender"`
+	VillageID          string                    `json:"villageId"`
+	AddressDescription string                    `json:"addressDescription"`
+	Street             string                    `json:"street"`
+	SubmissionType     string                    `json:"submissionType"`
+	CreatedAt          string                    `json:"createdAt"`
+	UpdatedAt          string                    `json:"updatedAt"`
+	Address            addresses.AddressResponse `json:"address"`
 }
 
 type PersonalDataAffectedResponse struct {
