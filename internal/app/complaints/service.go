@@ -181,12 +181,19 @@ func (s service) CreatePersonMakingComplaint(ctx context.Context, req PersonMaki
 		return "", pkgError.SQLError[string](err, req.TrackingNumber)
 	}
 
-	villageId := utils.StringToUUID(req.VillageID)
-	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId, "VILLAGE")
+	countryId := utils.StringToUUID(req.CountryID)
+	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId, "COUNTRY")
 	if err != nil {
-		return "", pkgError.ValidationError[PersonMakingComplaintRequest](err, req)
+		return "", pkgError.ValidationError[string](err, req)
 	}
-	// Upsert person_making_complaint
+
+	villageId := utils.StringToUUID(req.VillageID)
+	if req.VillageID != "" {
+		err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId, "VILLAGE")
+		if err != nil {
+			return "", pkgError.ValidationError[string](err, req)
+		}
+	}
 	_, err = s.db.UpsertPersonMakingComplaint(ctx, db.UpsertPersonMakingComplaintParams{
 		ComplaintID:    complaint.ID,
 		FirstName:      req.FirstName,
@@ -195,7 +202,9 @@ func (s service) CreatePersonMakingComplaint(ctx context.Context, req PersonMaki
 		PhoneNumber:    req.PhoneNumber,
 		AgeBracket:     req.AgeBracket,
 		Gender:         req.Gender,
-		VillageID:      villageId,
+		VillageID:      utils.NullUUID(villageId),
+		CountryID:      countryId,
+		Address:        utils.StringToNullString(req.Address),
 		Street:         req.Street,
 		SubmissionType: req.SubmissionType,
 	})
@@ -230,25 +239,40 @@ func (s service) GetPersonMakingComplaint(ctx context.Context, request httpReque
 		}
 		return PersonMakingComplaintResponse{}, pkgError.SQLError[string](err, request)
 	}
-	address, err := s.addressService.GetAddressFromVillageID(ctx, person.VillageID)
-	if err != nil {
-		return PersonMakingComplaintResponse{}, pkgError.SQLError[string](err, request)
+	var addr addresses.AddressResponse
+	if person.VillageID.Valid {
+		addr, err = s.addressService.GetAddressFromVillageID(ctx, person.VillageID.UUID)
+		if err != nil {
+			return PersonMakingComplaintResponse{}, pkgError.SQLError[any](errors.New("Error fetching person address"), request)
+		}
+	} else {
+		country, err := s.db.GetAdminUnitByID(ctx, person.CountryID)
+		if err != nil {
+			return PersonMakingComplaintResponse{}, pkgError.SQLError[any](errors.New("Error fetching country"), request)
+		}
+		addr = addresses.AddressResponse{
+			CountryId: person.CountryID.String(),
+			Country:   country.Name,
+			Address:   utils.SQLNullStringToString(person.Address),
+		}
 	}
+
 	return PersonMakingComplaintResponse{
-		ID:             person.ID,
-		ComplaintID:    person.ComplaintID,
-		FirstName:      person.FirstName,
-		LastName:       person.LastName,
-		EmailAddress:   person.EmailAddress,
-		PhoneNumber:    person.PhoneNumber,
-		AgeBracket:     person.AgeBracket,
-		Gender:         person.Gender,
-		VillageID:      person.VillageID,
-		Address:        address,
-		Street:         person.Street,
-		SubmissionType: person.SubmissionType,
-		CreatedAt:      person.CreatedAt.Format(time.DateTime),
-		UpdatedAt:      person.UpdatedAt.Format(time.DateTime),
+		ID:                 person.ID,
+		ComplaintID:        person.ComplaintID,
+		FirstName:          person.FirstName,
+		LastName:           person.LastName,
+		EmailAddress:       person.EmailAddress,
+		PhoneNumber:        person.PhoneNumber,
+		AgeBracket:         person.AgeBracket,
+		Gender:             person.Gender,
+		VillageID:          utils.NullUUIDToString(person.VillageID),
+		AddressDescription: utils.SQLNullStringToString(person.Address),
+		Address:            addr,
+		Street:             person.Street,
+		SubmissionType:     person.SubmissionType,
+		CreatedAt:          person.CreatedAt.Format(time.DateTime),
+		UpdatedAt:          person.UpdatedAt.Format(time.DateTime),
 	}, nil
 }
 

@@ -64,6 +64,8 @@ type PersonMakingComplaintRequest struct {
 	AgeBracket     string `json:"ageBracket"`
 	Gender         string `json:"gender"`
 	VillageID      string `json:"villageId"`
+	CountryID      string `json:"countryId" validate:"required"`
+	Address        string `json:"address"`
 	Street         string `json:"street"`
 	SubmissionType string `json:"submissionType"`
 }

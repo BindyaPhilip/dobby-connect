@@ -8,9 +8,7 @@ CREATE TABLE data_disclosure_purpose
     created_at  TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL,
     updated_at  TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
 );
--- +goose StatementEnd
 
--- +goose StatementBegin
 CREATE INDEX idx_data_disclosure_purpose_status ON data_disclosure_purpose (status);
 -- +goose StatementEnd
 
