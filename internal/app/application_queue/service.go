@@ -2314,7 +2314,7 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		},
 	})
 	if err != nil {
-		return pkgError.ValidationError[any](err, request)
+		return pkgError.ValidationError[any](errors.New("FAILED TO SIGN DOCUMENT"), request)
 	}
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
@@ -2325,7 +2325,7 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
 	}
 
-	_ = s.notificationClient.Send(ctx, external.NotificationPayload{
+	s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateCertificationApproved,
 		Recipients: []external.Recipient{{
 			Name:  certification.Name,
