@@ -2289,5 +2289,56 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 }
 
 func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
+	// Fetch complaint
+	certification, err := s.db.GetCertificationByTrackingNumber(ctx, app.TrackingNumber)
+	if err != nil {
+		return pkgError.SQLError[any](errors.New("certification not found"), request)
+	}
+
+	fileKey := ""
+	if certification.CertificationType == db.CertificationTypeCERTIFICATEOFREGISTRATION {
+		license, err := s.db.GetActiveLicenseByRegistryID(ctx, certification.RegistryID)
+		if err != nil {
+			return pkgError.SQLError[any](errors.New("registry not found"), request)
+		}
+		fileKey = utils.SQLNullStringToString(license.Filename)
+	}
+	fileName, err := s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
+		FileKey: fileKey,
+		PropertyItems: []external.PropertyItem{
+			{
+				Type:        "sign",
+				PropertyKey: "stamp.png",
+				Position:    "TopLeft",
+			},
+		},
+	})
+	if err != nil {
+		return pkgError.ValidationError[any](err, request)
+	}
+
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     app.ID,
+		Status: utils.ApplicationStatusApproved,
+	})
+	if err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
+	}
+
+	_ = s.notificationClient.Send(ctx, external.NotificationPayload{
+		Template: external.TemplateCertificationApproved,
+		Recipients: []external.Recipient{{
+			Name:  certification.Name,
+			Email: certification.Email,
+			Phone: utils.FormatUgandanNumber(certification.Phone),
+		}},
+		Data: map[string]any{
+			"name": certification.Name,
+		},
+		Attachments: []string{
+			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),
+		},
+	})
+
 	return nil
 }
