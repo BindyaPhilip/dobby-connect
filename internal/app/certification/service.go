@@ -135,11 +135,6 @@ func (s service) GetCertification(ctx context.Context, request httpRequests.Page
 		sections = []string{}
 	}
 
-	registry, err := s.db.GetRegistryEntityById(ctx, item.RegistryID)
-	if err != nil {
-		return CertificationResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), nil)
-	}
-
 	return CertificationResponse{
 		ID:                 item.ID,
 		ApplicationID:      item.ApplicationID,
@@ -154,8 +149,8 @@ func (s service) GetCertification(ctx context.Context, request httpRequests.Page
 		ApplicantPhone:     item.ApplicantPhone,
 		ApplicantPlace:     item.ApplicantPlace,
 		CertificationType:  item.CertificationType,
-		RegistrationDate:   registry.CreatedAt.Format(time.DateOnly),
-		RegistrationNumber: registry.PdpoRegistrationNumber,
+		RegistrationDate:   item.DateOfEffect.Format(time.DateOnly),
+		RegistrationNumber: item.PdpoRegistrationNumber,
 		Sections:           sections,
 		Purpose:            item.Purpose,
 		CreatedAt:          item.ApplicationCreatedAt.Format(time.DateTime),
