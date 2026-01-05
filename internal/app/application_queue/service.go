@@ -290,10 +290,12 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 	}
 
 	//update status under review
-	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     app.ID,
-		Status: utils.ApplicationStatusUnderReview,
-	})
+	if app.Status == utils.ApplicationStatusSubmitted {
+		_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+			ID:     app.ID,
+			Status: utils.ApplicationStatusUnderReview,
+		})
+	}
 	if err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("failed to update application status"), request)
 	}
