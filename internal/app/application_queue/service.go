@@ -1192,7 +1192,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 	registration, err := s.db.GetRegistrationByApplicationID(ctx, app.ID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return pkgError.ValidationError[any](errors.New("registration not found"), request)
+			return pkgError.ValidationError[any](errors.Errorf("registration with %s not found", app.ID.String()), request)
 		}
 		return pkgError.SQLError[any](err, request)
 	}
