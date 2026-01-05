@@ -2301,11 +2301,11 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		if err != nil {
 			return pkgError.SQLError[any](errors.New("registry not found"), request)
 		}
-		fileKey = utils.SQLNullStringToString(license.Filename)
-	}
+		if !license.Filename.Valid {
+			return pkgError.ValidationError[any](errors.New("Missing file to certify"), request)
+		}
+		fileKey = license.Filename.String
 
-	if fileKey == "" {
-		return pkgError.ValidationError[any](errors.New("Missing file to certify"), request)
 	}
 	fileName, err := s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
 		FileKey:      fileKey,
