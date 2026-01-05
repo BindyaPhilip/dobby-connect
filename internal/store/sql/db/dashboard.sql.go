@@ -109,7 +109,7 @@ const getApplicationKpi = `-- name: GetApplicationKpi :many
 SELECT
     a.type,
     COUNT(*) AS total
-FROM applications a WHERE a.status != 'DRAFT'
+FROM applications a
 GROUP BY a.type
 ORDER BY a.type
 `
@@ -281,6 +281,38 @@ func (q *Queries) GetRevenueByService(ctx context.Context) ([]GetRevenueByServic
 		return nil, err
 	}
 	return items, nil
+}
+
+const getRevenueTotals = `-- name: GetRevenueTotals :one
+SELECT
+    COALESCE(SUM(CASE WHEN status = 'SUCCESS' THEN amount ELSE 0 END), 0) AS total_revenue_all_time,
+
+    COALESCE(SUM(CASE
+                     WHEN status = 'SUCCESS'
+                         AND DATE_TRUNC('month', created_at) = DATE_TRUNC('month', CURRENT_DATE)
+                         THEN amount ELSE 0
+        END), 0) AS revenue_this_month,
+
+    COALESCE(SUM(CASE
+                     WHEN status = 'SUCCESS'
+                         AND DATE_TRUNC('year', created_at) = DATE_TRUNC('year', CURRENT_DATE)
+                         THEN amount ELSE 0
+        END), 0) AS revenue_this_year
+
+FROM payments
+`
+
+type GetRevenueTotalsRow struct {
+	TotalRevenueAllTime interface{} `json:"totalRevenueAllTime"`
+	RevenueThisMonth    interface{} `json:"revenueThisMonth"`
+	RevenueThisYear     interface{} `json:"revenueThisYear"`
+}
+
+func (q *Queries) GetRevenueTotals(ctx context.Context) (GetRevenueTotalsRow, error) {
+	row := q.db.QueryRow(ctx, getRevenueTotals)
+	var i GetRevenueTotalsRow
+	err := row.Scan(&i.TotalRevenueAllTime, &i.RevenueThisMonth, &i.RevenueThisYear)
+	return i, err
 }
 
 const getReviewProgressBreakdown = `-- name: GetReviewProgressBreakdown :many

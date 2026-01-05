@@ -18,6 +18,7 @@ type DashboardServiceImp interface {
 	GetQueriedApplicationsByType(ctx context.Context, request httpRequests.PagedRequest) ([]db.GetQueriedApplicationsByTypeRow, pkgErrors.Error)
 	GetCertificateStats(ctx context.Context, request httpRequests.PagedRequest) (db.GetLicenseStatsRow, pkgErrors.Error)
 	GetRevenueByService(ctx context.Context, request httpRequests.PagedRequest) ([]db.GetRevenueByServiceRow, pkgErrors.Error)
+	GetRevenueTotals(ctx context.Context, request httpRequests.PagedRequest) (db.GetRevenueTotalsRow, pkgErrors.Error)
 	GetReviewProgressBreakdown(ctx context.Context, request httpRequests.PagedRequest) ([]db.GetReviewProgressBreakdownRow, pkgErrors.Error)
 	GetApplicationAgeAnalysis(ctx context.Context, request httpRequests.PagedRequest) ([]db.GetApplicationAgeAnalysisRow, pkgErrors.Error)
 	GetCertificatesExpiringSoon(ctx context.Context, request httpRequests.PagedRequest) ([]db.GetCertificatesExpiringSoonRow, pkgErrors.Error)
@@ -33,6 +34,14 @@ func NewDashboardServiceImpl(db *sql.SqlDB, config *config.Config) DashboardServ
 type service struct {
 	db     *sql.SqlDB
 	config *config.Config
+}
+
+func (s service) GetRevenueTotals(ctx context.Context, request httpRequests.PagedRequest) (db.GetRevenueTotalsRow, pkgErrors.Error) {
+	rp, err := s.db.GetRevenueTotals(ctx)
+	if err != nil {
+		return db.GetRevenueTotalsRow{}, pkgErrors.SQLError[any](err, request)
+	}
+	return rp, nil
 }
 
 func (s service) GetReviewProgressBreakdown(ctx context.Context, request httpRequests.PagedRequest) ([]db.GetReviewProgressBreakdownRow, pkgErrors.Error) {

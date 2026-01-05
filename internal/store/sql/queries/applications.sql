@@ -41,11 +41,9 @@ RETURNING *;
 -- name: GetApplicationStatistics :many
 SELECT type, COUNT(*)
 from applications
-WHERE status != 'DRAFT'
 group by type;
 
 -- name: GetApplicationStatisticsWithStatus :many
 SELECT type, status, COUNT(*)
 from applications
-WHERE status != 'DRAFT'
 group by type, status;

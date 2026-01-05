@@ -126,7 +126,6 @@ func (q *Queries) GetApplicationByUserIdStatusAndType(ctx context.Context, arg G
 const getApplicationStatistics = `-- name: GetApplicationStatistics :many
 SELECT type, COUNT(*)
 from applications
-WHERE status != 'DRAFT'
 group by type
 `
 
@@ -158,7 +157,6 @@ func (q *Queries) GetApplicationStatistics(ctx context.Context) ([]GetApplicatio
 const getApplicationStatisticsWithStatus = `-- name: GetApplicationStatisticsWithStatus :many
 SELECT type, status, COUNT(*)
 from applications
-WHERE status != 'DRAFT'
 group by type, status
 `
 
