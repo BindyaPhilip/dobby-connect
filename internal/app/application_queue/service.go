@@ -2296,17 +2296,17 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 	}
 
 	fileKey := ""
-	if certification.CertificationType == db.CertificationTypeCERTIFICATEOFREGISTRATION {
-		license, err := s.db.GetActiveLicenseByRegistryID(ctx, certification.RegistryID)
-		if err != nil {
-			return pkgError.SQLError[any](errors.New("registry not found"), request)
-		}
-		fileKey = utils.SQLNullStringToString(license.Filename)
+	license, err := s.db.GetActiveLicenseByRegistryID(ctx, certification.RegistryID)
+	if err != nil {
+		return pkgError.SQLError[any](errors.New("registry not found"), request)
 	}
-
-	if fileKey == "" {
+	//if certification.CertificationType == db.CertificationTypeCERTIFICATEOFREGISTRATION {
+	//
+	if !license.Filename.Valid {
 		return pkgError.ValidationError[any](errors.New("Missing file to certify"), request)
 	}
+	fileKey = license.Filename.String
+
 	fileName, err := s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
 		FileKey:      fileKey,
 		ResponseType: "json",
