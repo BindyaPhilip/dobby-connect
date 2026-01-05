@@ -16,6 +16,7 @@ func InitializeRoutes(router *mux.Router, svc DashboardServiceImp, _transport ht
 	_transport.GetWithQuery(group, "/service-trends", httpEncoders.EndpointHandler(svc.GetServiceTrends))
 	_transport.GetWithQuery(group, "/queried-applications", httpEncoders.EndpointHandler(svc.GetQueriedApplicationsByType))
 	_transport.GetWithQuery(group, "/certificate-stats", httpEncoders.EndpointHandler(svc.GetCertificateStats))
+	_transport.GetWithQuery(group, "/revenue-totals", httpEncoders.EndpointHandler(svc.GetRevenueTotals))
 	_transport.GetWithQuery(group, "/revenue-by-service", httpEncoders.EndpointHandler(svc.GetRevenueByService))
 	_transport.GetWithQuery(group, "/review-progress-breakdown", httpEncoders.EndpointHandler(svc.GetReviewProgressBreakdown))
 	_transport.GetWithQuery(group, "/application-age-analysis", httpEncoders.EndpointHandler(svc.GetApplicationAgeAnalysis))
