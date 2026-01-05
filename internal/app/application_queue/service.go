@@ -2303,13 +2303,19 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		}
 		fileKey = utils.SQLNullStringToString(license.Filename)
 	}
+
+	if fileKey == "" {
+		return pkgError.ValidationError[any](errors.New("Missing file to certify"), request)
+	}
 	fileName, err := s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
-		FileKey: fileKey,
+		FileKey:      fileKey,
+		ResponseType: "json",
 		PropertyItems: []external.PropertyItem{
 			{
 				Type:        "sign",
 				PropertyKey: "file_cb7090d7f93e4b44beaf1fb33329b455.png",
-				Position:    "TopLeft",
+
+				Position: "TopLeft",
 			},
 		},
 	})
