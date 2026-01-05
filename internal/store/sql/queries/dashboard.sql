@@ -33,20 +33,17 @@ ORDER BY a.type;
 
 -- name: GetRevenueTotals :one
 SELECT
-    COALESCE(SUM(CASE WHEN status = 'SUCCESS' THEN amount ELSE 0 END), 0) AS total_revenue_all_time,
-
-    COALESCE(SUM(CASE
+    CAST(COALESCE(SUM(CASE WHEN status = 'SUCCESS' THEN amount ELSE 0 END), 0) AS BIGINT) AS total_revenue_all_time,
+    CAST(COALESCE(SUM(CASE
                      WHEN status = 'SUCCESS'
                          AND DATE_TRUNC('month', created_at) = DATE_TRUNC('month', CURRENT_DATE)
                          THEN amount ELSE 0
-        END), 0) AS revenue_this_month,
-
-    COALESCE(SUM(CASE
+        END), 0) AS BIGINT) AS revenue_this_month,
+    CAST(COALESCE(SUM(CASE
                      WHEN status = 'SUCCESS'
                          AND DATE_TRUNC('year', created_at) = DATE_TRUNC('year', CURRENT_DATE)
                          THEN amount ELSE 0
-        END), 0) AS revenue_this_year
-
+        END), 0) AS BIGINT) AS revenue_this_year
 FROM payments;
 
 -- name: GetLicenseStats :one
