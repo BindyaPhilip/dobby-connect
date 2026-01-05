@@ -2308,7 +2308,7 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		PropertyItems: []external.PropertyItem{
 			{
 				Type:        "sign",
-				PropertyKey: "stamp.png",
+				PropertyKey: "file_cb7090d7f93e4b44beaf1fb33329b455.png",
 				Position:    "TopLeft",
 			},
 		},
