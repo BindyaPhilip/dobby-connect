@@ -91,7 +91,7 @@ func (c *docfyService) GenerateBinaryDocument(ctx context.Context, template stri
 }
 
 func (c *docfyService) SignDocument(ctx context.Context, request SignDocumentRequest) (string, error) {
-	url := fmt.Sprintf("%s/sign", c.baseUrl)
+	url := fmt.Sprintf("%s/api/sign", c.baseUrl)
 
 	marshaledBody, err := json.Marshal(request)
 	if err != nil {
