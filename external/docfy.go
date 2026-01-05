@@ -103,8 +103,6 @@ func (c *docfyService) SignDocument(ctx context.Context, request SignDocumentReq
 	}
 	req.Header.Set("Content-Type", "application/json")
 
-	fmt.Println(url)
-	fmt.Println(request)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return "", err
