@@ -1,8 +1,5 @@
 networks:
   nfa-develop:
-    # cftc-internet:
-    #   external: true
-
 services:
 
   api:
