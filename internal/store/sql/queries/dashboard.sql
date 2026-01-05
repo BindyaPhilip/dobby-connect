@@ -2,7 +2,7 @@
 SELECT
     a.type,
     COUNT(*) AS total
-FROM applications a WHERE a.status != 'DRAFT'
+FROM applications a
 GROUP BY a.type
 ORDER BY a.type;
 
