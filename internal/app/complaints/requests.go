@@ -92,8 +92,8 @@ func (r PersonMakingComplaintRequest) Validate() error {
 	if r.Gender == "" {
 		return fmt.Errorf("gender is required")
 	}
-	if r.VillageID == "" {
-		return fmt.Errorf("villageId is required")
+	if r.CountryID == "" {
+		return fmt.Errorf("countryID is required")
 	}
 	if r.Street == "" {
 		return fmt.Errorf("street is required")
