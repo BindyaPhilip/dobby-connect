@@ -1588,8 +1588,6 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 }
 
 func (s service) GetForm3(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
-	// Generate certificate with dynamic data
-
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
 		return "", pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
