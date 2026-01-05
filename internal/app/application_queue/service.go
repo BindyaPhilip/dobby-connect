@@ -2314,7 +2314,7 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		},
 	})
 	if err != nil {
-		return pkgError.ValidationError[any](errors.New("FAILED TO SIGN DOCUMENT"), request)
+		return pkgError.ValidationError[any](errors.Errorf("FAILED TO SIGN DOCUMENT :%w", err), request)
 	}
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
