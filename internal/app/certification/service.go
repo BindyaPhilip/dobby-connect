@@ -3,10 +3,9 @@ package certification
 import (
 	"context"
 	"fmt"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 	"math"
 	"time"
-
-	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 
 	"github.com/jackc/pgtype"
 
@@ -204,6 +203,8 @@ func (s service) FilterCertifications(ctx context.Context, userId string, reques
 		Search:    request.Search,
 		HasStatus: request.Status != "",
 		Status:    request.Status,
+		HasUserID: userId != "",
+		UserID:    utils.NullUUID(utils.StringToUUID(userId)),
 		StartDate: startDate,
 		EndDate:   endDate,
 	})
@@ -216,6 +217,8 @@ func (s service) FilterCertifications(ctx context.Context, userId string, reques
 		Search:    request.Search,
 		HasStatus: request.Status != "",
 		Status:    request.Status,
+		HasUserID: userId != "",
+		UserID:    utils.NullUUID(utils.StringToUUID(userId)),
 		StartDate: startDate,
 		EndDate:   endDate,
 		Limit:     limit,
