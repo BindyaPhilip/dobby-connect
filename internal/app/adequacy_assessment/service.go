@@ -197,6 +197,10 @@ func (s service) SaveRequirements(ctx context.Context, request AssessmentRequire
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
+	err = qtx.DeleteAdequacyAssessmentComplianceRequirement(ctx, ads.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
 
 	for position, sec := range request.Sections {
 		section, err := qtx.GetAdequacyAssessmentSectionById(ctx, utils.StringToUUID(sec.SectionID))
@@ -215,6 +219,11 @@ func (s service) SaveRequirements(ctx context.Context, request AssessmentRequire
 		}
 
 	}
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+	}
+
 	return trackingNumber, nil
 }
 
