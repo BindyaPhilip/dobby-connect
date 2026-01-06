@@ -2221,41 +2221,43 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 }
 
 func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
-	signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
-	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)
-	}
+	//signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
+	//if err != nil {
+	//	return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)
+	//}
 
 	// Fetch complaint
-	breach, err := s.db.GetBreachByApplicationID(ctx, app.ID)
+	adq, err := s.db.GetAdequacyAssessmentByTrackingNumber(ctx, app.TrackingNumber)
 	if err != nil {
-		return pkgError.SQLError[any](errors.New("complaint not found"), request)
+		return pkgError.SQLError[any](errors.New("adequacy assessment not found"), request)
 	}
 
-	registry, err := s.db.GetRegistryEntityById(ctx, breach.RegistryID)
+	registry, err := s.db.GetRegistryEntityById(ctx, adq.RegistryID)
 	if err != nil {
 		return pkgError.SQLError[any](errors.New("registry not found"), request)
 	}
+
+	destinationCountry, err := qtx.GetAdminUnitByID(ctx, adq.DestinationCountryID)
+	if err != nil {
+		return pkgError.SQLError[any](errors.New("destination country not found"), request)
+	}
+
 	approvedAt := time.Now()
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx,
-		"BREACH_INVESTIGATION_REPORT",
+		"LETTER_OF_NO_OBJECTION",
 		app.TrackingNumber,
 		map[string]any{
-			"ApprovedAt": approvedAt.Format(time.RFC1123),
-			"Organization": map[string]any{
-				"Name":               breach.Name,
-				"Phone":              breach.Phone,
-				"Email":              breach.Email,
-				"Type":               registry.Name,
-				"RegulatorName":      registry.Name,
-				"RegistrationNumber": registry.PdpoRegistrationNumber,
-			},
-
-			"SignatorySignature": fmt.Sprintf(
-				"%s/storage/preview?fileName=%s",
-				s.config.App.Docfy.BaseUrl,
-				signature.FileName,
-			),
+			"Address":            registry.StreetAddress,
+			"Date":               approvedAt.Format(time.DateOnly),
+			"DestinationCountry": destinationCountry.Name,
+			"ForeignLawName":     utils.SQLNullStringToString(adq.ForeignLawName),
+			"OrganizationName":   registry.Name,
+			"Reason":             utils.SQLNullStringToString(adq.Reason),
+			"RecipientTitle":     "UNKNOWN",
+			"ReferenceNumber":    registry.PdpoRegistrationNumber,
+			"RequestLetterDate":  adq.CreatedAt.Format(time.DateOnly),
+			"SignatoryName":      user.FirstName,
+			"SignatoryTitle":     "AG. NATIONAL PERSONAL DATA PROTECTION DIRECTOR",
 		},
 	)
 	if err != nil {
@@ -2271,14 +2273,14 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 	}
 
 	_ = s.notificationClient.Send(ctx, external.NotificationPayload{
-		Template: external.TemplateBreachReviewed,
+		Template: external.TemplateAdequacyAssessmentReviewed,
 		Recipients: []external.Recipient{{
-			Name:  utils.SQLNullStringToString(breach.Name),
-			Email: utils.SQLNullStringToString(breach.Email),
-			Phone: utils.FormatUgandanNumber(utils.SQLNullStringToString(breach.Phone)),
+			Name:  registry.Name,
+			Email: registry.Email,
+			Phone: utils.FormatUgandanNumber(registry.Phone),
 		}},
 		Data: map[string]any{
-			"name": utils.SQLNullStringToString(breach.Name),
+			"name": registry.Name,
 		},
 		Attachments: []string{
 			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),

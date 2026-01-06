@@ -6,6 +6,8 @@ import (
 	"math"
 	"time"
 
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/adminunitcache"
+
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/auth"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -79,12 +81,12 @@ func (s service) GetAdequacyAssessmentByTrackingNumber(ctx context.Context, requ
 }
 
 func (s service) GetRequirements(ctx context.Context, request httpRequests.PagedRequest) (AssessmentRequirementResponse, pkgError.Error) {
-	dueDiligence, err := s.db.GetAdequacyAssessmentByTrackingNumber(ctx, request.TrackingNumber)
+	adq, err := s.db.GetAdequacyAssessmentByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
 		return AssessmentRequirementResponse{}, pkgError.SQLError[any](err, request)
 	}
 	dbSections, err := s.db.ListAdequacyAssessmentComplianceRequirementByID(
-		ctx, dueDiligence.ID)
+		ctx, adq.ID)
 	if err != nil {
 		return AssessmentRequirementResponse{}, pkgError.SQLError[any](err, request)
 	}
@@ -100,10 +102,13 @@ func (s service) GetRequirements(ctx context.Context, request httpRequests.Paged
 		})
 	}
 	return AssessmentRequirementResponse{
-		TrackingNumber: dueDiligence.TrackingNumber,
-		Sections:       sections,
-		CreatedAt:      dueDiligence.CreatedAt.Format(time.DateTime),
-		UpdatedAt:      dueDiligence.UpdatedAt.Format(time.DateTime),
+		TrackingNumber:       adq.TrackingNumber,
+		Sections:             sections,
+		DestinationCountryID: adq.DestinationCountryID,
+		ForeignLawName:       utils.SQLNullStringToString(adq.ForeignLawName),
+		Reason:               utils.SQLNullStringToString(adq.Reason),
+		CreatedAt:            adq.CreatedAt.Format(time.DateTime),
+		UpdatedAt:            adq.UpdatedAt.Format(time.DateTime),
 	}, nil
 }
 
@@ -154,6 +159,12 @@ func (s service) SaveRequirements(ctx context.Context, request AssessmentRequire
 		registryID = ads.RegistryID
 		trackingNumber = ads.TrackingNumber
 	}
+
+	destinationCountryId := utils.StringToUUID(request.DestinationCountryID)
+	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, destinationCountryId, "COUNTRY")
+	if err != nil {
+		return "", pkgError.ValidationError[AssessmentRequirementRequest](err, request)
+	}
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("failed to begin tx: %w", err), request)
@@ -169,8 +180,11 @@ func (s service) SaveRequirements(ctx context.Context, request AssessmentRequire
 
 	qtx := s.db.WithTx(tx)
 	ads, err := qtx.UpsertAdequacyAssessment(ctx, db.UpsertAdequacyAssessmentParams{
-		ApplicationID: appID,
-		RegistryID:    registryID,
+		ApplicationID:        appID,
+		RegistryID:           registryID,
+		DestinationCountryID: destinationCountryId,
+		ForeignLawName:       utils.StringToNullString(request.ForeignLawName),
+		Reason:               utils.StringToNullString(request.Reason),
 	})
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)

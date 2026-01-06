@@ -12,10 +12,13 @@ type ComplianceRequirementSections struct {
 	DetailedComplianceAnalysis        string    `json:"detailedComplianceAnalysis"`
 }
 type AssessmentRequirementResponse struct {
-	TrackingNumber string                          `json:"trackingNumber"`
-	Sections       []ComplianceRequirementSections `json:"sections"`
-	CreatedAt      string                          `json:"createdAt"`
-	UpdatedAt      string                          `json:"updatedAt"`
+	TrackingNumber       string                          `json:"trackingNumber"`
+	DestinationCountryID uuid.UUID                       `json:"destinationCountryId"`
+	ForeignLawName       string                          `json:"foreignLawName"`
+	Reason               string                          `json:"reason"`
+	Sections             []ComplianceRequirementSections `json:"sections"`
+	CreatedAt            string                          `json:"createdAt"`
+	UpdatedAt            string                          `json:"updatedAt"`
 }
 
 type DueDiligenceResponse struct {
@@ -27,17 +30,20 @@ type DueDiligenceResponse struct {
 }
 
 type AdequacyAssessmentRowResponse struct {
-	ID                uuid.UUID   `json:"id"`
-	TrackingNumber    string      `json:"trackingNumber"`
-	ApplicationID     uuid.UUID   `json:"applicationId"`
-	ApplicationStatus string      `json:"applicationStatus"`
-	RegistryID        uuid.UUID   `json:"registryId,omitempty"`
-	Handlers          interface{} `json:"handlers,omitempty"`
-	Name              string      `json:"name"`
-	Email             string      `json:"email"`
-	Address           string      `json:"address"`
-	Phone             string      `json:"phone"`
-	VillageID         uuid.UUID   `json:"villageId"`
-	CreatedAt         string      `json:"createdAt"`
-	UpdatedAt         string      `json:"updatedAt"`
+	ID                   uuid.UUID   `json:"id"`
+	TrackingNumber       string      `json:"trackingNumber"`
+	ApplicationID        uuid.UUID   `json:"applicationId"`
+	ApplicationStatus    string      `json:"applicationStatus"`
+	RegistryID           uuid.UUID   `json:"registryId,omitempty"`
+	DestinationCountryID uuid.UUID   `json:"destinationCountryId"`
+	ForeignLawName       string      `json:"foreignLawName"`
+	Reason               string      `json:"reason"`
+	Handlers             interface{} `json:"handlers,omitempty"`
+	Name                 string      `json:"name"`
+	Email                string      `json:"email"`
+	Address              string      `json:"address"`
+	Phone                string      `json:"phone"`
+	VillageID            uuid.UUID   `json:"villageId"`
+	CreatedAt            string      `json:"createdAt"`
+	UpdatedAt            string      `json:"updatedAt"`
 }

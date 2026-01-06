@@ -1,8 +1,11 @@
 package adequacy_assessment
 
 type AssessmentRequirementRequest struct {
-	TrackingNumber string `json:"trackingNumber"`
-	Sections       []struct {
+	TrackingNumber       string `json:"trackingNumber"`
+	DestinationCountryID string `json:"destinationCountryId"`
+	ForeignLawName       string `json:"foreignLawName"`
+	Reason               string `json:"reason"`
+	Sections             []struct {
 		SectionID                         string `json:"sectionId"`
 		ApplicableSectionUgandanLaw       string `json:"applicableSectionUgandanLaw"`
 		ApplicableSectionTargetCountryLaw string `json:"applicableSectionTargetCountryLaw"`
