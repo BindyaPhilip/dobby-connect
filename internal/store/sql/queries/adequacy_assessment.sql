@@ -11,20 +11,12 @@ ON CONFLICT (description) DO UPDATE
 RETURNING *;
 
 -- name: GetAdequacyAssessmentSectionById :one
-SELECT id,
-       description,
-       status,
-       created_at,
-       updated_at
+SELECT *
 FROM adequacy_assessment_sections
 WHERE id = $1;
 
 -- name: ListAdequacyAssessmentSections :many
-SELECT id,
-       description,
-       status,
-       created_at,
-       updated_at
+SELECT *
 FROM adequacy_assessment_sections
 WHERE (
     $1::text = '' OR

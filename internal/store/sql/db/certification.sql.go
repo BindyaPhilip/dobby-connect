@@ -15,15 +15,18 @@ import (
 )
 
 const createCertification = `-- name: CreateCertification :one
-INSERT INTO certification (application_id,
-                           registry_id,
-                           certification_type,
-                           purpose,sections, applicant_name,
-                           applicant_email, applicant_phone,
-                           applicant_place)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING
-    id, application_id, registry_id, certification_type, purpose, sections, applicant_name, applicant_email, applicant_phone, applicant_place, file_name, created_at, updated_at
+INSERT INTO certification (
+    application_id,
+    registry_id,
+    certification_type,
+    purpose,
+    sections,
+    applicant_name,
+    applicant_email,
+    applicant_phone,
+    applicant_place
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id, application_id, registry_id, certification_type, purpose, sections, applicant_name, applicant_email, applicant_phone, applicant_place, file_name, created_at, updated_at
 `
 
 type CreateCertificationParams struct {
@@ -70,18 +73,19 @@ func (q *Queries) CreateCertification(ctx context.Context, arg CreateCertificati
 }
 
 const getCertificationByTrackingNumber = `-- name: GetCertificationByTrackingNumber :one
-SELECT ct.id, ct.application_id, ct.registry_id, ct.certification_type, ct.purpose, ct.sections, ct.applicant_name, ct.applicant_email, ct.applicant_phone, ct.applicant_place, ct.file_name, ct.created_at, ct.updated_at,
-       r.name,
-       r.email,
-       r.type,
-       r.phone,
-       r.date_of_effect,
-       r.pdpo_registration_number,
-       a.tracking_number,
-       a.type       AS application_type,
-       a.status     AS application_status,
-       a.created_at AS application_created_at,
-       a.updated_at AS application_updated_at
+SELECT
+    ct.id, ct.application_id, ct.registry_id, ct.certification_type, ct.purpose, ct.sections, ct.applicant_name, ct.applicant_email, ct.applicant_phone, ct.applicant_place, ct.file_name, ct.created_at, ct.updated_at,
+    r.name,
+    r.email,
+    r.type,
+    r.phone,
+    r.date_of_effect,
+    r.pdpo_registration_number,
+    a.tracking_number,
+    a.type AS application_type,
+    a.status AS application_status,
+    a.created_at AS application_created_at,
+    a.updated_at AS application_updated_at
 FROM certification ct
          JOIN applications a ON a.id = ct.application_id
          JOIN registry r ON ct.registry_id = r.id
@@ -152,35 +156,32 @@ SELECT COUNT(*) AS total
 FROM certification ct
          JOIN applications a ON a.id = ct.application_id
          JOIN registry r ON ct.registry_id = r.id
-
-WHERE (NOT COALESCE($1::boolean, false)
-    OR CONCAT_WS(
-               ' ',
+WHERE
+    (NOT COALESCE($1::boolean, false) OR
+     CONCAT_WS(' ',
                ct.applicant_name,
                ct.applicant_email,
                ct.applicant_phone,
                a.tracking_number,
                a.type,
                a.status
-       ) ILIKE '%' || $2::text || '%'
-    )
-  AND (
-    (NOT COALESCE($3::boolean, false)
-        OR (
-         a.status = $4
-         ))
-    )
-  AND ($5::timestamp = '0001-01-01 00:00:00' OR ct.created_at >= $5::timestamp)
-  AND ($6::timestamp = '0001-01-01 00:00:00' OR ct.created_at <= $6::timestamp)
+     ) ILIKE '%' || $2::text || '%'
+        )
+  AND (NOT COALESCE($3::boolean, false) OR a.status = $4::text)
+  AND (NOT COALESCE($5::boolean, false) OR r.user_id = $6)
+  AND ($7::timestamp IS NULL OR ct.created_at >= $7::timestamp)
+  AND ($8::timestamp IS NULL OR ct.created_at <= $8::timestamp)
 `
 
 type ListCertificationCountParams struct {
-	HasSearch bool      `json:"hasSearch"`
-	Search    string    `json:"search"`
-	HasStatus bool      `json:"hasStatus"`
-	Status    string    `json:"status"`
-	StartDate time.Time `json:"startDate"`
-	EndDate   time.Time `json:"endDate"`
+	HasSearch bool          `json:"hasSearch"`
+	Search    string        `json:"search"`
+	HasStatus bool          `json:"hasStatus"`
+	Status    string        `json:"status"`
+	HasUserID bool          `json:"hasUserId"`
+	UserID    uuid.NullUUID `json:"userId"`
+	StartDate time.Time     `json:"startDate"`
+	EndDate   time.Time     `json:"endDate"`
 }
 
 func (q *Queries) ListCertificationCount(ctx context.Context, arg ListCertificationCountParams) (int64, error) {
@@ -189,6 +190,8 @@ func (q *Queries) ListCertificationCount(ctx context.Context, arg ListCertificat
 		arg.Search,
 		arg.HasStatus,
 		arg.Status,
+		arg.HasUserID,
+		arg.UserID,
 		arg.StartDate,
 		arg.EndDate,
 	)
@@ -198,51 +201,49 @@ func (q *Queries) ListCertificationCount(ctx context.Context, arg ListCertificat
 }
 
 const listCertifications = `-- name: ListCertifications :many
-SELECT ct.id, ct.application_id, ct.registry_id, ct.certification_type, ct.purpose, ct.sections, ct.applicant_name, ct.applicant_email, ct.applicant_phone, ct.applicant_place, ct.file_name, ct.created_at, ct.updated_at,
-       get_application_handlers(a.id) AS handlers,
-       r.name,
-       r.email,
-       r.phone,
-       a.tracking_number,
-       a.status                       AS application_status,
-       a.created_at                   AS application_created_at,
-       a.updated_at                   AS application_updated_at
+SELECT
+    ct.id, ct.application_id, ct.registry_id, ct.certification_type, ct.purpose, ct.sections, ct.applicant_name, ct.applicant_email, ct.applicant_phone, ct.applicant_place, ct.file_name, ct.created_at, ct.updated_at,
+    get_application_handlers(a.id) AS handlers,
+    r.name,
+    r.email,
+    r.phone,
+    a.tracking_number,
+    a.status AS application_status,
+    a.created_at AS application_created_at,
+    a.updated_at AS application_updated_at
 FROM certification ct
          JOIN applications a ON a.id = ct.application_id
          JOIN registry r ON ct.registry_id = r.id
-
-WHERE (NOT COALESCE($3::boolean, false)
-    OR CONCAT_WS(
-               ' ',
+WHERE
+    (NOT COALESCE($3::boolean, false) OR
+     CONCAT_WS(' ',
                ct.applicant_name,
                ct.applicant_email,
                ct.applicant_phone,
                a.tracking_number,
                a.type,
                a.status
-       ) ILIKE '%' || $4::text || '%'
-    )
-  AND (
-    (NOT COALESCE($5::boolean, false)
-        OR (
-         a.status = $6
-         ))
-    )
-  AND ($7::timestamp = '0001-01-01 00:00:00' OR ct.created_at >= $7::timestamp)
-  AND ($8::timestamp = '0001-01-01 00:00:00' OR ct.created_at <= $8::timestamp)
+     ) ILIKE '%' || $4::text || '%'
+        )
+  AND (NOT COALESCE($5::boolean, false) OR a.status = $6::text)
+  AND (NOT COALESCE($7::boolean, false) OR r.user_id = $8)
+  AND ($9::timestamp IS NULL OR ct.created_at >= $9::timestamp)
+  AND ($10::timestamp IS NULL OR ct.created_at <= $10::timestamp)
 ORDER BY a.created_at DESC
 LIMIT $1 OFFSET $2
 `
 
 type ListCertificationsParams struct {
-	Limit     int32     `json:"limit"`
-	Offset    int32     `json:"offset"`
-	HasSearch bool      `json:"hasSearch"`
-	Search    string    `json:"search"`
-	HasStatus bool      `json:"hasStatus"`
-	Status    string    `json:"status"`
-	StartDate time.Time `json:"startDate"`
-	EndDate   time.Time `json:"endDate"`
+	Limit     int32         `json:"limit"`
+	Offset    int32         `json:"offset"`
+	HasSearch bool          `json:"hasSearch"`
+	Search    string        `json:"search"`
+	HasStatus bool          `json:"hasStatus"`
+	Status    string        `json:"status"`
+	HasUserID bool          `json:"hasUserId"`
+	UserID    uuid.NullUUID `json:"userId"`
+	StartDate time.Time     `json:"startDate"`
+	EndDate   time.Time     `json:"endDate"`
 }
 
 type ListCertificationsRow struct {
@@ -277,6 +278,8 @@ func (q *Queries) ListCertifications(ctx context.Context, arg ListCertifications
 		arg.Search,
 		arg.HasStatus,
 		arg.Status,
+		arg.HasUserID,
+		arg.UserID,
 		arg.StartDate,
 		arg.EndDate,
 	)
@@ -322,8 +325,8 @@ func (q *Queries) ListCertifications(ctx context.Context, arg ListCertifications
 
 const updateCertificationFileName = `-- name: UpdateCertificationFileName :exec
 UPDATE certification
-SET file_name   = $2,
-    updated_at = now()
+SET file_name = $2,
+    updated_at = CURRENT_TIMESTAMP
 WHERE id = $1
 RETURNING id, application_id, registry_id, certification_type, purpose, sections, applicant_name, applicant_email, applicant_phone, applicant_place, file_name, created_at, updated_at
 `
@@ -339,23 +342,27 @@ func (q *Queries) UpdateCertificationFileName(ctx context.Context, arg UpdateCer
 }
 
 const upsertCertification = `-- name: UpsertCertification :one
-INSERT INTO certification (application_id,
-                           registry_id,
-                           certification_type,
-                           purpose, sections, applicant_name,
-                           applicant_email, applicant_phone,
-                           applicant_place)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO certification (
+    application_id,
+    registry_id,
+    certification_type,
+    purpose,
+    sections,
+    applicant_name,
+    applicant_email,
+    applicant_phone,
+    applicant_place
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT (application_id) DO UPDATE
-    SET applicant_name  = excluded.applicant_name,
+    SET registry_id = excluded.registry_id,
+        certification_type = excluded.certification_type,
+        purpose = excluded.purpose,
+        sections = excluded.sections,
+        applicant_name = excluded.applicant_name,
         applicant_email = excluded.applicant_email,
         applicant_phone = excluded.applicant_phone,
         applicant_place = excluded.applicant_place,
-        certification_type =excluded.certification_type,
-        purpose         = excluded.purpose,
-        sections        = excluded.sections,
-        registry_id     = excluded.registry_id,
-        updated_at      = now()
+        updated_at = CURRENT_TIMESTAMP
 RETURNING id, application_id, registry_id, certification_type, purpose, sections, applicant_name, applicant_email, applicant_phone, applicant_place, file_name, created_at, updated_at
 `
 
