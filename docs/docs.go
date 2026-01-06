@@ -11987,6 +11987,9 @@ const docTemplate = `{
                 "foreignLawName": {
                     "type": "string"
                 },
+                "lawId": {
+                    "type": "string"
+                },
                 "reason": {
                     "type": "string"
                 },
@@ -12025,6 +12028,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "foreignLawName": {
+                    "type": "string"
+                },
+                "lawId": {
                     "type": "string"
                 },
                 "reason": {

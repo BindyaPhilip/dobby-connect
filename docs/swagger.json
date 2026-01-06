@@ -11979,6 +11979,9 @@
                 "foreignLawName": {
                     "type": "string"
                 },
+                "lawId": {
+                    "type": "string"
+                },
                 "reason": {
                     "type": "string"
                 },
@@ -12017,6 +12020,9 @@
                     "type": "string"
                 },
                 "foreignLawName": {
+                    "type": "string"
+                },
+                "lawId": {
                     "type": "string"
                 },
                 "reason": {
