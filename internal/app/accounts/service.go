@@ -112,7 +112,7 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 		newUserArgs.Profile = &auth.ProfileRequest{FirstName: request.FirstName, LastName: request.LastName}
 
 	} else {
-		newUserArgs.Profile = &auth.ProfileRequest{FirstName: request.Name, LastName: ""}
+		newUserArgs.Profile = &auth.ProfileRequest{FirstName: "", LastName: ""}
 	}
 
 	if newUserArgs.Profile == nil {
