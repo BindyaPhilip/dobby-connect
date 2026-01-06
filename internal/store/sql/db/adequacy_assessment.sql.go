@@ -74,7 +74,7 @@ INSERT INTO adequacy_assessment (application_id, registry_id,
                                  created_at,
                                  updated_at)
 VALUES ($1, $2, now(), now())
-RETURNING id, application_id, registry_id, destination_country_id, foreign_law_name, reason, created_at, updated_at
+RETURNING id, application_id, registry_id, destination_country_id, law_id, foreign_law_name, reason, created_at, updated_at
 `
 
 type CreateAdequacyAssessmentParams struct {
@@ -90,6 +90,7 @@ func (q *Queries) CreateAdequacyAssessment(ctx context.Context, arg CreateAdequa
 		&i.ApplicationID,
 		&i.RegistryID,
 		&i.DestinationCountryID,
+		&i.LawID,
 		&i.ForeignLawName,
 		&i.Reason,
 		&i.CreatedAt,
@@ -196,7 +197,7 @@ func (q *Queries) DeleteAdequacyAssessmentSectionById(ctx context.Context, id uu
 }
 
 const getAdequacyAssessmentByTrackingNumber = `-- name: GetAdequacyAssessmentByTrackingNumber :one
-SELECT ads.id, ads.application_id, ads.registry_id, ads.destination_country_id, ads.foreign_law_name, ads.reason, ads.created_at, ads.updated_at,
+SELECT ads.id, ads.application_id, ads.registry_id, ads.destination_country_id, ads.law_id, ads.foreign_law_name, ads.reason, ads.created_at, ads.updated_at,
        a.tracking_number,
        a.status as application_status
 FROM adequacy_assessment ads
@@ -209,6 +210,7 @@ type GetAdequacyAssessmentByTrackingNumberRow struct {
 	ApplicationID        uuid.UUID      `json:"applicationId"`
 	RegistryID           uuid.UUID      `json:"registryId"`
 	DestinationCountryID uuid.UUID      `json:"destinationCountryId"`
+	LawID                uuid.UUID      `json:"lawId"`
 	ForeignLawName       sql.NullString `json:"foreignLawName"`
 	Reason               sql.NullString `json:"reason"`
 	CreatedAt            time.Time      `json:"createdAt"`
@@ -225,6 +227,7 @@ func (q *Queries) GetAdequacyAssessmentByTrackingNumber(ctx context.Context, tra
 		&i.ApplicationID,
 		&i.RegistryID,
 		&i.DestinationCountryID,
+		&i.LawID,
 		&i.ForeignLawName,
 		&i.Reason,
 		&i.CreatedAt,
@@ -260,7 +263,7 @@ func (q *Queries) GetAdequacyAssessmentDueDiligenceByTrackingNumber(ctx context.
 }
 
 const getAdequacyAssessmentFullByTrackingNumber = `-- name: GetAdequacyAssessmentFullByTrackingNumber :one
-SELECT b.id, b.application_id, b.registry_id, b.destination_country_id, b.foreign_law_name, b.reason, b.created_at, b.updated_at,
+SELECT b.id, b.application_id, b.registry_id, b.destination_country_id, b.law_id, b.foreign_law_name, b.reason, b.created_at, b.updated_at,
        r.name,
        r.email,
        r.street_address,
@@ -283,6 +286,7 @@ type GetAdequacyAssessmentFullByTrackingNumberRow struct {
 	ApplicationID        uuid.UUID      `json:"applicationId"`
 	RegistryID           uuid.UUID      `json:"registryId"`
 	DestinationCountryID uuid.UUID      `json:"destinationCountryId"`
+	LawID                uuid.UUID      `json:"lawId"`
 	ForeignLawName       sql.NullString `json:"foreignLawName"`
 	Reason               sql.NullString `json:"reason"`
 	CreatedAt            time.Time      `json:"createdAt"`
@@ -308,6 +312,7 @@ func (q *Queries) GetAdequacyAssessmentFullByTrackingNumber(ctx context.Context,
 		&i.ApplicationID,
 		&i.RegistryID,
 		&i.DestinationCountryID,
+		&i.LawID,
 		&i.ForeignLawName,
 		&i.Reason,
 		&i.CreatedAt,
@@ -359,7 +364,7 @@ func (q *Queries) GetAdequacyAssessmentSectionById(ctx context.Context, id uuid.
 }
 
 const listAdequacyAssessmentApplications = `-- name: ListAdequacyAssessmentApplications :many
-SELECT b.id, b.application_id, b.registry_id, b.destination_country_id, b.foreign_law_name, b.reason, b.created_at, b.updated_at,
+SELECT b.id, b.application_id, b.registry_id, b.destination_country_id, b.law_id, b.foreign_law_name, b.reason, b.created_at, b.updated_at,
        r.name,
        r.email,
        r.street_address,
@@ -417,6 +422,7 @@ type ListAdequacyAssessmentApplicationsRow struct {
 	ApplicationID        uuid.UUID      `json:"applicationId"`
 	RegistryID           uuid.UUID      `json:"registryId"`
 	DestinationCountryID uuid.UUID      `json:"destinationCountryId"`
+	LawID                uuid.UUID      `json:"lawId"`
 	ForeignLawName       sql.NullString `json:"foreignLawName"`
 	Reason               sql.NullString `json:"reason"`
 	CreatedAt            time.Time      `json:"createdAt"`
@@ -459,6 +465,7 @@ func (q *Queries) ListAdequacyAssessmentApplications(ctx context.Context, arg Li
 			&i.ApplicationID,
 			&i.RegistryID,
 			&i.DestinationCountryID,
+			&i.LawID,
 			&i.ForeignLawName,
 			&i.Reason,
 			&i.CreatedAt,
@@ -623,20 +630,22 @@ func (q *Queries) UpdateAdequacyAssessmentSectionById(ctx context.Context, arg U
 
 const upsertAdequacyAssessment = `-- name: UpsertAdequacyAssessment :one
 INSERT INTO adequacy_assessment (application_id,
-                                 registry_id, destination_country_id,foreign_law_name,reason,
+                                 registry_id,law_id, destination_country_id,foreign_law_name,reason,
                                  created_at, updated_at)
-VALUES ($1, $2, $3,$4,$5, now(), now())
+VALUES ($1, $2, $3,$4,$5,$6, now(), now())
 ON CONFLICT (application_id) DO UPDATE
     SET destination_country_id = excluded.destination_country_id,
         foreign_law_name=excluded.foreign_law_name,
         reason = excluded.reason,
+        law_id = excluded.law_id,
         updated_at             = now()
-RETURNING id, application_id, registry_id, destination_country_id, foreign_law_name, reason, created_at, updated_at
+RETURNING id, application_id, registry_id, destination_country_id, law_id, foreign_law_name, reason, created_at, updated_at
 `
 
 type UpsertAdequacyAssessmentParams struct {
 	ApplicationID        uuid.UUID      `json:"applicationId"`
 	RegistryID           uuid.UUID      `json:"registryId"`
+	LawID                uuid.UUID      `json:"lawId"`
 	DestinationCountryID uuid.UUID      `json:"destinationCountryId"`
 	ForeignLawName       sql.NullString `json:"foreignLawName"`
 	Reason               sql.NullString `json:"reason"`
@@ -646,6 +655,7 @@ func (q *Queries) UpsertAdequacyAssessment(ctx context.Context, arg UpsertAdequa
 	row := q.db.QueryRow(ctx, upsertAdequacyAssessment,
 		arg.ApplicationID,
 		arg.RegistryID,
+		arg.LawID,
 		arg.DestinationCountryID,
 		arg.ForeignLawName,
 		arg.Reason,
@@ -656,6 +666,7 @@ func (q *Queries) UpsertAdequacyAssessment(ctx context.Context, arg UpsertAdequa
 		&i.ApplicationID,
 		&i.RegistryID,
 		&i.DestinationCountryID,
+		&i.LawID,
 		&i.ForeignLawName,
 		&i.Reason,
 		&i.CreatedAt,
