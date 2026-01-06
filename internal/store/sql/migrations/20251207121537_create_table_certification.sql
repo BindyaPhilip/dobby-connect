@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS certification
     applicant_email    VARCHAR(255)                   NOT NULL,
     applicant_phone    VARCHAR(50)                    NOT NULL,
     applicant_place    TEXT                    NOT NULL,
+    file_name VARCHAR(200),
     created_at         TIMESTAMPTZ      DEFAULT NOW() NOT NULL,
     updated_at         TIMESTAMPTZ      DEFAULT NOW() NOT NULL,
 

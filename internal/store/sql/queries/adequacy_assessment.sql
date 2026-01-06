@@ -78,7 +78,7 @@ FROM adequacy_assessment_due_diligence asdd
 WHERE a.tracking_number = $1;
 
 -- name: ListAdequacyAssessmentComplianceRequirementByID :many
-SELECT asdd.*,ass.description
+SELECT asdd.*, ass.description
 FROM adequacy_assessment_compliance_requirement asdd
          JOIN adequacy_assessment_sections ass ON asdd.section_id = ass.id
 
@@ -129,11 +129,14 @@ WHERE a.tracking_number = $1;
 
 -- name: UpsertAdequacyAssessment :one
 INSERT INTO adequacy_assessment (application_id,
-                                 registry_id,
+                                 registry_id, destination_country_id,foreign_law_name,reason,
                                  created_at, updated_at)
-VALUES ($1, $2, now(), now())
+VALUES ($1, $2, $3,$4,$5, now(), now())
 ON CONFLICT (application_id) DO UPDATE
-    SET updated_at = now()
+    SET destination_country_id = excluded.destination_country_id,
+        foreign_law_name=excluded.foreign_law_name,
+        reason = excluded.reason,
+        updated_at             = now()
 RETURNING *;
 
 

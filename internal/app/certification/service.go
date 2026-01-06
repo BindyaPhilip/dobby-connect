@@ -153,6 +153,7 @@ func (s service) GetCertification(ctx context.Context, request httpRequests.Page
 		RegistrationNumber: item.PdpoRegistrationNumber,
 		Sections:           sections,
 		Purpose:            item.Purpose,
+		FileName:           utils.SQLNullStringToString(item.FileName),
 		CreatedAt:          item.ApplicationCreatedAt.Format(time.DateTime),
 		UpdatedAt:          item.ApplicationUpdatedAt.Format(time.DateTime),
 	}, nil
@@ -247,6 +248,7 @@ func (s service) FilterCertifications(ctx context.Context, userId string, reques
 			ApplicantPlace:    item.ApplicantPlace,
 			CertificationType: item.CertificationType,
 			Sections:          sections,
+			FileName:          utils.SQLNullStringToString(item.FileName),
 			Purpose:           item.Purpose,
 			Handlers:          item.Handlers,
 			CreatedAt:         item.ApplicationCreatedAt.Format(time.DateTime),

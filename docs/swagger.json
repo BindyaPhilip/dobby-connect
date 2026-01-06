@@ -11973,6 +11973,15 @@
         "internal_app_adequacy_assessment.AssessmentRequirementRequest": {
             "type": "object",
             "properties": {
+                "destinationCountryId": {
+                    "type": "string"
+                },
+                "foreignLawName": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
                 "sections": {
                     "type": "array",
                     "items": {
@@ -12002,6 +12011,15 @@
             "type": "object",
             "properties": {
                 "createdAt": {
+                    "type": "string"
+                },
+                "destinationCountryId": {
+                    "type": "string"
+                },
+                "foreignLawName": {
+                    "type": "string"
+                },
+                "reason": {
                     "type": "string"
                 },
                 "sections": {
@@ -12805,6 +12823,9 @@
                 "email": {
                     "type": "string"
                 },
+                "fileName": {
+                    "type": "string"
+                },
                 "handlers": {},
                 "id": {
                     "type": "string"
@@ -13076,8 +13097,17 @@
         },
         "internal_app_complaints.PersonMakingComplaintRequest": {
             "type": "object",
+            "required": [
+                "countryId"
+            ],
             "properties": {
+                "address": {
+                    "type": "string"
+                },
                 "ageBracket": {
+                    "type": "string"
+                },
+                "countryId": {
                     "type": "string"
                 },
                 "emailAddress": {
@@ -13114,6 +13144,9 @@
             "properties": {
                 "address": {
                     "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse"
+                },
+                "addressDescription": {
+                    "type": "string"
                 },
                 "ageBracket": {
                     "type": "string"

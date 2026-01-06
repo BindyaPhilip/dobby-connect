@@ -11981,6 +11981,15 @@ const docTemplate = `{
         "internal_app_adequacy_assessment.AssessmentRequirementRequest": {
             "type": "object",
             "properties": {
+                "destinationCountryId": {
+                    "type": "string"
+                },
+                "foreignLawName": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
                 "sections": {
                     "type": "array",
                     "items": {
@@ -12010,6 +12019,15 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "createdAt": {
+                    "type": "string"
+                },
+                "destinationCountryId": {
+                    "type": "string"
+                },
+                "foreignLawName": {
+                    "type": "string"
+                },
+                "reason": {
                     "type": "string"
                 },
                 "sections": {
@@ -12813,6 +12831,9 @@ const docTemplate = `{
                 "email": {
                     "type": "string"
                 },
+                "fileName": {
+                    "type": "string"
+                },
                 "handlers": {},
                 "id": {
                     "type": "string"
@@ -13084,8 +13105,17 @@ const docTemplate = `{
         },
         "internal_app_complaints.PersonMakingComplaintRequest": {
             "type": "object",
+            "required": [
+                "countryId"
+            ],
             "properties": {
+                "address": {
+                    "type": "string"
+                },
                 "ageBracket": {
+                    "type": "string"
+                },
+                "countryId": {
                     "type": "string"
                 },
                 "emailAddress": {
@@ -13122,6 +13152,9 @@ const docTemplate = `{
             "properties": {
                 "address": {
                     "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse"
+                },
+                "addressDescription": {
+                    "type": "string"
                 },
                 "ageBracket": {
                     "type": "string"

@@ -28,6 +28,7 @@ type RegistryResponse struct {
 	DateOfEffect       string    `json:"dateOfEffect"`
 	ApplicationID      uuid.UUID `json:"applicationId"`
 	Status             string    `json:"status"`
+	CertificateStatus  string    `json:"cert"`
 	CommencementDate   string    `json:"commencementDate"`
 	CreatedAt          string    `json:"createdAt"`
 	UpdatedAt          string    `json:"updatedAt"`

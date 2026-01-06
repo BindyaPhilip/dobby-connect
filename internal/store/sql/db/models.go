@@ -487,11 +487,14 @@ type Account struct {
 }
 
 type AdequacyAssessment struct {
-	ID            uuid.UUID `json:"id"`
-	ApplicationID uuid.UUID `json:"applicationId"`
-	RegistryID    uuid.UUID `json:"registryId"`
-	CreatedAt     time.Time `json:"createdAt"`
-	UpdatedAt     time.Time `json:"updatedAt"`
+	ID                   uuid.UUID      `json:"id"`
+	ApplicationID        uuid.UUID      `json:"applicationId"`
+	RegistryID           uuid.UUID      `json:"registryId"`
+	DestinationCountryID uuid.UUID      `json:"destinationCountryId"`
+	ForeignLawName       sql.NullString `json:"foreignLawName"`
+	Reason               sql.NullString `json:"reason"`
+	CreatedAt            time.Time      `json:"createdAt"`
+	UpdatedAt            time.Time      `json:"updatedAt"`
 }
 
 type AdequacyAssessmentComplianceRequirement struct {
@@ -722,6 +725,7 @@ type Certification struct {
 	ApplicantEmail    string            `json:"applicantEmail"`
 	ApplicantPhone    string            `json:"applicantPhone"`
 	ApplicantPlace    string            `json:"applicantPlace"`
+	FileName          sql.NullString    `json:"fileName"`
 	CreatedAt         time.Time         `json:"createdAt"`
 	UpdatedAt         time.Time         `json:"updatedAt"`
 }

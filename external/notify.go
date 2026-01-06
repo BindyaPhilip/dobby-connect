@@ -40,6 +40,7 @@ const (
 	TemplateBreachReviewed                 = "breach.reviewed"
 	TemplateBreachQueried                  = "breach.queried"
 	TemplateCertificationApproved          = "certification.approved"
+	TemplateAdequacyAssessmentReviewed     = "adequacy_assessment.reviewed"
 )
 
 type Medium string
