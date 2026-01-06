@@ -110,3 +110,5 @@ DROP TABLE adequacy_assessment;
 DROP TABLE adequacy_assessment_compliance_requirement;
 DROP TABLE adequacy_assessment_due_diligence;
 -- +goose StatementEnd
+
+
