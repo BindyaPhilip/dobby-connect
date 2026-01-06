@@ -333,29 +333,18 @@ func (q *Queries) GetAdequacyAssessmentFullByTrackingNumber(ctx context.Context,
 }
 
 const getAdequacyAssessmentSectionById = `-- name: GetAdequacyAssessmentSectionById :one
-SELECT id,
-       description,
-       status,
-       created_at,
-       updated_at
+SELECT id, description, position, status, created_at, updated_at
 FROM adequacy_assessment_sections
 WHERE id = $1
 `
 
-type GetAdequacyAssessmentSectionByIdRow struct {
-	ID          uuid.UUID `json:"id"`
-	Description string    `json:"description"`
-	Status      string    `json:"status"`
-	CreatedAt   time.Time `json:"createdAt"`
-	UpdatedAt   time.Time `json:"updatedAt"`
-}
-
-func (q *Queries) GetAdequacyAssessmentSectionById(ctx context.Context, id uuid.UUID) (GetAdequacyAssessmentSectionByIdRow, error) {
+func (q *Queries) GetAdequacyAssessmentSectionById(ctx context.Context, id uuid.UUID) (AdequacyAssessmentSection, error) {
 	row := q.db.QueryRow(ctx, getAdequacyAssessmentSectionById, id)
-	var i GetAdequacyAssessmentSectionByIdRow
+	var i AdequacyAssessmentSection
 	err := row.Scan(
 		&i.ID,
 		&i.Description,
+		&i.Position,
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -543,11 +532,7 @@ func (q *Queries) ListAdequacyAssessmentComplianceRequirementByID(ctx context.Co
 }
 
 const listAdequacyAssessmentSections = `-- name: ListAdequacyAssessmentSections :many
-SELECT id,
-       description,
-       status,
-       created_at,
-       updated_at
+SELECT id, description, position, status, created_at, updated_at
 FROM adequacy_assessment_sections
 WHERE (
     $1::text = '' OR
@@ -565,26 +550,19 @@ type ListAdequacyAssessmentSectionsParams struct {
 	Column2 string `json:"column2"`
 }
 
-type ListAdequacyAssessmentSectionsRow struct {
-	ID          uuid.UUID `json:"id"`
-	Description string    `json:"description"`
-	Status      string    `json:"status"`
-	CreatedAt   time.Time `json:"createdAt"`
-	UpdatedAt   time.Time `json:"updatedAt"`
-}
-
-func (q *Queries) ListAdequacyAssessmentSections(ctx context.Context, arg ListAdequacyAssessmentSectionsParams) ([]ListAdequacyAssessmentSectionsRow, error) {
+func (q *Queries) ListAdequacyAssessmentSections(ctx context.Context, arg ListAdequacyAssessmentSectionsParams) ([]AdequacyAssessmentSection, error) {
 	rows, err := q.db.Query(ctx, listAdequacyAssessmentSections, arg.Column1, arg.Column2)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListAdequacyAssessmentSectionsRow
+	var items []AdequacyAssessmentSection
 	for rows.Next() {
-		var i ListAdequacyAssessmentSectionsRow
+		var i AdequacyAssessmentSection
 		if err := rows.Scan(
 			&i.ID,
 			&i.Description,
+			&i.Position,
 			&i.Status,
 			&i.CreatedAt,
 			&i.UpdatedAt,
