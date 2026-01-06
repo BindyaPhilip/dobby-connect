@@ -19,6 +19,7 @@ CREATE TABLE adequacy_assessment
     registry_id    UUID        NOT NULL
         REFERENCES registry (id) ON DELETE CASCADE,
     destination_country_id UUID NOT NULL references admin_units (id) ON DELETE CASCADE,
+    law_id UUID NOT NULL references laws_for_data_collection(id) ON DELETE CASCADE,
     foreign_law_name TEXT,
     reason TEXT,
     created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),

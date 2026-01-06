@@ -104,7 +104,8 @@ func (s service) GetRequirements(ctx context.Context, request httpRequests.Paged
 	return AssessmentRequirementResponse{
 		TrackingNumber:       adq.TrackingNumber,
 		Sections:             sections,
-		DestinationCountryID: adq.DestinationCountryID,
+		DestinationCountryID: adq.DestinationCountryID.String(),
+		LawId:                adq.LawID.String(),
 		ForeignLawName:       utils.SQLNullStringToString(adq.ForeignLawName),
 		Reason:               utils.SQLNullStringToString(adq.Reason),
 		CreatedAt:            adq.CreatedAt.Format(time.DateTime),
@@ -159,12 +160,18 @@ func (s service) SaveRequirements(ctx context.Context, request AssessmentRequire
 		registryID = ads.RegistryID
 		trackingNumber = ads.TrackingNumber
 	}
+	lawId := utils.StringToUUID(request.LawId)
+	law, err := s.db.GetLawForDataCollectionById(ctx, lawId)
+	if err != nil {
+		return "", pkgError.ValidationError[AssessmentRequirementRequest](errors.New("Invalid law id"), request)
+	}
 
 	destinationCountryId := utils.StringToUUID(request.DestinationCountryID)
 	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, destinationCountryId, "COUNTRY")
 	if err != nil {
 		return "", pkgError.ValidationError[AssessmentRequirementRequest](err, request)
 	}
+
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("failed to begin tx: %w", err), request)
@@ -182,6 +189,7 @@ func (s service) SaveRequirements(ctx context.Context, request AssessmentRequire
 	ads, err := qtx.UpsertAdequacyAssessment(ctx, db.UpsertAdequacyAssessmentParams{
 		ApplicationID:        appID,
 		RegistryID:           registryID,
+		LawID:                law.ID,
 		DestinationCountryID: destinationCountryId,
 		ForeignLawName:       utils.StringToNullString(request.ForeignLawName),
 		Reason:               utils.StringToNullString(request.Reason),
@@ -403,19 +411,23 @@ func (s service) FilterAdequacyAssessmentApplications(ctx context.Context, userI
 
 	for _, item := range data {
 		res = append(res, AdequacyAssessmentRowResponse{
-			ID:                item.ID,
-			TrackingNumber:    item.TrackingNumber,
-			ApplicationID:     item.ApplicationID,
-			ApplicationStatus: item.ApplicationStatus,
-			RegistryID:        item.RegistryID,
-			Handlers:          item.Handlers,
-			Name:              item.Name,
-			Email:             item.Email,
-			Phone:             item.Phone,
-			Address:           item.StreetAddress,
-			VillageID:         item.VillageID,
-			CreatedAt:         item.ApplicationCreatedAt.Format(time.DateTime),
-			UpdatedAt:         item.ApplicationUpdatedAt.Format(time.DateTime),
+			ID:                   item.ID,
+			TrackingNumber:       item.TrackingNumber,
+			ApplicationID:        item.ApplicationID,
+			ApplicationStatus:    item.ApplicationStatus,
+			RegistryID:           item.RegistryID,
+			Handlers:             item.Handlers,
+			DestinationCountryID: item.DestinationCountryID.String(),
+			LawId:                item.LawID.String(),
+			ForeignLawName:       utils.SQLNullStringToString(item.ForeignLawName),
+			Reason:               utils.SQLNullStringToString(item.Reason),
+			Name:                 item.Name,
+			Email:                item.Email,
+			Phone:                item.Phone,
+			Address:              item.StreetAddress,
+			VillageID:            item.VillageID,
+			CreatedAt:            item.ApplicationCreatedAt.Format(time.DateTime),
+			UpdatedAt:            item.ApplicationUpdatedAt.Format(time.DateTime),
 		})
 	}
 
