@@ -491,6 +491,7 @@ type AdequacyAssessment struct {
 	ApplicationID        uuid.UUID      `json:"applicationId"`
 	RegistryID           uuid.UUID      `json:"registryId"`
 	DestinationCountryID uuid.UUID      `json:"destinationCountryId"`
+	LawID                uuid.UUID      `json:"lawId"`
 	ForeignLawName       sql.NullString `json:"foreignLawName"`
 	Reason               sql.NullString `json:"reason"`
 	CreatedAt            time.Time      `json:"createdAt"`

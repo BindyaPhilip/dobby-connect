@@ -3,6 +3,7 @@ package adequacy_assessment
 type AssessmentRequirementRequest struct {
 	TrackingNumber       string `json:"trackingNumber"`
 	DestinationCountryID string `json:"destinationCountryId"`
+	LawId                string `json:"lawId"`
 	ForeignLawName       string `json:"foreignLawName"`
 	Reason               string `json:"reason"`
 	Sections             []struct {

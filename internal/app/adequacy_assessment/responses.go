@@ -13,7 +13,8 @@ type ComplianceRequirementSections struct {
 }
 type AssessmentRequirementResponse struct {
 	TrackingNumber       string                          `json:"trackingNumber"`
-	DestinationCountryID uuid.UUID                       `json:"destinationCountryId"`
+	DestinationCountryID string                          `json:"destinationCountryId"`
+	LawId                string                          `json:"lawId"`
 	ForeignLawName       string                          `json:"foreignLawName"`
 	Reason               string                          `json:"reason"`
 	Sections             []ComplianceRequirementSections `json:"sections"`
@@ -35,7 +36,8 @@ type AdequacyAssessmentRowResponse struct {
 	ApplicationID        uuid.UUID   `json:"applicationId"`
 	ApplicationStatus    string      `json:"applicationStatus"`
 	RegistryID           uuid.UUID   `json:"registryId,omitempty"`
-	DestinationCountryID uuid.UUID   `json:"destinationCountryId"`
+	DestinationCountryID string      `json:"destinationCountryId"`
+	LawId                string      `json:"lawId"`
 	ForeignLawName       string      `json:"foreignLawName"`
 	Reason               string      `json:"reason"`
 	Handlers             interface{} `json:"handlers,omitempty"`
