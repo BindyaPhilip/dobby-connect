@@ -722,6 +722,7 @@ type Certification struct {
 	ApplicantEmail    string            `json:"applicantEmail"`
 	ApplicantPhone    string            `json:"applicantPhone"`
 	ApplicantPlace    string            `json:"applicantPlace"`
+	FileName          sql.NullString    `json:"fileName"`
 	CreatedAt         time.Time         `json:"createdAt"`
 	UpdatedAt         time.Time         `json:"updatedAt"`
 }

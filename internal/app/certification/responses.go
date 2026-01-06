@@ -24,6 +24,7 @@ type CertificationResponse struct {
 	RegistrationNumber string               `json:"registrationNumber"`
 	RegistrationDate   string               `json:"registrationDate"`
 	Purpose            string               `json:"purpose"`
+	FileName           string               `json:"fileName"`
 	CreatedAt          string               `json:"createdAt"`
 	UpdatedAt          string               `json:"updatedAt"`
 }

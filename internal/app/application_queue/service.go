@@ -2315,7 +2315,7 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 				Type:        "sign",
 				PropertyKey: "file_cb7090d7f93e4b44beaf1fb33329b455.png",
 
-				Position: "BottomCenter",
+				Position: "TopRight",
 			},
 		},
 	})
@@ -2323,6 +2323,13 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		return pkgError.ValidationError[any](errors.Errorf("FAILED TO SIGN DOCUMENT :%w", err), request)
 	}
 
+	err = qtx.UpdateCertificationFileName(ctx, db.UpdateCertificationFileNameParams{
+		ID:       certification.ID,
+		FileName: utils.StringToNullString(fileName),
+	})
+	if err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("failed to update certificate filename"), request)
+	}
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     app.ID,
 		Status: utils.ApplicationStatusApproved,
