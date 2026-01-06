@@ -1012,6 +1012,7 @@ func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user au
 		"SignatoryName":      user.FirstName,
 		"SignatorySignature": fmt.Sprintf("%s/storage/preview?fileName=%s", s.config.App.Docfy.BaseUrl, signature.FileName),
 	})
+
 	if err != nil {
 		return pkgError.ValidationError[any](fmt.Errorf("failed to generate document: %w", err), request)
 	}
@@ -1034,7 +1035,7 @@ func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user au
 		return pkgError.SQLError[any](fmt.Errorf("unable to update application status: %w", err), request)
 	}
 
-	notificationErr := s.notificationClient.Send(context.Background(), external.NotificationPayload{
+	err = s.notificationClient.Send(context.Background(), external.NotificationPayload{
 		Template: external.TemplateComplianceReviewed,
 		Recipients: []external.Recipient{{
 			Name:  compliance.Name,
@@ -1046,8 +1047,8 @@ func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user au
 		},
 		Attachments: []string{fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName)},
 	})
-	if notificationErr != nil {
-		fmt.Printf("Failed to send notification: %v\n", notificationErr)
+	if err != nil {
+		return pkgError.InternalError[any](err, request)
 	}
 
 	return nil
@@ -1113,7 +1114,7 @@ func (s service) approveDpia(ctx context.Context, qtx *db.Queries, user auth.Use
 		return pkgError.SQLError[any](fmt.Errorf("unable to update application status: %w", err), request)
 	}
 
-	notificationErr := s.notificationClient.Send(context.Background(), external.NotificationPayload{
+	err = s.notificationClient.Send(context.Background(), external.NotificationPayload{
 		Template: external.TemplateDpiaReviewed,
 		Recipients: []external.Recipient{{
 			Name:  dpia.Name,
@@ -1125,8 +1126,8 @@ func (s service) approveDpia(ctx context.Context, qtx *db.Queries, user auth.Use
 		},
 		Attachments: []string{fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName)},
 	})
-	if notificationErr != nil {
-		fmt.Printf("Failed to send notification: %v\n", notificationErr)
+	if err != nil {
+		return pkgError.InternalError[any](err, request)
 	}
 
 	return nil
@@ -2272,7 +2273,7 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
 	}
 
-	_ = s.notificationClient.Send(ctx, external.NotificationPayload{
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateAdequacyAssessmentReviewed,
 		Recipients: []external.Recipient{{
 			Name:  registry.Name,
@@ -2286,6 +2287,9 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),
 		},
 	})
+	if err != nil {
+		return pkgError.InternalError[any](err, request)
+	}
 
 	return nil
 }
@@ -2340,20 +2344,23 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
 	}
 
-	s.notificationClient.Send(ctx, external.NotificationPayload{
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateCertificationApproved,
 		Recipients: []external.Recipient{{
-			Name:  certification.Name,
-			Email: certification.Email,
-			Phone: utils.FormatUgandanNumber(certification.Phone),
+			Name:  certification.ApplicantName,
+			Email: certification.ApplicantEmail,
+			Phone: utils.FormatUgandanNumber(certification.ApplicantPhone),
 		}},
 		Data: map[string]any{
-			"name": certification.Name,
+			"name": certification.ApplicantName,
 		},
 		Attachments: []string{
 			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),
 		},
 	})
+	if err != nil {
+		return pkgError.InternalError[any](err, request)
+	}
 
 	return nil
 }
