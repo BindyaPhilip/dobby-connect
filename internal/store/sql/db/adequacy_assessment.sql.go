@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -73,7 +74,7 @@ INSERT INTO adequacy_assessment (application_id, registry_id,
                                  created_at,
                                  updated_at)
 VALUES ($1, $2, now(), now())
-RETURNING id, application_id, registry_id, created_at, updated_at
+RETURNING id, application_id, registry_id, destination_country_id, foreign_law_name, reason, created_at, updated_at
 `
 
 type CreateAdequacyAssessmentParams struct {
@@ -88,6 +89,9 @@ func (q *Queries) CreateAdequacyAssessment(ctx context.Context, arg CreateAdequa
 		&i.ID,
 		&i.ApplicationID,
 		&i.RegistryID,
+		&i.DestinationCountryID,
+		&i.ForeignLawName,
+		&i.Reason,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -192,7 +196,7 @@ func (q *Queries) DeleteAdequacyAssessmentSectionById(ctx context.Context, id uu
 }
 
 const getAdequacyAssessmentByTrackingNumber = `-- name: GetAdequacyAssessmentByTrackingNumber :one
-SELECT ads.id, ads.application_id, ads.registry_id, ads.created_at, ads.updated_at,
+SELECT ads.id, ads.application_id, ads.registry_id, ads.destination_country_id, ads.foreign_law_name, ads.reason, ads.created_at, ads.updated_at,
        a.tracking_number,
        a.status as application_status
 FROM adequacy_assessment ads
@@ -201,13 +205,16 @@ WHERE a.tracking_number = $1
 `
 
 type GetAdequacyAssessmentByTrackingNumberRow struct {
-	ID                uuid.UUID `json:"id"`
-	ApplicationID     uuid.UUID `json:"applicationId"`
-	RegistryID        uuid.UUID `json:"registryId"`
-	CreatedAt         time.Time `json:"createdAt"`
-	UpdatedAt         time.Time `json:"updatedAt"`
-	TrackingNumber    string    `json:"trackingNumber"`
-	ApplicationStatus string    `json:"applicationStatus"`
+	ID                   uuid.UUID      `json:"id"`
+	ApplicationID        uuid.UUID      `json:"applicationId"`
+	RegistryID           uuid.UUID      `json:"registryId"`
+	DestinationCountryID uuid.UUID      `json:"destinationCountryId"`
+	ForeignLawName       sql.NullString `json:"foreignLawName"`
+	Reason               sql.NullString `json:"reason"`
+	CreatedAt            time.Time      `json:"createdAt"`
+	UpdatedAt            time.Time      `json:"updatedAt"`
+	TrackingNumber       string         `json:"trackingNumber"`
+	ApplicationStatus    string         `json:"applicationStatus"`
 }
 
 func (q *Queries) GetAdequacyAssessmentByTrackingNumber(ctx context.Context, trackingNumber string) (GetAdequacyAssessmentByTrackingNumberRow, error) {
@@ -217,6 +224,9 @@ func (q *Queries) GetAdequacyAssessmentByTrackingNumber(ctx context.Context, tra
 		&i.ID,
 		&i.ApplicationID,
 		&i.RegistryID,
+		&i.DestinationCountryID,
+		&i.ForeignLawName,
+		&i.Reason,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TrackingNumber,
@@ -250,7 +260,7 @@ func (q *Queries) GetAdequacyAssessmentDueDiligenceByTrackingNumber(ctx context.
 }
 
 const getAdequacyAssessmentFullByTrackingNumber = `-- name: GetAdequacyAssessmentFullByTrackingNumber :one
-SELECT b.id, b.application_id, b.registry_id, b.created_at, b.updated_at,
+SELECT b.id, b.application_id, b.registry_id, b.destination_country_id, b.foreign_law_name, b.reason, b.created_at, b.updated_at,
        r.name,
        r.email,
        r.street_address,
@@ -269,22 +279,25 @@ WHERE a.tracking_number = $1
 `
 
 type GetAdequacyAssessmentFullByTrackingNumberRow struct {
-	ID                   uuid.UUID    `json:"id"`
-	ApplicationID        uuid.UUID    `json:"applicationId"`
-	RegistryID           uuid.UUID    `json:"registryId"`
-	CreatedAt            time.Time    `json:"createdAt"`
-	UpdatedAt            time.Time    `json:"updatedAt"`
-	Name                 string       `json:"name"`
-	Email                string       `json:"email"`
-	StreetAddress        string       `json:"streetAddress"`
-	Phone                string       `json:"phone"`
-	VillageID            uuid.UUID    `json:"villageId"`
-	ApplicationID_2      uuid.UUID    `json:"applicationId2"`
-	Handlers             pgtype.JSONB `json:"handlers"`
-	TrackingNumber       string       `json:"trackingNumber"`
-	ApplicationStatus    string       `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time    `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time    `json:"applicationUpdatedAt"`
+	ID                   uuid.UUID      `json:"id"`
+	ApplicationID        uuid.UUID      `json:"applicationId"`
+	RegistryID           uuid.UUID      `json:"registryId"`
+	DestinationCountryID uuid.UUID      `json:"destinationCountryId"`
+	ForeignLawName       sql.NullString `json:"foreignLawName"`
+	Reason               sql.NullString `json:"reason"`
+	CreatedAt            time.Time      `json:"createdAt"`
+	UpdatedAt            time.Time      `json:"updatedAt"`
+	Name                 string         `json:"name"`
+	Email                string         `json:"email"`
+	StreetAddress        string         `json:"streetAddress"`
+	Phone                string         `json:"phone"`
+	VillageID            uuid.UUID      `json:"villageId"`
+	ApplicationID_2      uuid.UUID      `json:"applicationId2"`
+	Handlers             pgtype.JSONB   `json:"handlers"`
+	TrackingNumber       string         `json:"trackingNumber"`
+	ApplicationStatus    string         `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time      `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time      `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) GetAdequacyAssessmentFullByTrackingNumber(ctx context.Context, trackingNumber string) (GetAdequacyAssessmentFullByTrackingNumberRow, error) {
@@ -294,6 +307,9 @@ func (q *Queries) GetAdequacyAssessmentFullByTrackingNumber(ctx context.Context,
 		&i.ID,
 		&i.ApplicationID,
 		&i.RegistryID,
+		&i.DestinationCountryID,
+		&i.ForeignLawName,
+		&i.Reason,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Name,
@@ -343,7 +359,7 @@ func (q *Queries) GetAdequacyAssessmentSectionById(ctx context.Context, id uuid.
 }
 
 const listAdequacyAssessmentApplications = `-- name: ListAdequacyAssessmentApplications :many
-SELECT b.id, b.application_id, b.registry_id, b.created_at, b.updated_at,
+SELECT b.id, b.application_id, b.registry_id, b.destination_country_id, b.foreign_law_name, b.reason, b.created_at, b.updated_at,
        r.name,
        r.email,
        r.street_address,
@@ -397,22 +413,25 @@ type ListAdequacyAssessmentApplicationsParams struct {
 }
 
 type ListAdequacyAssessmentApplicationsRow struct {
-	ID                   uuid.UUID    `json:"id"`
-	ApplicationID        uuid.UUID    `json:"applicationId"`
-	RegistryID           uuid.UUID    `json:"registryId"`
-	CreatedAt            time.Time    `json:"createdAt"`
-	UpdatedAt            time.Time    `json:"updatedAt"`
-	Name                 string       `json:"name"`
-	Email                string       `json:"email"`
-	StreetAddress        string       `json:"streetAddress"`
-	Phone                string       `json:"phone"`
-	VillageID            uuid.UUID    `json:"villageId"`
-	ApplicationID_2      uuid.UUID    `json:"applicationId2"`
-	Handlers             pgtype.JSONB `json:"handlers"`
-	TrackingNumber       string       `json:"trackingNumber"`
-	ApplicationStatus    string       `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time    `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time    `json:"applicationUpdatedAt"`
+	ID                   uuid.UUID      `json:"id"`
+	ApplicationID        uuid.UUID      `json:"applicationId"`
+	RegistryID           uuid.UUID      `json:"registryId"`
+	DestinationCountryID uuid.UUID      `json:"destinationCountryId"`
+	ForeignLawName       sql.NullString `json:"foreignLawName"`
+	Reason               sql.NullString `json:"reason"`
+	CreatedAt            time.Time      `json:"createdAt"`
+	UpdatedAt            time.Time      `json:"updatedAt"`
+	Name                 string         `json:"name"`
+	Email                string         `json:"email"`
+	StreetAddress        string         `json:"streetAddress"`
+	Phone                string         `json:"phone"`
+	VillageID            uuid.UUID      `json:"villageId"`
+	ApplicationID_2      uuid.UUID      `json:"applicationId2"`
+	Handlers             pgtype.JSONB   `json:"handlers"`
+	TrackingNumber       string         `json:"trackingNumber"`
+	ApplicationStatus    string         `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time      `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time      `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) ListAdequacyAssessmentApplications(ctx context.Context, arg ListAdequacyAssessmentApplicationsParams) ([]ListAdequacyAssessmentApplicationsRow, error) {
@@ -439,6 +458,9 @@ func (q *Queries) ListAdequacyAssessmentApplications(ctx context.Context, arg Li
 			&i.ID,
 			&i.ApplicationID,
 			&i.RegistryID,
+			&i.DestinationCountryID,
+			&i.ForeignLawName,
+			&i.Reason,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Name,
@@ -464,7 +486,7 @@ func (q *Queries) ListAdequacyAssessmentApplications(ctx context.Context, arg Li
 }
 
 const listAdequacyAssessmentComplianceRequirementByID = `-- name: ListAdequacyAssessmentComplianceRequirementByID :many
-SELECT asdd.id, asdd.adequacy_assessment_id, asdd.section_id, asdd.applicable_section_ugandan_law, asdd.applicable_section_target_country_law, asdd.detailed_compliance_analysis, asdd.created_at, asdd.updated_at,ass.description
+SELECT asdd.id, asdd.adequacy_assessment_id, asdd.section_id, asdd.applicable_section_ugandan_law, asdd.applicable_section_target_country_law, asdd.detailed_compliance_analysis, asdd.created_at, asdd.updated_at, ass.description
 FROM adequacy_assessment_compliance_requirement asdd
          JOIN adequacy_assessment_sections ass ON asdd.section_id = ass.id
 
@@ -601,26 +623,41 @@ func (q *Queries) UpdateAdequacyAssessmentSectionById(ctx context.Context, arg U
 
 const upsertAdequacyAssessment = `-- name: UpsertAdequacyAssessment :one
 INSERT INTO adequacy_assessment (application_id,
-                                 registry_id,
+                                 registry_id, destination_country_id,foreign_law_name,reason,
                                  created_at, updated_at)
-VALUES ($1, $2, now(), now())
+VALUES ($1, $2, $3,$4,$5, now(), now())
 ON CONFLICT (application_id) DO UPDATE
-    SET updated_at = now()
-RETURNING id, application_id, registry_id, created_at, updated_at
+    SET destination_country_id = excluded.destination_country_id,
+        foreign_law_name=excluded.foreign_law_name,
+        reason = excluded.reason,
+        updated_at             = now()
+RETURNING id, application_id, registry_id, destination_country_id, foreign_law_name, reason, created_at, updated_at
 `
 
 type UpsertAdequacyAssessmentParams struct {
-	ApplicationID uuid.UUID `json:"applicationId"`
-	RegistryID    uuid.UUID `json:"registryId"`
+	ApplicationID        uuid.UUID      `json:"applicationId"`
+	RegistryID           uuid.UUID      `json:"registryId"`
+	DestinationCountryID uuid.UUID      `json:"destinationCountryId"`
+	ForeignLawName       sql.NullString `json:"foreignLawName"`
+	Reason               sql.NullString `json:"reason"`
 }
 
 func (q *Queries) UpsertAdequacyAssessment(ctx context.Context, arg UpsertAdequacyAssessmentParams) (AdequacyAssessment, error) {
-	row := q.db.QueryRow(ctx, upsertAdequacyAssessment, arg.ApplicationID, arg.RegistryID)
+	row := q.db.QueryRow(ctx, upsertAdequacyAssessment,
+		arg.ApplicationID,
+		arg.RegistryID,
+		arg.DestinationCountryID,
+		arg.ForeignLawName,
+		arg.Reason,
+	)
 	var i AdequacyAssessment
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
 		&i.RegistryID,
+		&i.DestinationCountryID,
+		&i.ForeignLawName,
+		&i.Reason,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

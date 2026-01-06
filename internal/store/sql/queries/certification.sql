@@ -110,3 +110,10 @@ FROM certification ct
          JOIN applications a ON a.id = ct.application_id
          JOIN registry r ON ct.registry_id = r.id
 WHERE a.tracking_number = $1;
+
+-- name: UpdateCertificationFileName :exec
+UPDATE certification
+SET file_name   = $2,
+    updated_at = now()
+WHERE id = $1
+RETURNING *;

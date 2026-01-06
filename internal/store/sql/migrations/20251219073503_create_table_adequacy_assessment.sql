@@ -18,6 +18,9 @@ CREATE TABLE adequacy_assessment
         REFERENCES applications (id) ON DELETE CASCADE ON UPDATE CASCADE,
     registry_id    UUID        NOT NULL
         REFERENCES registry (id) ON DELETE CASCADE,
+    destination_country_id UUID NOT NULL references admin_units (id) ON DELETE CASCADE,
+    foreign_law_name TEXT,
+    reason TEXT,
     created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT uq_adequacy_assessment_app_id UNIQUE (application_id)

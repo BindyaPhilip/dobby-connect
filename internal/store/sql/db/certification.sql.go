@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -22,7 +23,7 @@ INSERT INTO certification (application_id,
                            applicant_place)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING
-    id, application_id, registry_id, certification_type, purpose, sections, applicant_name, applicant_email, applicant_phone, applicant_place, created_at, updated_at
+    id, application_id, registry_id, certification_type, purpose, sections, applicant_name, applicant_email, applicant_phone, applicant_place, file_name, created_at, updated_at
 `
 
 type CreateCertificationParams struct {
@@ -61,6 +62,7 @@ func (q *Queries) CreateCertification(ctx context.Context, arg CreateCertificati
 		&i.ApplicantEmail,
 		&i.ApplicantPhone,
 		&i.ApplicantPlace,
+		&i.FileName,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -68,7 +70,7 @@ func (q *Queries) CreateCertification(ctx context.Context, arg CreateCertificati
 }
 
 const getCertificationByTrackingNumber = `-- name: GetCertificationByTrackingNumber :one
-SELECT ct.id, ct.application_id, ct.registry_id, ct.certification_type, ct.purpose, ct.sections, ct.applicant_name, ct.applicant_email, ct.applicant_phone, ct.applicant_place, ct.created_at, ct.updated_at,
+SELECT ct.id, ct.application_id, ct.registry_id, ct.certification_type, ct.purpose, ct.sections, ct.applicant_name, ct.applicant_email, ct.applicant_phone, ct.applicant_place, ct.file_name, ct.created_at, ct.updated_at,
        r.name,
        r.email,
        r.type,
@@ -97,6 +99,7 @@ type GetCertificationByTrackingNumberRow struct {
 	ApplicantEmail         string            `json:"applicantEmail"`
 	ApplicantPhone         string            `json:"applicantPhone"`
 	ApplicantPlace         string            `json:"applicantPlace"`
+	FileName               sql.NullString    `json:"fileName"`
 	CreatedAt              time.Time         `json:"createdAt"`
 	UpdatedAt              time.Time         `json:"updatedAt"`
 	Name                   string            `json:"name"`
@@ -126,6 +129,7 @@ func (q *Queries) GetCertificationByTrackingNumber(ctx context.Context, tracking
 		&i.ApplicantEmail,
 		&i.ApplicantPhone,
 		&i.ApplicantPlace,
+		&i.FileName,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Name,
@@ -194,7 +198,7 @@ func (q *Queries) ListCertificationCount(ctx context.Context, arg ListCertificat
 }
 
 const listCertifications = `-- name: ListCertifications :many
-SELECT ct.id, ct.application_id, ct.registry_id, ct.certification_type, ct.purpose, ct.sections, ct.applicant_name, ct.applicant_email, ct.applicant_phone, ct.applicant_place, ct.created_at, ct.updated_at,
+SELECT ct.id, ct.application_id, ct.registry_id, ct.certification_type, ct.purpose, ct.sections, ct.applicant_name, ct.applicant_email, ct.applicant_phone, ct.applicant_place, ct.file_name, ct.created_at, ct.updated_at,
        get_application_handlers(a.id) AS handlers,
        r.name,
        r.email,
@@ -252,6 +256,7 @@ type ListCertificationsRow struct {
 	ApplicantEmail       string            `json:"applicantEmail"`
 	ApplicantPhone       string            `json:"applicantPhone"`
 	ApplicantPlace       string            `json:"applicantPlace"`
+	FileName             sql.NullString    `json:"fileName"`
 	CreatedAt            time.Time         `json:"createdAt"`
 	UpdatedAt            time.Time         `json:"updatedAt"`
 	Handlers             pgtype.JSONB      `json:"handlers"`
@@ -293,6 +298,7 @@ func (q *Queries) ListCertifications(ctx context.Context, arg ListCertifications
 			&i.ApplicantEmail,
 			&i.ApplicantPhone,
 			&i.ApplicantPlace,
+			&i.FileName,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Handlers,
@@ -314,6 +320,24 @@ func (q *Queries) ListCertifications(ctx context.Context, arg ListCertifications
 	return items, nil
 }
 
+const updateCertificationFileName = `-- name: UpdateCertificationFileName :exec
+UPDATE certification
+SET file_name   = $2,
+    updated_at = now()
+WHERE id = $1
+RETURNING id, application_id, registry_id, certification_type, purpose, sections, applicant_name, applicant_email, applicant_phone, applicant_place, file_name, created_at, updated_at
+`
+
+type UpdateCertificationFileNameParams struct {
+	ID       uuid.UUID      `json:"id"`
+	FileName sql.NullString `json:"fileName"`
+}
+
+func (q *Queries) UpdateCertificationFileName(ctx context.Context, arg UpdateCertificationFileNameParams) error {
+	_, err := q.db.Exec(ctx, updateCertificationFileName, arg.ID, arg.FileName)
+	return err
+}
+
 const upsertCertification = `-- name: UpsertCertification :one
 INSERT INTO certification (application_id,
                            registry_id,
@@ -332,7 +356,7 @@ ON CONFLICT (application_id) DO UPDATE
         sections        = excluded.sections,
         registry_id     = excluded.registry_id,
         updated_at      = now()
-RETURNING id, application_id, registry_id, certification_type, purpose, sections, applicant_name, applicant_email, applicant_phone, applicant_place, created_at, updated_at
+RETURNING id, application_id, registry_id, certification_type, purpose, sections, applicant_name, applicant_email, applicant_phone, applicant_place, file_name, created_at, updated_at
 `
 
 type UpsertCertificationParams struct {
@@ -371,6 +395,7 @@ func (q *Queries) UpsertCertification(ctx context.Context, arg UpsertCertificati
 		&i.ApplicantEmail,
 		&i.ApplicantPhone,
 		&i.ApplicantPlace,
+		&i.FileName,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
