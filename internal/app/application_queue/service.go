@@ -1088,7 +1088,7 @@ func (s service) approveDpia(ctx context.Context, qtx *db.Queries, user auth.Use
 	})
 
 	// Generate document
-	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "DPIA_REPORT", app.TrackingNumber, map[string]interface{}{
+	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "DATA_PROTECTION_AND_IMPACT_ASSESSMENT_REPORT", app.TrackingNumber, map[string]interface{}{
 		"Cover": map[string]interface{}{
 			"Address":     dpia.StreetAddress,
 			"CompanyName": dpia.Name,
