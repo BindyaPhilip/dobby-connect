@@ -1370,7 +1370,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			{
 				Type:        "qr",
 				PropertyKey: fmt.Sprintf("%s/storage/preview/%s", s.config.App.Docfy.BaseUrl, newFileName),
-				Position:    "TopRight",
+				Position:    "BottomCenter",
 				Size:        5},
 		}})
 	if err != nil {
@@ -2321,7 +2321,7 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 				Type:        "sign",
 				PropertyKey: "file_cb7090d7f93e4b44beaf1fb33329b455.png",
 
-				Position: "TopRight",
+				Position: "BottomCenter",
 			},
 		},
 	})
