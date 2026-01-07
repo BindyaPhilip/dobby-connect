@@ -837,7 +837,7 @@ func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.U
 		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
 	}
 
-	_ = s.notificationClient.Send(ctx, external.NotificationPayload{
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateBreachReviewed,
 		Recipients: []external.Recipient{{
 			Name:  utils.SQLNullStringToString(breach.Name),
@@ -851,7 +851,9 @@ func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.U
 			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),
 		},
 	})
-
+	if err != nil {
+		return pkgError.InternalError[any](err, request)
+	}
 	return nil
 }
 
