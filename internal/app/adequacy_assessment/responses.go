@@ -5,6 +5,7 @@ import (
 )
 
 type ComplianceRequirementSections struct {
+	ID                                uuid.UUID `json:"id"`
 	SectionID                         uuid.UUID `json:"sectionId"`
 	SectionDescription                string    `json:"sectionDescription"`
 	ApplicableSectionUgandanLaw       string    `json:"applicableSectionUgandanLaw"`

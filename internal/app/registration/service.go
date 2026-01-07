@@ -1002,8 +1002,6 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 			if err != nil {
 				return RegistrationResponse{}, pkgError.ValidationError[any](err, request)
 			}
-			fmt.Println(dbClassification.ParentID)
-			fmt.Println(dbClassification.Description)
 			classifications = append(classifications, ClassificationResponse{
 				ID:          dbClassification.ID.String(),
 				Description: dbClassification.Description,

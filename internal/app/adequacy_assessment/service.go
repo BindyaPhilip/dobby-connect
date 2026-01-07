@@ -94,7 +94,8 @@ func (s service) GetRequirements(ctx context.Context, request httpRequests.Paged
 	sections := make([]ComplianceRequirementSections, 0)
 	for _, dbSection := range dbSections {
 		sections = append(sections, ComplianceRequirementSections{
-			SectionID:                         dbSection.ID,
+			ID:                                dbSection.ID,
+			SectionID:                         dbSection.SectionID,
 			SectionDescription:                dbSection.Description,
 			ApplicableSectionUgandanLaw:       dbSection.ApplicableSectionUgandanLaw,
 			ApplicableSectionTargetCountryLaw: dbSection.ApplicableSectionTargetCountryLaw,
