@@ -94,7 +94,8 @@ func (s service) GetRequirements(ctx context.Context, request httpRequests.Paged
 	sections := make([]ComplianceRequirementSections, 0)
 	for _, dbSection := range dbSections {
 		sections = append(sections, ComplianceRequirementSections{
-			SectionID:                         dbSection.ID,
+			ID:                                dbSection.ID,
+			SectionID:                         dbSection.SectionID,
 			SectionDescription:                dbSection.Description,
 			ApplicableSectionUgandanLaw:       dbSection.ApplicableSectionUgandanLaw,
 			ApplicableSectionTargetCountryLaw: dbSection.ApplicableSectionTargetCountryLaw,
@@ -105,7 +106,9 @@ func (s service) GetRequirements(ctx context.Context, request httpRequests.Paged
 		TrackingNumber:       adq.TrackingNumber,
 		Sections:             sections,
 		DestinationCountryID: adq.DestinationCountryID.String(),
+		DestinationCountry:   adq.DestinationCountry,
 		LawId:                adq.LawID.String(),
+		LawName:              adq.LawName,
 		ForeignLawName:       utils.SQLNullStringToString(adq.ForeignLawName),
 		Reason:               utils.SQLNullStringToString(adq.Reason),
 		CreatedAt:            adq.CreatedAt.Format(time.DateTime),

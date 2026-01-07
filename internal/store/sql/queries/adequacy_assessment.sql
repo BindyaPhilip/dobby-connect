@@ -113,22 +113,29 @@ WHERE a.tracking_number = $1;
 
 -- name: GetAdequacyAssessmentByTrackingNumber :one
 SELECT ads.*,
+       ldc.name as law_name,
+       au.name as destination_country,
        a.tracking_number,
        a.status as application_status
 FROM adequacy_assessment ads
          JOIN applications a ON ads.application_id = a.id
+         JOIN laws_for_data_collection ldc ON ads.law_id = ldc.id
+         JOIN admin_units au ON au.id = ads.destination_country_id
 WHERE a.tracking_number = $1;
 
 -- name: UpsertAdequacyAssessment :one
 INSERT INTO adequacy_assessment (application_id,
-                                 registry_id,law_id, destination_country_id,foreign_law_name,reason,
+                                 registry_id, law_id,
+                                 destination_country_id,
+                                 foreign_law_name,
+                                 reason,
                                  created_at, updated_at)
-VALUES ($1, $2, $3,$4,$5,$6, now(), now())
+VALUES ($1, $2, $3, $4, $5, $6, now(), now())
 ON CONFLICT (application_id) DO UPDATE
     SET destination_country_id = excluded.destination_country_id,
         foreign_law_name=excluded.foreign_law_name,
-        reason = excluded.reason,
-        law_id = excluded.law_id,
+        reason                 = excluded.reason,
+        law_id                 = excluded.law_id,
         updated_at             = now()
 RETURNING *;
 
