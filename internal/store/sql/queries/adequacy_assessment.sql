@@ -121,7 +121,10 @@ WHERE a.tracking_number = $1;
 
 -- name: UpsertAdequacyAssessment :one
 INSERT INTO adequacy_assessment (application_id,
-                                 registry_id,law_id, destination_country_id,foreign_law_name,reason,
+                                 registry_id,law_id,
+                                 destination_country_id,
+                                 foreign_law_name,
+                                 reason,
                                  created_at, updated_at)
 VALUES ($1, $2, $3,$4,$5,$6, now(), now())
 ON CONFLICT (application_id) DO UPDATE
