@@ -15,6 +15,8 @@ type ComplianceRequirementSections struct {
 type AssessmentRequirementResponse struct {
 	TrackingNumber       string                          `json:"trackingNumber"`
 	DestinationCountryID string                          `json:"destinationCountryId"`
+	DestinationCountry   string                          `json:"destinationCountry"`
+	LawName              string                          `json:"lawName"`
 	LawId                string                          `json:"lawId"`
 	ForeignLawName       string                          `json:"foreignLawName"`
 	Reason               string                          `json:"reason"`
