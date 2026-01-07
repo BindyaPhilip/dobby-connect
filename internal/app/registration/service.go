@@ -997,13 +997,14 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 			if err != nil {
 				return RegistrationResponse{}, pkgError.ValidationError[any](err, request)
 			}
-			if !dbClassification.ParentID.Valid {
-				break
-			}
+			fmt.Println(dbClassification.Description)
 			classifications = append(classifications, ClassificationResponse{
 				ID:          dbClassification.ID.String(),
 				Description: dbClassification.Description,
 			})
+			if !dbClassification.ParentID.Valid {
+				break
+			}
 			classificationId = dbClassification.ParentID.UUID
 		}
 		res.Classifications = classifications
