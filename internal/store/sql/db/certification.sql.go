@@ -156,21 +156,32 @@ SELECT COUNT(*) AS total
 FROM certification ct
          JOIN applications a ON a.id = ct.application_id
          JOIN registry r ON ct.registry_id = r.id
-WHERE
-    (NOT COALESCE($1::boolean, false) OR
-     CONCAT_WS(' ',
+
+WHERE (NOT COALESCE($1::boolean, false)
+    OR CONCAT_WS(
+               ' ',
                ct.applicant_name,
                ct.applicant_email,
                ct.applicant_phone,
                a.tracking_number,
                a.type,
                a.status
-     ) ILIKE '%' || $2::text || '%'
-        )
-  AND (NOT COALESCE($3::boolean, false) OR a.status = $4::text)
-  AND (NOT COALESCE($5::boolean, false) OR r.user_id = $6)
-  AND ($7::timestamp IS NULL OR ct.created_at >= $7::timestamp)
-  AND ($8::timestamp IS NULL OR ct.created_at <= $8::timestamp)
+       ) ILIKE '%' || $2::text || '%'
+    )
+  AND (
+    (NOT COALESCE($3::boolean, false)
+        OR (
+         a.status = $4
+         ))
+    )
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         r.user_id = $6
+         ))
+    )
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR ct.created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR ct.created_at <= $8::timestamp)
 `
 
 type ListCertificationCountParams struct {
@@ -201,34 +212,44 @@ func (q *Queries) ListCertificationCount(ctx context.Context, arg ListCertificat
 }
 
 const listCertifications = `-- name: ListCertifications :many
-SELECT
-    ct.id, ct.application_id, ct.registry_id, ct.certification_type, ct.purpose, ct.sections, ct.applicant_name, ct.applicant_email, ct.applicant_phone, ct.applicant_place, ct.file_name, ct.created_at, ct.updated_at,
-    get_application_handlers(a.id) AS handlers,
-    r.name,
-    r.email,
-    r.phone,
-    a.tracking_number,
-    a.status AS application_status,
-    a.created_at AS application_created_at,
-    a.updated_at AS application_updated_at
+SELECT ct.id, ct.application_id, ct.registry_id, ct.certification_type, ct.purpose, ct.sections, ct.applicant_name, ct.applicant_email, ct.applicant_phone, ct.applicant_place, ct.file_name, ct.created_at, ct.updated_at,
+       get_application_handlers(a.id) AS handlers,
+       r.name,
+       r.email,
+       r.phone,
+       a.tracking_number,
+       a.status                       AS application_status,
+       a.created_at                   AS application_created_at,
+       a.updated_at                   AS application_updated_at
 FROM certification ct
          JOIN applications a ON a.id = ct.application_id
          JOIN registry r ON ct.registry_id = r.id
-WHERE
-    (NOT COALESCE($3::boolean, false) OR
-     CONCAT_WS(' ',
+
+WHERE (NOT COALESCE($3::boolean, false)
+    OR CONCAT_WS(
+               ' ',
                ct.applicant_name,
                ct.applicant_email,
                ct.applicant_phone,
                a.tracking_number,
                a.type,
                a.status
-     ) ILIKE '%' || $4::text || '%'
-        )
-  AND (NOT COALESCE($5::boolean, false) OR a.status = $6::text)
-  AND (NOT COALESCE($7::boolean, false) OR r.user_id = $8)
-  AND ($9::timestamp IS NULL OR ct.created_at >= $9::timestamp)
-  AND ($10::timestamp IS NULL OR ct.created_at <= $10::timestamp)
+       ) ILIKE '%' || $4::text || '%'
+    )
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         a.status = $6
+         ))
+    )
+  AND (
+    (NOT COALESCE($7::boolean, false)
+        OR (
+         r.user_id = $8
+         ))
+    )
+  AND ($9::timestamp = '0001-01-01 00:00:00' OR ct.created_at >= $9::timestamp)
+  AND ($10::timestamp = '0001-01-01 00:00:00' OR ct.created_at <= $10::timestamp)
 ORDER BY a.created_at DESC
 LIMIT $1 OFFSET $2
 `

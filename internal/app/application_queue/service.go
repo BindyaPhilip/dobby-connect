@@ -313,6 +313,9 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 	_ = data.Set(nil)
 	if app.Type == db.ApplicationTypeCOMPLIANCE || app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT {
 		var applicationId uuid.UUID
+		if len(request.Recommendations) < 1 {
+			return "", pkgError.ValidationError[any](errors.New("Recommendations are required while approving"), request)
+		}
 		if app.Type == db.ApplicationTypeCOMPLIANCE {
 			compliance, err := qtx.GetComplainceByTrackingNumber(ctx, app.TrackingNumber)
 			if err != nil {
@@ -834,7 +837,7 @@ func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.U
 		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
 	}
 
-	_ = s.notificationClient.Send(ctx, external.NotificationPayload{
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateBreachReviewed,
 		Recipients: []external.Recipient{{
 			Name:  utils.SQLNullStringToString(breach.Name),
@@ -848,7 +851,9 @@ func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.U
 			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),
 		},
 	})
-
+	if err != nil {
+		return pkgError.InternalError[any](err, request)
+	}
 	return nil
 }
 
