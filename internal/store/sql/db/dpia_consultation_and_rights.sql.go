@@ -12,6 +12,17 @@ import (
 	"github.com/google/uuid"
 )
 
+const deleteDpiaRiskAssessmentConsultationByDpiaID = `-- name: DeleteDpiaRiskAssessmentConsultationByDpiaID :exec
+DELETE
+FROM dpia_consultation_and_rights
+WHERE dpia_id = $1
+`
+
+func (q *Queries) DeleteDpiaRiskAssessmentConsultationByDpiaID(ctx context.Context, dpiaID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteDpiaRiskAssessmentConsultationByDpiaID, dpiaID)
+	return err
+}
+
 const getDpiaConsultationAndRightsByTrackingNumber = `-- name: GetDpiaConsultationAndRightsByTrackingNumber :one
 SELECT dcar.id, dcar.dpia_id, dcar.individual_data_control, dcar.has_sufficient_information_for_transparency, dcar.stakeholder_consultation, dcar.unplanned_consultation_justification, dcar.organization_involvement, dcar.notification_mechanism, dcar.requires_processor_assistance, dcar.requires_expert_assistance, dcar.data_subject_rights, dcar.relies_on_consent, dcar.consent_mechanism, dcar.international_safeguard_mechanisms, dcar.created_at, dcar.updated_at
 FROM dpia_consultation_and_rights dcar

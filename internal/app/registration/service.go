@@ -498,11 +498,16 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
 	}
 
+	classification, err := s.db.GetClassificationById(ctx, classificationId)
+	if err != nil {
+		return "", pkgError.ValidationError[any](errors.New("Selected business classification doesn't exist"), request)
+	}
+
 	registration, err := s.db.UpsertRegistration(ctx, db.UpsertRegistrationParams{
 		ApplicationID:      appID,
 		Email:              request.Email,
 		Phone:              request.Phone,
-		ClassificationID:   utils.NullUUID(classificationId),
+		ClassificationID:   utils.NullUUID(classification.ID),
 		NatureOfBusinessID: utils.NullUUID(natureOfBusinessId),
 		CountryID:          utils.NullUUID(countryId),
 		Address:            utils.StringToNullString(request.Address),
@@ -989,11 +994,6 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		res.Name = fmt.Sprintf("%s %s", individual.FirstName, individual.LastName)
 	}
 
-	root, err := s.db.GetRootClassification(ctx)
-	if err != nil {
-		return RegistrationResponse{}, pkgError.ValidationError[any](err, request)
-	}
-
 	if item.ClassificationID.Valid {
 		classificationId := item.ClassificationID.UUID
 		classifications := make([]ClassificationResponse, 0)
@@ -1006,7 +1006,7 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 				ID:          dbClassification.ID.String(),
 				Description: dbClassification.Description,
 			})
-			if dbClassification.ParentID.Valid && dbClassification.ParentID.UUID == root.ID {
+			if !dbClassification.ParentID.Valid {
 				break
 			}
 			classificationId = dbClassification.ParentID.UUID

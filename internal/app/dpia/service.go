@@ -141,8 +141,24 @@ func (s service) GetScopeOfProcessing(ctx context.Context, request httpRequests.
 		}
 	}
 
+	dbPersonalData, err := s.db.GetDpiaProcessingScopePersonDataByDpiaID(ctx, processingScope.DpiaID)
+	if err != nil {
+		return ScopeOfProcessingResponse{}, pkgError.SQLError[any](err, request)
+	}
+	personalData := make([]utils.SingleDataCategoryResponse, 0)
+
+	for _, pd := range dbPersonalData {
+		options, _ := utils.JSONBToStringSlice(pd.Options)
+		personalData = append(personalData, utils.SingleDataCategoryResponse{
+			ItemId:   pd.DataCollectionID,
+			ItemName: pd.Name,
+			Options:  options,
+		})
+	}
+
 	return ScopeOfProcessingResponse{
 		Id:                                   processingScope.ID,
+		PersonalData:                         personalData,
 		DataProcessingJustification:          processingScope.DataProcessingJustification,
 		DataCollectionFrequency:              processingScope.DataCollectionFrequency,
 		DataCollectionProcedure:              processingScope.DataCollectionProcedure,
@@ -266,7 +282,8 @@ func (s service) GetRiskAssessmentMatrix(ctx context.Context, request httpReques
 	for _, matrix := range dbRiskMatrix {
 		riskMatrix = append(riskMatrix, RiskAssessment{
 			RiskID:          matrix.RiskID.String(),
-			RiskDescription: matrix.Description.String,
+			RiskName:        matrix.Name,
+			RiskDescription: utils.SQLNullStringToString(matrix.Description),
 			LikelyHood:      matrix.LikelyHood,
 			Severity:        matrix.Severity,
 			Overall:         matrix.Overall,
@@ -660,7 +677,7 @@ func (s service) SaveRiskAssessmentMatrix(ctx context.Context, request RiskAsses
 			Action:      ap.Action,
 			Date:        utils.StringToTime(ap.Date),
 			Responsible: ap.Responsible,
-			Status:      ap.Status,
+			Column5:     ap.Status,
 		})
 
 		if err != nil {
@@ -668,7 +685,7 @@ func (s service) SaveRiskAssessmentMatrix(ctx context.Context, request RiskAsses
 		}
 	}
 
-	err = qtx.DeleteDpiaRiskAssessmentActionPlanByDpiaID(ctx, dpia.ID)
+	err = qtx.DeleteDpiaRiskAssessmentConsultationByDpiaID(ctx, dpia.ID)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}

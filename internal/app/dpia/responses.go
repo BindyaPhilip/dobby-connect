@@ -3,6 +3,7 @@ package dpia
 import (
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 )
 
 type BackgroundInformationResponse struct {
@@ -30,17 +31,18 @@ type PrivacyAssessmentResponse struct {
 }
 
 type ScopeOfProcessingResponse struct {
-	Id                                   uuid.UUID                      `json:"id"`
-	DataProcessingJustification          string                         `json:"dataProcessingJustification"`
-	DataCollectionFrequency              db.DpiaDataCollectionFrequency `json:"dataCollectionFrequency"`
-	DataCollectionProcedure              uuid.UUID                      `json:"dataCollectionProcedure"`
-	RetentionPolicy                      string                         `json:"retentionPolicy"`
-	RetentionJustification               string                         `json:"retentionJustification"`
-	GeographicalScopeAndRegulatoryImpact string                         `json:"geographicalScopeAndRegulatoryImpact"`
-	StorageMethodsAndSecurity            string                         `json:"storageMethodsAndSecurity"`
-	ProcessingIntrusivenessAssessment    string                         `json:"processingIntrusivenessAssessment"`
-	CreatedAt                            string                         `json:"createdAt"`
-	UpdatedAt                            string                         `json:"updatedAt"`
+	Id                                   uuid.UUID                          `json:"id"`
+	DataProcessingJustification          string                             `json:"dataProcessingJustification"`
+	PersonalData                         []utils.SingleDataCategoryResponse `json:"personalData"`
+	DataCollectionFrequency              db.DpiaDataCollectionFrequency     `json:"dataCollectionFrequency"`
+	DataCollectionProcedure              uuid.UUID                          `json:"dataCollectionProcedure"`
+	RetentionPolicy                      string                             `json:"retentionPolicy"`
+	RetentionJustification               string                             `json:"retentionJustification"`
+	GeographicalScopeAndRegulatoryImpact string                             `json:"geographicalScopeAndRegulatoryImpact"`
+	StorageMethodsAndSecurity            string                             `json:"storageMethodsAndSecurity"`
+	ProcessingIntrusivenessAssessment    string                             `json:"processingIntrusivenessAssessment"`
+	CreatedAt                            string                             `json:"createdAt"`
+	UpdatedAt                            string                             `json:"updatedAt"`
 }
 
 type NatureOfDataProcessingResponse struct {
