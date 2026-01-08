@@ -283,7 +283,7 @@ CREATE TABLE dpia_risk_assessment_action_plan_and_progress
     date        DATE         NOT NULL,
     responsible TEXT NOT NULL,
     status      VARCHAR(12)  NOT NULL
-        CHECK (status IN ('NOT_STARTED', 'IN_PROGRESS', 'COMPLETED','CANCELLED','ON_HOLD')),
+        CHECK (status IN ('NOT_STARTED', 'IN_PROGRESS', 'COMPLETED','CANCELLED','ON_HOLD')) DEFAULT 'NOT_STARTED',
     created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     updated_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );

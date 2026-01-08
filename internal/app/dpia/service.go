@@ -677,7 +677,7 @@ func (s service) SaveRiskAssessmentMatrix(ctx context.Context, request RiskAsses
 			Action:      ap.Action,
 			Date:        utils.StringToTime(ap.Date),
 			Responsible: ap.Responsible,
-			Status:      ap.Status,
+			Column5:     ap.Status,
 		})
 
 		if err != nil {

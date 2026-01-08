@@ -19,16 +19,16 @@ INSERT INTO dpia_risk_assessment_action_plan_and_progress (dpia_id,
                                                            date,
                                                            responsible,
                                                            status)
-VALUES ($1, $2, $3, $4, $5)
+VALUES ($1, $2, $3, $4, COALESCE($5,'NOT_STARTED'))
 RETURNING id, dpia_id, action, date, responsible, status, created_at, updated_at
 `
 
 type CreateDpiaRiskAssessmentActionPlanAndProgressParams struct {
-	DpiaID      uuid.UUID `json:"dpiaId"`
-	Action      string    `json:"action"`
-	Date        time.Time `json:"date"`
-	Responsible string    `json:"responsible"`
-	Status      string    `json:"status"`
+	DpiaID      uuid.UUID   `json:"dpiaId"`
+	Action      string      `json:"action"`
+	Date        time.Time   `json:"date"`
+	Responsible string      `json:"responsible"`
+	Column5     interface{} `json:"column5"`
 }
 
 func (q *Queries) CreateDpiaRiskAssessmentActionPlanAndProgress(ctx context.Context, arg CreateDpiaRiskAssessmentActionPlanAndProgressParams) (DpiaRiskAssessmentActionPlanAndProgress, error) {
@@ -37,7 +37,7 @@ func (q *Queries) CreateDpiaRiskAssessmentActionPlanAndProgress(ctx context.Cont
 		arg.Action,
 		arg.Date,
 		arg.Responsible,
-		arg.Status,
+		arg.Column5,
 	)
 	var i DpiaRiskAssessmentActionPlanAndProgress
 	err := row.Scan(
