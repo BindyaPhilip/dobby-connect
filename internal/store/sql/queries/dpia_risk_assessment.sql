@@ -45,7 +45,7 @@ INSERT INTO dpia_risk_assessment_action_plan_and_progress (dpia_id,
                                                            date,
                                                            responsible,
                                                            status)
-VALUES ($1, $2, $3, $4, $5)
+VALUES ($1, $2, $3, $4, COALESCE($5,'NOT_STARTED'))
 RETURNING *;
 
 -- name: GetDpiaRiskAssessmentActionPlanAndProgressByDpiaID :many
