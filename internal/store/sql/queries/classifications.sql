@@ -18,13 +18,10 @@ SELECT *
 FROM classifications
 WHERE
     (NOT @has_parent_id OR parent_id = @parent_id)
+  AND (@has_parent_id OR parent_id IS NULL)
   AND
     (NOT @has_status OR status = @status)
 ORDER BY description;
-
--- name: GetRootClassification :one
-    SELECT * FROM classifications WHERE parent_id IS NULL LIMIT 1;
-
 
 -- name: GetClassificationById :one
 SELECT *
