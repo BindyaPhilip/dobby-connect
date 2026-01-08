@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/configurations"
 	"math"
 	"strings"
 	"time"
@@ -996,14 +997,17 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 
 	if item.ClassificationID.Valid {
 		classificationId := item.ClassificationID.UUID
-		classifications := make([]ClassificationResponse, 0)
+		classifications := make([]configurations.ClassificationResponse, 0)
 		for {
 			dbClassification, err := s.db.GetClassificationById(ctx, classificationId)
 			if err != nil {
 				return RegistrationResponse{}, pkgError.ValidationError[any](err, request)
 			}
-			classifications = append(classifications, ClassificationResponse{
-				ID:          dbClassification.ID.String(),
+			classifications = append(classifications, configurations.ClassificationResponse{
+				Id:          dbClassification.ID,
+				Code:        dbClassification.Code,
+				ParentId:    dbClassification.ParentID,
+				Status:      dbClassification.Status,
 				Description: dbClassification.Description,
 			})
 			if !dbClassification.ParentID.Valid {
