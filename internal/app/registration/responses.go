@@ -2,6 +2,7 @@ package registration
 
 import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/addresses"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/configurations"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 )
 
@@ -11,43 +12,38 @@ type ApiResponse struct {
 	Data    interface{} `json:"data"`
 }
 
-type ClassificationResponse struct {
-	ID          string `json:"id"`
-	Description string `json:"description"`
-}
-
 type RegistrationResponse struct {
-	ID                 string                    `json:"id"`
-	ApplicationId      string                    `json:"applicationId"`
-	TrackingNumber     string                    `json:"trackingNumber"`
-	RegistrationNumber string                    `json:"registrationNumber,omitempty"`
-	EntityType         string                    `json:"entityType,omitempty"`
-	Name               string                    `json:"name"`
-	OrganizationName   string                    `json:"organizationName,omitempty"`
-	IdNumber           string                    `json:"idNumber,omitempty"`
-	IdType             string                    `json:"idType,omitempty"`
-	FirstName          string                    `json:"firstName,omitempty"`
-	LastName           string                    `json:"lastName,omitempty"`
-	Status             string                    `json:"status"`
-	Email              string                    `json:"email"`
-	Phone              string                    `json:"phone"`
-	ClassificationId   string                    `json:"classificationId"`
-	Classifications    []ClassificationResponse  `json:"classifications"`
-	PrimaryRegulatorId string                    `json:"primaryRegulatorId"`
-	PrimaryRegulator   string                    `json:"primaryRegulator"`
-	IsBanking          bool                      `json:"isBanking"`
-	VillageId          string                    `json:"villageId"`
-	CountryId          string                    `json:"countryId"`
-	AddressDescription string                    `json:"addressDescription"`
-	Address            addresses.AddressResponse `json:"address"`
-	NationalityId      string                    `json:"nationalityId"`
-	StreetAddress      string                    `json:"streetAddress"`
-	Category           []string                  `json:"category"`
-	NatureOfBusinessId string                    `json:"natureOfBusinessId"`
-	NatureOfBusiness   string                    `json:"natureOfBusiness"`
-	Type               string                    `json:"type"`
-	CreatedAt          string                    `json:"createdAt"`
-	UpdatedAt          string                    `json:"updatedAt"`
+	ID                 string                                  `json:"id"`
+	ApplicationId      string                                  `json:"applicationId"`
+	TrackingNumber     string                                  `json:"trackingNumber"`
+	RegistrationNumber string                                  `json:"registrationNumber,omitempty"`
+	EntityType         string                                  `json:"entityType,omitempty"`
+	Name               string                                  `json:"name"`
+	OrganizationName   string                                  `json:"organizationName,omitempty"`
+	IdNumber           string                                  `json:"idNumber,omitempty"`
+	IdType             string                                  `json:"idType,omitempty"`
+	FirstName          string                                  `json:"firstName,omitempty"`
+	LastName           string                                  `json:"lastName,omitempty"`
+	Status             string                                  `json:"status"`
+	Email              string                                  `json:"email"`
+	Phone              string                                  `json:"phone"`
+	ClassificationId   string                                  `json:"classificationId"`
+	Classifications    []configurations.ClassificationResponse `json:"classifications"`
+	PrimaryRegulatorId string                                  `json:"primaryRegulatorId"`
+	PrimaryRegulator   string                                  `json:"primaryRegulator"`
+	IsBanking          bool                                    `json:"isBanking"`
+	VillageId          string                                  `json:"villageId"`
+	CountryId          string                                  `json:"countryId"`
+	AddressDescription string                                  `json:"addressDescription"`
+	Address            addresses.AddressResponse               `json:"address"`
+	NationalityId      string                                  `json:"nationalityId"`
+	StreetAddress      string                                  `json:"streetAddress"`
+	Category           []string                                `json:"category"`
+	NatureOfBusinessId string                                  `json:"natureOfBusinessId"`
+	NatureOfBusiness   string                                  `json:"natureOfBusiness"`
+	Type               string                                  `json:"type"`
+	CreatedAt          string                                  `json:"createdAt"`
+	UpdatedAt          string                                  `json:"updatedAt"`
 }
 
 type RegistrationRowResponse struct {
