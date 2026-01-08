@@ -199,6 +199,37 @@ CREATE TABLE dpia_risks
     updated_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
+INSERT INTO dpia_risks (name, position, description, status)
+VALUES
+    ('Covert Surveillance (including ad tech and online tracking)', 1, NULL, 'ACTIVE'),
+    ('Individual Identification', 2, NULL, 'ACTIVE'),
+    ('Illegal Processing', 3, NULL, 'ACTIVE'),
+    ('Lack of Transparency in processing', 4, NULL, 'ACTIVE'),
+    ('Incompatible purposes (secondary usages)', 5, NULL, 'ACTIVE'),
+    ('Excessive Information capture', 6, NULL, 'ACTIVE'),
+    ('Incomplete or inaccurate Information Capture (distortion)', 7, NULL, 'ACTIVE'),
+    ('Irrelevant Information Capture', 8, NULL, 'ACTIVE'),
+    ('Data held past purpose (retention)', 9, NULL, 'ACTIVE'),
+    ('Insecure data', 10, 'Sub-risks: - Confidentiality (Disclosure) - Integrity (Damage) - Availability (Disruption)', 'ACTIVE'),
+    ('Risks associated with third party hosting', 11, NULL, 'ACTIVE'),
+    ('Risks associated with third party access', 12, 'Sub-risks: - Authorized Disclosures - Unauthorized Disclosures', 'ACTIVE'),
+    ('Risks associated with Privacy rights in International/Cross Border Transfers', 13, 'Directions: - Uganda to Rest of World - Rest of World to Uganda - Uganda to EEA - EEA to Uganda - Other', 'ACTIVE'),
+    ('Risks to facilitating individuals Rights', 14, 'Rights: - Transparency - Access - Erasure - Rectification - Purpose Objection - Consent withdrawal - Purpose Restriction - Automated Processing - Complaints', 'ACTIVE'),
+    ('Privacy by Design risks', 15, NULL, 'ACTIVE'),
+    ('Privacy by Default risks', 16, NULL, 'ACTIVE'),
+    ('Business Risks (contractual failure, regulatory and courts of law fine)', 17, NULL, 'ACTIVE'),
+    ('Unethical processing', 18, NULL, 'ACTIVE'),
+    ('Discrimination or Exclusion', 19, NULL, 'ACTIVE'),
+    ('Identity Theft (appropriation)', 20, NULL, 'ACTIVE'),
+    ('Loss of individual reputation/defamation', 21, NULL, 'ACTIVE'),
+    ('Loss of control of data', 22, NULL, 'ACTIVE'),
+    ('Re-identification', 23, NULL, 'ACTIVE'),
+    ('Social damages (relationship harms, embarrassment)', 24, NULL, 'ACTIVE'),
+    ('Profiling and data aggregation risks', 25, NULL, 'ACTIVE'),
+    ('Privacy disruption (interference with home life, such as Marketing interruptions)', 26, NULL, 'ACTIVE'),
+    ('Decisional Interference', 27, NULL, 'ACTIVE'),
+    ('False self-representation (included in incorrect categories because of research in religion, illness etc)', 28, NULL, 'ACTIVE');
+
 CREATE TABLE dpia_risk_assessment_matrix
 (
     id          UUID PRIMARY KEY     DEFAULT gen_random_uuid(),

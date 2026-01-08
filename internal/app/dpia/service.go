@@ -141,8 +141,24 @@ func (s service) GetScopeOfProcessing(ctx context.Context, request httpRequests.
 		}
 	}
 
+	dbPersonalData, err := s.db.GetDpiaProcessingScopePersonDataByDpiaID(ctx, processingScope.DpiaID)
+	if err != nil {
+		return ScopeOfProcessingResponse{}, pkgError.SQLError[any](err, request)
+	}
+	personalData := make([]utils.SingleDataCategoryResponse, 0)
+
+	for _, pd := range dbPersonalData {
+		options, _ := utils.JSONBToStringSlice(pd.Options)
+		personalData = append(personalData, utils.SingleDataCategoryResponse{
+			ItemId:   pd.DataCollectionID,
+			ItemName: pd.Name,
+			Options:  options,
+		})
+	}
+
 	return ScopeOfProcessingResponse{
 		Id:                                   processingScope.ID,
+		PersonalData:                         personalData,
 		DataProcessingJustification:          processingScope.DataProcessingJustification,
 		DataCollectionFrequency:              processingScope.DataCollectionFrequency,
 		DataCollectionProcedure:              processingScope.DataCollectionProcedure,
