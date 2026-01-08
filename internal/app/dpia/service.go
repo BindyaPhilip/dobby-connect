@@ -282,7 +282,8 @@ func (s service) GetRiskAssessmentMatrix(ctx context.Context, request httpReques
 	for _, matrix := range dbRiskMatrix {
 		riskMatrix = append(riskMatrix, RiskAssessment{
 			RiskID:          matrix.RiskID.String(),
-			RiskDescription: matrix.Description.String,
+			RiskName:        matrix.Name,
+			RiskDescription: utils.SQLNullStringToString(matrix.Description),
 			LikelyHood:      matrix.LikelyHood,
 			Severity:        matrix.Severity,
 			Overall:         matrix.Overall,

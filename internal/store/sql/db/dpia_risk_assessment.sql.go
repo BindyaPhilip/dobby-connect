@@ -301,7 +301,7 @@ func (q *Queries) GetDpiaRiskAssessmentConsultationByDpiaID(ctx context.Context,
 }
 
 const getDpiaRiskAssessmentMatrixByDpiaID = `-- name: GetDpiaRiskAssessmentMatrixByDpiaID :many
-SELECT dram.id, dram.dpia_id, dram.risk_id, dram.likely_hood, dram.severity, dram.overall, dram.created_at, dram.updated_at,dr.description
+SELECT dram.id, dram.dpia_id, dram.risk_id, dram.likely_hood, dram.severity, dram.overall, dram.created_at, dram.updated_at,dr.name,dr.description
 FROM dpia_risk_assessment_matrix dram
 JOIN dpia_risks dr on dram.risk_id = dr.id
 WHERE dpia_id = $1
@@ -316,6 +316,7 @@ type GetDpiaRiskAssessmentMatrixByDpiaIDRow struct {
 	Overall     int64          `json:"overall"`
 	CreatedAt   time.Time      `json:"createdAt"`
 	UpdatedAt   time.Time      `json:"updatedAt"`
+	Name        string         `json:"name"`
 	Description sql.NullString `json:"description"`
 }
 
@@ -337,6 +338,7 @@ func (q *Queries) GetDpiaRiskAssessmentMatrixByDpiaID(ctx context.Context, dpiaI
 			&i.Overall,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Name,
 			&i.Description,
 		); err != nil {
 			return nil, err
