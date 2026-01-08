@@ -685,7 +685,7 @@ func (s service) SaveRiskAssessmentMatrix(ctx context.Context, request RiskAsses
 		}
 	}
 
-	err = qtx.DeleteDpiaRiskAssessmentActionPlanByDpiaID(ctx, dpia.ID)
+	err = qtx.DeleteDpiaRiskAssessmentConsultationByDpiaID(ctx, dpia.ID)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
