@@ -59,11 +59,16 @@ func (q *Queries) CreateIndividualBasicDetails(ctx context.Context, arg CreateIn
 }
 
 const existsIndividualBasicDetailByRegistrationNumber = `-- name: ExistsIndividualBasicDetailByRegistrationNumber :one
-SELECT EXISTS(SELECT 1 FROM individual_basic_details WHERE id_number = $1)
+SELECT EXISTS(SELECT 1 FROM individual_basic_details WHERE id_number = $1 AND registration_id != $2)
 `
 
-func (q *Queries) ExistsIndividualBasicDetailByRegistrationNumber(ctx context.Context, idNumber string) (bool, error) {
-	row := q.db.QueryRow(ctx, existsIndividualBasicDetailByRegistrationNumber, idNumber)
+type ExistsIndividualBasicDetailByRegistrationNumberParams struct {
+	IDNumber       string    `json:"idNumber"`
+	RegistrationID uuid.UUID `json:"registrationId"`
+}
+
+func (q *Queries) ExistsIndividualBasicDetailByRegistrationNumber(ctx context.Context, arg ExistsIndividualBasicDetailByRegistrationNumberParams) (bool, error) {
+	row := q.db.QueryRow(ctx, existsIndividualBasicDetailByRegistrationNumber, arg.IDNumber, arg.RegistrationID)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err

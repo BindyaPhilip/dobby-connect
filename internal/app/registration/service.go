@@ -472,16 +472,6 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		return "", pkgError.SQLError[IndividualRegistrationRequest](err, request)
 	}
 
-	if request.IdNumber != "" && app.Type == db.ApplicationTypeREGISTRATION {
-		exists, err := s.db.ExistsIndividualBasicDetailByRegistrationNumber(ctx, request.IdNumber)
-		if err != nil {
-			return "", pkgError.SQLError[IndividualRegistrationRequest](err, request)
-		}
-		if exists {
-			return "", pkgError.ValidationError[IndividualRegistrationRequest](errors.New("ID number is already in use"), request)
-		}
-	}
-
 	countryId := utils.StringToUUID(request.CountryID)
 	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId, "COUNTRY")
 	if err != nil {
@@ -529,6 +519,18 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
+	}
+
+	if request.IdNumber != "" && app.Type == db.ApplicationTypeREGISTRATION {
+		exists, err := s.db.ExistsIndividualBasicDetailByRegistrationNumber(ctx, db.ExistsIndividualBasicDetailByRegistrationNumberParams{
+			RegistrationID: registration.ID,
+		})
+		if err != nil {
+			return "", pkgError.SQLError[IndividualRegistrationRequest](err, request)
+		}
+		if exists {
+			return "", pkgError.ValidationError[IndividualRegistrationRequest](errors.New("ID number is already in use"), request)
+		}
 	}
 
 	byRegId, err := s.db.FindIndividualByRegistrationId(ctx, registration.ID)
@@ -704,16 +706,6 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 		return "", pkgError.SQLError[EntityRegistrationRequest](err, request)
 	}
 
-	if request.RegistrationNumber != "" && app.Type == db.ApplicationTypeREGISTRATION {
-		exists, err := s.db.ExistsEntityBasicDetailByRegistrationNumber(ctx, utils.StringToNullString(request.RegistrationNumber))
-		if err != nil {
-			return "", pkgError.SQLError[IndividualRegistrationRequest](err, request)
-		}
-		if exists {
-			return "", pkgError.ValidationError[IndividualRegistrationRequest](errors.New("Entity registration number is already in use"), request)
-		}
-	}
-
 	nationalityID := utils.StringToUUID(request.NationalityId)
 	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, nationalityID, "COUNTRY")
 	if err != nil {
@@ -739,6 +731,19 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 
 	if err != nil {
 		return "", pkgError.SQLError[EntityRegistrationRequest](err, request)
+	}
+	if request.RegistrationNumber != "" && app.Type == db.ApplicationTypeREGISTRATION {
+		exists, err := s.db.ExistsEntityBasicDetailByRegistrationNumber(ctx,
+			db.ExistsEntityBasicDetailByRegistrationNumberParams{
+				RegistrationID:     registration.ID,
+				RegistrationNumber: utils.StringToNullString(request.RegistrationNumber),
+			})
+		if err != nil {
+			return "", pkgError.SQLError[IndividualRegistrationRequest](err, request)
+		}
+		if exists {
+			return "", pkgError.ValidationError[IndividualRegistrationRequest](errors.New("Entity registration number is already in use"), request)
+		}
 	}
 
 	_, err = s.db.UpsertEntityBasicDetail(ctx, db.UpsertEntityBasicDetailParams{
