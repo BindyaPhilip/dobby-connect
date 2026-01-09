@@ -1161,6 +1161,18 @@ type DpiaRiskAssessmentMatrix struct {
 	UpdatedAt  time.Time `json:"updatedAt"`
 }
 
+type DpiaRiskMitigationMeasure struct {
+	ID                uuid.UUID `json:"id"`
+	DpiaID            uuid.UUID `json:"dpiaId"`
+	RiskReference     string    `json:"riskReference"`
+	MitigationControl string    `json:"mitigationControl"`
+	Effect            string    `json:"effect"`
+	ResidualRisk      string    `json:"residualRisk"`
+	Status            string    `json:"status"`
+	CreatedAt         time.Time `json:"createdAt"`
+	UpdatedAt         time.Time `json:"updatedAt"`
+}
+
 type DpiaSignOffAndRecordOutcome struct {
 	ID                         uuid.UUID      `json:"id"`
 	DpiaID                     uuid.UUID      `json:"dpiaId"`

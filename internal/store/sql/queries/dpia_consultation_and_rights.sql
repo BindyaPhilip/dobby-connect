@@ -40,8 +40,3 @@ FROM dpia_consultation_and_rights dcar
          JOIN data_protection_impact_assessment dpia ON dcar.dpia_id = dpia.id
          JOIN applications a ON dpia.application_id = a.id
 WHERE a.tracking_number = $1;
-
--- name: DeleteDpiaRiskAssessmentConsultationByDpiaID :exec
-DELETE
-FROM dpia_consultation_and_rights
-WHERE dpia_id = $1;

@@ -208,6 +208,50 @@ func (q *Queries) CreateDpiaRiskAssessmentSignOffAndRecordOutcome(ctx context.Co
 	return i, err
 }
 
+const createDpiaRiskMitigationMeasure = `-- name: CreateDpiaRiskMitigationMeasure :one
+INSERT INTO dpia_risk_mitigation_measures (dpia_id,
+                                           risk_reference,
+                                           mitigation_control,
+                                           residual_risk,
+                                           effect,
+                                         status)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, dpia_id, risk_reference, mitigation_control, effect, residual_risk, status, created_at, updated_at
+`
+
+type CreateDpiaRiskMitigationMeasureParams struct {
+	DpiaID            uuid.UUID `json:"dpiaId"`
+	RiskReference     string    `json:"riskReference"`
+	MitigationControl string    `json:"mitigationControl"`
+	ResidualRisk      string    `json:"residualRisk"`
+	Effect            string    `json:"effect"`
+	Status            string    `json:"status"`
+}
+
+func (q *Queries) CreateDpiaRiskMitigationMeasure(ctx context.Context, arg CreateDpiaRiskMitigationMeasureParams) (DpiaRiskMitigationMeasure, error) {
+	row := q.db.QueryRow(ctx, createDpiaRiskMitigationMeasure,
+		arg.DpiaID,
+		arg.RiskReference,
+		arg.MitigationControl,
+		arg.ResidualRisk,
+		arg.Effect,
+		arg.Status,
+	)
+	var i DpiaRiskMitigationMeasure
+	err := row.Scan(
+		&i.ID,
+		&i.DpiaID,
+		&i.RiskReference,
+		&i.MitigationControl,
+		&i.Effect,
+		&i.ResidualRisk,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const deleteDpiaRiskAssessmentActionPlanByDpiaID = `-- name: DeleteDpiaRiskAssessmentActionPlanByDpiaID :exec
 DELETE
 FROM dpia_risk_assessment_action_plan_and_progress
@@ -219,6 +263,16 @@ func (q *Queries) DeleteDpiaRiskAssessmentActionPlanByDpiaID(ctx context.Context
 	return err
 }
 
+const deleteDpiaRiskAssessmentConsultationByDpiaID = `-- name: DeleteDpiaRiskAssessmentConsultationByDpiaID :exec
+DELETE FROM dpia_risk_assessment_consultations
+WHERE dpia_id = $1
+`
+
+func (q *Queries) DeleteDpiaRiskAssessmentConsultationByDpiaID(ctx context.Context, dpiaID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteDpiaRiskAssessmentConsultationByDpiaID, dpiaID)
+	return err
+}
+
 const deleteDpiaRiskAssessmentMatrixByDpiaID = `-- name: DeleteDpiaRiskAssessmentMatrixByDpiaID :exec
 DELETE
 FROM dpia_risk_assessment_matrix
@@ -227,6 +281,17 @@ WHERE dpia_id = $1
 
 func (q *Queries) DeleteDpiaRiskAssessmentMatrixByDpiaID(ctx context.Context, dpiaID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteDpiaRiskAssessmentMatrixByDpiaID, dpiaID)
+	return err
+}
+
+const deleteDpiaRiskMitigationMeasureByDpiaID = `-- name: DeleteDpiaRiskMitigationMeasureByDpiaID :exec
+DELETE
+FROM dpia_risk_mitigation_measures
+WHERE dpia_id = $1
+`
+
+func (q *Queries) DeleteDpiaRiskMitigationMeasureByDpiaID(ctx context.Context, dpiaID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteDpiaRiskMitigationMeasureByDpiaID, dpiaID)
 	return err
 }
 
@@ -304,7 +369,7 @@ const getDpiaRiskAssessmentMatrixByDpiaID = `-- name: GetDpiaRiskAssessmentMatri
 SELECT dram.id, dram.dpia_id, dram.risk_id, dram.likely_hood, dram.severity, dram.overall, dram.created_at, dram.updated_at,dr.name,dr.description
 FROM dpia_risk_assessment_matrix dram
 JOIN dpia_risks dr on dram.risk_id = dr.id
-WHERE dpia_id = $1
+WHERE dram.dpia_id = $1
 `
 
 type GetDpiaRiskAssessmentMatrixByDpiaIDRow struct {
@@ -340,6 +405,42 @@ func (q *Queries) GetDpiaRiskAssessmentMatrixByDpiaID(ctx context.Context, dpiaI
 			&i.UpdatedAt,
 			&i.Name,
 			&i.Description,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getDpiaRiskMitigationMeasuresByDpiaID = `-- name: GetDpiaRiskMitigationMeasuresByDpiaID :many
+SELECT id, dpia_id, risk_reference, mitigation_control, effect, residual_risk, status, created_at, updated_at
+FROM dpia_risk_mitigation_measures
+WHERE dpia_id = $1
+`
+
+func (q *Queries) GetDpiaRiskMitigationMeasuresByDpiaID(ctx context.Context, dpiaID uuid.UUID) ([]DpiaRiskMitigationMeasure, error) {
+	rows, err := q.db.Query(ctx, getDpiaRiskMitigationMeasuresByDpiaID, dpiaID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []DpiaRiskMitigationMeasure
+	for rows.Next() {
+		var i DpiaRiskMitigationMeasure
+		if err := rows.Scan(
+			&i.ID,
+			&i.DpiaID,
+			&i.RiskReference,
+			&i.MitigationControl,
+			&i.Effect,
+			&i.ResidualRisk,
+			&i.Status,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
