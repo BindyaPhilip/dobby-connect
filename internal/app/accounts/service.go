@@ -154,7 +154,7 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 	}
 
 	if request.Type == db.RegistrationTypeINDIVIDUAL {
-		_, err := s.db.CreateIndividualBasicDetails(ctx, db.CreateIndividualBasicDetailsParams{
+		_, err := s.db.UpsertIndividualBasicDetails(ctx, db.UpsertIndividualBasicDetailsParams{
 			FirstName:      request.FirstName,
 			LastName:       request.LastName,
 			RegistrationID: reg.ID,
