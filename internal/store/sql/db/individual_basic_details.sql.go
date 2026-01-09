@@ -58,6 +58,17 @@ func (q *Queries) CreateIndividualBasicDetails(ctx context.Context, arg CreateIn
 	return i, err
 }
 
+const existsIndividualBasicDetailByRegistrationNumber = `-- name: ExistsIndividualBasicDetailByRegistrationNumber :one
+SELECT EXISTS(SELECT 1 FROM individual_basic_details WHERE id_number = $1)
+`
+
+func (q *Queries) ExistsIndividualBasicDetailByRegistrationNumber(ctx context.Context, idNumber string) (bool, error) {
+	row := q.db.QueryRow(ctx, existsIndividualBasicDetailByRegistrationNumber, idNumber)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const findIndividualByIdNumber = `-- name: FindIndividualByIdNumber :one
 SELECT
     id,

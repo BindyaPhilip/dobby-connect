@@ -248,4 +248,3 @@ FROM registrations r
 WHERE a.id = $1;
 
 
-

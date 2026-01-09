@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -38,7 +39,7 @@ RETURNING id, registration_number, name, email, phone, classification_id, primar
 `
 
 type CreateRegistryParams struct {
-	RegistrationNumber string           `json:"registrationNumber"`
+	RegistrationNumber sql.NullString   `json:"registrationNumber"`
 	UserID             uuid.NullUUID    `json:"userId"`
 	Type               RegistrationType `json:"type"`
 	Name               string           `json:"name"`
@@ -155,7 +156,7 @@ FROM registry
 WHERE registration_number = $1
 `
 
-func (q *Queries) GetRegistryByRegistrationNumber(ctx context.Context, registrationNumber string) (Registry, error) {
+func (q *Queries) GetRegistryByRegistrationNumber(ctx context.Context, registrationNumber sql.NullString) (Registry, error) {
 	row := q.db.QueryRow(ctx, getRegistryByRegistrationNumber, registrationNumber)
 	var i Registry
 	err := row.Scan(
@@ -195,7 +196,7 @@ WHERE r.id = $1
 
 type GetRegistryEntityByIdRow struct {
 	ID                     uuid.UUID        `json:"id"`
-	RegistrationNumber     string           `json:"registrationNumber"`
+	RegistrationNumber     sql.NullString   `json:"registrationNumber"`
 	Name                   string           `json:"name"`
 	Email                  string           `json:"email"`
 	Phone                  string           `json:"phone"`
@@ -324,7 +325,7 @@ type ListRegistryParams struct {
 
 type ListRegistryRow struct {
 	ID                     uuid.UUID        `json:"id"`
-	RegistrationNumber     string           `json:"registrationNumber"`
+	RegistrationNumber     sql.NullString   `json:"registrationNumber"`
 	Name                   string           `json:"name"`
 	Email                  string           `json:"email"`
 	Phone                  string           `json:"phone"`

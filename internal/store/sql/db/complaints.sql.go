@@ -306,7 +306,7 @@ func (q *Queries) GetPersonMakingComplaintByComplaintID(ctx context.Context, com
 }
 
 const getPersonMakingComplaintByTrackingNumber = `-- name: GetPersonMakingComplaintByTrackingNumber :one
-SELECT pmc.id, complaint_id, first_name, last_name, email_address, phone_number, age_bracket, gender, village_id, country_id, address, street, submission_type, pmc.created_at, pmc.updated_at, cp.id, application_id, complaint_type_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, cp.created_at, cp.updated_at, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id, query_responded_at
+SELECT pmc.id, complaint_id, first_name, last_name, email_address, phone_number, age_bracket, gender, village_id, country_id, address, street, submission_type, pmc.created_at, pmc.updated_at, cp.id, application_id, complaint_type_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, cp.created_at, cp.updated_at, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
 FROM person_making_complaint pmc
          JOIN complaints cp ON pmc.complaint_id = cp.id
          JOIN applications a ON a.id = cp.application_id
@@ -357,7 +357,6 @@ type GetPersonMakingComplaintByTrackingNumberRow struct {
 	CreatedAt_3                time.Time       `json:"createdAt3"`
 	UpdatedAt_3                time.Time       `json:"updatedAt3"`
 	UserID                     uuid.NullUUID   `json:"userId"`
-	QueryRespondedAt           sql.NullTime    `json:"queryRespondedAt"`
 }
 
 func (q *Queries) GetPersonMakingComplaintByTrackingNumber(ctx context.Context, trackingNumber string) (GetPersonMakingComplaintByTrackingNumberRow, error) {
@@ -407,7 +406,6 @@ func (q *Queries) GetPersonMakingComplaintByTrackingNumber(ctx context.Context, 
 		&i.CreatedAt_3,
 		&i.UpdatedAt_3,
 		&i.UserID,
-		&i.QueryRespondedAt,
 	)
 	return i, err
 }
@@ -447,7 +445,7 @@ func (q *Queries) GetPersonalDataAffectedByComplaintID(ctx context.Context, comp
 }
 
 const getPersonalDataAffectedByTrackingNumber = `-- name: GetPersonalDataAffectedByTrackingNumber :many
-SELECT cdc.id, complaint_id, data_collection_id, name, options, cdc.created_at, cdc.updated_at, cp.id, application_id, complaint_type_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, cp.created_at, cp.updated_at, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id, query_responded_at
+SELECT cdc.id, complaint_id, data_collection_id, name, options, cdc.created_at, cdc.updated_at, cp.id, application_id, complaint_type_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, cp.created_at, cp.updated_at, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
 FROM complaint_data_collections cdc
          JOIN complaints cp ON cdc.complaint_id = cp.id
          JOIN applications a ON a.id = cp.application_id
@@ -490,7 +488,6 @@ type GetPersonalDataAffectedByTrackingNumberRow struct {
 	CreatedAt_3                time.Time       `json:"createdAt3"`
 	UpdatedAt_3                time.Time       `json:"updatedAt3"`
 	UserID                     uuid.NullUUID   `json:"userId"`
-	QueryRespondedAt           sql.NullTime    `json:"queryRespondedAt"`
 }
 
 func (q *Queries) GetPersonalDataAffectedByTrackingNumber(ctx context.Context, trackingNumber string) ([]GetPersonalDataAffectedByTrackingNumberRow, error) {
@@ -538,7 +535,6 @@ func (q *Queries) GetPersonalDataAffectedByTrackingNumber(ctx context.Context, t
 			&i.CreatedAt_3,
 			&i.UpdatedAt_3,
 			&i.UserID,
-			&i.QueryRespondedAt,
 		); err != nil {
 			return nil, err
 		}

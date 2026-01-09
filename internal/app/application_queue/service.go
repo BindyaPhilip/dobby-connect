@@ -653,18 +653,11 @@ func (s service) GetQueryResponse(ctx context.Context, request httpRequests.Page
 		return []QueryResponse{}, pkgError.SQLError[any](err, request)
 	}
 	var data []db.ApplicationStatus
-	if app.QueryRespondedAt.Valid {
-		data, err = s.db.ListApplicationStatusByIDAndStatusSince(ctx, db.ListApplicationStatusByIDAndStatusSinceParams{
-			ApplicationID: app.ID,
-			CreatedAt:     app.QueryRespondedAt.Time,
-			Status:        utils.ApplicationStatusQueried,
-		})
-	} else {
-		data, err = s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
-			ApplicationID: app.ID,
-			Status:        utils.ApplicationStatusQueried,
-		})
-	}
+	data, err = s.db.ListApplicationStatusByIDAndStatus(ctx, db.ListApplicationStatusByIDAndStatusParams{
+		ApplicationID: app.ID,
+		Status:        utils.ApplicationStatusQueried,
+	})
+
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return make([]QueryResponse, 0), nil
@@ -1224,7 +1217,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
 			ApplicationID:      registration.ApplicationID,
 			UserID:             utils.NullUUID(account.UserID),
-			RegistrationNumber: regNo,
+			RegistrationNumber: utils.StringToNullString(regNo),
 			Type:               registration.Type,
 			Status:             db.RegistryStatusREGISTERED,
 			Name:               name,

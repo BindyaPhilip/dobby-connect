@@ -119,3 +119,4 @@ SELECT *
 FROM registry
 WHERE DATE(date_of_effect) = $1::DATE
   AND pdpo_registration_number = TRIM($2);
+

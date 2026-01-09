@@ -111,7 +111,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 		res = append(res, RegistryResponse{
 			ID:                 item.ID,
 			UserID:             item.UserID.UUID,
-			RegistrationNumber: item.RegistrationNumber,
+			RegistrationNumber: utils.SQLNullStringToString(item.RegistrationNumber),
 			LicenseNumber:      item.PdpoRegistrationNumber,
 			Name:               item.Name,
 			Email:              item.Email,
@@ -209,7 +209,7 @@ func (s service) GetLicenses(ctx context.Context, request httpRequests.PagedRequ
 			UpdatedAt:          item.UpdatedAt.Format(time.DateTime),
 			LicenseNumber:      item.LicenseNumber.String,
 			Filename:           item.Filename.String,
-			RegistrationNumber: item.RegistrationNumber,
+			RegistrationNumber: utils.SQLNullStringToString(item.RegistrationNumber),
 		})
 	}
 
@@ -257,7 +257,7 @@ func (s service) GetEntityLicenseByID(ctx context.Context, request httpRequests.
 		CreatedAt:          item.CreatedAt.Format(time.DateTime),
 		UpdatedAt:          item.UpdatedAt.Format(time.DateTime),
 		LicenseNumber:      item.LicenseNumber.String,
-		RegistrationNumber: item.RegistrationNumber,
+		RegistrationNumber: utils.SQLNullStringToString(item.RegistrationNumber),
 		Filename:           item.Filename.String,
 	}, nil
 }
@@ -285,7 +285,7 @@ func (s service) GetEntityCurrentLicense(ctx context.Context, request httpReques
 		CreatedAt:          item.CreatedAt.Format(time.DateTime),
 		UpdatedAt:          item.UpdatedAt.Format(time.DateTime),
 		LicenseNumber:      item.LicenseNumber.String,
-		RegistrationNumber: item.RegistrationNumber,
+		RegistrationNumber: utils.SQLNullStringToString(item.RegistrationNumber),
 		Filename:           item.Filename.String,
 	}, nil
 }
@@ -307,7 +307,7 @@ func (s service) GetUserRegistry(ctx context.Context, request httpRequests.Paged
 	return RegistryResponse{
 		ID:                 item.ID,
 		UserID:             item.UserID.UUID,
-		RegistrationNumber: item.RegistrationNumber,
+		RegistrationNumber: utils.SQLNullStringToString(item.RegistrationNumber),
 		LicenseNumber:      item.PdpoRegistrationNumber,
 		Name:               item.Name,
 		Email:              item.Email,

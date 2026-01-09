@@ -2,10 +2,10 @@
 -- +goose StatementBegin
 CREATE TABLE entity_basic_details (
                                       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                                      registration_number VARCHAR(255) NOT NULL UNIQUE,
+                                      registration_number VARCHAR(255),
                                       entity_type VARCHAR(100) NOT NULL,
                                       organisation_name VARCHAR(255) NOT NULL,
-                                      registration_id UUID NOT NULL REFERENCES registrations(id) ON DELETE CASCADE
+                                      registration_id UUID NOT NULL UNIQUE REFERENCES registrations(id) ON DELETE CASCADE
 );
 CREATE INDEX idx_entity_basic_details_entity_type ON entity_basic_details (entity_type);
 CREATE INDEX idx_entity_basic_details_organisation_name ON entity_basic_details (organisation_name);

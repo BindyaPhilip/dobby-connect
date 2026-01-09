@@ -538,14 +538,13 @@ type AdminUnit struct {
 }
 
 type Application struct {
-	ID               uuid.UUID       `json:"id"`
-	TrackingNumber   string          `json:"trackingNumber"`
-	Type             ApplicationType `json:"type"`
-	Status           string          `json:"status"`
-	CreatedAt        time.Time       `json:"createdAt"`
-	UpdatedAt        time.Time       `json:"updatedAt"`
-	UserID           uuid.NullUUID   `json:"userId"`
-	QueryRespondedAt sql.NullTime    `json:"queryRespondedAt"`
+	ID             uuid.UUID       `json:"id"`
+	TrackingNumber string          `json:"trackingNumber"`
+	Type           ApplicationType `json:"type"`
+	Status         string          `json:"status"`
+	CreatedAt      time.Time       `json:"createdAt"`
+	UpdatedAt      time.Time       `json:"updatedAt"`
+	UserID         uuid.NullUUID   `json:"userId"`
 }
 
 type ApplicationAttachment struct {
@@ -1238,11 +1237,11 @@ type DpoTrainingsAttended struct {
 }
 
 type EntityBasicDetail struct {
-	ID                 uuid.UUID `json:"id"`
-	RegistrationNumber string    `json:"registrationNumber"`
-	EntityType         string    `json:"entityType"`
-	OrganisationName   string    `json:"organisationName"`
-	RegistrationID     uuid.UUID `json:"registrationId"`
+	ID                 uuid.UUID      `json:"id"`
+	RegistrationNumber sql.NullString `json:"registrationNumber"`
+	EntityType         string         `json:"entityType"`
+	OrganisationName   string         `json:"organisationName"`
+	RegistrationID     uuid.UUID      `json:"registrationId"`
 }
 
 type IndividualBasicDetail struct {
@@ -1508,7 +1507,7 @@ type RegistrationSecurityMeasure struct {
 
 type Registry struct {
 	ID                     uuid.UUID        `json:"id"`
-	RegistrationNumber     string           `json:"registrationNumber"`
+	RegistrationNumber     sql.NullString   `json:"registrationNumber"`
 	Name                   string           `json:"name"`
 	Email                  string           `json:"email"`
 	Phone                  string           `json:"phone"`

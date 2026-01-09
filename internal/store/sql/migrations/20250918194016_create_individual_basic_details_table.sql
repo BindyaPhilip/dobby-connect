@@ -2,10 +2,10 @@
 -- +goose StatementBegin
 CREATE TABLE individual_basic_details (
                                           id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                                          id_number VARCHAR(100) NOT NULL UNIQUE,
-                                          id_type VARCHAR(50),
-                                          first_name VARCHAR(100),
-                                          last_name VARCHAR(100),
+                                          id_number VARCHAR(100) NOT NULL,
+                                          id_type VARCHAR(50) NOT NULL,
+                                          first_name VARCHAR(100) NOT NULL,
+                                          last_name VARCHAR(100) NOT NULL,
                                           registration_id UUID NOT NULL UNIQUE REFERENCES registrations(id)
 );
 
