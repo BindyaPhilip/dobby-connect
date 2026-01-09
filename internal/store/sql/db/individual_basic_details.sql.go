@@ -11,53 +11,6 @@ import (
 	"github.com/google/uuid"
 )
 
-const createIndividualBasicDetails = `-- name: CreateIndividualBasicDetails :one
-INSERT INTO individual_basic_details (
-    id_number,
-    id_type,
-    first_name,
-    last_name,
-    registration_id
-) VALUES (
-             $1, $2, $3, $4, $5
-         )
-RETURNING
-    id,
-    id_number,
-    id_type,
-    first_name,
-    last_name,
-    registration_id
-`
-
-type CreateIndividualBasicDetailsParams struct {
-	IDNumber       string    `json:"idNumber"`
-	IDType         string    `json:"idType"`
-	FirstName      string    `json:"firstName"`
-	LastName       string    `json:"lastName"`
-	RegistrationID uuid.UUID `json:"registrationId"`
-}
-
-func (q *Queries) CreateIndividualBasicDetails(ctx context.Context, arg CreateIndividualBasicDetailsParams) (IndividualBasicDetail, error) {
-	row := q.db.QueryRow(ctx, createIndividualBasicDetails,
-		arg.IDNumber,
-		arg.IDType,
-		arg.FirstName,
-		arg.LastName,
-		arg.RegistrationID,
-	)
-	var i IndividualBasicDetail
-	err := row.Scan(
-		&i.ID,
-		&i.IDNumber,
-		&i.IDType,
-		&i.FirstName,
-		&i.LastName,
-		&i.RegistrationID,
-	)
-	return i, err
-}
-
 const existsIndividualBasicDetailByRegistrationNumber = `-- name: ExistsIndividualBasicDetailByRegistrationNumber :one
 SELECT EXISTS(SELECT 1 FROM individual_basic_details WHERE id_number = $1 AND registration_id != $2)
 `
@@ -126,38 +79,38 @@ func (q *Queries) FindIndividualByRegistrationId(ctx context.Context, registrati
 	return i, err
 }
 
-const updateIndividualBasicDetails = `-- name: UpdateIndividualBasicDetails :one
-UPDATE individual_basic_details
-SET
-    id_number = $2,
-    id_type = $3,
-    first_name = $4,
-    last_name = $5
-WHERE id = $1
-RETURNING
-    id,
+const upsertIndividualBasicDetails = `-- name: UpsertIndividualBasicDetails :one
+INSERT INTO individual_basic_details (
     id_number,
     id_type,
     first_name,
     last_name,
     registration_id
+) VALUES (
+             $1, $2, $3, $4, $5
+         ) ON CONFLICT (registration_id) DO UPDATE SET
+           id_number=excluded.id_number,
+           id_type = excluded.id_type,
+           first_name = excluded.first_name,
+           last_name  = excluded.last_name
+RETURNING id, id_number, id_type, first_name, last_name, registration_id
 `
 
-type UpdateIndividualBasicDetailsParams struct {
-	ID        uuid.UUID `json:"id"`
-	IDNumber  string    `json:"idNumber"`
-	IDType    string    `json:"idType"`
-	FirstName string    `json:"firstName"`
-	LastName  string    `json:"lastName"`
+type UpsertIndividualBasicDetailsParams struct {
+	IDNumber       string    `json:"idNumber"`
+	IDType         string    `json:"idType"`
+	FirstName      string    `json:"firstName"`
+	LastName       string    `json:"lastName"`
+	RegistrationID uuid.UUID `json:"registrationId"`
 }
 
-func (q *Queries) UpdateIndividualBasicDetails(ctx context.Context, arg UpdateIndividualBasicDetailsParams) (IndividualBasicDetail, error) {
-	row := q.db.QueryRow(ctx, updateIndividualBasicDetails,
-		arg.ID,
+func (q *Queries) UpsertIndividualBasicDetails(ctx context.Context, arg UpsertIndividualBasicDetailsParams) (IndividualBasicDetail, error) {
+	row := q.db.QueryRow(ctx, upsertIndividualBasicDetails,
 		arg.IDNumber,
 		arg.IDType,
 		arg.FirstName,
 		arg.LastName,
+		arg.RegistrationID,
 	)
 	var i IndividualBasicDetail
 	err := row.Scan(

@@ -467,11 +467,6 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 	if err != nil {
 		return "", pkgError.ValidationError[IndividualRegistrationRequest](err, request)
 	}
-	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
-	if err != nil {
-		return "", pkgError.SQLError[IndividualRegistrationRequest](err, request)
-	}
-
 	countryId := utils.StringToUUID(request.CountryID)
 	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId, "COUNTRY")
 	if err != nil {
@@ -500,7 +495,28 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		return "", pkgError.ValidationError[IndividualRegistrationRequest](errors.New("Selected business classification doesn't exist"), request)
 	}
 
-	registration, err := s.db.UpsertRegistration(ctx, db.UpsertRegistrationParams{
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+	app, err := qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[IndividualRegistrationRequest](err, request)
+	}
+
+	registration, err := qtx.UpsertRegistration(ctx, db.UpsertRegistrationParams{
 		ApplicationID:      app.ID,
 		Email:              request.Email,
 		Phone:              request.Phone,
@@ -522,8 +538,9 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 	}
 
 	if request.IdNumber != "" && app.Type == db.ApplicationTypeREGISTRATION {
-		exists, err := s.db.ExistsIndividualBasicDetailByRegistrationNumber(ctx, db.ExistsIndividualBasicDetailByRegistrationNumberParams{
+		exists, err := qtx.ExistsIndividualBasicDetailByRegistrationNumber(ctx, db.ExistsIndividualBasicDetailByRegistrationNumberParams{
 			RegistrationID: registration.ID,
+			IDNumber:       request.IdNumber,
 		})
 		if err != nil {
 			return "", pkgError.SQLError[IndividualRegistrationRequest](err, request)
@@ -532,30 +549,20 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 			return "", pkgError.ValidationError[IndividualRegistrationRequest](errors.New("ID number is already in use"), request)
 		}
 	}
-
-	byRegId, err := s.db.FindIndividualByRegistrationId(ctx, registration.ID)
+	_, err = qtx.UpsertIndividualBasicDetails(ctx, db.UpsertIndividualBasicDetailsParams{
+		RegistrationID: registration.ID,
+		IDNumber:       request.IdNumber,
+		IDType:         request.IdType,
+		FirstName:      request.FirstName,
+		LastName:       request.LastName,
+	})
 	if err != nil {
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.SQLError[any](err, nil)
-		}
-		_, err = s.db.CreateIndividualBasicDetails(ctx, db.CreateIndividualBasicDetailsParams{
-			RegistrationID: registration.ID,
-			IDNumber:       request.IdNumber,
-			IDType:         request.IdType,
-			FirstName:      request.FirstName,
-			LastName:       request.LastName,
-		})
-		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
-		}
-	} else {
-		_, err = s.db.UpdateIndividualBasicDetails(ctx, db.UpdateIndividualBasicDetailsParams{
-			ID:        byRegId.ID,
-			IDNumber:  request.IdNumber,
-			IDType:    request.IdType,
-			FirstName: request.FirstName,
-			LastName:  request.LastName,
-		})
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
 	}
 
 	return app.TrackingNumber, nil
@@ -701,18 +708,34 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 	natureOfBusinessId := utils.StringToUUID(request.NatureOfBusinessId)
 	primaryRegulatorId := utils.StringToUUID(request.PrimaryRegulatorId)
 
-	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
-	if err != nil {
-		return "", pkgError.SQLError[EntityRegistrationRequest](err, request)
-	}
-
 	nationalityID := utils.StringToUUID(request.NationalityId)
 	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, nationalityID, "COUNTRY")
 	if err != nil {
 		return "", pkgError.ValidationError[EntityRegistrationRequest](err, request)
 	}
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 
-	registration, err := s.db.UpsertRegistration(ctx, db.UpsertRegistrationParams{
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+
+	app, err := qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[EntityRegistrationRequest](err, request)
+	}
+
+	registration, err := qtx.UpsertRegistration(ctx, db.UpsertRegistrationParams{
 		ApplicationID:      app.ID,
 		Email:              request.Email,
 		Phone:              request.Phone,
@@ -733,7 +756,7 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 		return "", pkgError.SQLError[EntityRegistrationRequest](err, request)
 	}
 	if request.RegistrationNumber != "" && app.Type == db.ApplicationTypeREGISTRATION {
-		exists, err := s.db.ExistsEntityBasicDetailByRegistrationNumber(ctx,
+		exists, err := qtx.ExistsEntityBasicDetailByRegistrationNumber(ctx,
 			db.ExistsEntityBasicDetailByRegistrationNumberParams{
 				RegistrationID:     registration.ID,
 				RegistrationNumber: utils.StringToNullString(request.RegistrationNumber),
@@ -746,7 +769,7 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 		}
 	}
 
-	_, err = s.db.UpsertEntityBasicDetail(ctx, db.UpsertEntityBasicDetailParams{
+	_, err = qtx.UpsertEntityBasicDetail(ctx, db.UpsertEntityBasicDetailParams{
 		EntityType:         request.EntityType,
 		RegistrationNumber: utils.StringToNullString(request.RegistrationNumber),
 		OrganisationName:   request.OrganizationName,
@@ -755,6 +778,11 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 	if err != nil {
 		return "", pkgError.ValidationError[EntityRegistrationRequest](err, request)
 	}
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+	}
+
 	return app.TrackingNumber, nil
 }
 
@@ -1729,7 +1757,7 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
-		_, err = qtx.CreateIndividualBasicDetails(ctx, db.CreateIndividualBasicDetailsParams{
+		_, err = qtx.UpsertIndividualBasicDetails(ctx, db.UpsertIndividualBasicDetailsParams{
 			IDNumber:       oldIndividual.IDNumber,
 			IDType:         oldIndividual.IDType,
 			FirstName:      oldIndividual.FirstName,
