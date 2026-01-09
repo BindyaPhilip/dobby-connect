@@ -4,10 +4,6 @@ import (
 	"context"
 	sqlDb "database/sql"
 	"fmt"
-	"math"
-	"strconv"
-	"time"
-
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/external"
@@ -17,6 +13,10 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"go.uber.org/zap"
+	"math"
+	"strconv"
+	"strings"
+	"time"
 )
 
 type PaymentServiceImpl interface {
@@ -74,7 +74,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 			return nil, pkgErrors.ValidationError[PaymentRequest](fmt.Errorf("missing required redirect url"), request)
 		}
 		amount := utils.FloatToNumeric(request.Amount)
-		transactionId := uuid.New().String()
+		transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
 		paymentRecord := db.CreatePaymentParams{
 			ApplicationID:  applicationId,
 			Msisdn:         request.Msisdn,
