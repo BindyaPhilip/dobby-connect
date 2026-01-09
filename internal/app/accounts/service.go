@@ -167,7 +167,7 @@ func (s service) SaveAccount(ctx context.Context, request AccountRequest) (strin
 	} else {
 		_, err = s.db.UpsertEntityBasicDetail(ctx, db.UpsertEntityBasicDetailParams{
 			EntityType:         "",
-			RegistrationNumber: "",
+			RegistrationNumber: utils.StringToNullString(""),
 			OrganisationName:   request.Name,
 			RegistrationID:     reg.ID,
 		})
