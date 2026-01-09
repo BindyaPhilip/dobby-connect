@@ -11615,6 +11615,26 @@
                 }
             }
         },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_app_configurations.ClassificationResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "parentId": {
+                    "$ref": "#/definitions/uuid.NullUUID"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ApplicationTaskQueueType": {
             "type": "string",
             "enum": [
@@ -12016,6 +12036,9 @@
                 "createdAt": {
                     "type": "string"
                 },
+                "destinationCountry": {
+                    "type": "string"
+                },
                 "destinationCountryId": {
                     "type": "string"
                 },
@@ -12023,6 +12046,9 @@
                     "type": "string"
                 },
                 "lawId": {
+                    "type": "string"
+                },
+                "lawName": {
                     "type": "string"
                 },
                 "reason": {
@@ -12052,6 +12078,9 @@
                     "type": "string"
                 },
                 "detailedComplianceAnalysis": {
+                    "type": "string"
+                },
+                "id": {
                     "type": "string"
                 },
                 "sectionDescription": {
@@ -14921,6 +14950,9 @@
                 "riskId": {
                     "type": "string"
                 },
+                "riskName": {
+                    "type": "string"
+                },
                 "severity": {
                     "type": "integer"
                 }
@@ -14939,6 +14971,12 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/internal_app_dpia.RiskConsultation"
+                    }
+                },
+                "mitigationMeasures": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_dpia.RiskMitigationMeasures"
                     }
                 },
                 "risks": {
@@ -14970,6 +15008,12 @@
                         "$ref": "#/definitions/internal_app_dpia.RiskConsultation"
                     }
                 },
+                "mitigationMeasures": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_dpia.RiskMitigationMeasures"
+                    }
+                },
                 "risks": {
                     "type": "array",
                     "items": {
@@ -14997,6 +15041,26 @@
                     "type": "string"
                 },
                 "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.RiskMitigationMeasures": {
+            "type": "object",
+            "properties": {
+                "effect": {
+                    "type": "string"
+                },
+                "mitigationControl": {
+                    "type": "string"
+                },
+                "residualRisk": {
+                    "type": "string"
+                },
+                "riskReference": {
+                    "type": "string"
+                },
+                "status": {
                     "type": "string"
                 }
             }
@@ -15059,6 +15123,12 @@
                 },
                 "id": {
                     "type": "string"
+                },
+                "personalData": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse"
+                    }
                 },
                 "processingIntrusivenessAssessment": {
                     "type": "string"
@@ -15373,17 +15443,6 @@
                     "type": "string"
                 },
                 "transactionID": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_registration.ClassificationResponse": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "id": {
                     "type": "string"
                 }
             }
@@ -15952,7 +16011,7 @@
                 "classifications": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_registration.ClassificationResponse"
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_configurations.ClassificationResponse"
                     }
                 },
                 "countryId": {
