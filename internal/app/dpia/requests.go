@@ -124,12 +124,21 @@ type RiskActionPlan struct {
 	Status      string `json:"status"`
 }
 
+type RiskMitigationMeasures struct {
+	RiskReference     string `json:"riskReference"`
+	MitigationControl string `json:"mitigationControl"`
+	Effect            string `json:"effect"`
+	ResidualRisk      string `json:"residualRisk"`
+	Status            string `json:"status"`
+}
+
 type RiskAssessmentMatrixRequest struct {
-	TrackingNumber string             `json:"trackingNumber"`
-	Risks          []RiskAssessment   `json:"risks"`
-	Consultations  []RiskConsultation `json:"consultations"`
-	ActionPlans    []RiskActionPlan   `json:"actionPlans"`
-	SignOffData    SignOffData        `json:"signOffData"`
+	TrackingNumber     string                   `json:"trackingNumber"`
+	Risks              []RiskAssessment         `json:"risks"`
+	Consultations      []RiskConsultation       `json:"consultations"`
+	ActionPlans        []RiskActionPlan         `json:"actionPlans"`
+	MitigationMeasures []RiskMitigationMeasures `json:"mitigationMeasures"`
+	SignOffData        SignOffData              `json:"signOffData"`
 }
 
 type SignOffData struct {

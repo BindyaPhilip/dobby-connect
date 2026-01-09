@@ -94,11 +94,12 @@ type ConsultationAndRightsResponse struct {
 }
 
 type RiskAssessmentMatrixResponse struct {
-	TrackingNumber string             `json:"trackingNumber"`
-	Risks          []RiskAssessment   `json:"risks"`
-	Consultations  []RiskConsultation `json:"consultations"`
-	ActionPlans    []RiskActionPlan   `json:"actionPlans"`
-	SignOffData    SignOffData        `json:"signOffData"`
+	TrackingNumber     string                   `json:"trackingNumber"`
+	Risks              []RiskAssessment         `json:"risks"`
+	Consultations      []RiskConsultation       `json:"consultations"`
+	ActionPlans        []RiskActionPlan         `json:"actionPlans"`
+	MitigationMeasures []RiskMitigationMeasures `json:"mitigationMeasures"`
+	SignOffData        SignOffData              `json:"signOffData"`
 }
 
 type DpiaRowResponse struct {

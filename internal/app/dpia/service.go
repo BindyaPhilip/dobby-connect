@@ -273,6 +273,10 @@ func (s service) GetRiskAssessmentMatrix(ctx context.Context, request httpReques
 	if err != nil {
 		return RiskAssessmentMatrixResponse{}, pkgError.SQLError[any](err, request)
 	}
+	dbMitigationMeasures, err := s.db.GetDpiaRiskMitigationMeasuresByDpiaID(ctx, dpia.ID)
+	if err != nil {
+		return RiskAssessmentMatrixResponse{}, pkgError.SQLError[any](err, request)
+	}
 
 	signOffData, err := s.db.GetDpiaSignOffAndRecordOutcomeByDpiaID(ctx, dpia.ID)
 	if err != nil {
@@ -312,6 +316,17 @@ func (s service) GetRiskAssessmentMatrix(ctx context.Context, request httpReques
 		})
 	}
 	riskAssessmentMatrix.ActionPlans = riskActionPlan
+	mitigationMeasures := make([]RiskMitigationMeasures, 0)
+	for _, mm := range dbMitigationMeasures {
+		mitigationMeasures = append(mitigationMeasures, RiskMitigationMeasures{
+			RiskReference:     mm.RiskReference,
+			MitigationControl: mm.MitigationControl,
+			ResidualRisk:      mm.ResidualRisk,
+			Effect:            mm.Effect,
+			Status:            mm.Status,
+		})
+	}
+	riskAssessmentMatrix.MitigationMeasures = mitigationMeasures
 
 	riskAssessmentMatrix.SignOffData = SignOffData{
 		MeasuresApprovedBy:         signOffData.MeasuresApprovedBy,
@@ -682,6 +697,25 @@ func (s service) SaveRiskAssessmentMatrix(ctx context.Context, request RiskAsses
 
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save risk assessment action plan at position: %d:%w", position, err)), request)
+		}
+	}
+
+	err = qtx.DeleteDpiaRiskMitigationMeasureByDpiaID(ctx, dpia.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	for position, mm := range request.MitigationMeasures {
+		_, err = qtx.CreateDpiaRiskMitigationMeasure(ctx, db.CreateDpiaRiskMitigationMeasureParams{
+			DpiaID:            dpia.ID,
+			RiskReference:     mm.RiskReference,
+			MitigationControl: mm.MitigationControl,
+			ResidualRisk:      mm.ResidualRisk,
+			Effect:            mm.Effect,
+			Status:            mm.Status,
+		})
+
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save risk mitigation measure at position: %d:%w", position, err)), request)
 		}
 	}
 
