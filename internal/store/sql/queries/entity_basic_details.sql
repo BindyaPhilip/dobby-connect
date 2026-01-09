@@ -49,4 +49,4 @@ RETURNING
     registration_id;
 
 -- name: ExistsEntityBasicDetailByRegistrationNumber :one
-SELECT EXISTS(SELECT 1 FROM entity_basic_details WHERE registration_number = $1);
+SELECT EXISTS(SELECT 1 FROM entity_basic_details WHERE registration_number = $1 AND registration_id != $2);

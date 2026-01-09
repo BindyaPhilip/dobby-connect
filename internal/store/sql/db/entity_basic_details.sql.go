@@ -13,11 +13,16 @@ import (
 )
 
 const existsEntityBasicDetailByRegistrationNumber = `-- name: ExistsEntityBasicDetailByRegistrationNumber :one
-SELECT EXISTS(SELECT 1 FROM entity_basic_details WHERE registration_number = $1)
+SELECT EXISTS(SELECT 1 FROM entity_basic_details WHERE registration_number = $1 AND registration_id != $2)
 `
 
-func (q *Queries) ExistsEntityBasicDetailByRegistrationNumber(ctx context.Context, registrationNumber sql.NullString) (bool, error) {
-	row := q.db.QueryRow(ctx, existsEntityBasicDetailByRegistrationNumber, registrationNumber)
+type ExistsEntityBasicDetailByRegistrationNumberParams struct {
+	RegistrationNumber sql.NullString `json:"registrationNumber"`
+	RegistrationID     uuid.UUID      `json:"registrationId"`
+}
+
+func (q *Queries) ExistsEntityBasicDetailByRegistrationNumber(ctx context.Context, arg ExistsEntityBasicDetailByRegistrationNumberParams) (bool, error) {
+	row := q.db.QueryRow(ctx, existsEntityBasicDetailByRegistrationNumber, arg.RegistrationNumber, arg.RegistrationID)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
