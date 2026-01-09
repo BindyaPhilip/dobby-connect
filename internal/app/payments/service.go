@@ -69,7 +69,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 	if err != nil {
 		return nil, pkgErrors.InternalError[PaymentRequest](err, request)
 	}
-	if request.PaymentMethod == "VISA" || request.PaymentMethod == "MASTERCARD" {
+	if request.PaymentMethod == "CARD" {
 		if len(request.RedirectURL) <= 0 {
 			return nil, pkgErrors.ValidationError[PaymentRequest](fmt.Errorf("missing required redirect url"), request)
 		}
