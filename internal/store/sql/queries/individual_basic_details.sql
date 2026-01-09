@@ -53,3 +53,6 @@ RETURNING
     first_name,
     last_name,
     registration_id;
+
+-- name: ExistsIndividualBasicDetailByRegistrationNumber :one
+SELECT EXISTS(SELECT 1 FROM individual_basic_details WHERE id_number = $1);

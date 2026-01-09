@@ -7,9 +7,21 @@ package db
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/google/uuid"
 )
+
+const existsEntityBasicDetailByRegistrationNumber = `-- name: ExistsEntityBasicDetailByRegistrationNumber :one
+SELECT EXISTS(SELECT 1 FROM entity_basic_details WHERE registration_number = $1)
+`
+
+func (q *Queries) ExistsEntityBasicDetailByRegistrationNumber(ctx context.Context, registrationNumber sql.NullString) (bool, error) {
+	row := q.db.QueryRow(ctx, existsEntityBasicDetailByRegistrationNumber, registrationNumber)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
 
 const findEntityBasicDetailByRegistrationId = `-- name: FindEntityBasicDetailByRegistrationId :one
 SELECT
@@ -46,7 +58,7 @@ FROM entity_basic_details
 WHERE registration_number = $1
 `
 
-func (q *Queries) FindEntityBasicDetailByRegistrationNumber(ctx context.Context, registrationNumber string) (EntityBasicDetail, error) {
+func (q *Queries) FindEntityBasicDetailByRegistrationNumber(ctx context.Context, registrationNumber sql.NullString) (EntityBasicDetail, error) {
 	row := q.db.QueryRow(ctx, findEntityBasicDetailByRegistrationNumber, registrationNumber)
 	var i EntityBasicDetail
 	err := row.Scan(
@@ -75,10 +87,10 @@ RETURNING
 `
 
 type UpdateEntityBasicDetailsParams struct {
-	ID                 uuid.UUID `json:"id"`
-	RegistrationNumber string    `json:"registrationNumber"`
-	EntityType         string    `json:"entityType"`
-	OrganisationName   string    `json:"organisationName"`
+	ID                 uuid.UUID      `json:"id"`
+	RegistrationNumber sql.NullString `json:"registrationNumber"`
+	EntityType         string         `json:"entityType"`
+	OrganisationName   string         `json:"organisationName"`
 }
 
 func (q *Queries) UpdateEntityBasicDetails(ctx context.Context, arg UpdateEntityBasicDetailsParams) (EntityBasicDetail, error) {
@@ -117,10 +129,10 @@ RETURNING id, registration_number, entity_type, organisation_name, registration_
 `
 
 type UpsertEntityBasicDetailParams struct {
-	RegistrationNumber string    `json:"registrationNumber"`
-	EntityType         string    `json:"entityType"`
-	OrganisationName   string    `json:"organisationName"`
-	RegistrationID     uuid.UUID `json:"registrationId"`
+	RegistrationNumber sql.NullString `json:"registrationNumber"`
+	EntityType         string         `json:"entityType"`
+	OrganisationName   string         `json:"organisationName"`
+	RegistrationID     uuid.UUID      `json:"registrationId"`
 }
 
 func (q *Queries) UpsertEntityBasicDetail(ctx context.Context, arg UpsertEntityBasicDetailParams) (EntityBasicDetail, error) {

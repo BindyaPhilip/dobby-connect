@@ -176,28 +176,27 @@ func (q *Queries) GetAttachmentsByApplicationId(ctx context.Context, application
 }
 
 const getAttachmentsByTrackingNumber = `-- name: GetAttachmentsByTrackingNumber :many
-SELECT aa.id, application_id, key, section, file_name, mime_type, aa.created_at, aa.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id, query_responded_at
+SELECT aa.id, application_id, key, section, file_name, mime_type, aa.created_at, aa.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
 FROM application_attachments aa JOIN applications a on aa.application_id = a.id
 WHERE a.tracking_number = $1
 `
 
 type GetAttachmentsByTrackingNumberRow struct {
-	ID               uuid.UUID       `json:"id"`
-	ApplicationID    uuid.UUID       `json:"applicationId"`
-	Key              string          `json:"key"`
-	Section          sql.NullString  `json:"section"`
-	FileName         string          `json:"fileName"`
-	MimeType         string          `json:"mimeType"`
-	CreatedAt        time.Time       `json:"createdAt"`
-	UpdatedAt        time.Time       `json:"updatedAt"`
-	ID_2             uuid.UUID       `json:"id2"`
-	TrackingNumber   string          `json:"trackingNumber"`
-	Type             ApplicationType `json:"type"`
-	Status           string          `json:"status"`
-	CreatedAt_2      time.Time       `json:"createdAt2"`
-	UpdatedAt_2      time.Time       `json:"updatedAt2"`
-	UserID           uuid.NullUUID   `json:"userId"`
-	QueryRespondedAt sql.NullTime    `json:"queryRespondedAt"`
+	ID             uuid.UUID       `json:"id"`
+	ApplicationID  uuid.UUID       `json:"applicationId"`
+	Key            string          `json:"key"`
+	Section        sql.NullString  `json:"section"`
+	FileName       string          `json:"fileName"`
+	MimeType       string          `json:"mimeType"`
+	CreatedAt      time.Time       `json:"createdAt"`
+	UpdatedAt      time.Time       `json:"updatedAt"`
+	ID_2           uuid.UUID       `json:"id2"`
+	TrackingNumber string          `json:"trackingNumber"`
+	Type           ApplicationType `json:"type"`
+	Status         string          `json:"status"`
+	CreatedAt_2    time.Time       `json:"createdAt2"`
+	UpdatedAt_2    time.Time       `json:"updatedAt2"`
+	UserID         uuid.NullUUID   `json:"userId"`
 }
 
 func (q *Queries) GetAttachmentsByTrackingNumber(ctx context.Context, trackingNumber string) ([]GetAttachmentsByTrackingNumberRow, error) {
@@ -225,7 +224,6 @@ func (q *Queries) GetAttachmentsByTrackingNumber(ctx context.Context, trackingNu
 			&i.CreatedAt_2,
 			&i.UpdatedAt_2,
 			&i.UserID,
-			&i.QueryRespondedAt,
 		); err != nil {
 			return nil, err
 		}

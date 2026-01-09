@@ -463,50 +463,55 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 }
 
 func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRegistrationRequest) (string, pkgError.Error) {
+	err := request.Validate()
+	if err != nil {
+		return "", pkgError.ValidationError[IndividualRegistrationRequest](err, request)
+	}
+	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[IndividualRegistrationRequest](err, request)
+	}
+
+	if request.IdNumber != "" && app.Type == db.ApplicationTypeREGISTRATION {
+		exists, err := s.db.ExistsIndividualBasicDetailByRegistrationNumber(ctx, request.IdNumber)
+		if err != nil {
+			return "", pkgError.SQLError[IndividualRegistrationRequest](err, request)
+		}
+		if exists {
+			return "", pkgError.ValidationError[IndividualRegistrationRequest](errors.New("ID number is already in use"), request)
+		}
+	}
 
 	countryId := utils.StringToUUID(request.CountryID)
-	err := adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId, "COUNTRY")
+	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId, "COUNTRY")
 	if err != nil {
-		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
+		return "", pkgError.ValidationError[IndividualRegistrationRequest](err, request)
 	}
 
 	villageId := utils.StringToUUID(request.VillageId)
 	if request.VillageId != "" {
 		err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId, "VILLAGE")
 		if err != nil {
-			return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
+			return "", pkgError.ValidationError[IndividualRegistrationRequest](err, request)
 		}
 	}
 
 	classificationId := utils.StringToUUID(request.ClassificationId)
 	natureOfBusinessId := utils.StringToUUID(request.NatureOfBusinessId)
 	primaryRegulatorId := utils.StringToUUID(request.PrimaryRegulatorId)
-
-	var appID uuid.UUID
-	var trackingNumber string
-	if request.TrackingNumber == "" {
-		return "", pkgError.ValidationError[any](errors.New("No tracking number provided"), request)
-	} else {
-		app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
-		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
-		}
-		appID = app.ID
-		trackingNumber = app.TrackingNumber
-	}
 	nationalityID := utils.StringToUUID(request.NationalityId)
 	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, nationalityID, "COUNTRY")
 	if err != nil {
-		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
+		return "", pkgError.ValidationError[IndividualRegistrationRequest](err, request)
 	}
 
 	classification, err := s.db.GetClassificationById(ctx, classificationId)
 	if err != nil {
-		return "", pkgError.ValidationError[any](errors.New("Selected business classification doesn't exist"), request)
+		return "", pkgError.ValidationError[IndividualRegistrationRequest](errors.New("Selected business classification doesn't exist"), request)
 	}
 
 	registration, err := s.db.UpsertRegistration(ctx, db.UpsertRegistrationParams{
-		ApplicationID:      appID,
+		ApplicationID:      app.ID,
 		Email:              request.Email,
 		Phone:              request.Phone,
 		ClassificationID:   utils.NullUUID(classification.ID),
@@ -531,7 +536,13 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return "", pkgError.SQLError[any](err, nil)
 		}
-		err := s.createIndividualBasicDetails(ctx, registration.ID, request)
+		_, err = s.db.CreateIndividualBasicDetails(ctx, db.CreateIndividualBasicDetailsParams{
+			RegistrationID: registration.ID,
+			IDNumber:       request.IdNumber,
+			IDType:         request.IdType,
+			FirstName:      request.FirstName,
+			LastName:       request.LastName,
+		})
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
@@ -545,7 +556,7 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		})
 	}
 
-	return trackingNumber, nil
+	return app.TrackingNumber, nil
 }
 
 func (s service) GetUserRegistrations(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
@@ -667,46 +678,50 @@ func (s service) GetRegistrations(ctx context.Context, request httpRequests.Page
 }
 
 func (s service) SaveEntityOrganizationDetails(ctx context.Context, request EntityRegistrationRequest) (string, pkgError.Error) {
-
-	countryId := utils.StringToUUID(request.CountryID)
-	err := adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId, "COUNTRY")
+	err := request.Validate()
 	if err != nil {
-		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	countryId := utils.StringToUUID(request.CountryID)
+	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId, "COUNTRY")
+	if err != nil {
+		return "", pkgError.ValidationError[EntityRegistrationRequest](err, request)
 	}
 
 	villageId := utils.StringToUUID(request.VillageId)
 	if request.VillageId != "" {
 		err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, villageId, "VILLAGE")
 		if err != nil {
-			return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
+			return "", pkgError.ValidationError[EntityRegistrationRequest](err, request)
 		}
 	}
 	classificationId := utils.StringToUUID(request.ClassificationId)
 	natureOfBusinessId := utils.StringToUUID(request.NatureOfBusinessId)
 	primaryRegulatorId := utils.StringToUUID(request.PrimaryRegulatorId)
 
-	var appID uuid.UUID
-	var trackingNumber string
-	if request.TrackingNumber == "" {
-		return "", pkgError.ValidationError[any](errors.New("No tracking number provided"), request)
-	} else {
-		app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.SQLError[EntityRegistrationRequest](err, request)
+	}
 
+	if request.RegistrationNumber != "" && app.Type == db.ApplicationTypeREGISTRATION {
+		exists, err := s.db.ExistsEntityBasicDetailByRegistrationNumber(ctx, utils.StringToNullString(request.RegistrationNumber))
 		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
+			return "", pkgError.SQLError[IndividualRegistrationRequest](err, request)
 		}
-		appID = app.ID
-		trackingNumber = app.TrackingNumber
+		if exists {
+			return "", pkgError.ValidationError[IndividualRegistrationRequest](errors.New("Entity registration number is already in use"), request)
+		}
 	}
 
 	nationalityID := utils.StringToUUID(request.NationalityId)
 	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, nationalityID, "COUNTRY")
 	if err != nil {
-		return "", pkgError.ValidationError[DpoDetailsRequest](err, request)
+		return "", pkgError.ValidationError[EntityRegistrationRequest](err, request)
 	}
 
 	registration, err := s.db.UpsertRegistration(ctx, db.UpsertRegistrationParams{
-		ApplicationID:      appID,
+		ApplicationID:      app.ID,
 		Email:              request.Email,
 		Phone:              request.Phone,
 		ClassificationID:   utils.NullUUID(classificationId),
@@ -723,32 +738,19 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 	})
 
 	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
+		return "", pkgError.SQLError[EntityRegistrationRequest](err, request)
 	}
 
 	_, err = s.db.UpsertEntityBasicDetail(ctx, db.UpsertEntityBasicDetailParams{
 		EntityType:         request.EntityType,
-		RegistrationNumber: request.RegistrationNumber,
+		RegistrationNumber: utils.StringToNullString(request.RegistrationNumber),
 		OrganisationName:   request.OrganizationName,
 		RegistrationID:     registration.ID,
 	})
 	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
+		return "", pkgError.ValidationError[EntityRegistrationRequest](err, request)
 	}
-	return trackingNumber, nil
-}
-
-func (s service) createIndividualBasicDetails(ctx context.Context, registrationId uuid.UUID, request IndividualRegistrationRequest) error {
-
-	_, err := s.db.CreateIndividualBasicDetails(ctx, db.CreateIndividualBasicDetailsParams{
-		RegistrationID: registrationId,
-		IDNumber:       request.IdNumber,
-		IDType:         request.IdType,
-		FirstName:      request.FirstName,
-		LastName:       request.LastName,
-	})
-
-	return err
+	return app.TrackingNumber, nil
 }
 
 func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetRegistrationByTrackingNumberRow, error) {
@@ -982,7 +984,7 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		res.Name = entity.OrganisationName
 		res.OrganizationName = entity.OrganisationName
 		res.EntityType = entity.EntityType
-		res.RegistrationNumber = entity.RegistrationNumber
+		res.RegistrationNumber = utils.SQLNullStringToString(entity.RegistrationNumber)
 
 	} else {
 		individual, err := s.db.FindIndividualByRegistrationId(ctx, item.ID)
@@ -1341,7 +1343,7 @@ func (s service) GetEntityDetails(ctx context.Context, request httpRequests.Page
 
 	return EntityRegistrationResponse{
 		ID:                 entity.ID.String(),
-		RegistrationNumber: entity.RegistrationNumber,
+		RegistrationNumber: utils.SQLNullStringToString(entity.RegistrationNumber),
 		EntityType:         entity.EntityType,
 		OrganizationName:   entity.OrganisationName,
 	}, nil

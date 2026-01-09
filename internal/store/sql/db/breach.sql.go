@@ -765,7 +765,7 @@ func (q *Queries) GetContainmentRecoveryByBreachID(ctx context.Context, breachID
 }
 
 const getContainmentRecoveryByTrackingNumber = `-- name: GetContainmentRecoveryByTrackingNumber :one
-SELECT cr.id, breach_id, measures_before_breach, preventive_measures, remedial_actions, minimized_effect_taken, minimized_effect_details, data_recovered, data_recovery_details, cr.created_at, cr.updated_at, b.id, application_id, registry_id, b.created_at, b.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id, query_responded_at
+SELECT cr.id, breach_id, measures_before_breach, preventive_measures, remedial_actions, minimized_effect_taken, minimized_effect_details, data_recovered, data_recovery_details, cr.created_at, cr.updated_at, b.id, application_id, registry_id, b.created_at, b.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
 FROM containment_recovery cr
          JOIN breaches b ON cr.breach_id = b.id
          JOIN applications a ON b.application_id = a.id
@@ -796,7 +796,6 @@ type GetContainmentRecoveryByTrackingNumberRow struct {
 	CreatedAt_3            time.Time       `json:"createdAt3"`
 	UpdatedAt_3            time.Time       `json:"updatedAt3"`
 	UserID                 uuid.NullUUID   `json:"userId"`
-	QueryRespondedAt       sql.NullTime    `json:"queryRespondedAt"`
 }
 
 func (q *Queries) GetContainmentRecoveryByTrackingNumber(ctx context.Context, trackingNumber string) (GetContainmentRecoveryByTrackingNumberRow, error) {
@@ -826,7 +825,6 @@ func (q *Queries) GetContainmentRecoveryByTrackingNumber(ctx context.Context, tr
 		&i.CreatedAt_3,
 		&i.UpdatedAt_3,
 		&i.UserID,
-		&i.QueryRespondedAt,
 	)
 	return i, err
 }

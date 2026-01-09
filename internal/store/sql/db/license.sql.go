@@ -140,7 +140,7 @@ WHERE r.id = $1 ORDER BY l.created_at DESC LIMIT 1
 
 type GetLastLicenseByRegistryIDRow struct {
 	Name               string         `json:"name"`
-	RegistrationNumber string         `json:"registrationNumber"`
+	RegistrationNumber sql.NullString `json:"registrationNumber"`
 	IsBanking          bool           `json:"isBanking"`
 	RegistrationDate   time.Time      `json:"registrationDate"`
 	ID                 uuid.UUID      `json:"id"`
@@ -190,7 +190,7 @@ WHERE l.user_id = $1 ORDER BY l.created_at DESC LIMIT 1
 
 type GetLastLicenseByUserIDRow struct {
 	Name               string         `json:"name"`
-	RegistrationNumber string         `json:"registrationNumber"`
+	RegistrationNumber sql.NullString `json:"registrationNumber"`
 	IsBanking          bool           `json:"isBanking"`
 	RegistrationDate   time.Time      `json:"registrationDate"`
 	ID                 uuid.UUID      `json:"id"`
@@ -240,7 +240,7 @@ WHERE l.application_id = $1 ORDER BY l.created_at DESC LIMIT 1
 
 type GetLicenseByApplicationIDRow struct {
 	Name               string         `json:"name"`
-	RegistrationNumber string         `json:"registrationNumber"`
+	RegistrationNumber sql.NullString `json:"registrationNumber"`
 	IsBanking          bool           `json:"isBanking"`
 	RegistrationDate   time.Time      `json:"registrationDate"`
 	ID                 uuid.UUID      `json:"id"`
@@ -291,7 +291,7 @@ WHERE l.id = $1
 
 type GetLicenseByIDRow struct {
 	Name               string         `json:"name"`
-	RegistrationNumber string         `json:"registrationNumber"`
+	RegistrationNumber sql.NullString `json:"registrationNumber"`
 	RegistrationDate   time.Time      `json:"registrationDate"`
 	Trackingnumber     string         `json:"trackingnumber"`
 	ID                 uuid.UUID      `json:"id"`
@@ -340,7 +340,7 @@ WHERE l.license_number = $1 ORDER BY l.created_at DESC LIMIT 1
 
 type GetLicenseByLicenseNumberRow struct {
 	Name               string         `json:"name"`
-	RegistrationNumber string         `json:"registrationNumber"`
+	RegistrationNumber sql.NullString `json:"registrationNumber"`
 	RegistrationDate   time.Time      `json:"registrationDate"`
 	ID                 uuid.UUID      `json:"id"`
 	RegistryID         uuid.UUID      `json:"registryId"`
@@ -459,7 +459,7 @@ type ListLicenseParams struct {
 type ListLicenseRow struct {
 	Name               string         `json:"name"`
 	IsBanking          bool           `json:"isBanking"`
-	RegistrationNumber string         `json:"registrationNumber"`
+	RegistrationNumber sql.NullString `json:"registrationNumber"`
 	ID                 uuid.UUID      `json:"id"`
 	RegistryID         uuid.UUID      `json:"registryId"`
 	ApplicationID      uuid.UUID      `json:"applicationId"`

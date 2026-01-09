@@ -48,7 +48,7 @@ type GetComplainceByApplicationIDRow struct {
 	Filename               sql.NullString  `json:"filename"`
 	ConclusionText         sql.NullString  `json:"conclusionText"`
 	PdpoRegistrationNumber string          `json:"pdpoRegistrationNumber"`
-	RegistrationNumber     string          `json:"registrationNumber"`
+	RegistrationNumber     sql.NullString  `json:"registrationNumber"`
 	StreetAddress          string          `json:"streetAddress"`
 	Name                   string          `json:"name"`
 	TrackingNumber         string          `json:"trackingNumber"`
@@ -119,7 +119,7 @@ type GetComplainceByIDRow struct {
 	Filename               sql.NullString  `json:"filename"`
 	Name                   string          `json:"name"`
 	ConclusionText         sql.NullString  `json:"conclusionText"`
-	RegistrationNumber     string          `json:"registrationNumber"`
+	RegistrationNumber     sql.NullString  `json:"registrationNumber"`
 	PdpoRegistrationNumber string          `json:"pdpoRegistrationNumber"`
 	StreetAddress          string          `json:"streetAddress"`
 	Email                  string          `json:"email"`
@@ -194,7 +194,7 @@ type GetComplainceByTrackingNumberRow struct {
 	Filename               sql.NullString  `json:"filename"`
 	Name                   string          `json:"name"`
 	ConclusionText         sql.NullString  `json:"conclusionText"`
-	RegistrationNumber     string          `json:"registrationNumber"`
+	RegistrationNumber     sql.NullString  `json:"registrationNumber"`
 	PdpoRegistrationNumber string          `json:"pdpoRegistrationNumber"`
 	StreetAddress          string          `json:"streetAddress"`
 	Email                  string          `json:"email"`
