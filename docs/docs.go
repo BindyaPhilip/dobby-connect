@@ -11623,6 +11623,26 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_app_configurations.ClassificationResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "parentId": {
+                    "$ref": "#/definitions/uuid.NullUUID"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ApplicationTaskQueueType": {
             "type": "string",
             "enum": [
@@ -12024,6 +12044,9 @@ const docTemplate = `{
                 "createdAt": {
                     "type": "string"
                 },
+                "destinationCountry": {
+                    "type": "string"
+                },
                 "destinationCountryId": {
                     "type": "string"
                 },
@@ -12031,6 +12054,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "lawId": {
+                    "type": "string"
+                },
+                "lawName": {
                     "type": "string"
                 },
                 "reason": {
@@ -12060,6 +12086,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "detailedComplianceAnalysis": {
+                    "type": "string"
+                },
+                "id": {
                     "type": "string"
                 },
                 "sectionDescription": {
@@ -14929,6 +14958,9 @@ const docTemplate = `{
                 "riskId": {
                     "type": "string"
                 },
+                "riskName": {
+                    "type": "string"
+                },
                 "severity": {
                     "type": "integer"
                 }
@@ -14947,6 +14979,12 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/internal_app_dpia.RiskConsultation"
+                    }
+                },
+                "mitigationMeasures": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_dpia.RiskMitigationMeasures"
                     }
                 },
                 "risks": {
@@ -14978,6 +15016,12 @@ const docTemplate = `{
                         "$ref": "#/definitions/internal_app_dpia.RiskConsultation"
                     }
                 },
+                "mitigationMeasures": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_dpia.RiskMitigationMeasures"
+                    }
+                },
                 "risks": {
                     "type": "array",
                     "items": {
@@ -15005,6 +15049,26 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_dpia.RiskMitigationMeasures": {
+            "type": "object",
+            "properties": {
+                "effect": {
+                    "type": "string"
+                },
+                "mitigationControl": {
+                    "type": "string"
+                },
+                "residualRisk": {
+                    "type": "string"
+                },
+                "riskReference": {
+                    "type": "string"
+                },
+                "status": {
                     "type": "string"
                 }
             }
@@ -15067,6 +15131,12 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string"
+                },
+                "personalData": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse"
+                    }
                 },
                 "processingIntrusivenessAssessment": {
                     "type": "string"
@@ -15381,17 +15451,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "transactionID": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_registration.ClassificationResponse": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "id": {
                     "type": "string"
                 }
             }
@@ -15960,7 +16019,7 @@ const docTemplate = `{
                 "classifications": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_registration.ClassificationResponse"
+                        "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_configurations.ClassificationResponse"
                     }
                 },
                 "countryId": {
