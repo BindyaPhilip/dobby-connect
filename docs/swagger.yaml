@@ -62,6 +62,19 @@ definitions:
       trackingNumber:
         type: string
     type: object
+  github_com_govnet-pdpo_pdpo-core-api_internal_app_configurations.ClassificationResponse:
+    properties:
+      code:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      parentId:
+        $ref: '#/definitions/uuid.NullUUID'
+      status:
+        type: string
+    type: object
   github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ApplicationTaskQueueType:
     enum:
     - NA
@@ -344,11 +357,15 @@ definitions:
     properties:
       createdAt:
         type: string
+      destinationCountry:
+        type: string
       destinationCountryId:
         type: string
       foreignLawName:
         type: string
       lawId:
+        type: string
+      lawName:
         type: string
       reason:
         type: string
@@ -368,6 +385,8 @@ definitions:
       applicableSectionUgandanLaw:
         type: string
       detailedComplianceAnalysis:
+        type: string
+      id:
         type: string
       sectionDescription:
         type: string
@@ -2248,6 +2267,8 @@ definitions:
         type: string
       riskId:
         type: string
+      riskName:
+        type: string
       severity:
         type: integer
     type: object
@@ -2260,6 +2281,10 @@ definitions:
       consultations:
         items:
           $ref: '#/definitions/internal_app_dpia.RiskConsultation'
+        type: array
+      mitigationMeasures:
+        items:
+          $ref: '#/definitions/internal_app_dpia.RiskMitigationMeasures'
         type: array
       risks:
         items:
@@ -2280,6 +2305,10 @@ definitions:
         items:
           $ref: '#/definitions/internal_app_dpia.RiskConsultation'
         type: array
+      mitigationMeasures:
+        items:
+          $ref: '#/definitions/internal_app_dpia.RiskMitigationMeasures'
+        type: array
       risks:
         items:
           $ref: '#/definitions/internal_app_dpia.RiskAssessment'
@@ -2298,6 +2327,19 @@ definitions:
       signoffData:
         type: string
       type:
+        type: string
+    type: object
+  internal_app_dpia.RiskMitigationMeasures:
+    properties:
+      effect:
+        type: string
+      mitigationControl:
+        type: string
+      residualRisk:
+        type: string
+      riskReference:
+        type: string
+      status:
         type: string
     type: object
   internal_app_dpia.ScopeOfProcessingRequest:
@@ -2339,6 +2381,10 @@ definitions:
         type: string
       id:
         type: string
+      personalData:
+        items:
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_utils.SingleDataCategoryResponse'
+        type: array
       processingIntrusivenessAssessment:
         type: string
       retentionJustification:
@@ -2549,13 +2595,6 @@ definitions:
     - paymentMethod
     - prn
     - trackingNumber
-    type: object
-  internal_app_registration.ClassificationResponse:
-    properties:
-      description:
-        type: string
-      id:
-        type: string
     type: object
   internal_app_registration.DataCategoryRequest:
     properties:
@@ -2930,7 +2969,7 @@ definitions:
         type: string
       classifications:
         items:
-          $ref: '#/definitions/internal_app_registration.ClassificationResponse'
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_configurations.ClassificationResponse'
         type: array
       countryId:
         type: string
