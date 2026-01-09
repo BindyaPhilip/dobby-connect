@@ -47,3 +47,6 @@ RETURNING
     entity_type,
     organisation_name,
     registration_id;
+
+-- name: ExistsEntityBasicDetailByRegistrationNumber :one
+SELECT EXISTS(SELECT 1 FROM entity_basic_details WHERE registration_number = $1);

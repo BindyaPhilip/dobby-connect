@@ -2,6 +2,7 @@ package registration
 
 import (
 	"fmt"
+	"github.com/pkg/errors"
 
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 )
@@ -25,26 +26,68 @@ type EntityRegistrationRequest struct {
 	OrganizationName   string   `json:"organizationName"`
 }
 
+func (r EntityRegistrationRequest) Validate() error {
+	if r.TrackingNumber == "" {
+		return errors.New("Tracking number is required")
+	}
+	if len(r.Category) < 1 {
+		return errors.New("Please select a category")
+	}
+	if r.PrimaryRegulatorId == "" {
+		return errors.New("Please select a primary regulator")
+	}
+	if r.ClassificationId == "" {
+		return errors.New("Please select a classification")
+	}
+	if r.Email == "" {
+		return errors.New("Please provide an email")
+	}
+	if r.EntityType == "" {
+		return errors.New("entity type is required")
+	}
+
+	return nil
+}
+
 type IndividualRegistrationRequest struct {
 	//For all
 	TrackingNumber     string   `json:"trackingNumber"`
-	Email              string   `json:"email" validate:"required|email"`
+	Email              string   `json:"email"`
 	Phone              string   `json:"phone"`
 	ClassificationId   string   `json:"classificationId"`
 	PrimaryRegulatorId string   `json:"primaryRegulatorId"`
 	IsBanking          bool     `json:"isBanking"`
 	VillageId          string   `json:"villageId"`
-	CountryID          string   `json:"countryId" validate:"required"`
+	CountryID          string   `json:"countryId"`
 	Address            string   `json:"address"`
 	StreetAddress      string   `json:"streetAddress"`
 	Category           []string `json:"category"`
 	NatureOfBusinessId string   `json:"natureOfBusinessId"`
+	IdNumber           string   `json:"idNumber"`
+	IdType             string   `json:"idType"`
+	FirstName          string   `json:"firstName"`
+	LastName           string   `json:"lastName"`
+	NationalityId      string   `json:"nationalityId"`
+}
 
-	IdNumber      string `json:"idNumber"`
-	IdType        string `json:"idType"`
-	FirstName     string `json:"firstName"`
-	LastName      string `json:"lastName"`
-	NationalityId string `json:"nationalityId"`
+func (r IndividualRegistrationRequest) Validate() error {
+	if r.TrackingNumber == "" {
+		return errors.New("Tracking number is required")
+	}
+	if len(r.Category) < 1 {
+		return errors.New("Please select a category")
+	}
+	if r.PrimaryRegulatorId == "" {
+		return errors.New("Please select a primary regulator")
+	}
+	if r.ClassificationId == "" {
+		return errors.New("Please select a classification")
+	}
+	if r.Email == "" {
+		return errors.New("Please provide an email")
+	}
+
+	return nil
 }
 
 type DpoDetailsRequest struct {
