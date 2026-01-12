@@ -4,6 +4,8 @@ CREATE TABLE registrations (
                                id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                                email VARCHAR(255) NOT NULL,
                                phone VARCHAR(20) NOT NULL,
+                               data_sources jsonb,
+                               other_description VARCHAR(200),
                                classification_id UUID REFERENCES classifications(id) ON DELETE CASCADE ON UPDATE CASCADE,
                                primary_regulator_id UUID REFERENCES regulators(id) ON DELETE SET NULL ON UPDATE CASCADE,
                                is_banking BOOLEAN NOT NULL,
