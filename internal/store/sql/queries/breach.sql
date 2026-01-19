@@ -77,26 +77,10 @@ ON CONFLICT (breach_id)
                   updated_at                   = now();
 
 
--- name: DeleteBreachDataSubjectsByBreachID :exec
-DELETE
-FROM breach_data_subjects
-WHERE breach_id = $1;
-
 -- name: DeleteBreachDataCollectionsByBreachID :exec
 DELETE
 FROM breach_data_collections
 WHERE breach_id = $1;
-
-
--- name: CreateBreachDataSubject :exec
-INSERT INTO breach_data_subjects (breach_id,
-                                  data_collection_id,
-                                  name,
-                                  options,
-                                  created_at,
-                                  updated_at)
-VALUES ($1, $2, $3, $4, now(), now());
-
 
 -- name: CreateBreachDataCollection :exec
 INSERT INTO breach_data_collections (breach_id,
@@ -107,18 +91,6 @@ INSERT INTO breach_data_collections (breach_id,
                                      updated_at)
 VALUES ($1, $2, $3, $4, now(), now());
 
-
--- name: GetBreachDataSubjectsByBreachID :many
-SELECT id,
-       breach_id,
-       data_collection_id,
-       name,
-       options,
-       created_at,
-       updated_at
-FROM breach_data_subjects
-WHERE breach_id = $1
-ORDER BY created_at ASC;
 
 -- name: GetBreachDataCollectionsByBreachID :many
 SELECT id,

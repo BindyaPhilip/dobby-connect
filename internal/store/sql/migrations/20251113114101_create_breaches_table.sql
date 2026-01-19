@@ -4,9 +4,9 @@ CREATE TABLE breaches (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     application_id UUID NOT NULL REFERENCES applications (id)
         ON DELETE CASCADE ON UPDATE CASCADE,
-
+    data_sources jsonb,
+    other_description VARCHAR(200),
     registry_id UUID NOT NULL REFERENCES registry (id),
-
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
 

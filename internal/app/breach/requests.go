@@ -24,7 +24,7 @@ type BreachDetailsAndSubjectsRequest struct {
 	IndividualsComplained bool                              `json:"individualsComplained"`
 	ComplaintDetails      string                            `json:"complaintDetails"`
 	ReportedToAuthorities bool                              `json:"reportedToAuthorities"`
-	DataSubjects          []utils.SingleDataCategoryRequest `json:"dataSubjects"`
+	DataSubjects          []string                          `json:"dataSubjects"`
 	PersonalDataAffected  []utils.SingleDataCategoryRequest `json:"personalDataAffected"`
 }
 

@@ -587,6 +587,13 @@ type ApplicationsTrackingMetum struct {
 	LastResetMonth string `json:"lastResetMonth"`
 }
 
+type Audit struct {
+	ID            uuid.UUID `json:"id"`
+	ApplicationID uuid.UUID `json:"applicationId"`
+	CreatedAt     time.Time `json:"createdAt"`
+	UpdatedAt     time.Time `json:"updatedAt"`
+}
+
 type AuthAccount struct {
 	ID              uuid.UUID      `json:"id"`
 	Name            string         `json:"name"`
@@ -619,11 +626,13 @@ type AuthUserProfile struct {
 }
 
 type Breach struct {
-	ID            uuid.UUID `json:"id"`
-	ApplicationID uuid.UUID `json:"applicationId"`
-	RegistryID    uuid.UUID `json:"registryId"`
-	CreatedAt     time.Time `json:"createdAt"`
-	UpdatedAt     time.Time `json:"updatedAt"`
+	ID               uuid.UUID      `json:"id"`
+	ApplicationID    uuid.UUID      `json:"applicationId"`
+	DataSources      pgtype.JSONB   `json:"dataSources"`
+	OtherDescription sql.NullString `json:"otherDescription"`
+	RegistryID       uuid.UUID      `json:"registryId"`
+	CreatedAt        time.Time      `json:"createdAt"`
+	UpdatedAt        time.Time      `json:"updatedAt"`
 }
 
 type BreachAttachment struct {
@@ -669,20 +678,12 @@ type BreachDataCollection struct {
 	UpdatedAt        time.Time    `json:"updatedAt"`
 }
 
-type BreachDataSubject struct {
-	ID               uuid.UUID    `json:"id"`
-	BreachID         uuid.UUID    `json:"breachId"`
-	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
-	Name             string       `json:"name"`
-	Options          pgtype.JSONB `json:"options"`
-	CreatedAt        time.Time    `json:"createdAt"`
-	UpdatedAt        time.Time    `json:"updatedAt"`
-}
-
 type BreachDetail struct {
 	ID                        uuid.UUID      `json:"id"`
 	BreachID                  uuid.UUID      `json:"breachId"`
 	BreachDate                time.Time      `json:"breachDate"`
+	DataSources               pgtype.JSONB   `json:"dataSources"`
+	OtherDescription          sql.NullString `json:"otherDescription"`
 	Details                   string         `json:"details"`
 	LikelyCauses              sql.NullString `json:"likelyCauses"`
 	AffectedDataSubjectsCount int32          `json:"affectedDataSubjectsCount"`
@@ -965,13 +966,13 @@ type DataCollection struct {
 	ID            uuid.UUID      `json:"id"`
 	Name          string         `json:"name"`
 	Description   sql.NullString `json:"description"`
+	Position      int64          `json:"position"`
+	Scope         string         `json:"scope"`
 	Options       pgtype.JSONB   `json:"options"`
 	Status        string         `json:"status"`
 	SelectionType string         `json:"selectionType"`
 	CreatedAt     time.Time      `json:"createdAt"`
 	UpdatedAt     time.Time      `json:"updatedAt"`
-	Scope         string         `json:"scope"`
-	Position      int64          `json:"position"`
 }
 
 type DataDisclosurePersonBody struct {
@@ -1426,6 +1427,8 @@ type Registration struct {
 	ID                 uuid.UUID        `json:"id"`
 	Email              string           `json:"email"`
 	Phone              string           `json:"phone"`
+	DataSources        pgtype.JSONB     `json:"dataSources"`
+	OtherDescription   sql.NullString   `json:"otherDescription"`
 	ClassificationID   uuid.NullUUID    `json:"classificationId"`
 	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
 	IsBanking          bool             `json:"isBanking"`
@@ -1439,8 +1442,6 @@ type Registration struct {
 	ApplicationID      uuid.UUID        `json:"applicationId"`
 	Type               RegistrationType `json:"type"`
 	Category           pgtype.JSONB     `json:"category"`
-	DataSources        pgtype.JSONB     `json:"dataSources"`
-	OtherDescription   sql.NullString   `json:"otherDescription"`
 	NationalityID      uuid.NullUUID    `json:"nationalityId"`
 }
 

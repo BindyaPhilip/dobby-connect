@@ -195,34 +195,6 @@ func (s service) SaveBreachDetailsAndSubjects(ctx context.Context, req BreachDet
 		return "", pkgError.SQLError[any](fmt.Errorf("unable to save breach details: %w", err), req)
 	}
 
-	// Clear previous data subjects & personal data affected
-	if err = qtx.DeleteBreachDataSubjectsByBreachID(ctx, breach.ID); err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("unable to clear previous data subjects: %w", err), req)
-	}
-	if err = qtx.DeleteBreachDataCollectionsByBreachID(ctx, breach.ID); err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("unable to clear previous personal data affected: %w", err), req)
-	}
-
-	// Insert breach_data_subjects
-	for _, item := range req.DataSubjects {
-		dataCollection, err := s.validateDataOption(ctx, item)
-		if err != nil {
-			return "", pkgError.ValidationError[any](err, req)
-		}
-		if dataCollection.Scope != utils.DataCollectionScopeBreaches {
-			return "", pkgError.ValidationError[any](fmt.Errorf("invalid data collection scope: %s", dataCollection.Scope), req)
-		}
-		err = qtx.CreateBreachDataSubject(ctx, db.CreateBreachDataSubjectParams{
-			BreachID:         breach.ID,
-			DataCollectionID: dataCollection.ID,
-			Name:             dataCollection.Name,
-			Options:          utils.StringSliceToJsonB(item.Options),
-		})
-		if err != nil {
-			return "", pkgError.SQLError[any](fmt.Errorf("failed to save data subject: %s", dataCollection.Name), req)
-		}
-	}
-
 	// Insert breach_data_collections (personal data affected)
 	for _, item := range req.PersonalDataAffected {
 		dataCollection, err := s.validateDataOption(ctx, item)
@@ -266,30 +238,6 @@ func (s service) GetBreachDetailsAndSubjects(ctx context.Context, req httpReques
 		return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](err, req)
 	}
 
-	// Get data subjects
-	dbSubjects, err := s.db.GetBreachDataSubjectsByBreachID(ctx, details.BreachID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			dbSubjects = []db.BreachDataSubject{}
-		} else {
-			return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](err, req)
-		}
-	}
-
-	dataSubjects := make([]utils.SingleDataCategoryResponse, 0, len(dbSubjects))
-	for _, ds := range dbSubjects {
-		options, err := utils.JSONBToStringSlice(ds.Options)
-		if err != nil {
-			return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to parse data subject options"), req)
-		}
-		dataSubjects = append(dataSubjects, utils.SingleDataCategoryResponse{
-			ItemId:   ds.DataCollectionID,
-			ItemName: ds.Name,
-			Options:  options,
-		})
-	}
-
-	// Get personal data affected
 	dbCollections, err := s.db.GetBreachDataCollectionsByBreachID(ctx, details.BreachID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -324,7 +272,6 @@ func (s service) GetBreachDetailsAndSubjects(ctx context.Context, req httpReques
 		IndividualsComplained: details.IndividualsComplained,
 		ComplaintDetails:      utils.SQLNullStringToString(details.ComplaintDetails),
 		ReportedToAuthorities: details.ReportedToAuthorities,
-		DataSubjects:          dataSubjects,
 		PersonalDataAffected:  personalData,
 	}
 
