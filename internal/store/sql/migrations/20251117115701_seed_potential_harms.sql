@@ -33,16 +33,16 @@ VALUES
      'A sense of violated privacy that does not result in long-term harm.', 1),
 
     ('Intimidation on social networks.',
-     'Harassment, intimidation, or threats directed at the data subject through social media.'),
+     'Harassment, intimidation, or threats directed at the data subject through social media.', 1),
 
     ('Targeted online advertising on a private aspect that the individual wanted to keep confidential e.g. pregnancy advertising, drug treatment.',
-     'Sensitive or private information is inferred and used for targeted advertising.'),
+     'Sensitive or private information is inferred and used for targeted advertising.', 1),
 
     ('Financial loss as a result of a fraud e.g. after an attempted phishing.',
-     'The data subject suffers monetary loss due to fraud or phishing schemes.'),
+     'The data subject suffers monetary loss due to fraud or phishing schemes.', 1),
 
     ('Loss of customer data.',
-     'Personal or business-related customer data is lost or becomes inaccessible.')
+     'Personal or business-related customer data is lost or becomes inaccessible.', 1)
     ON CONFLICT (name) DO NOTHING;
 -- +goose StatementEnd
 
