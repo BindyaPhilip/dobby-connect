@@ -16,6 +16,7 @@ type BreachResponse struct {
 	Email             string      `json:"email"`
 	Address           string      `json:"address"`
 	Phone             string      `json:"phone"`
+	Gravity           float64     `json:"gravity"`
 	VillageID         uuid.UUID   `json:"villageId"`
 	CreatedAt         string      `json:"createdAt"`
 	UpdatedAt         string      `json:"updatedAt"`
@@ -33,6 +34,7 @@ type GetBreachDetailsAndSubjectsResponse struct {
 	IndividualsComplained bool                               `json:"individualsComplained"`
 	ComplaintDetails      string                             `json:"complaintDetails,omitempty"`
 	ReportedToAuthorities bool                               `json:"reportedToAuthorities"`
+	Gravity               float64                            `json:"gravity"`
 	DataSubjects          []utils.SingleDataCategoryResponse `json:"dataSubjects"`
 	PersonalDataAffected  []utils.SingleDataCategoryResponse `json:"personalDataAffected"`
 }
@@ -50,20 +52,13 @@ type ContainmentRecoveryResponse struct {
 	UpdatedAt              string              `json:"updatedAt"`
 }
 
-type ConsequenceScaleResponse struct {
-	ID          uuid.UUID `json:"id"`
-	Value       string    `json:"value"`
-	Name        string    `json:"name"`
-	Description string    `json:"description"`
-	CreatedAt   string    `json:"createdAt"`
-}
-
 type BreachConsequenceResponse struct {
 	ID                  uuid.UUID `json:"id"`
 	BreachID            uuid.UUID `json:"breachId"`
 	ConsequenceTypeID   uuid.UUID `json:"consequenceTypeId"`
 	ConsequenceTypeName string    `json:"consequenceTypeName"`
 	ConsequenceTypeDesc string    `json:"consequenceTypeDescription"`
+	Scale               int64     `json:"scale"`
 	Notes               string    `json:"notes"`
 	CreatedAt           string    `json:"createdAt"`
 	UpdatedAt           string    `json:"updatedAt"`
@@ -73,6 +68,7 @@ type BreachPotentialHarmResponse struct {
 	HarmID      uuid.UUID `json:"harmId"`
 	HarmName    string    `json:"harmName"`
 	HarmDesc    string    `json:"harmDescription"`
+	Scale       int64     `json:"scale"`
 	SubmittedBy string    `json:"submittedBy"`
 	CreatedAt   string    `json:"createdAt"`
 }
@@ -81,22 +77,10 @@ type CreateBreachAttachmentResponse struct {
 	TrackingNumber string `json:"trackingNumber"`
 }
 
-type BreachAttachmentResponse struct {
-	ID        uuid.UUID `json:"id"`
-	Key       string    `json:"key"`
-	FileName  string    `json:"fileName"`
-	CreatedAt string    `json:"createdAt"`
-	UpdatedAt string    `json:"updatedAt"`
-}
-
-type GetBreachAttachmentsResponse struct {
-	TrackingNumber string                     `json:"trackingNumber"`
-	Attachments    []BreachAttachmentResponse `json:"attachments"`
-}
-
 type PotentialHarmResponse struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
+	Scale       int64  `json:"scale"`
 	Description string `json:"description"`
 	CreatedAt   string `json:"createdAt"`
 }
@@ -104,6 +88,7 @@ type PotentialHarmResponse struct {
 type BreachConsequenceTypeResponse struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
+	Scale       int64  `json:"scale"`
 	Description string `json:"description"`
 	CreatedAt   string `json:"createdAt"`
 }

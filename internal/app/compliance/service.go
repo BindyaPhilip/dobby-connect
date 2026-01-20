@@ -1546,7 +1546,6 @@ func (s service) GetCompliances(ctx context.Context, request httpRequests.PagedR
 			ConclusionText: item.ConclusionText.String,
 			Phone:          item.Phone,
 			Handlers:       item.Handlers,
-			ApprovedAt:     utils.SQLNullTimeToTime(item.ApprovedAt).Format(time.DateTime),
 			CreatedAt:      item.ApplicationCreatedAt.Format(time.DateTime),
 			UpdatedAt:      item.BusinessUpdatedAt.Format(time.DateTime),
 			Status:         item.ApplicationStatus,

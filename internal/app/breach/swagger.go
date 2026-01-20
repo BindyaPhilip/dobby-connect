@@ -1,5 +1,7 @@
 package breach
 
+import _ "github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
+
 // @Summary		Create a Breach Notification
 // @Description	Create a new breach notification. This will create a new application (or reuse one if tracking number is provided).
 // @Description	If a registry ID is provided, organization details are autofilled. Otherwise, organization details must be manually provided.
@@ -177,8 +179,8 @@ func _() {}
 //	@Tags			Breaches
 //	@Accept			json
 //	@Produce		json
-//	@Param			payload	body		CreateBreachAttachmentRequest	true	"Attachment data including tracking number, key, and file name"
-//	@Success		200		{object}	CreateBreachAttachmentResponse	"Returns the tracking number of the breach"
+//	@Param			payload	body		attachments.AttachmentRequest	true	"Attachment data including tracking number, key, and file name"
+//	@Success		200		{object}	attachments.AttachmentResponse	"Returns the tracking number of the breach"
 //	@Failure		400		{object}	map[string]string				"Validation error"
 //	@Failure		401		{object}	map[string]string				"Unauthorized"
 //	@Failure		404		{object}	map[string]string				"Breach not found"
@@ -194,7 +196,7 @@ func _() {}
 //	@Accept			json
 //	@Produce		json
 //	@Param			trackingNumber	query		string							true	"Breach tracking number"
-//	@Success		200				{object}	GetBreachAttachmentsResponse	"Returns a list of breach attachments"
+//	@Success		200				{array}	attachments.AttachmentResponse	"Returns a list of breach attachments"
 //	@Failure		400				{object}	map[string]string				"Validation error"
 //	@Failure		401				{object}	map[string]string				"Unauthorized"
 //	@Failure		404				{object}	map[string]string				"Breach not found"

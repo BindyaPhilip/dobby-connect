@@ -132,12 +132,6 @@ func (r BreachPotentialHarmsRequest) Validate() error {
 	return nil
 }
 
-type CreateBreachAttachmentRequest struct {
-	TrackingNumber string `json:"trackingNumber"`
-	Key            string `json:"key"`
-	FileName       string `json:"fileName"`
-}
-
 type SubmitBreachRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
 }

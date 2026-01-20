@@ -71,12 +71,12 @@ VALUES (gen_random_uuid(), 'Source of Data (Choose all that Apply)', NULL, '[
          "HEALTHCARE SERVICES",
          "PARENTAL CONSENT",
          "NECESSARY TO COMPLY WITH THE LAW"
-       ]', 'ACTIVE', 'multiple', 1, 'CHILDREN');;
+       ]', 'ACTIVE', 'multiple', 1, 'CHILDREN');
 -- +goose StatementEnd
 
 -- +goose Down
 -- +goose StatementBegin
 DELETE
 FROM data_collections
-WHERE scope IN ('PERSONAL', );
+WHERE scope IN ('PERSONAL', 'CHILDREN','SECURITY_MEASURES');
 -- +goose StatementEnd

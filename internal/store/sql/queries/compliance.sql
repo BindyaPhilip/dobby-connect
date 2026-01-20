@@ -112,8 +112,7 @@ SELECT c.id                              AS id,
        a.type                            AS application_type,
        a.status                          AS application_status,
        a.created_at                      AS application_created_at,
-       a.updated_at                      AS application_updated_at,
-       c.approved_at                     AS approved_at
+       a.updated_at                      AS application_updated_at
 FROM complaince c
          JOIN applications a ON a.id = c.application_id
          JOIN registry r ON r.id = c.registry_id

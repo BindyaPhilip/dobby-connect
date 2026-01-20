@@ -2,6 +2,7 @@ package registration
 
 import (
 	"fmt"
+
 	"github.com/pkg/errors"
 
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
