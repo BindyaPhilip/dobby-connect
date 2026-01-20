@@ -630,42 +630,29 @@ type Breach struct {
 	ApplicationID    uuid.UUID      `json:"applicationId"`
 	DataSources      pgtype.JSONB   `json:"dataSources"`
 	OtherDescription sql.NullString `json:"otherDescription"`
+	Gravity          float64        `json:"gravity"`
 	RegistryID       uuid.UUID      `json:"registryId"`
 	CreatedAt        time.Time      `json:"createdAt"`
 	UpdatedAt        time.Time      `json:"updatedAt"`
-}
-
-type BreachAttachment struct {
-	ID        uuid.UUID `json:"id"`
-	BreachID  uuid.UUID `json:"breachId"`
-	Key       string    `json:"key"`
-	FileName  string    `json:"fileName"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 type BreachConsequence struct {
 	ID                uuid.UUID      `json:"id"`
 	BreachID          uuid.UUID      `json:"breachId"`
 	ConsequenceTypeID uuid.UUID      `json:"consequenceTypeId"`
+	Scale             int64          `json:"scale"`
 	Notes             sql.NullString `json:"notes"`
 	CreatedAt         time.Time      `json:"createdAt"`
 	UpdatedAt         time.Time      `json:"updatedAt"`
-}
-
-type BreachConsequenceScale struct {
-	ID          uuid.UUID `json:"id"`
-	Value       int32     `json:"value"`
-	Name        string    `json:"name"`
-	Description string    `json:"description"`
-	CreatedAt   time.Time `json:"createdAt"`
 }
 
 type BreachConsequenceType struct {
 	ID          uuid.UUID      `json:"id"`
 	Name        string         `json:"name"`
 	Description sql.NullString `json:"description"`
+	Scale       int64          `json:"scale"`
 	CreatedAt   time.Time      `json:"createdAt"`
+	UpdatedAt   time.Time      `json:"updatedAt"`
 }
 
 type BreachDataCollection struct {
@@ -701,9 +688,11 @@ type BreachPotentialHarm struct {
 	ID                   uuid.UUID `json:"id"`
 	BreachID             uuid.UUID `json:"breachId"`
 	HarmID               uuid.UUID `json:"harmId"`
-	CreatedAt            time.Time `json:"createdAt"`
+	Scale                int64     `json:"scale"`
 	SubmittedByFirstName string    `json:"submittedByFirstName"`
 	SubmittedByLastName  string    `json:"submittedByLastName"`
+	CreatedAt            time.Time `json:"createdAt"`
+	UpdatedAt            time.Time `json:"updatedAt"`
 }
 
 type BreachType struct {
@@ -761,7 +750,6 @@ type Complaince struct {
 	CreatedAt      time.Time      `json:"createdAt"`
 	UpdatedAt      time.Time      `json:"updatedAt"`
 	Filename       sql.NullString `json:"filename"`
-	ApprovedAt     sql.NullTime   `json:"approvedAt"`
 }
 
 type ComplainceAudit struct {
@@ -1383,7 +1371,9 @@ type PotentialHarm struct {
 	ID          uuid.UUID      `json:"id"`
 	Name        string         `json:"name"`
 	Description sql.NullString `json:"description"`
+	Scale       int64          `json:"scale"`
 	CreatedAt   time.Time      `json:"createdAt"`
+	UpdatedAt   time.Time      `json:"updatedAt"`
 }
 
 type ProfessionalCertification struct {

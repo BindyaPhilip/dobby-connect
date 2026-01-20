@@ -16,6 +16,7 @@ SELECT b.id,
        a.status as application_status,
        b.application_id,
        b.registry_id,
+       b.gravity,
        r.name,
        r.email,
        r.street_address,
@@ -35,6 +36,7 @@ SELECT b.id,
        a.status as application_status,
        b.application_id,
        b.registry_id,
+       b.gravity,
        r.name,
        r.email,
        r.street_address,
@@ -153,19 +155,10 @@ FROM containment_recovery cr
          JOIN applications a ON b.application_id = a.id
 WHERE a.tracking_number = $1;
 
--- name: GetConsequenceScales :many
-SELECT id,
-       value,
-       name,
-       description,
-       created_at
-FROM breach_consequence_scales
-ORDER BY value ASC;
-
 
 -- name: CreateBreachConsequence :one
-INSERT INTO breach_consequences (breach_id, consequence_type_id, notes)
-VALUES ($1, $2, $3)
+INSERT INTO breach_consequences (breach_id, consequence_type_id,scale, notes)
+VALUES ($1, $2, $3, $4)
 returning *;
 
 
@@ -191,8 +184,8 @@ WHERE a.tracking_number = $1
 ORDER BY bc.created_at;
 
 -- name: CreateBreachPotentialHarm :one
-INSERT INTO breach_potential_harms (breach_id, harm_id, submitted_by_first_name, submitted_by_last_name, created_at)
-VALUES ($1, $2, $3, $4, now())
+INSERT INTO breach_potential_harms (breach_id, harm_id,scale, submitted_by_first_name, submitted_by_last_name, created_at)
+VALUES ($1, $2, $3, $4,$5, now())
 RETURNING *;
 
 
@@ -226,41 +219,44 @@ FROM breach_potential_harms bph
          JOIN applications a ON b.application_id = a.id
 WHERE a.tracking_number = $1;
 
-
--- name: UpsertBreachAttachment :exec
-INSERT INTO breach_attachments (breach_id, key, file_name)
-VALUES ($1, $2, $3)
-ON CONFLICT (breach_id, key) DO UPDATE
-    SET file_name  = EXCLUDED.file_name,
-        updated_at = NOW();
-
--- name: GetBreachAttachmentsByBreachID :many
-SELECT id,
-       breach_id,
-       key,
-       file_name,
-       created_at,
-       updated_at
-FROM breach_attachments
-WHERE breach_id = $1
-ORDER BY created_at ASC;
+-- name: UpdateBreachGravityById :one
+UPDATE breaches
+SET gravity =
+        COALESCE(
+                (SELECT AVG(bc.scale)
+                 FROM breach_consequences bc
+                 WHERE bc.breach_id = breaches.id),
+                0
+        )
+            + COALESCE(
+                (SELECT AVG(bh.scale)
+                 FROM breach_potential_harms bh
+                 WHERE bh.breach_id = breaches.id),
+                0
+              )
+WHERE breaches.id = $1
+RETURNING *;
 
 -- name: GetPotentialHarms :many
-SELECT id,
-       name,
-       description,
-       created_at
+SELECT *
 FROM potential_harms
-ORDER BY created_at ASC;
+ORDER BY created_at;
+
+-- name: GetPotentialHarmById :one
+SELECT *
+FROM potential_harms
+WHERE id = $1;
 
 -- name: GetBreachConsequenceTypes :many
-SELECT id,
-       name,
-       description,
-       created_at
+SELECT *
 FROM breach_consequence_types
-ORDER BY created_at ASC;
+ORDER BY created_at;
 
+
+-- name: GetBreachConsequenceTypeById :one
+SELECT *
+FROM breach_consequence_types
+WHERE id= $1;
 
 -- name: ListBreaches :many
 SELECT b.*,

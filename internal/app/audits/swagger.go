@@ -10,11 +10,11 @@ import _ "github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth
-// @Param			request	body		AuditRequest	true	"AuditService data"
-// @Success		200		{object}	map[string]string		"Returns tracking number"
-// @Failure		400		{object}	map[string]string		"Invalid request"
-// @Failure		401		{object}	map[string]string		"Unauthorized"
-// @Failure		500		{object}	map[string]string		"Internal server error"
+// @Param			request	body		AuditRequest		true	"AuditService data"
+// @Success		200		{object}	map[string]string	"Returns tracking number"
+// @Failure		400		{object}	map[string]string	"Invalid request"
+// @Failure		401		{object}	map[string]string	"Unauthorized"
+// @Failure		500		{object}	map[string]string	"Internal server error"
 // @Router			/audit [post]
 func _() {}
 
@@ -24,11 +24,11 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth
-// @Success		200	{object}	AuditResponse	"AuditService details"
-// @Failure		400	{object}	map[string]string		"Invalid tracking number"
-// @Failure		401	{object}	map[string]string		"Unauthorized"
-// @Failure		404	{object}	map[string]string		"AuditService not found"
-// @Failure		500	{object}	map[string]string		"Internal server error"
+// @Success		200	{object}	AuditResponse		"AuditService details"
+// @Failure		400	{object}	map[string]string	"Invalid tracking number"
+// @Failure		401	{object}	map[string]string	"Unauthorized"
+// @Failure		404	{object}	map[string]string	"AuditService not found"
+// @Failure		500	{object}	map[string]string	"Internal server error"
 // @Router			/audit/list [get]
 func _() {}
 
@@ -39,11 +39,11 @@ func _() {}
 // @Produce		json
 // @Security		BearerAuth
 // @Param			request	body		SubmitAuditRequest	true	"Submission data"
-// @Success		200		{object}	map[string]string			"Returns tracking number"
-// @Failure		400		{object}	map[string]string			"Invalid request"
-// @Failure		401		{object}	map[string]string			"Unauthorized"
-// @Failure		404		{object}	map[string]string			"AuditService not found"
-// @Failure		500		{object}	map[string]string			"Internal server error"
+// @Success		200		{object}	map[string]string	"Returns tracking number"
+// @Failure		400		{object}	map[string]string	"Invalid request"
+// @Failure		401		{object}	map[string]string	"Unauthorized"
+// @Failure		404		{object}	map[string]string	"AuditService not found"
+// @Failure		500		{object}	map[string]string	"Internal server error"
 // @Router			/audit/submit [post]
 func _() {}
 

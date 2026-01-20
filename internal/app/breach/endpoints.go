@@ -15,7 +15,7 @@ func InitializeRoutes(router *mux.Router, svc BreachServiceImpl, _transport http
 	_transport.Post(group, "/recovery", authorize(httpEncoders.EndpointHandler(svc.SaveContainmentAndRecovery)))
 	_transport.Post(group, "/consequences", authorize(httpEncoders.EndpointHandler(svc.SaveBreachConsequence)))
 	_transport.Post(group, "/harm", authorize(httpEncoders.EndpointHandler(svc.SaveBreachPotentialHarms)))
-	_transport.Post(group, "/attachments", authorize(httpEncoders.EndpointHandler(svc.CreateBreachAttachment)))
+	_transport.Post(group, "/attachments", authorize(httpEncoders.EndpointHandler(svc.SaveAttachments)))
 	_transport.Post(group, "/submit", authorize(httpEncoders.EndpointHandler(svc.Submit)))
 
 	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetBreachByTrackingNumber)))
@@ -23,11 +23,10 @@ func InitializeRoutes(router *mux.Router, svc BreachServiceImpl, _transport http
 	_transport.GetWithQuery(group, "/user", authorize(httpEncoders.EndpointHandler(svc.GetUserBreaches)))
 	_transport.GetWithQuery(group, "/details", authorize(httpEncoders.EndpointHandler(svc.GetBreachDetailsAndSubjects)))
 	_transport.GetWithQuery(group, "/recovery", authorize(httpEncoders.EndpointHandler(svc.GetContainmentAndRecovery)))
-	_transport.GetWithQuery(group, "/consequence-scales", authorize(httpEncoders.EndpointHandler(svc.GetConsequenceScales)))
 	_transport.GetWithQuery(group, "/consequences", authorize(httpEncoders.EndpointHandler(svc.GetBreachConsequences)))
 	_transport.GetWithQuery(group, "/harm", authorize(httpEncoders.EndpointHandler(svc.GetBreachPotentialHarms)))
-	_transport.GetWithQuery(group, "/attachments", authorize(httpEncoders.EndpointHandler(svc.GetBreachAttachmentsByTrackingNumber)))
-	_transport.GetWithQuery(group, "/harm-list", authorize(httpEncoders.EndpointHandler(svc.GetPotentialHarms)))
+	_transport.GetWithQuery(group, "/attachments", authorize(httpEncoders.EndpointHandler(svc.GetAttachments)))
+	_transport.GetWithQuery(group, "/harms", authorize(httpEncoders.EndpointHandler(svc.GetPotentialHarms)))
 	_transport.GetWithQuery(group, "/consequences-type-list", authorize(httpEncoders.EndpointHandler(svc.GetBreachConsequenceTypes)))
 
 	return group

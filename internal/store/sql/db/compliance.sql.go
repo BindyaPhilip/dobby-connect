@@ -250,8 +250,7 @@ SELECT c.id                              AS id,
        a.type                            AS application_type,
        a.status                          AS application_status,
        a.created_at                      AS application_created_at,
-       a.updated_at                      AS application_updated_at,
-       c.approved_at                     AS approved_at
+       a.updated_at                      AS application_updated_at
 FROM complaince c
          JOIN applications a ON a.id = c.application_id
          JOIN registry r ON r.id = c.registry_id
@@ -315,7 +314,6 @@ type ListCompliancesRow struct {
 	ApplicationStatus    string          `json:"applicationStatus"`
 	ApplicationCreatedAt time.Time       `json:"applicationCreatedAt"`
 	ApplicationUpdatedAt time.Time       `json:"applicationUpdatedAt"`
-	ApprovedAt           sql.NullTime    `json:"approvedAt"`
 }
 
 func (q *Queries) ListCompliances(ctx context.Context, arg ListCompliancesParams) ([]ListCompliancesRow, error) {
@@ -356,7 +354,6 @@ func (q *Queries) ListCompliances(ctx context.Context, arg ListCompliancesParams
 			&i.ApplicationStatus,
 			&i.ApplicationCreatedAt,
 			&i.ApplicationUpdatedAt,
-			&i.ApprovedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -449,7 +446,7 @@ UPDATE complaince
 SET filename   = $2,
     updated_at = now()
 WHERE id = $1
-RETURNING id, application_id, registry_id, report_month, report_year, overview, conclusion_text, created_at, updated_at, filename, approved_at
+RETURNING id, application_id, registry_id, report_month, report_year, overview, conclusion_text, created_at, updated_at, filename
 `
 
 type UpdateComplianceFileNameParams struct {
@@ -471,7 +468,6 @@ func (q *Queries) UpdateComplianceFileName(ctx context.Context, arg UpdateCompli
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Filename,
-		&i.ApprovedAt,
 	)
 	return i, err
 }
