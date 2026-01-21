@@ -204,6 +204,11 @@ func (s service) SaveBreachDetailsAndSubjects(ctx context.Context, request Breac
 		return "", pkgError.SQLError[any](fmt.Errorf("unable to save breach details: %w", err), request)
 	}
 
+	err = qtx.DeleteBreachDataCollectionsByBreachID(ctx, breach.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to delete breach data collections: %w", err), request)
+	}
+
 	// Insert breach_data_collections (personal data affected)
 	for position, item := range request.PersonalDataAffected {
 		dataCollection, err := s.validateDataOption(ctx, item)
@@ -535,7 +540,8 @@ func (s service) SaveBreachPotentialHarms(ctx context.Context, request BreachPot
 
 	if utils.ArrayContainsString(allOptions, "FIRST NAME") &&
 		utils.ArrayContainsString(allOptions, "LAST NAME") &&
-		utils.ArrayContainsString(allOptions, "DATE OF BIRTH") {
+		utils.ArrayContainsString(allOptions, "DATE OF BIRTH") && (utils.ArrayContainsString(allOptions, "POLITICAL OPINION") ||
+		utils.ArrayContainsString(allOptions, "RACIAL OR ETHNIC ORIGIN")) {
 		scale = 4
 	}
 
