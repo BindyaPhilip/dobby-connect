@@ -8,9 +8,10 @@ VALUES (gen_random_uuid(), 'Source of Data (Choose all that Apply)', NULL, '[
   "PARTNERS"
 ]', 'ACTIVE', 'multiple', 1, 'PERSONAL'),
        (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
-         "NAME",
+         "FIRST NAME",
+         "LAST NAME",
          "NATIONALITY",
-         "AGE",
+         "DATE OF BIRTH",
          "ADDRESS",
          "PHONE NUMBER",
          "EMAIL ADDRESS"
