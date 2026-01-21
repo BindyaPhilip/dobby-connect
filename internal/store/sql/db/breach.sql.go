@@ -895,12 +895,7 @@ func (q *Queries) ListBreaches(ctx context.Context, arg ListBreachesParams) ([]L
 const updateBreachGravityById = `-- name: UpdateBreachGravityById :one
 UPDATE breaches
 SET gravity =
-        COALESCE(
-                (SELECT AVG(bc.scale)
-                 FROM breach_consequences bc
-                 WHERE bc.breach_id = breaches.id),
-                0
-        )
+        $2
             + COALESCE(
                 (SELECT AVG(bh.scale)
                  FROM breach_potential_harms bh
@@ -911,8 +906,13 @@ WHERE breaches.id = $1
 RETURNING id, application_id, data_sources, other_description, gravity, registry_id, created_at, updated_at
 `
 
-func (q *Queries) UpdateBreachGravityById(ctx context.Context, id uuid.UUID) (Breach, error) {
-	row := q.db.QueryRow(ctx, updateBreachGravityById, id)
+type UpdateBreachGravityByIdParams struct {
+	ID    uuid.UUID `json:"id"`
+	Scale int64     `json:"scale"`
+}
+
+func (q *Queries) UpdateBreachGravityById(ctx context.Context, arg UpdateBreachGravityByIdParams) (Breach, error) {
+	row := q.db.QueryRow(ctx, updateBreachGravityById, arg.ID, arg.Scale)
 	var i Breach
 	err := row.Scan(
 		&i.ID,

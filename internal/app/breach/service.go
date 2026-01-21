@@ -205,7 +205,7 @@ func (s service) SaveBreachDetailsAndSubjects(ctx context.Context, request Breac
 	}
 
 	// Insert breach_data_collections (personal data affected)
-	for _, item := range request.PersonalDataAffected {
+	for position, item := range request.PersonalDataAffected {
 		dataCollection, err := s.validateDataOption(ctx, item)
 		if err != nil {
 			return "", pkgError.ValidationError[any](err, request)
@@ -220,7 +220,7 @@ func (s service) SaveBreachDetailsAndSubjects(ctx context.Context, request Breac
 			Options:          utils.StringSliceToJsonB(item.Options),
 		})
 		if err != nil {
-			return "", pkgError.SQLError[any](fmt.Errorf("failed to save personal data affected: %s", dataCollection.Name), request)
+			return "", pkgError.SQLError[any](fmt.Errorf("failed to save personal data affected at position %d: %s:%w", position, dataCollection.Name, err), request)
 		}
 	}
 
@@ -419,10 +419,6 @@ func (s service) SaveBreachConsequence(ctx context.Context, request BreachConseq
 			return "", pkgError.SQLError[any](fmt.Errorf("unable to save breach consequence: %w at position %d", err, position), request)
 		}
 	}
-	_, err = qtx.UpdateBreachGravityById(ctx, breach.ID)
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.Errorf("Unable to update breach gravity:%w", err), request)
-	}
 
 	if err = tx.Commit(ctx); err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("unable to commit transaction: %w", err), request)
@@ -504,8 +500,49 @@ func (s service) SaveBreachPotentialHarms(ctx context.Context, request BreachPot
 			return "", pkgError.SQLError[any](fmt.Errorf("unable to save breach potential harm at position %d: %w", position, err), request)
 		}
 	}
+	var scale int64
+	scale = 1
+	allOptions := make([]string, 0)
+	dbCollections, err := qtx.GetBreachDataCollectionsByBreachID(ctx, breach.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to obtain collections %w", err), request)
+	}
 
-	_, err = qtx.UpdateBreachGravityById(ctx, breach.ID)
+	for _, pd := range dbCollections {
+		options, err := utils.JSONBToStringSlice(pd.Options)
+		if err != nil {
+			return "", pkgError.SQLError[any](fmt.Errorf("failed to parse personal data options"), request)
+		}
+		for _, opt := range options {
+			allOptions = append(allOptions, opt)
+		}
+	}
+
+	if utils.ArrayContainsString(allOptions, "FIRST NAME") {
+		scale = 1
+	}
+
+	if utils.ArrayContainsString(allOptions, "FIRST NAME") &&
+		utils.ArrayContainsString(allOptions, "LAST NAME") {
+		scale = 2
+	}
+
+	if utils.ArrayContainsString(allOptions, "FIRST NAME") &&
+		utils.ArrayContainsString(allOptions, "LAST NAME") &&
+		utils.ArrayContainsString(allOptions, "DATE OF BIRTH") {
+		scale = 3
+	}
+
+	if utils.ArrayContainsString(allOptions, "FIRST NAME") &&
+		utils.ArrayContainsString(allOptions, "LAST NAME") &&
+		utils.ArrayContainsString(allOptions, "DATE OF BIRTH") {
+		scale = 4
+	}
+
+	_, err = qtx.UpdateBreachGravityById(ctx, db.UpdateBreachGravityByIdParams{
+		ID:    breach.ID,
+		Scale: scale,
+	})
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.Errorf("Unable to update breach gravity:%w", err), request)
 	}

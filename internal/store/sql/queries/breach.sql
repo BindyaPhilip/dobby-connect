@@ -222,12 +222,7 @@ WHERE a.tracking_number = $1;
 -- name: UpdateBreachGravityById :one
 UPDATE breaches
 SET gravity =
-        COALESCE(
-                (SELECT AVG(bc.scale)
-                 FROM breach_consequences bc
-                 WHERE bc.breach_id = breaches.id),
-                0
-        )
+        $2
             + COALESCE(
                 (SELECT AVG(bh.scale)
                  FROM breach_potential_harms bh
