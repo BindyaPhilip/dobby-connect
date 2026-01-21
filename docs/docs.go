@@ -1944,7 +1944,7 @@ const docTemplate = `{
         },
         "/breaches": {
             "get": {
-                "description": "Retrieve a breach record using its tracking number. Returns registry or organization details along with notifier personal info. The village is returned as villageId only.",
+                "description": "Returns basic breach information + notifier details + status",
                 "consumes": [
                     "application/json"
                 ],
@@ -1954,11 +1954,11 @@ const docTemplate = `{
                 "tags": [
                     "Breaches"
                 ],
-                "summary": "Get Breach by Tracking Number",
+                "summary": "Get breach by tracking number",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Application tracking number",
+                        "description": "Tracking number",
                         "name": "trackingNumber",
                         "in": "query",
                         "required": true
@@ -1966,13 +1966,13 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Returns breach notification details including registry/organization and notifier info",
+                        "description": "Breach details",
                         "schema": {
                             "$ref": "#/definitions/internal_app_breach.BreachResponse"
                         }
                     },
                     "400": {
-                        "description": "Invalid request (validation error)",
+                        "description": "Bad request",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -1990,7 +1990,7 @@ const docTemplate = `{
                         }
                     },
                     "404": {
-                        "description": "Breach not found",
+                        "description": "Not found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -1999,7 +1999,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2010,7 +2010,7 @@ const docTemplate = `{
                 }
             },
             "post": {
-                "description": "Create a new breach notification. This will create a new application (or reuse one if tracking number is provided).\nIf a registry ID is provided, organization details are autofilled. Otherwise, organization details must be manually provided.",
+                "description": "Creates a new breach notification (or updates draft if trackingNumber is provided).\nIf registry ID is available → organization is autofilled. Otherwise fill manually.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2020,10 +2020,10 @@ const docTemplate = `{
                 "tags": [
                     "Breaches"
                 ],
-                "summary": "Create a Breach Notification",
+                "summary": "Create or update initial breach notification",
                 "parameters": [
                     {
-                        "description": "Breach notification request payload",
+                        "description": "Initial breach data",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -2034,13 +2034,13 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Returns application tracking number",
+                        "description": "Tracking number (and basic info)",
                         "schema": {
                             "$ref": "#/definitions/internal_app_breach.BreachResponse"
                         }
                     },
                     "400": {
-                        "description": "Invalid request (validation error)",
+                        "description": "Validation error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2058,7 +2058,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2071,7 +2071,6 @@ const docTemplate = `{
         },
         "/breaches/attachments": {
             "get": {
-                "description": "Retrieves all attachments for a breach identified by tracking number.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2081,11 +2080,11 @@ const docTemplate = `{
                 "tags": [
                     "Breaches"
                 ],
-                "summary": "Get breach attachments",
+                "summary": "List all attachments for a breach",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Breach tracking number",
+                        "description": "Tracking number",
                         "name": "trackingNumber",
                         "in": "query",
                         "required": true
@@ -2093,16 +2092,19 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Returns a list of breach attachments",
+                        "description": "List of attachments",
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentResponse"
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentResponse"
+                                }
                             }
                         }
                     },
                     "400": {
-                        "description": "Validation error",
+                        "description": "Bad request",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2120,7 +2122,7 @@ const docTemplate = `{
                         }
                     },
                     "404": {
-                        "description": "Breach not found",
+                        "description": "Not found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2129,7 +2131,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2140,7 +2142,7 @@ const docTemplate = `{
                 }
             },
             "post": {
-                "description": "Creates a new attachment for a breach identified by tracking number, or updates the file if the key already exists.",
+                "description": "Uploads a file (or updates if key already exists)",
                 "consumes": [
                     "application/json"
                 ],
@@ -2150,10 +2152,10 @@ const docTemplate = `{
                 "tags": [
                     "Breaches"
                 ],
-                "summary": "Create or update a breach attachment",
+                "summary": "Upload / update breach attachment",
                 "parameters": [
                     {
-                        "description": "Attachment data including tracking number, key, and file name",
+                        "description": "File metadata + tracking number",
                         "name": "payload",
                         "in": "body",
                         "required": true,
@@ -2164,13 +2166,13 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Returns the tracking number of the breach",
+                        "description": "Attachment info",
                         "schema": {
                             "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentResponse"
                         }
                     },
                     "400": {
-                        "description": "Validation error",
+                        "description": "Validation",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2197,60 +2199,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/breaches/consequence-scales": {
-            "get": {
-                "description": "Retrieves all predefined breach consequence scales (NEGLIGIBLE, LIMITED, SIGNIFICANT, MAXIMUM) with their descriptions.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Breaches"
-                ],
-                "summary": "Get Breach Consequence Scales",
-                "responses": {
-                    "200": {
-                        "description": "Returns a list of breach consequence scales",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/internal_app_breach.ConsequenceScaleResponse"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Validation error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2263,7 +2212,6 @@ const docTemplate = `{
         },
         "/breaches/consequences": {
             "get": {
-                "description": "Retrieves all recorded consequences for a breach by tracking number, including consequence type and scale details.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2273,11 +2221,11 @@ const docTemplate = `{
                 "tags": [
                     "Breaches"
                 ],
-                "summary": "Get Breach Consequences",
+                "summary": "Get recorded consequences for a breach",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Breach tracking number",
+                        "description": "Tracking number",
                         "name": "trackingNumber",
                         "in": "query",
                         "required": true
@@ -2285,16 +2233,19 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Returns a list of breach consequences of type and scale details",
+                        "description": "List of consequences",
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_app_breach.BreachConsequenceResponse"
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/definitions/internal_app_breach.BreachConsequenceResponse"
+                                }
                             }
                         }
                     },
                     "400": {
-                        "description": "Validation error",
+                        "description": "Bad request",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2312,7 +2263,7 @@ const docTemplate = `{
                         }
                     },
                     "404": {
-                        "description": "Breach not found",
+                        "description": "Not found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2321,7 +2272,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2332,7 +2283,7 @@ const docTemplate = `{
                 }
             },
             "post": {
-                "description": "Saves a consequence for a breach identified by tracking number. Requires consequence type and scale.",
+                "description": "Selects one or more consequence types (replaces previous ones)",
                 "consumes": [
                     "application/json"
                 ],
@@ -2342,10 +2293,10 @@ const docTemplate = `{
                 "tags": [
                     "Breaches"
                 ],
-                "summary": "Save Breach Consequence",
+                "summary": "Save breach consequences",
                 "parameters": [
                     {
-                        "description": "Breach consequence payload",
+                        "description": "Consequence type IDs + optional note",
                         "name": "payload",
                         "in": "body",
                         "required": true,
@@ -2356,13 +2307,13 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Returns the breach tracking number",
+                        "description": "Tracking number",
                         "schema": {
                             "type": "string"
                         }
                     },
                     "400": {
-                        "description": "Validation error",
+                        "description": "Validation",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2380,7 +2331,7 @@ const docTemplate = `{
                         }
                     },
                     "404": {
-                        "description": "Breach not found",
+                        "description": "Not found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2389,7 +2340,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2402,7 +2353,6 @@ const docTemplate = `{
         },
         "/breaches/consequences-type-list": {
             "get": {
-                "description": "Retrieves all predefined breach consequence types with their descriptions.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2412,23 +2362,17 @@ const docTemplate = `{
                 "tags": [
                     "Breaches"
                 ],
-                "summary": "List Breach Consequence Types",
+                "summary": "List all available consequence types",
                 "responses": {
                     "200": {
-                        "description": "Returns a list of breach consequence types",
+                        "description": "All consequence types",
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_app_breach.BreachConsequenceTypeResponse"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Validation error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/definitions/internal_app_breach.BreachConsequenceTypeResponse"
+                                }
                             }
                         }
                     },
@@ -2442,7 +2386,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2455,7 +2399,6 @@ const docTemplate = `{
         },
         "/breaches/details": {
             "get": {
-                "description": "Retrieve the breach details, data subjects, and personal data affected for a given tracking number.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2465,11 +2408,11 @@ const docTemplate = `{
                 "tags": [
                     "Breaches"
                 ],
-                "summary": "Get Breach Details and Subjects",
+                "summary": "Get breach details \u0026 affected personal data",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Application tracking number",
+                        "description": "Tracking number",
                         "name": "trackingNumber",
                         "in": "query",
                         "required": true
@@ -2477,13 +2420,13 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Returns breach details including data subjects and personal data affected",
+                        "description": "Full details",
                         "schema": {
                             "$ref": "#/definitions/internal_app_breach.GetBreachDetailsAndSubjectsResponse"
                         }
                     },
                     "400": {
-                        "description": "Validation error",
+                        "description": "Bad request",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2501,7 +2444,7 @@ const docTemplate = `{
                         }
                     },
                     "404": {
-                        "description": "Breach not found",
+                        "description": "Not found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2510,7 +2453,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2521,7 +2464,7 @@ const docTemplate = `{
                 }
             },
             "post": {
-                "description": "Saves the breach details, data subjects, and personal data affected for a given tracking number.",
+                "description": "Saves description, date, awareness, complaints + list of affected personal data categories",
                 "consumes": [
                     "application/json"
                 ],
@@ -2531,10 +2474,10 @@ const docTemplate = `{
                 "tags": [
                     "Breaches"
                 ],
-                "summary": "Save Breach Details and Subjects",
+                "summary": "Save breach details \u0026 affected personal data",
                 "parameters": [
                     {
-                        "description": "Breach details and subjects payload",
+                        "description": "Details + subjects",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -2545,7 +2488,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Returns tracking number of saved breach",
+                        "description": "Tracking number",
                         "schema": {
                             "type": "string"
                         }
@@ -2569,7 +2512,7 @@ const docTemplate = `{
                         }
                     },
                     "404": {
-                        "description": "Breach not found",
+                        "description": "Breach not found / not editable",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2578,7 +2521,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2591,7 +2534,6 @@ const docTemplate = `{
         },
         "/breaches/harm": {
             "get": {
-                "description": "Retrieves all potential harms selected for a breach by tracking number, including submitter info.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2601,11 +2543,11 @@ const docTemplate = `{
                 "tags": [
                     "Breaches"
                 ],
-                "summary": "Get Breach Potential Harms",
+                "summary": "Get selected potential harms for a breach",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Breach tracking number",
+                        "description": "Tracking number",
                         "name": "trackingNumber",
                         "in": "query",
                         "required": true
@@ -2613,16 +2555,19 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Returns a list of potential harms with submitter info",
+                        "description": "Selected harms",
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_app_breach.BreachPotentialHarmResponse"
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/definitions/internal_app_breach.BreachPotentialHarmResponse"
+                                }
                             }
                         }
                     },
                     "400": {
-                        "description": "Validation error",
+                        "description": "Bad request",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2640,7 +2585,7 @@ const docTemplate = `{
                         }
                     },
                     "404": {
-                        "description": "Breach not found",
+                        "description": "Not found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2649,7 +2594,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2660,7 +2605,7 @@ const docTemplate = `{
                 }
             },
             "post": {
-                "description": "Saves selected potential harms for a breach, along with the submitter's first and last name.",
+                "description": "Replaces previous harms with new selection + records submitter name",
                 "consumes": [
                     "application/json"
                 ],
@@ -2670,10 +2615,10 @@ const docTemplate = `{
                 "tags": [
                     "Breaches"
                 ],
-                "summary": "Save Breach Potential Harms",
+                "summary": "Save selected potential harms",
                 "parameters": [
                     {
-                        "description": "Selected harms and submitter info",
+                        "description": "Harm IDs + first/last name",
                         "name": "payload",
                         "in": "body",
                         "required": true,
@@ -2684,13 +2629,13 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Returns the breach tracking number",
+                        "description": "Tracking number",
                         "schema": {
                             "type": "string"
                         }
                     },
                     "400": {
-                        "description": "Validation error",
+                        "description": "Validation",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2708,7 +2653,7 @@ const docTemplate = `{
                         }
                     },
                     "404": {
-                        "description": "Breach not found",
+                        "description": "Not found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2717,7 +2662,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2728,9 +2673,8 @@ const docTemplate = `{
                 }
             }
         },
-        "/breaches/harm-list": {
+        "/breaches/harms": {
             "get": {
-                "description": "Retrieves all predefined potential harms with their descriptions.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2740,19 +2684,101 @@ const docTemplate = `{
                 "tags": [
                     "Breaches"
                 ],
-                "summary": "List Potential Harms",
+                "summary": "List all predefined potential harms",
                 "responses": {
                     "200": {
-                        "description": "Returns a list of potential harms",
+                        "description": "All possible harms",
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_app_breach.PotentialHarmResponse"
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/definitions/internal_app_breach.PotentialHarmResponse"
+                                }
                             }
                         }
                     },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/breaches/list": {
+            "get": {
+                "description": "Returns paginated list of breaches (admin view) — supports search, status, date range",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "List breaches (paginated, filtered)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Page number (default 1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page (default 10)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search in tracking number / name / email",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by application status",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start date (YYYY-MM-DD)",
+                        "name": "startDate",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "End date (YYYY-MM-DD)",
+                        "name": "endDate",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated breaches",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination"
+                        }
+                    },
                     "400": {
-                        "description": "Validation error",
+                        "description": "Invalid parameters",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2770,7 +2796,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2783,7 +2809,6 @@ const docTemplate = `{
         },
         "/breaches/recovery": {
             "get": {
-                "description": "Retrieves the recorded containment and recovery measures for a given breach tracking number.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2793,11 +2818,11 @@ const docTemplate = `{
                 "tags": [
                     "Breaches"
                 ],
-                "summary": "Get Containment and Recovery Details",
+                "summary": "Get containment and recovery measures",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Breach tracking number",
+                        "description": "Tracking number",
                         "name": "trackingNumber",
                         "in": "query",
                         "required": true
@@ -2805,13 +2830,13 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Returns containment and recovery information for the given tracking number",
+                        "description": "Recovery information",
                         "schema": {
                             "$ref": "#/definitions/internal_app_breach.ContainmentRecoveryResponse"
                         }
                     },
                     "400": {
-                        "description": "Validation error",
+                        "description": "Bad request",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2829,7 +2854,7 @@ const docTemplate = `{
                         }
                     },
                     "404": {
-                        "description": "Record not found",
+                        "description": "Not found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2838,7 +2863,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2849,7 +2874,7 @@ const docTemplate = `{
                 }
             },
             "post": {
-                "description": "Records or updates the measures taken before, during, and after a breach to contain and recover data.",
+                "description": "Records measures taken before/during/after breach + recovery actions",
                 "consumes": [
                     "application/json"
                 ],
@@ -2859,10 +2884,10 @@ const docTemplate = `{
                 "tags": [
                     "Breaches"
                 ],
-                "summary": "Save Containment and Recovery Information",
+                "summary": "Save containment and recovery measures",
                 "parameters": [
                     {
-                        "description": "Containment and Recovery request payload",
+                        "description": "Containment \u0026 recovery data",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -2873,14 +2898,13 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Returns the tracking number of the saved breach record",
+                        "description": "Tracking number",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": true
+                            "type": "string"
                         }
                     },
                     "400": {
-                        "description": "Validation error",
+                        "description": "Validation",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2898,7 +2922,7 @@ const docTemplate = `{
                         }
                     },
                     "404": {
-                        "description": "Breach not found",
+                        "description": "Not found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2907,7 +2931,132 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/breaches/submit": {
+            "post": {
+                "description": "Changes status to SUBMITTED and creates pending approval tasks\nOnly allowed when status is DRAFT or QUERIED",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "Submit breach notification for review",
+                "parameters": [
+                    {
+                        "description": "Just needs trackingNumber",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_breach.SubmitBreachRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tracking number",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Cannot submit (wrong status / missing data)",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/breaches/user": {
+            "get": {
+                "description": "Returns paginated list of breaches created by the current user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Breaches"
+                ],
+                "summary": "Get my breach notifications",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Page",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated list of user's breaches",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -11940,25 +12089,16 @@ const docTemplate = `{
         "audit.AuditRequest": {
             "type": "object",
             "properties": {
-                "additionalComments": {
+                "dateTime": {
                     "type": "string"
                 },
-                "applicantEmail": {
+                "officer": {
                     "type": "string"
                 },
-                "applicantName": {
+                "purpose": {
                     "type": "string"
                 },
-                "applicantPhone": {
-                    "type": "string"
-                },
-                "applicantTitle": {
-                    "type": "string"
-                },
-                "deletionPlan": {
-                    "type": "string"
-                },
-                "reason": {
+                "registryId": {
                     "type": "string"
                 },
                 "trackingNumber": {
@@ -12916,6 +13056,9 @@ const docTemplate = `{
                 "notes": {
                     "type": "string"
                 },
+                "scale": {
+                    "type": "integer"
+                },
                 "updatedAt": {
                     "type": "string"
                 }
@@ -12935,6 +13078,9 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
+                },
+                "scale": {
+                    "type": "integer"
                 }
             }
         },
@@ -13003,6 +13149,9 @@ const docTemplate = `{
                 "harmName": {
                     "type": "string"
                 },
+                "scale": {
+                    "type": "integer"
+                },
                 "submittedBy": {
                     "type": "string"
                 }
@@ -13046,6 +13195,9 @@ const docTemplate = `{
                 "email": {
                     "type": "string"
                 },
+                "gravity": {
+                    "type": "number"
+                },
                 "handlers": {},
                 "id": {
                     "type": "string"
@@ -13066,26 +13218,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "villageId": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_breach.ConsequenceScaleResponse": {
-            "type": "object",
-            "properties": {
-                "createdAt": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "value": {
                     "type": "string"
                 }
             }
@@ -13195,6 +13327,9 @@ const docTemplate = `{
                 "details": {
                     "type": "string"
                 },
+                "gravity": {
+                    "type": "number"
+                },
                 "individualsAware": {
                     "type": "boolean"
                 },
@@ -13232,6 +13367,9 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
+                },
+                "scale": {
+                    "type": "integer"
                 }
             }
         },
@@ -13246,6 +13384,14 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "implementationDate": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_breach.SubmitBreachRequest": {
+            "type": "object",
+            "properties": {
+                "trackingNumber": {
                     "type": "string"
                 }
             }

@@ -1210,7 +1210,11 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		RegistrationNumber string
 	)
 	name := registration.Name.(string)
-	regNo := registration.RegistrationNumber.(string)
+	identificationNo := ""
+	regNo := registration.RegistrationNumber.(*string)
+	if regNo != nil {
+		identificationNo = *regNo
+	}
 	notificationTemplate := external.TemplateRegistrationApproved
 
 	if app.Type == db.ApplicationTypeREGISTRATION {
@@ -1221,7 +1225,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
 			ApplicationID:      registration.ApplicationID,
 			UserID:             utils.NullUUID(account.UserID),
-			RegistrationNumber: utils.StringToNullString(regNo),
+			RegistrationNumber: utils.StringToNullString(identificationNo),
 			Type:               registration.Type,
 			Status:             db.RegistryStatusREGISTERED,
 			Name:               name,
@@ -1372,7 +1376,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			{
 				Type:        "qr",
 				PropertyKey: fmt.Sprintf("%s/storage/preview/%s", s.config.App.Docfy.BaseUrl, newFileName),
-				Position:    "BottomCenter",
+				Position:    "topRight",
 				Size:        5},
 		}})
 	if err != nil {

@@ -1,233 +1,275 @@
 package breach
 
-import _ "github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
+import (
+	_ "github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
+	_ "github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
+)
 
-// @Summary		Create a Breach Notification
-// @Description	Create a new breach notification. This will create a new application (or reuse one if tracking number is provided).
-// @Description	If a registry ID is provided, organization details are autofilled. Otherwise, organization details must be manually provided.
-// @Tags			Breaches
-// @Accept			json
-// @Produce		json
-// @Param			request	body		CreateBreachRequest	true	"Breach notification request payload"
-// @Success		200		{object}	BreachResponse		"Returns application tracking number"
-// @Failure		400		{object}	map[string]string	"Invalid request (validation error)"
-// @Failure		401		{object}	map[string]string	"Unauthorized"
-// @Failure		500		{object}	map[string]string	"Internal server error"
-// @Router			/breaches [post]
+// ───────────────────────────────────────────────
+// Create or update initial breach notification
+// ───────────────────────────────────────────────
+
+// @Summary      Create or update initial breach notification
+// @Description  Creates a new breach notification (or updates draft if trackingNumber is provided).
+// @Description  If registry ID is available → organization is autofilled. Otherwise fill manually.
+// @Tags         Breaches
+// @Accept       json
+// @Produce      json
+// @Param        request  body      CreateBreachRequest  true  "Initial breach data"
+// @Success      200      {object}  BreachResponse       "Tracking number (and basic info)"
+// @Failure      400      {object}  map[string]string        "Validation error"
+// @Failure      401      {object}  map[string]string        "Unauthorized"
+// @Failure      500      {object}  map[string]string        "Server error"
+// @Router       /breaches [post]
 func _() {}
 
-// @Summary		Get Breach by Tracking Number
-// @Description	Retrieve a breach record using its tracking number. Returns registry or organization details along with notifier personal info. The village is returned as villageId only.
-// @Tags			Breaches
-// @Accept			json
-// @Produce		json
-// @Param			trackingNumber	query		string				true	"Application tracking number"
-// @Success		200				{object}	BreachResponse		"Returns breach notification details including registry/organization and notifier info"
-// @Failure		400				{object}	map[string]string	"Invalid request (validation error)"
-// @Failure		401				{object}	map[string]string	"Unauthorized"
-// @Failure		404				{object}	map[string]string	"Breach not found"
-// @Failure		500				{object}	map[string]string	"Internal server error"
-// @Router			/breaches [get]
+// ───────────────────────────────────────────────
+// Get single breach (basic info)
+// ───────────────────────────────────────────────
+
+// @Summary      Get breach by tracking number
+// @Description  Returns basic breach information + notifier details + status
+// @Tags         Breaches
+// @Accept       json
+// @Produce      json
+// @Param        trackingNumber  query     string         true   "Tracking number"
+// @Success      200              {object}  BreachResponse           "Breach details"
+// @Failure      400              {object}  map[string]string            "Bad request"
+// @Failure      401              {object}  map[string]string            "Unauthorized"
+// @Failure      404              {object}  map[string]string            "Not found"
+// @Failure      500              {object}  map[string]string            "Server error"
+// @Router       /breaches [get]
 func _() {}
 
-// SaveBreachDetailsAndSubjects godoc
-//
-//	@Summary		Save Breach Details and Subjects
-//	@Description	Saves the breach details, data subjects, and personal data affected for a given tracking number.
-//	@Tags			Breaches
-//	@Accept			json
-//	@Produce		json
-//	@Param			request	body		BreachDetailsAndSubjectsRequest	true	"Breach details and subjects payload"
-//	@Success		200		{string}	string							"Returns tracking number of saved breach"
-//	@Failure		400		{object}	map[string]string				"Validation error"
-//	@Failure		401		{object}	map[string]string				"Unauthorized"
-//	@Failure		404		{object}	map[string]string				"Breach not found"
-//	@Failure		500		{object}	map[string]string				"Internal server error"
-//	@Router			/breaches/details [post]
+// ───────────────────────────────────────────────
+// List all breaches (admin / supervisor view)
+// ───────────────────────────────────────────────
+
+// @Summary      List breaches (paginated, filtered)
+// @Description  Returns paginated list of breaches (admin view) — supports search, status, date range
+// @Tags         Breaches
+// @Accept       json
+// @Produce      json
+// @Param        page         query     int     false  "Page number (default 1)"
+// @Param        limit        query     int     false  "Items per page (default 10)"
+// @Param        search       query     string  false  "Search in tracking number / name / email"
+// @Param        status       query     string  false  "Filter by application status"
+// @Param        startDate    query     string  false  "Start date (YYYY-MM-DD)"
+// @Param        endDate      query     string  false  "End date (YYYY-MM-DD)"
+// @Success      200          {object}  httpRequests.Pagination  "Paginated breaches"
+// @Failure      400          {object}  map[string]string            "Invalid parameters"
+// @Failure      401          {object}  map[string]string            "Unauthorized"
+// @Failure      500          {object}  map[string]string            "Server error"
+// @Router       /breaches/list [get]
 func _() {}
 
-// GetBreachDetailsAndSubjects godoc
-//
-//	@Summary		Get Breach Details and Subjects
-//	@Description	Retrieve the breach details, data subjects, and personal data affected for a given tracking number.
-//	@Tags			Breaches
-//	@Accept			json
-//	@Produce		json
-//	@Param			trackingNumber	query		string								true	"Application tracking number"
-//	@Success		200				{object}	GetBreachDetailsAndSubjectsResponse	"Returns breach details including data subjects and personal data affected"
-//	@Failure		400				{object}	map[string]string					"Validation error"
-//	@Failure		401				{object}	map[string]string					"Unauthorized"
-//	@Failure		404				{object}	map[string]string					"Breach not found"
-//	@Failure		500				{object}	map[string]string					"Internal server error"
-//	@Router			/breaches/details [get]
+// ───────────────────────────────────────────────
+// List my breaches (for the authenticated notifier)
+// ───────────────────────────────────────────────
+
+// @Summary      Get my breach notifications
+// @Description  Returns paginated list of breaches created by the current user
+// @Tags         Breaches
+// @Accept       json
+// @Produce      json
+// @Param        page    query     int     false  "Page"
+// @Param        limit   query     int     false  "Page size"
+// @Success      200     {object}  httpRequests.Pagination  "Paginated list of user's breaches"
+// @Failure      401     {object}  map[string]string            "Unauthorized"
+// @Failure      500     {object}  map[string]string            "Server error"
+// @Router       /breaches/user [get]
 func _() {}
 
-// SaveContainmentAndRecovery godoc
-//
-//	@Summary		Save Containment and Recovery Information
-//	@Description	Records or updates the measures taken before, during, and after a breach to contain and recover data.
-//	@Tags			Breaches
-//	@Accept			json
-//	@Produce		json
-//	@Param			request	body		ContainmentRecoveryRequest	true	"Containment and Recovery request payload"
-//	@Success		200		{object}	map[string]interface{}		"Returns the tracking number of the saved breach record"
-//	@Failure		400		{object}	map[string]string			"Validation error"
-//	@Failure		401		{object}	map[string]string			"Unauthorized"
-//	@Failure		404		{object}	map[string]string			"Breach not found"
-//	@Failure		500		{object}	map[string]string			"Internal server error"
-//	@Router			/breaches/recovery [post]
+// ───────────────────────────────────────────────
+// Breach details + personal data affected
+// ───────────────────────────────────────────────
+
+// @Summary      Save breach details & affected personal data
+// @Description  Saves description, date, awareness, complaints + list of affected personal data categories
+// @Tags         Breaches
+// @Accept       json
+// @Produce      json
+// @Param        request  body      BreachDetailsAndSubjectsRequest  true  "Details + subjects"
+// @Success      200      {object}  string           "Tracking number"
+// @Failure      400      {object}  map[string]string                    "Validation error"
+// @Failure      401      {object}  map[string]string                    "Unauthorized"
+// @Failure      404      {object}  map[string]string                    "Breach not found / not editable"
+// @Failure      500      {object}  map[string]string                    "Server error"
+// @Router       /breaches/details [post]
 func _() {}
 
-// GetContainmentAndRecovery godoc
-//
-//	@Summary		Get Containment and Recovery Details
-//	@Description	Retrieves the recorded containment and recovery measures for a given breach tracking number.
-//	@Tags			Breaches
-//	@Accept			json
-//	@Produce		json
-//	@Param			trackingNumber	query		string						true	"Breach tracking number"
-//	@Success		200				{object}	ContainmentRecoveryResponse	"Returns containment and recovery information for the given tracking number"
-//	@Failure		400				{object}	map[string]string			"Validation error"
-//	@Failure		401				{object}	map[string]string			"Unauthorized"
-//	@Failure		404				{object}	map[string]string			"Record not found"
-//	@Failure		500				{object}	map[string]string			"Internal server error"
-//	@Router			/breaches/recovery [get]
+// @Summary      Get breach details & affected personal data
+// @Tags         Breaches
+// @Accept       json
+// @Produce      json
+// @Param        trackingNumber  query     string                            true   "Tracking number"
+// @Success      200              {object}  GetBreachDetailsAndSubjectsResponse  "Full details"
+// @Failure      400              {object}  map[string]string                         "Bad request"
+// @Failure      401              {object}  map[string]string                         "Unauthorized"
+// @Failure      404              {object}  map[string]string                         "Not found"
+// @Failure      500              {object}  map[string]string                         "Server error"
+// @Router       /breaches/details [get]
 func _() {}
 
-// GetConsequenceScales godoc
-//
-//	@Summary		Get Breach Consequence Scales
-//	@Description	Retrieves all predefined breach consequence scales (NEGLIGIBLE, LIMITED, SIGNIFICANT, MAXIMUM) with their descriptions.
-//	@Tags			Breaches
-//	@Accept			json
-//	@Produce		json
-//	@Success		200	{array}		ConsequenceScaleResponse	"Returns a list of breach consequence scales"
-//	@Failure		400	{object}	map[string]string			"Validation error"
-//	@Failure		401	{object}	map[string]string			"Unauthorized"
-//	@Failure		500	{object}	map[string]string			"Internal server error"
-//	@Router			/breaches/consequence-scales [get]
+// ───────────────────────────────────────────────
+// Containment & recovery measures
+// ───────────────────────────────────────────────
+
+// @Summary      Save containment and recovery measures
+// @Description  Records measures taken before/during/after breach + recovery actions
+// @Tags         Breaches
+// @Accept       json
+// @Produce      json
+// @Param        request  body      ContainmentRecoveryRequest  true  "Containment & recovery data"
+// @Success      200      {object}  string      "Tracking number"
+// @Failure      400      {object}  map[string]string               "Validation"
+// @Failure      401      {object}  map[string]string               "Unauthorized"
+// @Failure      404      {object}  map[string]string               "Not found"
+// @Failure      500      {object}  map[string]string               "Server error"
+// @Router       /breaches/recovery [post]
 func _() {}
 
-// SaveBreachConsequence godoc
-//
-//	@Summary		Save Breach Consequence
-//	@Description	Saves a consequence for a breach identified by tracking number. Requires consequence type and scale.
-//	@Tags			Breaches
-//	@Accept			json
-//	@Produce		json
-//	@Param			payload	body		BreachConsequenceRequest	true	"Breach consequence payload"
-//	@Success		200		{string}	string						"Returns the breach tracking number"
-//	@Failure		400		{object}	map[string]string			"Validation error"
-//	@Failure		401		{object}	map[string]string			"Unauthorized"
-//	@Failure		404		{object}	map[string]string			"Breach not found"
-//	@Failure		500		{object}	map[string]string			"Internal server error"
-//	@Router			/breaches/consequences [post]
+// @Summary      Get containment and recovery measures
+// @Tags         Breaches
+// @Accept       json
+// @Produce      json
+// @Param        trackingNumber  query     string                   true  "Tracking number"
+// @Success      200              {object}  ContainmentRecoveryResponse  "Recovery information"
+// @Failure      400              {object}  map[string]string                "Bad request"
+// @Failure      401              {object}  map[string]string                "Unauthorized"
+// @Failure      404              {object}  map[string]string                "Not found"
+// @Failure      500              {object}  map[string]string                "Server error"
+// @Router       /breaches/recovery [get]
 func _() {}
 
-// GetBreachConsequences godoc
-//
-//	@Summary		Get Breach Consequences
-//	@Description	Retrieves all recorded consequences for a breach by tracking number, including consequence type and scale details.
-//	@Tags			Breaches
-//	@Accept			json
-//	@Produce		json
-//	@Param			trackingNumber	query		string						true	"Breach tracking number"
-//	@Success		200				{array}		BreachConsequenceResponse	"Returns a list of breach consequences of type and scale details"
-//	@Failure		400				{object}	map[string]string			"Validation error"
-//	@Failure		401				{object}	map[string]string			"Unauthorized"
-//	@Failure		404				{object}	map[string]string			"Breach not found"
-//	@Failure		500				{object}	map[string]string			"Internal server error"
-//	@Router			/breaches/consequences [get]
+// ───────────────────────────────────────────────
+// Consequences & gravity
+// ───────────────────────────────────────────────
+
+// @Summary      Save breach consequences
+// @Description  Selects one or more consequence types (replaces previous ones)
+// @Tags         Breaches
+// @Accept       json
+// @Produce      json
+// @Param        payload  body      BreachConsequenceRequest  true  "Consequence type IDs + optional note"
+// @Success      200      {object}  string    "Tracking number"
+// @Failure      400      {object}  map[string]string             "Validation"
+// @Failure      401      {object}  map[string]string             "Unauthorized"
+// @Failure      404      {object}  map[string]string             "Not found"
+// @Failure      500      {object}  map[string]string             "Server error"
+// @Router       /breaches/consequences [post]
 func _() {}
 
-// SaveBreachPotentialHarms godoc
-//
-//	@Summary		Save Breach Potential Harms
-//	@Description	Saves selected potential harms for a breach, along with the submitter's first and last name.
-//	@Tags			Breaches
-//	@Accept			json
-//	@Produce		json
-//	@Param			payload	body		BreachPotentialHarmsRequest	true	"Selected harms and submitter info"
-//	@Success		200		{string}	string						"Returns the breach tracking number"
-//	@Failure		400		{object}	map[string]string			"Validation error"
-//	@Failure		401		{object}	map[string]string			"Unauthorized"
-//	@Failure		404		{object}	map[string]string			"Breach not found"
-//	@Failure		500		{object}	map[string]string			"Internal server error"
-//	@Router			/breaches/harm [post]
+// @Summary      Get recorded consequences for a breach
+// @Tags         Breaches
+// @Accept       json
+// @Produce      json
+// @Param        trackingNumber  query     string                      true  "Tracking number"
+// @Success      200              {array}   []BreachConsequenceResponse  "List of consequences"
+// @Failure      400              {object}  map[string]string               "Bad request"
+// @Failure      401              {object}  map[string]string               "Unauthorized"
+// @Failure      404              {object}  map[string]string               "Not found"
+// @Failure      500              {object}  map[string]string               "Server error"
+// @Router       /breaches/consequences [get]
 func _() {}
 
-// GetBreachPotentialHarms godoc
-//
-//	@Summary		Get Breach Potential Harms
-//	@Description	Retrieves all potential harms selected for a breach by tracking number, including submitter info.
-//	@Tags			Breaches
-//	@Accept			json
-//	@Produce		json
-//	@Param			trackingNumber	query		string						true	"Breach tracking number"
-//	@Success		200				{array}		BreachPotentialHarmResponse	"Returns a list of potential harms with submitter info"
-//	@Failure		400				{object}	map[string]string			"Validation error"
-//	@Failure		401				{object}	map[string]string			"Unauthorized"
-//	@Failure		404				{object}	map[string]string			"Breach not found"
-//	@Failure		500				{object}	map[string]string			"Internal server error"
-//	@Router			/breaches/harm [get]
+// @Summary      List all available consequence types
+// @Tags         Breaches
+// @Accept       json
+// @Produce      json
+// @Success      200    {array}   []BreachConsequenceTypeResponse  "All consequence types"
+// @Failure      401    {object}  map[string]string                    "Unauthorized"
+// @Failure      500    {object}  map[string]string                    "Server error"
+// @Router       /breaches/consequences-type-list [get]
 func _() {}
 
-// CreateBreachAttachment godoc
-//
-//	@Summary		Create or update a breach attachment
-//	@Description	Creates a new attachment for a breach identified by tracking number, or updates the file if the key already exists.
-//	@Tags			Breaches
-//	@Accept			json
-//	@Produce		json
-//	@Param			payload	body		attachments.AttachmentRequest	true	"Attachment data including tracking number, key, and file name"
-//	@Success		200		{object}	attachments.AttachmentResponse	"Returns the tracking number of the breach"
-//	@Failure		400		{object}	map[string]string				"Validation error"
-//	@Failure		401		{object}	map[string]string				"Unauthorized"
-//	@Failure		404		{object}	map[string]string				"Breach not found"
-//	@Failure		500		{object}	map[string]string				"Internal server error"
-//	@Router			/breaches/attachments [post]
+// ───────────────────────────────────────────────
+// Potential harms
+// ───────────────────────────────────────────────
+
+// @Summary      Save selected potential harms
+// @Description  Replaces previous harms with new selection + records submitter name
+// @Tags         Breaches
+// @Accept       json
+// @Produce      json
+// @Param        payload  body      BreachPotentialHarmsRequest  true  "Harm IDs + first/last name"
+// @Success      200      {object}  string       "Tracking number"
+// @Failure      400      {object}  map[string]string                "Validation"
+// @Failure      401      {object}  map[string]string                "Unauthorized"
+// @Failure      404      {object}  map[string]string                "Not found"
+// @Failure      500      {object}  map[string]string                "Server error"
+// @Router       /breaches/harm [post]
 func _() {}
 
-// GetBreachAttachmentsByTrackingNumber godoc
-//
-//	@Summary		Get breach attachments
-//	@Description	Retrieves all attachments for a breach identified by tracking number.
-//	@Tags			Breaches
-//	@Accept			json
-//	@Produce		json
-//	@Param			trackingNumber	query		string							true	"Breach tracking number"
-//	@Success		200				{array}	attachments.AttachmentResponse	"Returns a list of breach attachments"
-//	@Failure		400				{object}	map[string]string				"Validation error"
-//	@Failure		401				{object}	map[string]string				"Unauthorized"
-//	@Failure		404				{object}	map[string]string				"Breach not found"
-//	@Failure		500				{object}	map[string]string				"Internal server error"
-//	@Router			/breaches/attachments [get]
+// @Summary      Get selected potential harms for a breach
+// @Tags         Breaches
+// @Accept       json
+// @Produce      json
+// @Param        trackingNumber  query     string                        true  "Tracking number"
+// @Success      200              {array}   []BreachPotentialHarmResponse  "Selected harms"
+// @Failure      400              {object}  map[string]string                 "Bad request"
+// @Failure      401              {object}  map[string]string                 "Unauthorized"
+// @Failure      404              {object}  map[string]string                 "Not found"
+// @Failure      500              {object}  map[string]string                 "Server error"
+// @Router       /breaches/harm [get]
 func _() {}
 
-// GetPotentialHarms godoc
-//
-//	@Summary		List Potential Harms
-//	@Description	Retrieves all predefined potential harms with their descriptions.
-//	@Tags			Breaches
-//	@Accept			json
-//	@Produce		json
-//	@Success		200	{array}		PotentialHarmResponse	"Returns a list of potential harms"
-//	@Failure		400	{object}	map[string]string		"Validation error"
-//	@Failure		401	{object}	map[string]string		"Unauthorized"
-//	@Failure		500	{object}	map[string]string		"Internal server error"
-//	@Router			/breaches/harm-list [get]
+// @Summary      List all predefined potential harms
+// @Tags         Breaches
+// @Accept       json
+// @Produce      json
+// @Success      200    {array}   []PotentialHarmResponse  "All possible harms"
+// @Failure      401    {object}  map[string]string            "Unauthorized"
+// @Failure      500    {object}  map[string]string            "Server error"
+// @Router       /breaches/harms [get]
 func _() {}
 
-// GetBreachConsequenceTypes godoc
-//
-//	@Summary		List Breach Consequence Types
-//	@Description	Retrieves all predefined breach consequence types with their descriptions.
-//	@Tags			Breaches
-//	@Accept			json
-//	@Produce		json
-//	@Success		200	{array}		BreachConsequenceTypeResponse	"Returns a list of breach consequence types"
-//	@Failure		400	{object}	map[string]string				"Validation error"
-//	@Failure		401	{object}	map[string]string				"Unauthorized"
-//	@Failure		500	{object}	map[string]string				"Internal server error"
-//	@Router			/breaches/consequences-type-list [get]
+// ───────────────────────────────────────────────
+// Attachments
+// ───────────────────────────────────────────────
+
+// @Summary      Upload / update breach attachment
+// @Description  Uploads a file (or updates if key already exists)
+// @Tags         Breaches
+// @Accept       json
+// @Produce      json
+// @Param        payload  body      attachments.AttachmentRequest   true  "File metadata + tracking number"
+// @Success      200      {object}  attachments.AttachmentResponse  "Attachment info"
+// @Failure      400      {object}  map[string]string                   "Validation"
+// @Failure      401      {object}  map[string]string                   "Unauthorized"
+// @Failure      404      {object}  map[string]string                   "Breach not found"
+// @Failure      500      {object}  map[string]string                   "Server error"
+// @Router       /breaches/attachments [post]
+func _() {}
+
+// @Summary      List all attachments for a breach
+// @Tags         Breaches
+// @Accept       json
+// @Produce      json
+// @Param        trackingNumber  query     string                           true  "Tracking number"
+// @Success      200              {array}   []attachments.AttachmentResponse  "List of attachments"
+// @Failure      400              {object}  map[string]string                    "Bad request"
+// @Failure      401              {object}  map[string]string                    "Unauthorized"
+// @Failure      404              {object}  map[string]string                    "Not found"
+// @Failure      500              {object}  map[string]string                    "Server error"
+// @Router       /breaches/attachments [get]
+func _() {}
+
+// ───────────────────────────────────────────────
+// Final submission
+// ───────────────────────────────────────────────
+
+// @Summary      Submit breach notification for review
+// @Description  Changes status to SUBMITTED and creates pending approval tasks
+// @Description  Only allowed when status is DRAFT or QUERIED
+// @Tags         Breaches
+// @Accept       json
+// @Produce      json
+// @Param        request  body      SubmitBreachRequest  true  "Just needs trackingNumber"
+// @Success      200      {object}  string  "Tracking number"
+// @Failure      400      {object}  map[string]string           "Cannot submit (wrong status / missing data)"
+// @Failure      401      {object}  map[string]string           "Unauthorized"
+// @Failure      404      {object}  map[string]string           "Not found"
+// @Failure      500      {object}  map[string]string           "Server error"
+// @Router       /breaches/submit [post]
 func _() {}
