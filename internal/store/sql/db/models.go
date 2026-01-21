@@ -587,13 +587,6 @@ type ApplicationsTrackingMetum struct {
 	LastResetMonth string `json:"lastResetMonth"`
 }
 
-type Audit struct {
-	ID            uuid.UUID `json:"id"`
-	ApplicationID uuid.UUID `json:"applicationId"`
-	CreatedAt     time.Time `json:"createdAt"`
-	UpdatedAt     time.Time `json:"updatedAt"`
-}
-
 type AuthAccount struct {
 	ID              uuid.UUID      `json:"id"`
 	Name            string         `json:"name"`
