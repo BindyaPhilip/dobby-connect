@@ -413,7 +413,6 @@ func (s service) SaveBreachConsequence(ctx context.Context, request BreachConseq
 		_, err = qtx.CreateBreachConsequence(ctx, db.CreateBreachConsequenceParams{
 			BreachID:          breach.ID,
 			ConsequenceTypeID: consequenceType.ID,
-			Scale:             consequenceType.Scale,
 			Notes:             utils.StringToNullString(request.Notes),
 		})
 		if err != nil {
@@ -449,8 +448,7 @@ func (s service) GetBreachConsequences(ctx context.Context, request httpRequests
 			ID:                  c.ID,
 			BreachID:            c.BreachID,
 			ConsequenceTypeID:   c.ConsequenceTypeID,
-			ConsequenceTypeName: c.ConsequenceTypeName,
-			ConsequenceTypeDesc: utils.SQLNullStringToString(c.ConsequenceTypeDescription),
+			ConsequenceTypeDesc: c.ConsequenceTypeDescription,
 			Notes:               utils.SQLNullStringToString(c.Notes),
 			CreatedAt:           c.CreatedAt.Format(time.DateTime),
 			UpdatedAt:           c.UpdatedAt.Format(time.DateTime),
@@ -582,8 +580,8 @@ func (s service) GetBreachConsequenceTypes(ctx context.Context, request httpRequ
 	for i, t := range types {
 		resp[i] = BreachConsequenceTypeResponse{
 			ID:          t.ID.String(),
-			Name:        t.Name,
-			Description: utils.SQLNullStringToString(t.Description),
+			Description: t.Description,
+			Type:        t.Type,
 			CreatedAt:   t.CreatedAt.Format(time.DateTime),
 		}
 	}

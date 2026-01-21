@@ -70,31 +70,24 @@ func (q *Queries) CountBreaches(ctx context.Context, arg CountBreachesParams) (i
 }
 
 const createBreachConsequence = `-- name: CreateBreachConsequence :one
-INSERT INTO breach_consequences (breach_id, consequence_type_id,scale, notes)
-VALUES ($1, $2, $3, $4)
-returning id, breach_id, consequence_type_id, scale, notes, created_at, updated_at
+INSERT INTO breach_consequences (breach_id, consequence_type_id, notes)
+VALUES ($1, $2, $3)
+returning id, breach_id, consequence_type_id, notes, created_at, updated_at
 `
 
 type CreateBreachConsequenceParams struct {
 	BreachID          uuid.UUID      `json:"breachId"`
 	ConsequenceTypeID uuid.UUID      `json:"consequenceTypeId"`
-	Scale             int64          `json:"scale"`
 	Notes             sql.NullString `json:"notes"`
 }
 
 func (q *Queries) CreateBreachConsequence(ctx context.Context, arg CreateBreachConsequenceParams) (BreachConsequence, error) {
-	row := q.db.QueryRow(ctx, createBreachConsequence,
-		arg.BreachID,
-		arg.ConsequenceTypeID,
-		arg.Scale,
-		arg.Notes,
-	)
+	row := q.db.QueryRow(ctx, createBreachConsequence, arg.BreachID, arg.ConsequenceTypeID, arg.Notes)
 	var i BreachConsequence
 	err := row.Scan(
 		&i.ID,
 		&i.BreachID,
 		&i.ConsequenceTypeID,
-		&i.Scale,
 		&i.Notes,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -313,7 +306,7 @@ func (q *Queries) GetBreachByTrackingNumber(ctx context.Context, trackingNumber 
 }
 
 const getBreachConsequenceTypeById = `-- name: GetBreachConsequenceTypeById :one
-SELECT id, name, description, scale, created_at, updated_at
+SELECT id, description, type, created_at, updated_at
 FROM breach_consequence_types
 WHERE id= $1
 `
@@ -323,9 +316,8 @@ func (q *Queries) GetBreachConsequenceTypeById(ctx context.Context, id uuid.UUID
 	var i BreachConsequenceType
 	err := row.Scan(
 		&i.ID,
-		&i.Name,
 		&i.Description,
-		&i.Scale,
+		&i.Type,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -333,7 +325,7 @@ func (q *Queries) GetBreachConsequenceTypeById(ctx context.Context, id uuid.UUID
 }
 
 const getBreachConsequenceTypes = `-- name: GetBreachConsequenceTypes :many
-SELECT id, name, description, scale, created_at, updated_at
+SELECT id, description, type, created_at, updated_at
 FROM breach_consequence_types
 ORDER BY created_at
 `
@@ -349,9 +341,8 @@ func (q *Queries) GetBreachConsequenceTypes(ctx context.Context) ([]BreachConseq
 		var i BreachConsequenceType
 		if err := rows.Scan(
 			&i.ID,
-			&i.Name,
 			&i.Description,
-			&i.Scale,
+			&i.Type,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -369,8 +360,8 @@ const getBreachConsequencesByTrackingNumber = `-- name: GetBreachConsequencesByT
 SELECT bc.id,
        bc.breach_id,
        bc.consequence_type_id,
-       ctype.name        AS consequence_type_name,
        ctype.description AS consequence_type_description,
+       ctype.type AS consequence_type_type,
        bc.notes,
        bc.created_at,
        bc.updated_at
@@ -386,8 +377,8 @@ type GetBreachConsequencesByTrackingNumberRow struct {
 	ID                         uuid.UUID      `json:"id"`
 	BreachID                   uuid.UUID      `json:"breachId"`
 	ConsequenceTypeID          uuid.UUID      `json:"consequenceTypeId"`
-	ConsequenceTypeName        string         `json:"consequenceTypeName"`
-	ConsequenceTypeDescription sql.NullString `json:"consequenceTypeDescription"`
+	ConsequenceTypeDescription string         `json:"consequenceTypeDescription"`
+	ConsequenceTypeType        string         `json:"consequenceTypeType"`
 	Notes                      sql.NullString `json:"notes"`
 	CreatedAt                  time.Time      `json:"createdAt"`
 	UpdatedAt                  time.Time      `json:"updatedAt"`
@@ -406,8 +397,8 @@ func (q *Queries) GetBreachConsequencesByTrackingNumber(ctx context.Context, tra
 			&i.ID,
 			&i.BreachID,
 			&i.ConsequenceTypeID,
-			&i.ConsequenceTypeName,
 			&i.ConsequenceTypeDescription,
+			&i.ConsequenceTypeType,
 			&i.Notes,
 			&i.CreatedAt,
 			&i.UpdatedAt,
