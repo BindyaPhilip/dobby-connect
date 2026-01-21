@@ -633,19 +633,17 @@ type BreachConsequence struct {
 	ID                uuid.UUID      `json:"id"`
 	BreachID          uuid.UUID      `json:"breachId"`
 	ConsequenceTypeID uuid.UUID      `json:"consequenceTypeId"`
-	Scale             int64          `json:"scale"`
 	Notes             sql.NullString `json:"notes"`
 	CreatedAt         time.Time      `json:"createdAt"`
 	UpdatedAt         time.Time      `json:"updatedAt"`
 }
 
 type BreachConsequenceType struct {
-	ID          uuid.UUID      `json:"id"`
-	Name        string         `json:"name"`
-	Description sql.NullString `json:"description"`
-	Scale       int64          `json:"scale"`
-	CreatedAt   time.Time      `json:"createdAt"`
-	UpdatedAt   time.Time      `json:"updatedAt"`
+	ID          uuid.UUID `json:"id"`
+	Description string    `json:"description"`
+	Type        string    `json:"type"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
 type BreachDataCollection struct {

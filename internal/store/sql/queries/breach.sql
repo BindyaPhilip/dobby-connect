@@ -157,8 +157,8 @@ WHERE a.tracking_number = $1;
 
 
 -- name: CreateBreachConsequence :one
-INSERT INTO breach_consequences (breach_id, consequence_type_id,scale, notes)
-VALUES ($1, $2, $3, $4)
+INSERT INTO breach_consequences (breach_id, consequence_type_id, notes)
+VALUES ($1, $2, $3)
 returning *;
 
 
@@ -171,8 +171,8 @@ WHERE breach_id = $1;
 SELECT bc.id,
        bc.breach_id,
        bc.consequence_type_id,
-       ctype.name        AS consequence_type_name,
        ctype.description AS consequence_type_description,
+       ctype.type AS consequence_type_type,
        bc.notes,
        bc.created_at,
        bc.updated_at

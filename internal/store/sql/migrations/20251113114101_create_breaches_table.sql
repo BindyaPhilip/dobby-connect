@@ -24,9 +24,8 @@ CREATE INDEX idx_breaches_application_id ON breaches (application_id);
 CREATE TABLE breach_consequence_types
 (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name        TEXT   NOT NULL UNIQUE,
-    description TEXT,
-    scale       BIGINT NOT NULL  DEFAULT 0,
+    description TEXT NOT NULL,
+    type       VARCHAR(200) NOT NULL,
     created_at  TIMESTAMPTZ      DEFAULT now() NOT NULL,
     updated_at        TIMESTAMPTZ      DEFAULT NOW() NOT NULL
 );
@@ -39,7 +38,6 @@ CREATE TABLE breach_consequences
         ON DELETE CASCADE ON UPDATE CASCADE,
     consequence_type_id UUID                           NOT NULL REFERENCES breach_consequence_types (id)
         ON DELETE CASCADE ON UPDATE CASCADE,
-    scale               BIGINT                         NOT NULL DEFAULT 0,
     notes               TEXT,
     created_at          TIMESTAMPTZ      DEFAULT now() NOT NULL,
     updated_at          TIMESTAMPTZ      DEFAULT now() NOT NULL,

@@ -56,9 +56,7 @@ type BreachConsequenceResponse struct {
 	ID                  uuid.UUID `json:"id"`
 	BreachID            uuid.UUID `json:"breachId"`
 	ConsequenceTypeID   uuid.UUID `json:"consequenceTypeId"`
-	ConsequenceTypeName string    `json:"consequenceTypeName"`
 	ConsequenceTypeDesc string    `json:"consequenceTypeDescription"`
-	Scale               int64     `json:"scale"`
 	Notes               string    `json:"notes"`
 	CreatedAt           string    `json:"createdAt"`
 	UpdatedAt           string    `json:"updatedAt"`
@@ -87,8 +85,7 @@ type PotentialHarmResponse struct {
 
 type BreachConsequenceTypeResponse struct {
 	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Scale       int64  `json:"scale"`
+	Type        string `json:"type"`
 	Description string `json:"description"`
 	CreatedAt   string `json:"createdAt"`
 }
