@@ -11,6 +11,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 	applicationqueue "github.com/govnet-pdpo/pdpo-core-api/internal/app/application_queue"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
+	audit "github.com/govnet-pdpo/pdpo-core-api/internal/app/audits"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/breach"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/certification"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/complaints"
@@ -53,6 +54,7 @@ type Handler struct {
 	DpiaService               dpia.DpiaServiceImpl
 	DashboardService          dashboard.DashboardServiceImp
 	AdequacyAssessmentService adequacy_assessment.AdequacyAssessmentServiceImpl
+	AuditService              audit.AuditServiceImpl
 }
 
 func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
@@ -82,6 +84,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		CertificationService:      certification.NewCertificationServiceImpl(db, config, applicationService, docfy, notify),
 		DpiaService:               dpia.NewDpiaServiceImpl(db, config, applicationService, attachmentService),
 		DashboardService:          dashboard.NewDashboardServiceImpl(db, config),
+		AuditService:              audit.NewAuditServiceImpl(db, config, applicationService, docfy, notify),
 		AdequacyAssessmentService: adequacy_assessment.NewAdequacyAssessmentServiceImpl(db, config, applicationService, attachmentService),
 	}
 	handler._initRoutines(db, logger, config)
@@ -110,7 +113,7 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	certification.InitializeRoutes(router, h.CertificationService, _transport, authorize)
 	dpia.InitializeRoutes(router, h.DpiaService, _transport, authorize)
 	adequacy_assessment.InitializeRoutes(router, h.AdequacyAssessmentService, _transport, authorize)
-
+	audit.InitializeRoutes(router, h.AuditService, _transport, authorize)
 }
 
 func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config) {

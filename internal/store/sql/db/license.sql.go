@@ -21,12 +21,12 @@ INSERT INTO licenses (registry_id,
                       issue_date,
                       expiry_date)
 VALUES ($1, $2,$3, $4, $5, $6)
-RETURNING id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename, user_id
+RETURNING id, registry_id, user_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename
 `
 
 type CreateLicenseParams struct {
 	RegistryID    uuid.UUID      `json:"registryId"`
-	UserID        uuid.NullUUID  `json:"userId"`
+	UserID        uuid.UUID      `json:"userId"`
 	ApplicationID uuid.UUID      `json:"applicationId"`
 	LicenseNumber sql.NullString `json:"licenseNumber"`
 	IssueDate     time.Time      `json:"issueDate"`
@@ -46,6 +46,7 @@ func (q *Queries) CreateLicense(ctx context.Context, arg CreateLicenseParams) (L
 	err := row.Scan(
 		&i.ID,
 		&i.RegistryID,
+		&i.UserID,
 		&i.ApplicationID,
 		&i.IssueDate,
 		&i.ExpiryDate,
@@ -53,13 +54,12 @@ func (q *Queries) CreateLicense(ctx context.Context, arg CreateLicenseParams) (L
 		&i.UpdatedAt,
 		&i.LicenseNumber,
 		&i.Filename,
-		&i.UserID,
 	)
 	return i, err
 }
 
 const getActiveLicenseByRegistryID = `-- name: GetActiveLicenseByRegistryID :one
-SELECT id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename, user_id
+SELECT id, registry_id, user_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename
 FROM licenses
 WHERE registry_id = $1
   AND CURRENT_DATE BETWEEN issue_date AND expiry_date
@@ -72,6 +72,7 @@ func (q *Queries) GetActiveLicenseByRegistryID(ctx context.Context, registryID u
 	err := row.Scan(
 		&i.ID,
 		&i.RegistryID,
+		&i.UserID,
 		&i.ApplicationID,
 		&i.IssueDate,
 		&i.ExpiryDate,
@@ -79,13 +80,12 @@ func (q *Queries) GetActiveLicenseByRegistryID(ctx context.Context, registryID u
 		&i.UpdatedAt,
 		&i.LicenseNumber,
 		&i.Filename,
-		&i.UserID,
 	)
 	return i, err
 }
 
 const getExpiringLicenses = `-- name: GetExpiringLicenses :many
-SELECT id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename, user_id
+SELECT id, registry_id, user_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename
 FROM licenses
 WHERE expiry_date BETWEEN $1 AND $2
 ORDER BY expiry_date ASC
@@ -108,6 +108,7 @@ func (q *Queries) GetExpiringLicenses(ctx context.Context, arg GetExpiringLicens
 		if err := rows.Scan(
 			&i.ID,
 			&i.RegistryID,
+			&i.UserID,
 			&i.ApplicationID,
 			&i.IssueDate,
 			&i.ExpiryDate,
@@ -115,7 +116,6 @@ func (q *Queries) GetExpiringLicenses(ctx context.Context, arg GetExpiringLicens
 			&i.UpdatedAt,
 			&i.LicenseNumber,
 			&i.Filename,
-			&i.UserID,
 		); err != nil {
 			return nil, err
 		}
@@ -132,7 +132,7 @@ SELECT r.name as name,
        r.registration_number,
        r.is_banking,
        r.commencement_date as registration_date,
-       l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename, l.user_id
+       l.id, l.registry_id, l.user_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename
 FROM licenses l
          JOIN registry r ON l.registry_id = r.id
 WHERE r.id = $1 ORDER BY l.created_at DESC LIMIT 1
@@ -145,6 +145,7 @@ type GetLastLicenseByRegistryIDRow struct {
 	RegistrationDate   time.Time      `json:"registrationDate"`
 	ID                 uuid.UUID      `json:"id"`
 	RegistryID         uuid.UUID      `json:"registryId"`
+	UserID             uuid.UUID      `json:"userId"`
 	ApplicationID      uuid.UUID      `json:"applicationId"`
 	IssueDate          time.Time      `json:"issueDate"`
 	ExpiryDate         time.Time      `json:"expiryDate"`
@@ -152,7 +153,6 @@ type GetLastLicenseByRegistryIDRow struct {
 	UpdatedAt          time.Time      `json:"updatedAt"`
 	LicenseNumber      sql.NullString `json:"licenseNumber"`
 	Filename           sql.NullString `json:"filename"`
-	UserID             uuid.NullUUID  `json:"userId"`
 }
 
 func (q *Queries) GetLastLicenseByRegistryID(ctx context.Context, id uuid.UUID) (GetLastLicenseByRegistryIDRow, error) {
@@ -165,6 +165,7 @@ func (q *Queries) GetLastLicenseByRegistryID(ctx context.Context, id uuid.UUID) 
 		&i.RegistrationDate,
 		&i.ID,
 		&i.RegistryID,
+		&i.UserID,
 		&i.ApplicationID,
 		&i.IssueDate,
 		&i.ExpiryDate,
@@ -172,7 +173,6 @@ func (q *Queries) GetLastLicenseByRegistryID(ctx context.Context, id uuid.UUID) 
 		&i.UpdatedAt,
 		&i.LicenseNumber,
 		&i.Filename,
-		&i.UserID,
 	)
 	return i, err
 }
@@ -182,7 +182,7 @@ SELECT r.name as name,
        r.registration_number,
        r.is_banking,
        r.commencement_date as registration_date,
-       l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename, l.user_id
+       l.id, l.registry_id, l.user_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename
 FROM licenses l
          JOIN registry r ON l.registry_id = r.id
 WHERE l.user_id = $1 ORDER BY l.created_at DESC LIMIT 1
@@ -195,6 +195,7 @@ type GetLastLicenseByUserIDRow struct {
 	RegistrationDate   time.Time      `json:"registrationDate"`
 	ID                 uuid.UUID      `json:"id"`
 	RegistryID         uuid.UUID      `json:"registryId"`
+	UserID             uuid.UUID      `json:"userId"`
 	ApplicationID      uuid.UUID      `json:"applicationId"`
 	IssueDate          time.Time      `json:"issueDate"`
 	ExpiryDate         time.Time      `json:"expiryDate"`
@@ -202,10 +203,9 @@ type GetLastLicenseByUserIDRow struct {
 	UpdatedAt          time.Time      `json:"updatedAt"`
 	LicenseNumber      sql.NullString `json:"licenseNumber"`
 	Filename           sql.NullString `json:"filename"`
-	UserID             uuid.NullUUID  `json:"userId"`
 }
 
-func (q *Queries) GetLastLicenseByUserID(ctx context.Context, userID uuid.NullUUID) (GetLastLicenseByUserIDRow, error) {
+func (q *Queries) GetLastLicenseByUserID(ctx context.Context, userID uuid.UUID) (GetLastLicenseByUserIDRow, error) {
 	row := q.db.QueryRow(ctx, getLastLicenseByUserID, userID)
 	var i GetLastLicenseByUserIDRow
 	err := row.Scan(
@@ -215,6 +215,7 @@ func (q *Queries) GetLastLicenseByUserID(ctx context.Context, userID uuid.NullUU
 		&i.RegistrationDate,
 		&i.ID,
 		&i.RegistryID,
+		&i.UserID,
 		&i.ApplicationID,
 		&i.IssueDate,
 		&i.ExpiryDate,
@@ -222,7 +223,6 @@ func (q *Queries) GetLastLicenseByUserID(ctx context.Context, userID uuid.NullUU
 		&i.UpdatedAt,
 		&i.LicenseNumber,
 		&i.Filename,
-		&i.UserID,
 	)
 	return i, err
 }
@@ -232,7 +232,7 @@ SELECT r.name as name,
        r.registration_number,
        r.is_banking,
        r.commencement_date as registration_date,
-       l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename, l.user_id
+       l.id, l.registry_id, l.user_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename
 FROM licenses l
          JOIN registry r ON l.registry_id = r.id
 WHERE l.application_id = $1 ORDER BY l.created_at DESC LIMIT 1
@@ -245,6 +245,7 @@ type GetLicenseByApplicationIDRow struct {
 	RegistrationDate   time.Time      `json:"registrationDate"`
 	ID                 uuid.UUID      `json:"id"`
 	RegistryID         uuid.UUID      `json:"registryId"`
+	UserID             uuid.UUID      `json:"userId"`
 	ApplicationID      uuid.UUID      `json:"applicationId"`
 	IssueDate          time.Time      `json:"issueDate"`
 	ExpiryDate         time.Time      `json:"expiryDate"`
@@ -252,7 +253,6 @@ type GetLicenseByApplicationIDRow struct {
 	UpdatedAt          time.Time      `json:"updatedAt"`
 	LicenseNumber      sql.NullString `json:"licenseNumber"`
 	Filename           sql.NullString `json:"filename"`
-	UserID             uuid.NullUUID  `json:"userId"`
 }
 
 func (q *Queries) GetLicenseByApplicationID(ctx context.Context, applicationID uuid.UUID) (GetLicenseByApplicationIDRow, error) {
@@ -265,6 +265,7 @@ func (q *Queries) GetLicenseByApplicationID(ctx context.Context, applicationID u
 		&i.RegistrationDate,
 		&i.ID,
 		&i.RegistryID,
+		&i.UserID,
 		&i.ApplicationID,
 		&i.IssueDate,
 		&i.ExpiryDate,
@@ -272,7 +273,6 @@ func (q *Queries) GetLicenseByApplicationID(ctx context.Context, applicationID u
 		&i.UpdatedAt,
 		&i.LicenseNumber,
 		&i.Filename,
-		&i.UserID,
 	)
 	return i, err
 }
@@ -282,7 +282,7 @@ SELECT r.name as name,
        r.registration_number,
        r.commencement_date as registration_date,
        a.tracking_number trackingNumber,
-       l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename, l.user_id
+       l.id, l.registry_id, l.user_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename
 FROM licenses l
          JOIN registry r ON l.registry_id = r.id
          JOIN applications a ON a.id = l.application_id
@@ -296,6 +296,7 @@ type GetLicenseByIDRow struct {
 	Trackingnumber     string         `json:"trackingnumber"`
 	ID                 uuid.UUID      `json:"id"`
 	RegistryID         uuid.UUID      `json:"registryId"`
+	UserID             uuid.UUID      `json:"userId"`
 	ApplicationID      uuid.UUID      `json:"applicationId"`
 	IssueDate          time.Time      `json:"issueDate"`
 	ExpiryDate         time.Time      `json:"expiryDate"`
@@ -303,7 +304,6 @@ type GetLicenseByIDRow struct {
 	UpdatedAt          time.Time      `json:"updatedAt"`
 	LicenseNumber      sql.NullString `json:"licenseNumber"`
 	Filename           sql.NullString `json:"filename"`
-	UserID             uuid.NullUUID  `json:"userId"`
 }
 
 func (q *Queries) GetLicenseByID(ctx context.Context, id uuid.UUID) (GetLicenseByIDRow, error) {
@@ -316,6 +316,7 @@ func (q *Queries) GetLicenseByID(ctx context.Context, id uuid.UUID) (GetLicenseB
 		&i.Trackingnumber,
 		&i.ID,
 		&i.RegistryID,
+		&i.UserID,
 		&i.ApplicationID,
 		&i.IssueDate,
 		&i.ExpiryDate,
@@ -323,7 +324,6 @@ func (q *Queries) GetLicenseByID(ctx context.Context, id uuid.UUID) (GetLicenseB
 		&i.UpdatedAt,
 		&i.LicenseNumber,
 		&i.Filename,
-		&i.UserID,
 	)
 	return i, err
 }
@@ -332,7 +332,7 @@ const getLicenseByLicenseNumber = `-- name: GetLicenseByLicenseNumber :one
 SELECT r.name as name,
        r.registration_number,
        r.commencement_date as registration_date,
-       l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename, l.user_id
+       l.id, l.registry_id, l.user_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename
 FROM licenses l
          JOIN registry r ON l.registry_id = r.id
 WHERE l.license_number = $1 ORDER BY l.created_at DESC LIMIT 1
@@ -344,6 +344,7 @@ type GetLicenseByLicenseNumberRow struct {
 	RegistrationDate   time.Time      `json:"registrationDate"`
 	ID                 uuid.UUID      `json:"id"`
 	RegistryID         uuid.UUID      `json:"registryId"`
+	UserID             uuid.UUID      `json:"userId"`
 	ApplicationID      uuid.UUID      `json:"applicationId"`
 	IssueDate          time.Time      `json:"issueDate"`
 	ExpiryDate         time.Time      `json:"expiryDate"`
@@ -351,7 +352,6 @@ type GetLicenseByLicenseNumberRow struct {
 	UpdatedAt          time.Time      `json:"updatedAt"`
 	LicenseNumber      sql.NullString `json:"licenseNumber"`
 	Filename           sql.NullString `json:"filename"`
-	UserID             uuid.NullUUID  `json:"userId"`
 }
 
 func (q *Queries) GetLicenseByLicenseNumber(ctx context.Context, licenseNumber sql.NullString) (GetLicenseByLicenseNumberRow, error) {
@@ -363,6 +363,7 @@ func (q *Queries) GetLicenseByLicenseNumber(ctx context.Context, licenseNumber s
 		&i.RegistrationDate,
 		&i.ID,
 		&i.RegistryID,
+		&i.UserID,
 		&i.ApplicationID,
 		&i.IssueDate,
 		&i.ExpiryDate,
@@ -370,13 +371,12 @@ func (q *Queries) GetLicenseByLicenseNumber(ctx context.Context, licenseNumber s
 		&i.UpdatedAt,
 		&i.LicenseNumber,
 		&i.Filename,
-		&i.UserID,
 	)
 	return i, err
 }
 
 const getLicensesByRegistryID = `-- name: GetLicensesByRegistryID :many
-SELECT id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename, user_id
+SELECT id, registry_id, user_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename
 FROM licenses
 WHERE registry_id = $1
 ORDER BY created_at DESC
@@ -394,6 +394,7 @@ func (q *Queries) GetLicensesByRegistryID(ctx context.Context, registryID uuid.U
 		if err := rows.Scan(
 			&i.ID,
 			&i.RegistryID,
+			&i.UserID,
 			&i.ApplicationID,
 			&i.IssueDate,
 			&i.ExpiryDate,
@@ -401,7 +402,6 @@ func (q *Queries) GetLicensesByRegistryID(ctx context.Context, registryID uuid.U
 			&i.UpdatedAt,
 			&i.LicenseNumber,
 			&i.Filename,
-			&i.UserID,
 		); err != nil {
 			return nil, err
 		}
@@ -418,7 +418,7 @@ SELECT
     r.name as name,
     r.is_banking,
     r.registration_number,
-    l.id, l.registry_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename, l.user_id
+    l.id, l.registry_id, l.user_id, l.application_id, l.issue_date, l.expiry_date, l.created_at, l.updated_at, l.license_number, l.filename
 FROM licenses l
          JOIN registry r ON l.registry_id = r.id
 WHERE (
@@ -447,13 +447,13 @@ LIMIT $1 OFFSET $2
 `
 
 type ListLicenseParams struct {
-	Limit     int32         `json:"limit"`
-	Offset    int32         `json:"offset"`
-	Search    string        `json:"search"`
-	HasUserID bool          `json:"hasUserId"`
-	UserID    uuid.NullUUID `json:"userId"`
-	StartDate time.Time     `json:"startDate"`
-	EndDate   time.Time     `json:"endDate"`
+	Limit     int32     `json:"limit"`
+	Offset    int32     `json:"offset"`
+	Search    string    `json:"search"`
+	HasUserID bool      `json:"hasUserId"`
+	UserID    uuid.UUID `json:"userId"`
+	StartDate time.Time `json:"startDate"`
+	EndDate   time.Time `json:"endDate"`
 }
 
 type ListLicenseRow struct {
@@ -462,6 +462,7 @@ type ListLicenseRow struct {
 	RegistrationNumber sql.NullString `json:"registrationNumber"`
 	ID                 uuid.UUID      `json:"id"`
 	RegistryID         uuid.UUID      `json:"registryId"`
+	UserID             uuid.UUID      `json:"userId"`
 	ApplicationID      uuid.UUID      `json:"applicationId"`
 	IssueDate          time.Time      `json:"issueDate"`
 	ExpiryDate         time.Time      `json:"expiryDate"`
@@ -469,7 +470,6 @@ type ListLicenseRow struct {
 	UpdatedAt          time.Time      `json:"updatedAt"`
 	LicenseNumber      sql.NullString `json:"licenseNumber"`
 	Filename           sql.NullString `json:"filename"`
-	UserID             uuid.NullUUID  `json:"userId"`
 }
 
 func (q *Queries) ListLicense(ctx context.Context, arg ListLicenseParams) ([]ListLicenseRow, error) {
@@ -495,6 +495,7 @@ func (q *Queries) ListLicense(ctx context.Context, arg ListLicenseParams) ([]Lis
 			&i.RegistrationNumber,
 			&i.ID,
 			&i.RegistryID,
+			&i.UserID,
 			&i.ApplicationID,
 			&i.IssueDate,
 			&i.ExpiryDate,
@@ -502,7 +503,6 @@ func (q *Queries) ListLicense(ctx context.Context, arg ListLicenseParams) ([]Lis
 			&i.UpdatedAt,
 			&i.LicenseNumber,
 			&i.Filename,
-			&i.UserID,
 		); err != nil {
 			return nil, err
 		}
@@ -542,11 +542,11 @@ WHERE (
 `
 
 type ListLicenseCountParams struct {
-	Search    string        `json:"search"`
-	HasUserID bool          `json:"hasUserId"`
-	UserID    uuid.NullUUID `json:"userId"`
-	StartDate time.Time     `json:"startDate"`
-	EndDate   time.Time     `json:"endDate"`
+	Search    string    `json:"search"`
+	HasUserID bool      `json:"hasUserId"`
+	UserID    uuid.UUID `json:"userId"`
+	StartDate time.Time `json:"startDate"`
+	EndDate   time.Time `json:"endDate"`
 }
 
 func (q *Queries) ListLicenseCount(ctx context.Context, arg ListLicenseCountParams) (int64, error) {
@@ -567,7 +567,7 @@ UPDATE licenses
 SET expiry_date = $2,
     updated_at  = now()
 WHERE id = $1
-RETURNING id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename, user_id
+RETURNING id, registry_id, user_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename
 `
 
 type UpdateLicenseExpiryParams struct {
@@ -581,6 +581,7 @@ func (q *Queries) UpdateLicenseExpiry(ctx context.Context, arg UpdateLicenseExpi
 	err := row.Scan(
 		&i.ID,
 		&i.RegistryID,
+		&i.UserID,
 		&i.ApplicationID,
 		&i.IssueDate,
 		&i.ExpiryDate,
@@ -588,7 +589,6 @@ func (q *Queries) UpdateLicenseExpiry(ctx context.Context, arg UpdateLicenseExpi
 		&i.UpdatedAt,
 		&i.LicenseNumber,
 		&i.Filename,
-		&i.UserID,
 	)
 	return i, err
 }
@@ -598,7 +598,7 @@ UPDATE licenses
 SET fileName   = $2,
     updated_at = now()
 WHERE id = $1
-RETURNING id, registry_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename, user_id
+RETURNING id, registry_id, user_id, application_id, issue_date, expiry_date, created_at, updated_at, license_number, filename
 `
 
 type UpdateLicenseFileNameParams struct {
@@ -612,6 +612,7 @@ func (q *Queries) UpdateLicenseFileName(ctx context.Context, arg UpdateLicenseFi
 	err := row.Scan(
 		&i.ID,
 		&i.RegistryID,
+		&i.UserID,
 		&i.ApplicationID,
 		&i.IssueDate,
 		&i.ExpiryDate,
@@ -619,7 +620,6 @@ func (q *Queries) UpdateLicenseFileName(ctx context.Context, arg UpdateLicenseFi
 		&i.UpdatedAt,
 		&i.LicenseNumber,
 		&i.Filename,
-		&i.UserID,
 	)
 	return i, err
 }

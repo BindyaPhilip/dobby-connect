@@ -587,6 +587,111 @@ type ApplicationsTrackingMetum struct {
 	LastResetMonth string `json:"lastResetMonth"`
 }
 
+type Audit struct {
+	ID               uuid.UUID `json:"id"`
+	ApplicationID    uuid.UUID `json:"applicationId"`
+	RegistryID       uuid.UUID `json:"registryId"`
+	DateTime         time.Time `json:"dateTime"`
+	Purpose          string    `json:"purpose"`
+	OfficerID        uuid.UUID `json:"officerId"`
+	Title            string    `json:"title"`
+	ScopeSummary     string    `json:"scopeSummary"`
+	IntendedAudience string    `json:"intendedAudience"`
+	CreatedAt        time.Time `json:"createdAt"`
+	UpdatedAt        time.Time `json:"updatedAt"`
+}
+
+type AuditExecutiveSummary struct {
+	ID                      uuid.UUID `json:"id"`
+	AuditID                 uuid.UUID `json:"auditId"`
+	SummaryText             string    `json:"summaryText"`
+	KeyComplianceFindings   string    `json:"keyComplianceFindings"`
+	OverallComplianceStatus string    `json:"overallComplianceStatus"`
+	NextAuditDate           time.Time `json:"nextAuditDate"`
+	CreatedAt               time.Time `json:"createdAt"`
+	UpdatedAt               time.Time `json:"updatedAt"`
+}
+
+type AuditFinding struct {
+	ID              uuid.UUID `json:"id"`
+	AuditID         uuid.UUID `json:"auditId"`
+	SectionID       uuid.UUID `json:"sectionId"`
+	AssuranceRating string    `json:"assuranceRating"`
+	CreatedAt       time.Time `json:"createdAt"`
+	UpdatedAt       time.Time `json:"updatedAt"`
+}
+
+type AuditFindingRequirement struct {
+	ID             uuid.UUID `json:"id"`
+	AuditFindingID uuid.UUID `json:"auditFindingId"`
+	RequirementID  uuid.UUID `json:"requirementId"`
+	Findings       string    `json:"findings"`
+	CreatedAt      time.Time `json:"createdAt"`
+	UpdatedAt      time.Time `json:"updatedAt"`
+}
+
+type AuditOverallRating struct {
+	ID                     uuid.UUID `json:"id"`
+	AuditID                uuid.UUID `json:"auditId"`
+	OverallAssuranceRating string    `json:"overallAssuranceRating"`
+	Comments               string    `json:"comments"`
+	CreatedAt              time.Time `json:"createdAt"`
+	UpdatedAt              time.Time `json:"updatedAt"`
+}
+
+type AuditOverview struct {
+	ID                      uuid.UUID    `json:"id"`
+	AuditID                 uuid.UUID    `json:"auditId"`
+	Background              string       `json:"background"`
+	OrganizationDescription string       `json:"organizationDescription"`
+	EntryMeetingDate        time.Time    `json:"entryMeetingDate"`
+	DataCollectionMethods   pgtype.JSONB `json:"dataCollectionMethods"`
+	CreatedAt               time.Time    `json:"createdAt"`
+	UpdatedAt               time.Time    `json:"updatedAt"`
+}
+
+type AuditRecommendation struct {
+	ID                        uuid.UUID    `json:"id"`
+	AuditID                   uuid.UUID    `json:"auditId"`
+	Recommendations           pgtype.JSONB `json:"recommendations"`
+	AdditionalRecommendations string       `json:"additionalRecommendations"`
+	CreatedAt                 time.Time    `json:"createdAt"`
+	UpdatedAt                 time.Time    `json:"updatedAt"`
+}
+
+type AuditRequirement struct {
+	ID          uuid.UUID `json:"id"`
+	SectionID   uuid.UUID `json:"sectionId"`
+	Description string    `json:"description"`
+	Position    int64     `json:"position"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+}
+
+type AuditReviewAndScope struct {
+	ID                         uuid.UUID    `json:"id"`
+	AuditID                    uuid.UUID    `json:"auditId"`
+	DepartmentsAudited         pgtype.JSONB `json:"departmentsAudited"`
+	AuditLocation              string       `json:"auditLocation"`
+	ExpectedActionFromFindings string       `json:"expectedActionFromFindings"`
+	DocumentationSummary       string       `json:"documentationSummary"`
+	InterviewsSummary          string       `json:"interviewsSummary"`
+	SamplingSummary            string       `json:"samplingSummary"`
+	RatingMethodologySummary   string       `json:"ratingMethodologySummary"`
+	ThematicAreasAudited       pgtype.JSONB `json:"thematicAreasAudited"`
+	CreatedAt                  time.Time    `json:"createdAt"`
+	UpdatedAt                  time.Time    `json:"updatedAt"`
+}
+
+type AuditSection struct {
+	ID          uuid.UUID `json:"id"`
+	Description string    `json:"description"`
+	Position    int64     `json:"position"`
+	Scope       string    `json:"scope"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+}
+
 type AuthAccount struct {
 	ID              uuid.UUID      `json:"id"`
 	Name            string         `json:"name"`
@@ -1265,6 +1370,7 @@ type LawsForDataCollection struct {
 type License struct {
 	ID            uuid.UUID      `json:"id"`
 	RegistryID    uuid.UUID      `json:"registryId"`
+	UserID        uuid.UUID      `json:"userId"`
 	ApplicationID uuid.UUID      `json:"applicationId"`
 	IssueDate     time.Time      `json:"issueDate"`
 	ExpiryDate    time.Time      `json:"expiryDate"`
@@ -1272,7 +1378,6 @@ type License struct {
 	UpdatedAt     time.Time      `json:"updatedAt"`
 	LicenseNumber sql.NullString `json:"licenseNumber"`
 	Filename      sql.NullString `json:"filename"`
-	UserID        uuid.NullUUID  `json:"userId"`
 }
 
 type LicenseTrackingMetum struct {
@@ -1489,6 +1594,7 @@ type RegistrationSecurityMeasure struct {
 
 type Registry struct {
 	ID                     uuid.UUID        `json:"id"`
+	UserID                 uuid.UUID        `json:"userId"`
 	RegistrationNumber     sql.NullString   `json:"registrationNumber"`
 	Name                   string           `json:"name"`
 	Email                  string           `json:"email"`
@@ -1506,7 +1612,6 @@ type Registry struct {
 	CreatedAt              time.Time        `json:"createdAt"`
 	UpdatedAt              time.Time        `json:"updatedAt"`
 	Type                   RegistrationType `json:"type"`
-	UserID                 uuid.NullUUID    `json:"userId"`
 	PdpoRegistrationNumber string           `json:"pdpoRegistrationNumber"`
 	Category               pgtype.JSONB     `json:"category"`
 	NationalityID          uuid.UUID        `json:"nationalityId"`

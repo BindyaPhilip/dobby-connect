@@ -360,7 +360,7 @@ func (s service) SaveComplaince(ctx context.Context, request ComplainceInitReque
 
 	}
 
-	registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+	registry, err := s.db.GetRegistryEntityByUserId(ctx, user.ID())
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
