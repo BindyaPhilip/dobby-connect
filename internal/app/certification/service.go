@@ -205,7 +205,7 @@ func (s service) FilterCertifications(ctx context.Context, userId string, reques
 		HasStatus: request.Status != "",
 		Status:    request.Status,
 		HasUserID: userId != "",
-		UserID:    utils.NullUUID(utils.StringToUUID(userId)),
+		UserID:    utils.StringToUUID(userId),
 		StartDate: startDate,
 		EndDate:   endDate,
 	})
@@ -219,7 +219,7 @@ func (s service) FilterCertifications(ctx context.Context, userId string, reques
 		HasStatus: request.Status != "",
 		Status:    request.Status,
 		HasUserID: userId != "",
-		UserID:    utils.NullUUID(utils.StringToUUID(userId)),
+		UserID:    utils.StringToUUID(userId),
 		StartDate: startDate,
 		EndDate:   endDate,
 		Limit:     limit,

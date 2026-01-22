@@ -165,7 +165,7 @@ func (s service) GetFees(ctx context.Context, request httpRequests.PagedRequest)
 	}
 
 	// For renewal: calculate years since last license expiry
-	lastLicense, err := s.db.GetLastLicenseByUserID(ctx, utils.NullUUID(user.ID()))
+	lastLicense, err := s.db.GetLastLicenseByUserID(ctx, user.ID())
 	if err != nil {
 		return FeesResponse{}, pkgError.SQLError[any](err, request)
 	}
@@ -1721,7 +1721,7 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 		}
 	}
 
-	lastLicense, err := qtx.GetLastLicenseByUserID(ctx, utils.NullUUID(user.ID()))
+	lastLicense, err := qtx.GetLastLicenseByUserID(ctx, user.ID())
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
