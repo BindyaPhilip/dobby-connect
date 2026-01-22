@@ -108,11 +108,11 @@ CREATE TABLE audit_finding_requirements
     findings TEXT NOT NULL,
     created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT uq_audit_findings_requirements UNIQUE (audit_finding_id, requirement_id)
+    CONSTRAINT uq_audit_finding_requirements UNIQUE (audit_finding_id, requirement_id)
 );
 
-CREATE INDEX idx_audit_findings_req_finding_id   ON audit_findings_requirements (audit_finding_id);
-CREATE INDEX idx_audit_findings_req_req_id       ON audit_findings_requirements (requirement_id);
+CREATE INDEX idx_audit_findings_req_finding_id   ON audit_finding_requirements (audit_finding_id);
+CREATE INDEX idx_audit_findings_req_req_id       ON audit_finding_requirements (requirement_id);
 
 -- Overall rating (1:1)
 CREATE TABLE audit_overall_rating
