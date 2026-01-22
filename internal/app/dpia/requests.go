@@ -114,7 +114,7 @@ type RiskConsultation struct {
 	Type           string `json:"type"`
 	PeopleInvolved string `json:"peopleInvolved"`
 	AdviceSummary  string `json:"adviceSummary"`
-	SignoffDate    string `json:"signoffData"`
+	SignoffDate    string `json:"signoffDate"`
 }
 
 type RiskActionPlan struct {

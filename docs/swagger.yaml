@@ -4550,7 +4550,7 @@ paths:
             type: object
       summary: Get Individuals Rights findings
       tags:
-      - Audits Findings
+      - Audits
     post:
       consumes:
       - application/json
@@ -4588,7 +4588,7 @@ paths:
             type: object
       summary: Save Individuals Rights findings
       tags:
-      - Audits Findings
+      - Audits
   /audits/list:
     get:
       description: Paginated list with filters (search, status, date range)
@@ -4766,7 +4766,7 @@ paths:
             type: object
       summary: Get Oversight and Leadership findings
       tags:
-      - Audits Findings
+      - Audits
     post:
       consumes:
       - application/json
@@ -4804,7 +4804,7 @@ paths:
             type: object
       summary: Save Oversight and Leadership findings
       tags:
-      - Audits Findings
+      - Audits
   /audits/overview:
     get:
       parameters:
@@ -4928,7 +4928,7 @@ paths:
             type: object
       summary: Get Policies and Procedures findings
       tags:
-      - Audits Findings
+      - Audits
     post:
       consumes:
       - application/json
@@ -4966,7 +4966,7 @@ paths:
             type: object
       summary: Save Policies and Procedures findings
       tags:
-      - Audits Findings
+      - Audits
   /audits/recommendations:
     get:
       parameters:
@@ -5219,7 +5219,7 @@ paths:
             type: object
       summary: Get Training and Awareness findings
       tags:
-      - Audits Findings
+      - Audits
     post:
       consumes:
       - application/json
@@ -5257,7 +5257,7 @@ paths:
             type: object
       summary: Save Training and Awareness findings
       tags:
-      - Audits Findings
+      - Audits
   /audits/transparency:
     get:
       parameters:
@@ -5299,7 +5299,7 @@ paths:
             type: object
       summary: Get Transparency findings
       tags:
-      - Audits Findings
+      - Audits
     post:
       consumes:
       - application/json
@@ -5337,7 +5337,7 @@ paths:
             type: object
       summary: Save Transparency findings
       tags:
-      - Audits Findings
+      - Audits
   /audits/user:
     get:
       description: Paginated list of audits the authenticated user created or is handling
