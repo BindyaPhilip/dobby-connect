@@ -1787,7 +1787,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Audits Findings"
+                    "Audits"
                 ],
                 "summary": "Get Individuals Rights findings",
                 "parameters": [
@@ -1852,7 +1852,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Audits Findings"
+                    "Audits"
                 ],
                 "summary": "Save Individuals Rights findings",
                 "parameters": [
@@ -2116,7 +2116,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Audits Findings"
+                    "Audits"
                 ],
                 "summary": "Get Oversight and Leadership findings",
                 "parameters": [
@@ -2181,7 +2181,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Audits Findings"
+                    "Audits"
                 ],
                 "summary": "Save Oversight and Leadership findings",
                 "parameters": [
@@ -2361,7 +2361,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Audits Findings"
+                    "Audits"
                 ],
                 "summary": "Get Policies and Procedures findings",
                 "parameters": [
@@ -2426,7 +2426,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Audits Findings"
+                    "Audits"
                 ],
                 "summary": "Save Policies and Procedures findings",
                 "parameters": [
@@ -2799,7 +2799,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Audits Findings"
+                    "Audits"
                 ],
                 "summary": "Get Training and Awareness findings",
                 "parameters": [
@@ -2864,7 +2864,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Audits Findings"
+                    "Audits"
                 ],
                 "summary": "Save Training and Awareness findings",
                 "parameters": [
@@ -2921,7 +2921,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Audits Findings"
+                    "Audits"
                 ],
                 "summary": "Get Transparency findings",
                 "parameters": [
@@ -2986,7 +2986,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Audits Findings"
+                    "Audits"
                 ],
                 "summary": "Save Transparency findings",
                 "parameters": [

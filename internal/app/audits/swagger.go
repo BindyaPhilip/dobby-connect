@@ -161,7 +161,7 @@ func _() {}
 // ───────────────────────────────────────────────
 
 // @Summary	Save Oversight and Leadership findings
-// @Tags		Audits Findings
+// @Tags		Audits
 // @Accept		json
 // @Produce	json
 // @Param		request	body		FindingsRequest		true	"Sections with assurance ratings and requirement-level findings"
@@ -173,7 +173,7 @@ func _() {}
 func _() {}
 
 // @Summary	Get Oversight and Leadership findings
-// @Tags		Audits Findings
+// @Tags		Audits
 // @Produce	json
 // @Param		trackingNumber	query		string				true	"Tracking number"
 // @Success	200				{object}	FindingsResponse	"Structured findings"
@@ -185,7 +185,7 @@ func _() {}
 func _() {}
 
 // @Summary	Save Policies and Procedures findings
-// @Tags		Audits Findings
+// @Tags		Audits
 // @Accept		json
 // @Produce	json
 // @Param		request	body		FindingsRequest		true	"Findings per section and requirement"
@@ -197,7 +197,7 @@ func _() {}
 func _() {}
 
 // @Summary	Get Policies and Procedures findings
-// @Tags		Audits Findings
+// @Tags		Audits
 // @Produce	json
 // @Param		trackingNumber	query		string				true	"Tracking number"
 // @Success	200				{object}	FindingsResponse	"Findings data"
@@ -209,7 +209,7 @@ func _() {}
 func _() {}
 
 // @Summary	Save Training and Awareness findings
-// @Tags		Audits Findings
+// @Tags		Audits
 // @Accept		json
 // @Produce	json
 // @Param		request	body		FindingsRequest	true	"Findings per section and requirement"
@@ -221,7 +221,7 @@ func _() {}
 func _() {}
 
 // @Summary	Get Training and Awareness findings
-// @Tags		Audits Findings
+// @Tags		Audits
 // @Produce	json
 // @Param		trackingNumber	query		string	true	"Tracking Number"
 // @Success	200				{object}	FindingsResponse
@@ -233,7 +233,7 @@ func _() {}
 func _() {}
 
 // @Summary	Save Individuals Rights findings
-// @Tags		Audits Findings
+// @Tags		Audits
 // @Accept		json
 // @Produce	json
 // @Param		request	body		FindingsRequest	true	"Findings"
@@ -245,7 +245,7 @@ func _() {}
 func _() {}
 
 // @Summary	Get Individuals Rights findings
-// @Tags		Audits Findings
+// @Tags		Audits
 // @Produce	json
 // @Param		trackingNumber	query		string	true	"Tracking Number"
 // @Success	200				{object}	FindingsResponse
@@ -257,7 +257,7 @@ func _() {}
 func _() {}
 
 // @Summary	Save Transparency findings
-// @Tags		Audits Findings
+// @Tags		Audits
 // @Accept		json
 // @Produce	json
 // @Param		request	body		FindingsRequest	true	"Findings"
@@ -269,7 +269,7 @@ func _() {}
 func _() {}
 
 // @Summary	Get Transparency findings
-// @Tags		Audits Findings
+// @Tags		Audits
 // @Produce	json
 // @Param		trackingNumber	query		string	true	"Tracking Number"
 // @Success	200				{object}	FindingsResponse
