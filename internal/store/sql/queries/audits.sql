@@ -170,9 +170,9 @@ FROM audit_recommendations ao
 WHERE a.tracking_number = $1;
 
 -- name: CreateAuditFinding :one
-INSERT INTO audit_findings(audit_id, section_id, section_id,
+INSERT INTO audit_findings(audit_id, section_id,
                            assurance_rating)
-VALUES ($1, $2, $3, $4)
+VALUES ($1, $2, $3)
 RETURNING *;
 
 -- name: CreateAuditFindingRequirement :one

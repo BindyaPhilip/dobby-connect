@@ -69,26 +69,20 @@ func (q *Queries) CountAudits(ctx context.Context, arg CountAuditsParams) (int64
 }
 
 const createAuditFinding = `-- name: CreateAuditFinding :one
-INSERT INTO audit_findings(audit_id, section_id, section_id,
+INSERT INTO audit_findings(audit_id, section_id,
                            assurance_rating)
-VALUES ($1, $2, $3, $4)
+VALUES ($1, $2, $3)
 RETURNING id, audit_id, section_id, assurance_rating, created_at, updated_at
 `
 
 type CreateAuditFindingParams struct {
 	AuditID         uuid.UUID `json:"auditId"`
 	SectionID       uuid.UUID `json:"sectionId"`
-	SectionID_2     uuid.UUID `json:"sectionId2"`
 	AssuranceRating string    `json:"assuranceRating"`
 }
 
 func (q *Queries) CreateAuditFinding(ctx context.Context, arg CreateAuditFindingParams) (AuditFinding, error) {
-	row := q.db.QueryRow(ctx, createAuditFinding,
-		arg.AuditID,
-		arg.SectionID,
-		arg.SectionID_2,
-		arg.AssuranceRating,
-	)
+	row := q.db.QueryRow(ctx, createAuditFinding, arg.AuditID, arg.SectionID, arg.AssuranceRating)
 	var i AuditFinding
 	err := row.Scan(
 		&i.ID,
