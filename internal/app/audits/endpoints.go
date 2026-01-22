@@ -36,5 +36,6 @@ func InitializeRoutes(router *mux.Router, svc AuditServiceImpl, _transport httpE
 	_transport.GetWithQuery(group, "/transparency", authorize(httpEncoders.EndpointHandler(svc.GetTransparency)))
 	_transport.GetWithQuery(group, "/overall-rating", authorize(httpEncoders.EndpointHandler(svc.GetOverallRating)))
 	_transport.GetWithQuery(group, "/recommendations", authorize(httpEncoders.EndpointHandler(svc.GetRecommendations)))
+	_transport.GetWithQuery(group, "/sections", authorize(httpEncoders.EndpointHandler[AuditFilter, []AuditSectionResponse](svc.GetSections)))
 	return group
 }

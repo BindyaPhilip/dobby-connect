@@ -103,3 +103,17 @@ type RecommendationResponse struct {
 	Recommendations          []Recommendation `json:"recommendations"`
 	AdditionalRecommendation string           `json:"additionalRecommendation"`
 }
+
+type AuditRequirementResponse struct {
+	ID          uuid.UUID `json:"id"`
+	Description string    `json:"description"`
+	Position    int64     `json:"position"`
+}
+
+type AuditSectionResponse struct {
+	ID           uuid.UUID                  `json:"id"`
+	Description  string                     `json:"description"`
+	Position     int64                      `json:"position"`
+	Scope        string                     `json:"scope"`
+	Requirements []AuditRequirementResponse `json:"requirements"`
+}

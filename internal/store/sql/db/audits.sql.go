@@ -37,8 +37,8 @@ WHERE (NOT COALESCE($1::boolean, false)
          a.user_id = $6
          ))
     )
-  AND ($7::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $7::timestamp)
-  AND ($8::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $8::timestamp)
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR au.created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR au.created_at <= $8::timestamp)
 `
 
 type CountAuditsParams struct {
@@ -527,10 +527,32 @@ func (q *Queries) GetAuditSectionsByScope(ctx context.Context, scope string) ([]
 const listAuditSections = `-- name: ListAuditSections :many
 SELECT id, description, position, scope, created_at, updated_at
 FROM audit_sections
+WHERE (NOT COALESCE($1::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               description) ILIKE '%' || $2::text || '%'
+    )
+  AND (NOT COALESCE($3::boolean, false)
+    OR (
+           scope = $4
+           ))
+ORDER BY scope, position
 `
 
-func (q *Queries) ListAuditSections(ctx context.Context) ([]AuditSection, error) {
-	rows, err := q.db.Query(ctx, listAuditSections)
+type ListAuditSectionsParams struct {
+	HasSearch bool   `json:"hasSearch"`
+	Search    string `json:"search"`
+	HasScope  bool   `json:"hasScope"`
+	Scope     string `json:"scope"`
+}
+
+func (q *Queries) ListAuditSections(ctx context.Context, arg ListAuditSectionsParams) ([]AuditSection, error) {
+	rows, err := q.db.Query(ctx, listAuditSections,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasScope,
+		arg.Scope,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -598,8 +620,8 @@ WHERE (NOT COALESCE($3::boolean, false)
          a.user_id = $8
          ))
     )
-  AND ($9::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $9::timestamp)
-  AND ($10::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $10::timestamp)
+  AND ($9::timestamp = '0001-01-01 00:00:00' OR au.created_at >= $9::timestamp)
+  AND ($10::timestamp = '0001-01-01 00:00:00' OR au.created_at <= $10::timestamp)
 ORDER BY a.created_at DESC
 LIMIT $1 OFFSET $2
 `
