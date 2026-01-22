@@ -110,7 +110,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 
 		res = append(res, RegistryResponse{
 			ID:                 item.ID,
-			UserID:             item.UserID.UUID,
+			UserID:             item.UserID,
 			RegistrationNumber: utils.SQLNullStringToString(item.RegistrationNumber),
 			LicenseNumber:      item.PdpoRegistrationNumber,
 			Name:               item.Name,
@@ -171,7 +171,7 @@ func (s service) GetLicenses(ctx context.Context, request httpRequests.PagedRequ
 		StartDate: startDate,
 		EndDate:   endDate,
 		HasUserID: userID != uuid.Nil,
-		UserID:    utils.NullUUID(userID),
+		UserID:    userID,
 	})
 
 	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
@@ -182,7 +182,7 @@ func (s service) GetLicenses(ctx context.Context, request httpRequests.PagedRequ
 		StartDate: startDate,
 		EndDate:   endDate,
 		HasUserID: userID != uuid.Nil,
-		UserID:    utils.NullUUID(userID),
+		UserID:    userID,
 		Limit:     limit,
 		Offset:    (page - 1) * limit,
 	})
@@ -200,7 +200,7 @@ func (s service) GetLicenses(ctx context.Context, request httpRequests.PagedRequ
 			Name:               item.Name,
 			RegistryID:         item.RegistryID,
 			ApplicationID:      item.ApplicationID,
-			UserID:             item.UserID.UUID,
+			UserID:             item.UserID,
 			IsBanking:          item.IsBanking,
 			IsActive:           item.ExpiryDate.After(time.Now()),
 			IssueDate:          item.IssueDate.Format(time.DateOnly),
@@ -250,7 +250,7 @@ func (s service) GetEntityLicenseByID(ctx context.Context, request httpRequests.
 		Name:               item.Name,
 		RegistryID:         item.RegistryID,
 		ApplicationID:      item.ApplicationID,
-		UserID:             item.UserID.UUID,
+		UserID:             item.UserID,
 		IsActive:           item.ExpiryDate.After(time.Now()),
 		IssueDate:          item.IssueDate.Format(time.DateOnly),
 		ExpiryDate:         item.ExpiryDate.Format(time.DateOnly),
@@ -267,7 +267,7 @@ func (s service) GetEntityCurrentLicense(ctx context.Context, request httpReques
 	if err := user.ContextLoad(ctx); err != nil {
 		return LicenseResponse{}, pkgError.AuthError[any](fmt.Errorf("user not authorized"), "Unauthorized")
 	}
-	item, err := s.db.GetLastLicenseByUserID(ctx, utils.NullUUID(user.ID()))
+	item, err := s.db.GetLastLicenseByUserID(ctx, user.ID())
 	if err != nil {
 		return LicenseResponse{}, pkgError.NotFoundError[any](err, fmt.Sprintf("License for this query not found %s", user.ID().String()))
 	}
@@ -276,7 +276,7 @@ func (s service) GetEntityCurrentLicense(ctx context.Context, request httpReques
 		Name:               item.Name,
 		RegistryID:         item.RegistryID,
 		ApplicationID:      item.ApplicationID,
-		UserID:             item.UserID.UUID,
+		UserID:             item.UserID,
 		IsBanking:          item.IsBanking,
 		RegistrationDate:   item.RegistrationDate.Format(time.DateOnly),
 		IsActive:           item.ExpiryDate.After(time.Now()),
@@ -306,7 +306,7 @@ func (s service) GetUserRegistry(ctx context.Context, request httpRequests.Paged
 	}
 	return RegistryResponse{
 		ID:                 item.ID,
-		UserID:             item.UserID.UUID,
+		UserID:             item.UserID,
 		RegistrationNumber: utils.SQLNullStringToString(item.RegistrationNumber),
 		LicenseNumber:      item.PdpoRegistrationNumber,
 		Name:               item.Name,

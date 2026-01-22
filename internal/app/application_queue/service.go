@@ -1206,7 +1206,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 
 	var (
 		registryID         uuid.UUID
-		userID             uuid.NullUUID
+		userID             uuid.UUID
 		RegistrationNumber string
 	)
 	name := registration.Name.(string)
@@ -1224,7 +1224,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		}
 		registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
 			ApplicationID:      registration.ApplicationID,
-			UserID:             utils.NullUUID(account.UserID),
+			UserID:             account.UserID,
 			RegistrationNumber: utils.StringToNullString(identificationNo),
 			Type:               registration.Type,
 			Status:             db.RegistryStatusREGISTERED,
@@ -1257,7 +1257,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		} else {
 			notificationTemplate = external.TemplateRenewalApproved
 		}
-		dbRegistry, err := qtx.GetRegistryEntityByUserId(ctx, app.UserID)
+		dbRegistry, err := qtx.GetRegistryEntityByUserId(ctx, app.UserID.UUID)
 		if err != nil {
 			return pkgError.SQLError[any](errors.New("Failed to find registry by user id"), request)
 		}
