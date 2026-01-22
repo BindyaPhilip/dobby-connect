@@ -73,3 +73,8 @@ type RecommendationRequest struct {
 type SubmitAuditRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
 }
+
+type AuditFilter struct {
+	Search string `json:"search"`
+	Scope  string `json:"scope"`
+}

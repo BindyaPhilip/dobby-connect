@@ -53,6 +53,7 @@ type AuditServiceImpl interface {
 	GetTransparency(ctx context.Context, request httpRequests.PagedRequest) (FindingsResponse, pkgError.Error)
 	GetOverallRating(ctx context.Context, request httpRequests.PagedRequest) (OverallRatingResponse, pkgError.Error)
 	GetRecommendations(ctx context.Context, request httpRequests.PagedRequest) (RecommendationResponse, pkgError.Error)
+	GetSections(ctx context.Context, request AuditFilter) ([]AuditSectionResponse, pkgError.Error)
 }
 
 func NewAuditServiceImpl(db *internalSql.SqlDB, config *config.Config, applicationService application.ApplicationServiceImpl, docfyService external.DocfyService, notificationClient external.NotificationClient) AuditServiceImpl {
@@ -71,6 +72,42 @@ type service struct {
 	docfyService       external.DocfyService
 	notificationClient external.NotificationClient
 	applicationService application.ApplicationServiceImpl
+}
+
+func (s service) GetSections(ctx context.Context, request AuditFilter) ([]AuditSectionResponse, pkgError.Error) {
+	dbSections, err := s.db.ListAuditSections(ctx, db.ListAuditSectionsParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasScope:  request.Scope != "",
+		Scope:     request.Scope,
+	})
+	sections := make([]AuditSectionResponse, 0)
+	if err != nil {
+		return sections, pkgError.SQLError[any](err, request)
+	}
+	for _, section := range dbSections {
+		dbRequirements, err := s.db.GetAuditRequirements(ctx, section.ID)
+		if err != nil {
+			return sections, pkgError.SQLError[any](err, request)
+		}
+		requirements := make([]AuditRequirementResponse, 0)
+		for _, requirement := range dbRequirements {
+			requirements = append(requirements, AuditRequirementResponse{
+				ID:          requirement.ID,
+				Description: requirement.Description,
+				Position:    requirement.Position,
+			})
+		}
+
+		sections = append(sections, AuditSectionResponse{
+			ID:           section.ID,
+			Description:  section.Description,
+			Position:     section.Position,
+			Scope:        section.Scope,
+			Requirements: requirements,
+		})
+	}
+	return sections, nil
 }
 
 func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetAuditByTrackingNumberRow, error) {

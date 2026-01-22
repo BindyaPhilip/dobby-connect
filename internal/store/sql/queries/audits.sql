@@ -192,7 +192,17 @@ WHERE id = $1;
 
 -- name: ListAuditSections :many
 SELECT *
-FROM audit_sections;
+FROM audit_sections
+WHERE (NOT COALESCE(@has_search::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               description) ILIKE '%' || @search::text || '%'
+    )
+  AND (NOT COALESCE(@has_scope::boolean, false)
+    OR (
+           scope = @scope
+           ))
+ORDER BY scope, position;
 
 -- name: GetAuditSectionsByScope :many
 SELECT *
@@ -246,8 +256,8 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          a.user_id = @user_id
          ))
     )
-  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR b.created_at >= @start_date::timestamp)
-  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR b.created_at <= @end_date::timestamp)
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR au.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR au.created_at <= @end_date::timestamp)
 ORDER BY a.created_at DESC
 LIMIT $1 OFFSET $2;
 
@@ -275,5 +285,5 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          a.user_id = @user_id
          ))
     )
-  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR b.created_at >= @start_date::timestamp)
-  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR b.created_at <= @end_date::timestamp);
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR au.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR au.created_at <= @end_date::timestamp);
