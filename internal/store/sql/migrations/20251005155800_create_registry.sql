@@ -9,6 +9,7 @@ CREATE TABLE registry
 (
     id                    UUID        DEFAULT gen_random_uuid() NOT NULL
         CONSTRAINT registry_pkey PRIMARY KEY,
+    user_id UUID NOT NULL,
     registration_number    varchar(50),
     name                  VARCHAR(255)                          NOT NULL,
     email                 VARCHAR(255)                          NOT NULL,

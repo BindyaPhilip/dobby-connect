@@ -147,7 +147,7 @@ func (s service) SaveRequirements(ctx context.Context, request AssessmentRequire
 		if err != nil {
 			return "", pkgError.SQLError[any](err, nil)
 		}
-		registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+		registry, err := s.db.GetRegistryEntityByUserId(ctx, user.ID())
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}

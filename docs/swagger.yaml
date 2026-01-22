@@ -1,60 +1,4 @@
 definitions:
-  audit.AuditRequest:
-    properties:
-      dateTime:
-        type: string
-      officer:
-        type: string
-      purpose:
-        type: string
-      registryId:
-        type: string
-      trackingNumber:
-        type: string
-    type: object
-  audit.AuditResponse:
-    properties:
-      additionalComments:
-        type: string
-      applicantEmail:
-        type: string
-      applicantName:
-        type: string
-      applicantPhone:
-        type: string
-      applicantTitle:
-        type: string
-      applicationId:
-        type: string
-      createdAt:
-        type: string
-      deletionPlan:
-        type: string
-      email:
-        type: string
-      handlers: {}
-      id:
-        type: string
-      name:
-        type: string
-      phone:
-        type: string
-      reason:
-        type: string
-      registryId:
-        type: string
-      status:
-        type: string
-      trackingNumber:
-        type: string
-      updatedAt:
-        type: string
-    type: object
-  audit.SubmitAuditRequest:
-    properties:
-      trackingNumber:
-        type: string
-    type: object
   github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse:
     properties:
       address:
@@ -625,6 +569,278 @@ definitions:
       userId:
         type: string
     type: object
+  internal_app_audits.AuditRequest:
+    properties:
+      dateTime:
+        type: string
+      intendedAudience:
+        type: string
+      officerId:
+        type: string
+      purpose:
+        type: string
+      registryId:
+        type: string
+      scopeSummary:
+        type: string
+      title:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_audits.AuditResponse:
+    properties:
+      applicationId:
+        type: string
+      applicationStatus:
+        type: string
+      createdAt:
+        type: string
+      dateTime:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      intendedAudience:
+        type: string
+      name:
+        type: string
+      officerId:
+        type: string
+      phone:
+        type: string
+      purpose:
+        type: string
+      registryId:
+        type: string
+      scopeSummary:
+        type: string
+      streetAddress:
+        type: string
+      title:
+        type: string
+      trackingNumber:
+        type: string
+      updatedAt:
+        type: string
+      villageId:
+        type: string
+    type: object
+  internal_app_audits.ExecutiveSummaryRequest:
+    properties:
+      keyComplianceFindings:
+        type: string
+      nextAuditDate:
+        type: string
+      overallComplianceStatus:
+        type: string
+      summaryText:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_audits.ExecutiveSummaryResponse:
+    properties:
+      id:
+        type: string
+      keyComplianceFindings:
+        type: string
+      nextAuditDate:
+        type: string
+      overallComplianceStatus:
+        type: string
+      summaryText:
+        type: string
+    type: object
+  internal_app_audits.FindingsRequest:
+    properties:
+      sections:
+        items:
+          $ref: '#/definitions/internal_app_audits.Section'
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_audits.FindingsResponse:
+    properties:
+      sections:
+        items:
+          $ref: '#/definitions/internal_app_audits.SectionResponse'
+        type: array
+    type: object
+  internal_app_audits.OverallRatingRequest:
+    properties:
+      comments:
+        type: string
+      overallAssuranceRating:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_audits.OverallRatingResponse:
+    properties:
+      comments:
+        type: string
+      id:
+        type: string
+      overallAssuranceRating:
+        type: string
+    type: object
+  internal_app_audits.OverviewRequest:
+    properties:
+      background:
+        type: string
+      dataCollectionMethods:
+        items:
+          type: string
+        type: array
+      entryMeetingDate:
+        type: string
+      organizationDescription:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_audits.OverviewResponse:
+    properties:
+      background:
+        type: string
+      dataCollectionMethods:
+        items:
+          type: string
+        type: array
+      entryMeetingDate:
+        type: string
+      id:
+        type: string
+      organizationDescription:
+        type: string
+    type: object
+  internal_app_audits.Recommendation:
+    properties:
+      description:
+        type: string
+      title:
+        type: string
+    type: object
+  internal_app_audits.RecommendationRequest:
+    properties:
+      additionalRecommendation:
+        type: string
+      recommendations:
+        items:
+          $ref: '#/definitions/internal_app_audits.Recommendation'
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_audits.RecommendationResponse:
+    properties:
+      additionalRecommendation:
+        type: string
+      id:
+        type: string
+      recommendations:
+        items:
+          $ref: '#/definitions/internal_app_audits.Recommendation'
+        type: array
+    type: object
+  internal_app_audits.Requirement:
+    properties:
+      findings:
+        type: string
+      requirementId:
+        type: string
+    type: object
+  internal_app_audits.RequirementResponse:
+    properties:
+      description:
+        type: string
+      findings:
+        type: string
+      id:
+        type: string
+    type: object
+  internal_app_audits.ReviewAndScopeOfAuditRequest:
+    properties:
+      auditLocation:
+        type: string
+      departmentsAudited:
+        items:
+          type: string
+        type: array
+      documentationSummary:
+        type: string
+      expectedActionFromFindings:
+        type: string
+      interviewsSummary:
+        type: string
+      ratingMethodologySummary:
+        type: string
+      samplingSummary:
+        type: string
+      thematicAreasAudited:
+        items:
+          type: string
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_audits.ReviewAndScopeOfAuditResponse:
+    properties:
+      auditLocation:
+        type: string
+      departmentsAudited:
+        items:
+          type: string
+        type: array
+      documentationSummary:
+        type: string
+      expectedActionFromFindings:
+        type: string
+      id:
+        type: string
+      interviewsSummary:
+        type: string
+      ratingMethodologySummary:
+        type: string
+      samplingSummary:
+        type: string
+      thematicAreasAudited:
+        items:
+          type: string
+        type: array
+    type: object
+  internal_app_audits.Section:
+    properties:
+      assuranceRating:
+        type: string
+      requirements:
+        items:
+          $ref: '#/definitions/internal_app_audits.Requirement'
+        type: array
+      sectionId:
+        type: string
+    type: object
+  internal_app_audits.SectionResponse:
+    properties:
+      assuranceRating:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      requirements:
+        items:
+          $ref: '#/definitions/internal_app_audits.RequirementResponse'
+        type: array
+    type: object
+  internal_app_audits.SubmitAuditRequest:
+    properties:
+      trackingNumber:
+        type: string
+    type: object
   internal_app_breach.BreachConsequenceRequest:
     properties:
       consequenceTypeIds:
@@ -644,16 +860,12 @@ definitions:
         type: string
       consequenceTypeId:
         type: string
-      consequenceTypeName:
-        type: string
       createdAt:
         type: string
       id:
         type: string
       notes:
         type: string
-      scale:
-        type: integer
       updatedAt:
         type: string
     type: object
@@ -665,10 +877,8 @@ definitions:
         type: string
       id:
         type: string
-      name:
+      type:
         type: string
-      scale:
-        type: integer
     type: object
   internal_app_breach.BreachDetailsAndSubjectsRequest:
     properties:
@@ -4134,27 +4344,268 @@ paths:
       summary: Respond to application query
       tags:
       - Application Queue
-  /audit:
+  /audits:
     get:
+      description: Returns core audit fields, organization details and current status
+      parameters:
+      - description: Audit tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Audit details
+          schema:
+            $ref: '#/definitions/internal_app_audits.AuditResponse'
+        "400":
+          description: Bad request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get single audit (basic information)
+      tags:
+      - Audits
+    post:
       consumes:
       - application/json
-      description: Get paginated list of all Audits (Admin/Compliance Officer)
+      description: Creates a new audit draft or updates an existing draft/queried
+        audit.
       parameters:
-      - default: 1
-        description: Page number
+      - description: Basic audit metadata (title, purpose, date, etc.)
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_audits.AuditRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Tracking number
+          schema:
+            type: string
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create or update basic audit information
+      tags:
+      - Audits
+  /audits/executive-summary:
+    get:
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Executive summary
+          schema:
+            $ref: '#/definitions/internal_app_audits.ExecutiveSummaryResponse'
+        "400":
+          description: Bad request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get executive summary
+      tags:
+      - Audits
+    post:
+      consumes:
+      - application/json
+      description: Updates executive summary, key findings, compliance status and
+        planned next audit
+      parameters:
+      - description: Executive summary content
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_audits.ExecutiveSummaryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Tracking number
+          schema:
+            type: string
+        "400":
+          description: Validation / not editable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save executive summary
+      tags:
+      - Audits
+  /audits/individuals-rights:
+    get:
+      parameters:
+      - description: Tracking Number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_app_audits.FindingsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Individuals Rights findings
+      tags:
+      - Audits Findings
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Findings
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_audits.FindingsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Tracking number
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Individuals Rights findings
+      tags:
+      - Audits Findings
+  /audits/list:
+    get:
+      description: Paginated list with filters (search, status, date range)
+      parameters:
+      - description: Page number (default 1)
         in: query
         name: page
         type: integer
-      - default: 10
-        description: Page size
+      - description: Items per page (default 10)
         in: query
         name: limit
         type: integer
-      - description: Search term
+      - description: Search in tracking number, title, name, email
         in: query
         name: search
         type: string
-      - description: Filter by status
+      - description: Application status filter
         in: query
         name: status
         type: string
@@ -4170,60 +4621,11 @@ paths:
       - application/json
       responses:
         "200":
-          description: Paginated Audits
+          description: Paginated list of audits
           schema:
             $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination'
         "400":
-          description: Invalid request parameters
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "403":
-          description: Forbidden
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - BearerAuth: []
-      summary: Get All Audits
-      tags:
-      - AuditService
-    post:
-      consumes:
-      - application/json
-      description: Create or update a AuditService
-      parameters:
-      - description: AuditService data
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/audit.AuditRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Returns tracking number
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
+          description: Invalid parameters
           schema:
             additionalProperties:
               type: string
@@ -4235,30 +4637,31 @@ paths:
               type: string
             type: object
         "500":
-          description: Internal server error
+          description: Server error
           schema:
             additionalProperties:
               type: string
             type: object
-      security:
-      - BearerAuth: []
-      summary: Save AuditService
+      summary: List all audits (admin / global view)
       tags:
-      - AuditService
-  /audit/list:
+      - Audits
+  /audits/overall-rating:
     get:
-      consumes:
-      - application/json
-      description: Get AuditService details by tracking number
+      parameters:
+      - description: TrackingNumber
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
       produces:
       - application/json
       responses:
         "200":
-          description: AuditService details
+          description: Overall rating
           schema:
-            $ref: '#/definitions/audit.AuditResponse'
+            $ref: '#/definitions/internal_app_audits.OverallRatingResponse'
         "400":
-          description: Invalid tracking number
+          description: Bad request
           schema:
             additionalProperties:
               type: string
@@ -4270,45 +4673,75 @@ paths:
               type: string
             type: object
         "404":
-          description: AuditService not found
+          description: Not found
           schema:
             additionalProperties:
               type: string
             type: object
         "500":
-          description: Internal server error
+          description: Server error
           schema:
             additionalProperties:
               type: string
             type: object
-      security:
-      - BearerAuth: []
-      summary: Get AuditService
+      summary: Get overall assurance rating
       tags:
-      - AuditService
-  /audit/submit:
+      - Audits
     post:
       consumes:
       - application/json
-      description: Submit a AuditService for review
       parameters:
-      - description: Submission data
+      - description: Overall rating + comments
         in: body
         name: request
         required: true
         schema:
-          $ref: '#/definitions/audit.SubmitAuditRequest'
+          $ref: '#/definitions/internal_app_audits.OverallRatingRequest'
       produces:
       - application/json
       responses:
         "200":
-          description: Returns tracking number
+          description: Tracking number
+          schema:
+            type: string
+        "400":
+          description: Validation
           schema:
             additionalProperties:
               type: string
             type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save overall assurance rating and comments
+      tags:
+      - Audits
+  /audits/oversight-and-leadership:
+    get:
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Structured findings
+          schema:
+            $ref: '#/definitions/internal_app_audits.FindingsResponse'
         "400":
-          description: Invalid request
+          description: Bad request
           schema:
             additionalProperties:
               type: string
@@ -4320,67 +4753,610 @@ paths:
               type: string
             type: object
         "404":
-          description: AuditService not found
+          description: Not found
           schema:
             additionalProperties:
               type: string
             type: object
         "500":
-          description: Internal server error
+          description: Server error
           schema:
             additionalProperties:
               type: string
             type: object
-      security:
-      - BearerAuth: []
-      summary: Submit AuditService
+      summary: Get Oversight and Leadership findings
       tags:
-      - AuditService
-  /audit/user:
-    get:
+      - Audits Findings
+    post:
       consumes:
       - application/json
-      description: Get paginated list of Audits for the authenticated user
       parameters:
-      - default: 1
-        description: Page number
+      - description: Sections with assurance ratings and requirement-level findings
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_audits.FindingsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Tracking number
+          schema:
+            type: string
+        "400":
+          description: Validation / not editable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Oversight and Leadership findings
+      tags:
+      - Audits Findings
+  /audits/overview:
+    get:
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Overview information
+          schema:
+            $ref: '#/definitions/internal_app_audits.OverviewResponse'
+        "400":
+          description: Bad request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get audit overview
+      tags:
+      - Audits
+    post:
+      consumes:
+      - application/json
+      description: Background, organization description, entry meeting, data collection
+        methods
+      parameters:
+      - description: Overview & entry meeting data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_audits.OverviewRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Tracking number
+          schema:
+            type: string
+        "400":
+          description: Validation
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save audit overview and background
+      tags:
+      - Audits
+  /audits/policies-and-procedures:
+    get:
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Findings data
+          schema:
+            $ref: '#/definitions/internal_app_audits.FindingsResponse'
+        "400":
+          description: Bad request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Policies and Procedures findings
+      tags:
+      - Audits Findings
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Findings per section and requirement
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_audits.FindingsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Tracking number
+          schema:
+            type: string
+        "400":
+          description: Validation
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Policies and Procedures findings
+      tags:
+      - Audits Findings
+  /audits/recommendations:
+    get:
+      parameters:
+      - description: Tracking Number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Recommendations
+          schema:
+            $ref: '#/definitions/internal_app_audits.RecommendationResponse'
+        "400":
+          description: Bad request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get audit recommendations
+      tags:
+      - Audits
+    post:
+      consumes:
+      - application/json
+      description: Array of structured recommendations + optional additional free-text
+        recommendation
+      parameters:
+      - description: Recommendations list
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_audits.RecommendationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Tracking number
+          schema:
+            type: string
+        "400":
+          description: Validation
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save audit recommendations
+      tags:
+      - Audits
+  /audits/review-and-scope:
+    get:
+      parameters:
+      - description: Tracking number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Scope & review details
+          schema:
+            $ref: '#/definitions/internal_app_audits.ReviewAndScopeOfAuditResponse'
+        "400":
+          description: Bad request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get review and scope of audit
+      tags:
+      - Audits
+    post:
+      consumes:
+      - application/json
+      description: Departments audited, location, summaries of documentation/interviews/sampling,
+        rating methodology, thematic areas
+      parameters:
+      - description: Scope and methodology details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_audits.ReviewAndScopeOfAuditRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Tracking number
+          schema:
+            type: string
+        "400":
+          description: Validation
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save review and scope of audit
+      tags:
+      - Audits
+  /audits/submit:
+    post:
+      consumes:
+      - application/json
+      description: Changes audit status to SUBMITTED. Only allowed when status is
+        DRAFT or QUERIED.
+      parameters:
+      - description: Tracking number
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_audits.SubmitAuditRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Tracking number
+          schema:
+            type: string
+        "400":
+          description: Cannot submit (wrong status)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Submit audit for review/approval
+      tags:
+      - Audits
+  /audits/training-and-awareness:
+    get:
+      parameters:
+      - description: Tracking Number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_app_audits.FindingsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Training and Awareness findings
+      tags:
+      - Audits Findings
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Findings per section and requirement
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_audits.FindingsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Tracking number
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Training and Awareness findings
+      tags:
+      - Audits Findings
+  /audits/transparency:
+    get:
+      parameters:
+      - description: Tracking Number
+        in: query
+        name: trackingNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_app_audits.FindingsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get Transparency findings
+      tags:
+      - Audits Findings
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Findings
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_audits.FindingsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Tracking number
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save Transparency findings
+      tags:
+      - Audits Findings
+  /audits/user:
+    get:
+      description: Paginated list of audits the authenticated user created or is handling
+      parameters:
+      - description: Page number
         in: query
         name: page
         type: integer
-      - default: 10
-        description: Page size
+      - description: Page size
         in: query
         name: limit
         type: integer
-      - description: Search term
-        in: query
-        name: search
-        type: string
-      - description: Filter by status
-        in: query
-        name: status
-        type: string
-      - description: Start date (YYYY-MM-DD)
-        in: query
-        name: startDate
-        type: string
-      - description: End date (YYYY-MM-DD)
-        in: query
-        name: endDate
-        type: string
       produces:
       - application/json
       responses:
         "200":
-          description: Paginated Audits
+          description: Paginated list
           schema:
             $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination'
-        "400":
-          description: Invalid request parameters
-          schema:
-            additionalProperties:
-              type: string
-            type: object
         "401":
           description: Unauthorized
           schema:
@@ -4388,16 +5364,14 @@ paths:
               type: string
             type: object
         "500":
-          description: Internal server error
+          description: Server error
           schema:
             additionalProperties:
               type: string
             type: object
-      security:
-      - BearerAuth: []
-      summary: Get User's Audits
+      summary: List audits associated with current user
       tags:
-      - AuditService
+      - Audits
   /breaches:
     get:
       consumes:
@@ -4542,7 +5516,7 @@ paths:
         name: payload
         required: true
         schema:
-          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentRequest'
+          $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentUploadRequest'
       produces:
       - application/json
       responses:

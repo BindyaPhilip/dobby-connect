@@ -1534,73 +1534,34 @@ const docTemplate = `{
                 }
             }
         },
-        "/audit": {
+        "/audits": {
             "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Get paginated list of all Audits (Admin/Compliance Officer)",
-                "consumes": [
-                    "application/json"
-                ],
+                "description": "Returns core audit fields, organization details and current status",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
-                    "AuditService"
+                    "Audits"
                 ],
-                "summary": "Get All Audits",
+                "summary": "Get single audit (basic information)",
                 "parameters": [
                     {
-                        "type": "integer",
-                        "default": 1,
-                        "description": "Page number",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "default": 10,
-                        "description": "Page size",
-                        "name": "limit",
-                        "in": "query"
-                    },
-                    {
                         "type": "string",
-                        "description": "Search term",
-                        "name": "search",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Filter by status",
-                        "name": "status",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Start date (YYYY-MM-DD)",
-                        "name": "startDate",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "End date (YYYY-MM-DD)",
-                        "name": "endDate",
-                        "in": "query"
+                        "description": "Audit tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Paginated Audits",
+                        "description": "Audit details",
                         "schema": {
-                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination"
+                            "$ref": "#/definitions/internal_app_audits.AuditResponse"
                         }
                     },
                     "400": {
-                        "description": "Invalid request parameters",
+                        "description": "Bad request",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -1617,8 +1578,8 @@ const docTemplate = `{
                             }
                         }
                     },
-                    "403": {
-                        "description": "Forbidden",
+                    "404": {
+                        "description": "Not found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -1627,7 +1588,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -1638,12 +1599,7 @@ const docTemplate = `{
                 }
             },
             "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Create or update a AuditService",
+                "description": "Creates a new audit draft or updates an existing draft/queried audit.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1651,32 +1607,29 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "AuditService"
+                    "Audits"
                 ],
-                "summary": "Save AuditService",
+                "summary": "Create or update basic audit information",
                 "parameters": [
                     {
-                        "description": "AuditService data",
+                        "description": "Basic audit metadata (title, purpose, date, etc.)",
                         "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/audit.AuditRequest"
+                            "$ref": "#/definitions/internal_app_audits.AuditRequest"
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Returns tracking number",
+                        "description": "Tracking number",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "type": "string"
                         }
                     },
                     "400": {
-                        "description": "Invalid request",
+                        "description": "Validation error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -1694,7 +1647,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -1705,33 +1658,33 @@ const docTemplate = `{
                 }
             }
         },
-        "/audit/list": {
+        "/audits/executive-summary": {
             "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Get AuditService details by tracking number",
-                "consumes": [
-                    "application/json"
-                ],
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
-                    "AuditService"
+                    "Audits"
                 ],
-                "summary": "Get AuditService",
+                "summary": "Get executive summary",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "AuditService details",
+                        "description": "Executive summary",
                         "schema": {
-                            "$ref": "#/definitions/audit.AuditResponse"
+                            "$ref": "#/definitions/internal_app_audits.ExecutiveSummaryResponse"
                         }
                     },
                     "400": {
-                        "description": "Invalid tracking number",
+                        "description": "Bad request",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -1749,7 +1702,7 @@ const docTemplate = `{
                         }
                     },
                     "404": {
-                        "description": "AuditService not found",
+                        "description": "Not found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -1758,7 +1711,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -1767,16 +1720,9 @@ const docTemplate = `{
                         }
                     }
                 }
-            }
-        },
-        "/audit/submit": {
+            },
             "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Submit a AuditService for review",
+                "description": "Updates executive summary, key findings, compliance status and planned next audit",
                 "consumes": [
                     "application/json"
                 ],
@@ -1784,23 +1730,29 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "AuditService"
+                    "Audits"
                 ],
-                "summary": "Submit AuditService",
+                "summary": "Save executive summary",
                 "parameters": [
                     {
-                        "description": "Submission data",
+                        "description": "Executive summary content",
                         "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/audit.SubmitAuditRequest"
+                            "$ref": "#/definitions/internal_app_audits.ExecutiveSummaryRequest"
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Returns tracking number",
+                        "description": "Tracking number",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Validation / not editable",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -1808,8 +1760,54 @@ const docTemplate = `{
                             }
                         }
                     },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/audits/individuals-rights": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits Findings"
+                ],
+                "summary": "Get Individuals Rights findings",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking Number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.FindingsResponse"
+                        }
+                    },
                     "400": {
-                        "description": "Invalid request",
+                        "description": "Bad Request",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -1827,7 +1825,7 @@ const docTemplate = `{
                         }
                     },
                     "404": {
-                        "description": "AuditService not found",
+                        "description": "Not Found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -1836,7 +1834,65 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits Findings"
+                ],
+                "summary": "Save Individuals Rights findings",
+                "parameters": [
+                    {
+                        "description": "Findings",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.FindingsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tracking number",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -1847,48 +1903,38 @@ const docTemplate = `{
                 }
             }
         },
-        "/audit/user": {
+        "/audits/list": {
             "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Get paginated list of Audits for the authenticated user",
-                "consumes": [
-                    "application/json"
-                ],
+                "description": "Paginated list with filters (search, status, date range)",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
-                    "AuditService"
+                    "Audits"
                 ],
-                "summary": "Get User's Audits",
+                "summary": "List all audits (admin / global view)",
                 "parameters": [
                     {
                         "type": "integer",
-                        "default": 1,
-                        "description": "Page number",
+                        "description": "Page number (default 1)",
                         "name": "page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
-                        "default": 10,
-                        "description": "Page size",
+                        "description": "Items per page (default 10)",
                         "name": "limit",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Search term",
+                        "description": "Search in tracking number, title, name, email",
                         "name": "search",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Filter by status",
+                        "description": "Application status filter",
                         "name": "status",
                         "in": "query"
                     },
@@ -1907,13 +1953,13 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Paginated Audits",
+                        "description": "Paginated list of audits",
                         "schema": {
                             "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination"
                         }
                     },
                     "400": {
-                        "description": "Invalid request parameters",
+                        "description": "Invalid parameters",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -1931,7 +1977,1108 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/audits/overall-rating": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits"
+                ],
+                "summary": "Get overall assurance rating",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "TrackingNumber",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Overall rating",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.OverallRatingResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits"
+                ],
+                "summary": "Save overall assurance rating and comments",
+                "parameters": [
+                    {
+                        "description": "Overall rating + comments",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.OverallRatingRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tracking number",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Validation",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/audits/oversight-and-leadership": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits Findings"
+                ],
+                "summary": "Get Oversight and Leadership findings",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Structured findings",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.FindingsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits Findings"
+                ],
+                "summary": "Save Oversight and Leadership findings",
+                "parameters": [
+                    {
+                        "description": "Sections with assurance ratings and requirement-level findings",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.FindingsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tracking number",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Validation / not editable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/audits/overview": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits"
+                ],
+                "summary": "Get audit overview",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Overview information",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.OverviewResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Background, organization description, entry meeting, data collection methods",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits"
+                ],
+                "summary": "Save audit overview and background",
+                "parameters": [
+                    {
+                        "description": "Overview \u0026 entry meeting data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.OverviewRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tracking number",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Validation",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/audits/policies-and-procedures": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits Findings"
+                ],
+                "summary": "Get Policies and Procedures findings",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Findings data",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.FindingsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits Findings"
+                ],
+                "summary": "Save Policies and Procedures findings",
+                "parameters": [
+                    {
+                        "description": "Findings per section and requirement",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.FindingsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tracking number",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Validation",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/audits/recommendations": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits"
+                ],
+                "summary": "Get audit recommendations",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking Number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Recommendations",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.RecommendationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Array of structured recommendations + optional additional free-text recommendation",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits"
+                ],
+                "summary": "Save audit recommendations",
+                "parameters": [
+                    {
+                        "description": "Recommendations list",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.RecommendationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tracking number",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Validation",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/audits/review-and-scope": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits"
+                ],
+                "summary": "Get review and scope of audit",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Scope \u0026 review details",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.ReviewAndScopeOfAuditResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Departments audited, location, summaries of documentation/interviews/sampling, rating methodology, thematic areas",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits"
+                ],
+                "summary": "Save review and scope of audit",
+                "parameters": [
+                    {
+                        "description": "Scope and methodology details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.ReviewAndScopeOfAuditRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tracking number",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Validation",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/audits/submit": {
+            "post": {
+                "description": "Changes audit status to SUBMITTED. Only allowed when status is DRAFT or QUERIED.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits"
+                ],
+                "summary": "Submit audit for review/approval",
+                "parameters": [
+                    {
+                        "description": "Tracking number",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.SubmitAuditRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tracking number",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Cannot submit (wrong status)",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/audits/training-and-awareness": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits Findings"
+                ],
+                "summary": "Get Training and Awareness findings",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking Number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.FindingsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits Findings"
+                ],
+                "summary": "Save Training and Awareness findings",
+                "parameters": [
+                    {
+                        "description": "Findings per section and requirement",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.FindingsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tracking number",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/audits/transparency": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits Findings"
+                ],
+                "summary": "Get Transparency findings",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tracking Number",
+                        "name": "trackingNumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.FindingsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits Findings"
+                ],
+                "summary": "Save Transparency findings",
+                "parameters": [
+                    {
+                        "description": "Findings",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_audits.FindingsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tracking number",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/audits/user": {
+            "get": {
+                "description": "Paginated list of audits the authenticated user created or is handling",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Audits"
+                ],
+                "summary": "List audits associated with current user",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated list",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2160,7 +3307,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentRequest"
+                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_app_attachments.AttachmentUploadRequest"
                         }
                     }
                 ],
@@ -12086,91 +13233,6 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "audit.AuditRequest": {
-            "type": "object",
-            "properties": {
-                "dateTime": {
-                    "type": "string"
-                },
-                "officer": {
-                    "type": "string"
-                },
-                "purpose": {
-                    "type": "string"
-                },
-                "registryId": {
-                    "type": "string"
-                },
-                "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
-        "audit.AuditResponse": {
-            "type": "object",
-            "properties": {
-                "additionalComments": {
-                    "type": "string"
-                },
-                "applicantEmail": {
-                    "type": "string"
-                },
-                "applicantName": {
-                    "type": "string"
-                },
-                "applicantPhone": {
-                    "type": "string"
-                },
-                "applicantTitle": {
-                    "type": "string"
-                },
-                "applicationId": {
-                    "type": "string"
-                },
-                "createdAt": {
-                    "type": "string"
-                },
-                "deletionPlan": {
-                    "type": "string"
-                },
-                "email": {
-                    "type": "string"
-                },
-                "handlers": {},
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "phone": {
-                    "type": "string"
-                },
-                "reason": {
-                    "type": "string"
-                },
-                "registryId": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "trackingNumber": {
-                    "type": "string"
-                },
-                "updatedAt": {
-                    "type": "string"
-                }
-            }
-        },
-        "audit.SubmitAuditRequest": {
-            "type": "object",
-            "properties": {
-                "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
         "github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse": {
             "type": "object",
             "properties": {
@@ -13015,6 +14077,424 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_app_audits.AuditRequest": {
+            "type": "object",
+            "properties": {
+                "dateTime": {
+                    "type": "string"
+                },
+                "intendedAudience": {
+                    "type": "string"
+                },
+                "officerId": {
+                    "type": "string"
+                },
+                "purpose": {
+                    "type": "string"
+                },
+                "registryId": {
+                    "type": "string"
+                },
+                "scopeSummary": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_audits.AuditResponse": {
+            "type": "object",
+            "properties": {
+                "applicationId": {
+                    "type": "string"
+                },
+                "applicationStatus": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "dateTime": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "intendedAudience": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "officerId": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "purpose": {
+                    "type": "string"
+                },
+                "registryId": {
+                    "type": "string"
+                },
+                "scopeSummary": {
+                    "type": "string"
+                },
+                "streetAddress": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                },
+                "villageId": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_audits.ExecutiveSummaryRequest": {
+            "type": "object",
+            "properties": {
+                "keyComplianceFindings": {
+                    "type": "string"
+                },
+                "nextAuditDate": {
+                    "type": "string"
+                },
+                "overallComplianceStatus": {
+                    "type": "string"
+                },
+                "summaryText": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_audits.ExecutiveSummaryResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "keyComplianceFindings": {
+                    "type": "string"
+                },
+                "nextAuditDate": {
+                    "type": "string"
+                },
+                "overallComplianceStatus": {
+                    "type": "string"
+                },
+                "summaryText": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_audits.FindingsRequest": {
+            "type": "object",
+            "properties": {
+                "sections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_audits.Section"
+                    }
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_audits.FindingsResponse": {
+            "type": "object",
+            "properties": {
+                "sections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_audits.SectionResponse"
+                    }
+                }
+            }
+        },
+        "internal_app_audits.OverallRatingRequest": {
+            "type": "object",
+            "properties": {
+                "comments": {
+                    "type": "string"
+                },
+                "overallAssuranceRating": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_audits.OverallRatingResponse": {
+            "type": "object",
+            "properties": {
+                "comments": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "overallAssuranceRating": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_audits.OverviewRequest": {
+            "type": "object",
+            "properties": {
+                "background": {
+                    "type": "string"
+                },
+                "dataCollectionMethods": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "entryMeetingDate": {
+                    "type": "string"
+                },
+                "organizationDescription": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_audits.OverviewResponse": {
+            "type": "object",
+            "properties": {
+                "background": {
+                    "type": "string"
+                },
+                "dataCollectionMethods": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "entryMeetingDate": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "organizationDescription": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_audits.Recommendation": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_audits.RecommendationRequest": {
+            "type": "object",
+            "properties": {
+                "additionalRecommendation": {
+                    "type": "string"
+                },
+                "recommendations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_audits.Recommendation"
+                    }
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_audits.RecommendationResponse": {
+            "type": "object",
+            "properties": {
+                "additionalRecommendation": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "recommendations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_audits.Recommendation"
+                    }
+                }
+            }
+        },
+        "internal_app_audits.Requirement": {
+            "type": "object",
+            "properties": {
+                "findings": {
+                    "type": "string"
+                },
+                "requirementId": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_audits.RequirementResponse": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "findings": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_audits.ReviewAndScopeOfAuditRequest": {
+            "type": "object",
+            "properties": {
+                "auditLocation": {
+                    "type": "string"
+                },
+                "departmentsAudited": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "documentationSummary": {
+                    "type": "string"
+                },
+                "expectedActionFromFindings": {
+                    "type": "string"
+                },
+                "interviewsSummary": {
+                    "type": "string"
+                },
+                "ratingMethodologySummary": {
+                    "type": "string"
+                },
+                "samplingSummary": {
+                    "type": "string"
+                },
+                "thematicAreasAudited": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_audits.ReviewAndScopeOfAuditResponse": {
+            "type": "object",
+            "properties": {
+                "auditLocation": {
+                    "type": "string"
+                },
+                "departmentsAudited": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "documentationSummary": {
+                    "type": "string"
+                },
+                "expectedActionFromFindings": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "interviewsSummary": {
+                    "type": "string"
+                },
+                "ratingMethodologySummary": {
+                    "type": "string"
+                },
+                "samplingSummary": {
+                    "type": "string"
+                },
+                "thematicAreasAudited": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "internal_app_audits.Section": {
+            "type": "object",
+            "properties": {
+                "assuranceRating": {
+                    "type": "string"
+                },
+                "requirements": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_audits.Requirement"
+                    }
+                },
+                "sectionId": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_audits.SectionResponse": {
+            "type": "object",
+            "properties": {
+                "assuranceRating": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "requirements": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_audits.RequirementResponse"
+                    }
+                }
+            }
+        },
+        "internal_app_audits.SubmitAuditRequest": {
+            "type": "object",
+            "properties": {
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
         "internal_app_breach.BreachConsequenceRequest": {
             "type": "object",
             "properties": {
@@ -13044,9 +14524,6 @@ const docTemplate = `{
                 "consequenceTypeId": {
                     "type": "string"
                 },
-                "consequenceTypeName": {
-                    "type": "string"
-                },
                 "createdAt": {
                     "type": "string"
                 },
@@ -13055,9 +14532,6 @@ const docTemplate = `{
                 },
                 "notes": {
                     "type": "string"
-                },
-                "scale": {
-                    "type": "integer"
                 },
                 "updatedAt": {
                     "type": "string"
@@ -13076,11 +14550,8 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
-                "name": {
+                "type": {
                     "type": "string"
-                },
-                "scale": {
-                    "type": "integer"
                 }
             }
         },

@@ -92,7 +92,7 @@ func (s service) SaveDeRegistration(ctx context.Context, request DeRegistrationR
 		return "", pkgError.SQLError[any](err, nil)
 	}
 
-	registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+	registry, err := s.db.GetRegistryEntityByUserId(ctx, user.ID())
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}

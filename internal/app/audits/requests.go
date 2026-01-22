@@ -1,15 +1,11 @@
 package audit
 
 type AuditRequest struct {
-	TrackingNumber string `json:"trackingNumber"`
-	RegistryId     string `json:"registryId"`
-	DateTime       string `json:"dateTime"`
-	Purpose        string `json:"purpose"`
-	Officer        string `json:"officer"`
-}
-
-type GeneralReportRequest struct {
 	TrackingNumber   string `json:"trackingNumber"`
+	RegistryId       string `json:"registryId"`
+	DateTime         string `json:"dateTime"`
+	Purpose          string `json:"purpose"`
+	OfficerId        string `json:"officerId"`
 	Title            string `json:"title"`
 	ScopeSummary     string `json:"scopeSummary"`
 	IntendedAudience string `json:"intendedAudience"`
@@ -54,27 +50,7 @@ type Section struct {
 	AssuranceRating string        `json:"assuranceRating"`
 }
 
-type OversightAndLeadershipRequest struct {
-	TrackingNumber string    `json:"trackingNumber"`
-	Sections       []Section `json:"sections"`
-}
-
-type PoliciesAndProceduresRequest struct {
-	TrackingNumber string    `json:"trackingNumber"`
-	Sections       []Section `json:"sections"`
-}
-
-type TrainingAndAwarenessRequest struct {
-	TrackingNumber string    `json:"trackingNumber"`
-	Sections       []Section `json:"sections"`
-}
-
-type IndividualsRightsRequest struct {
-	TrackingNumber string    `json:"trackingNumber"`
-	Sections       []Section `json:"sections"`
-}
-
-type TransparencyRequest struct {
+type FindingsRequest struct {
 	TrackingNumber string    `json:"trackingNumber"`
 	Sections       []Section `json:"sections"`
 }

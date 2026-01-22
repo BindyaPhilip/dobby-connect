@@ -296,7 +296,7 @@ func (s service) GetUserRegistry(ctx context.Context, request httpRequests.Paged
 		return RegistryResponse{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
 
-	item, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+	item, err := s.db.GetRegistryEntityByUserId(ctx, user.ID())
 	if err != nil {
 		return RegistryResponse{}, pkgError.SQLError[any](err, request)
 	}
@@ -334,7 +334,7 @@ func (s service) GetChangesMade(ctx context.Context, request httpRequests.PagedR
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
 		return utils.SectionsChangesMade{}, pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
 	}
-	registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+	registry, err := s.db.GetRegistryEntityByUserId(ctx, user.ID())
 	if err != nil {
 		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
 	}

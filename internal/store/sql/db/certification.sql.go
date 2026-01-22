@@ -185,14 +185,14 @@ WHERE (NOT COALESCE($1::boolean, false)
 `
 
 type ListCertificationCountParams struct {
-	HasSearch bool          `json:"hasSearch"`
-	Search    string        `json:"search"`
-	HasStatus bool          `json:"hasStatus"`
-	Status    string        `json:"status"`
-	HasUserID bool          `json:"hasUserId"`
-	UserID    uuid.NullUUID `json:"userId"`
-	StartDate time.Time     `json:"startDate"`
-	EndDate   time.Time     `json:"endDate"`
+	HasSearch bool      `json:"hasSearch"`
+	Search    string    `json:"search"`
+	HasStatus bool      `json:"hasStatus"`
+	Status    string    `json:"status"`
+	HasUserID bool      `json:"hasUserId"`
+	UserID    uuid.UUID `json:"userId"`
+	StartDate time.Time `json:"startDate"`
+	EndDate   time.Time `json:"endDate"`
 }
 
 func (q *Queries) ListCertificationCount(ctx context.Context, arg ListCertificationCountParams) (int64, error) {
@@ -255,16 +255,16 @@ LIMIT $1 OFFSET $2
 `
 
 type ListCertificationsParams struct {
-	Limit     int32         `json:"limit"`
-	Offset    int32         `json:"offset"`
-	HasSearch bool          `json:"hasSearch"`
-	Search    string        `json:"search"`
-	HasStatus bool          `json:"hasStatus"`
-	Status    string        `json:"status"`
-	HasUserID bool          `json:"hasUserId"`
-	UserID    uuid.NullUUID `json:"userId"`
-	StartDate time.Time     `json:"startDate"`
-	EndDate   time.Time     `json:"endDate"`
+	Limit     int32     `json:"limit"`
+	Offset    int32     `json:"offset"`
+	HasSearch bool      `json:"hasSearch"`
+	Search    string    `json:"search"`
+	HasStatus bool      `json:"hasStatus"`
+	Status    string    `json:"status"`
+	HasUserID bool      `json:"hasUserId"`
+	UserID    uuid.UUID `json:"userId"`
+	StartDate time.Time `json:"startDate"`
+	EndDate   time.Time `json:"endDate"`
 }
 
 type ListCertificationsRow struct {

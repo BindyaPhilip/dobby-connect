@@ -102,7 +102,7 @@ func (s service) CreateBreach(ctx context.Context, request CreateBreachRequest) 
 		if err != nil {
 			return "", pkgError.SQLError[any](err, nil)
 		}
-		registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+		registry, err := s.db.GetRegistryEntityByUserId(ctx, user.ID())
 		if err != nil {
 			return "", pkgError.SQLError[CreateBreachRequest](err, request)
 		}
@@ -605,6 +605,7 @@ func (s service) GetPotentialHarms(ctx context.Context, request httpRequests.Pag
 		resp[i] = PotentialHarmResponse{
 			ID:          h.ID.String(),
 			Name:        h.Name,
+			Scale:       h.Scale,
 			Description: utils.SQLNullStringToString(h.Description),
 			CreatedAt:   h.CreatedAt.Format(time.DateTime),
 		}

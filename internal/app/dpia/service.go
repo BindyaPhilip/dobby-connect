@@ -406,7 +406,7 @@ func (s service) SaveBackGroundInformation(ctx context.Context, request Backgrou
 		if err != nil {
 			return "", pkgError.SQLError[any](err, nil)
 		}
-		registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+		registry, err := s.db.GetRegistryEntityByUserId(ctx, user.ID())
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
