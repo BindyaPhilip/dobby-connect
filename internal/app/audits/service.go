@@ -468,7 +468,6 @@ func (s service) getFindings(ctx context.Context, scope string, request httpRequ
 			AssuranceRating: af.AssuranceRating,
 		})
 	}
-	fmt.Println(sections)
 	return FindingsResponse{
 		Sections: sections,
 	}, nil
@@ -505,7 +504,10 @@ func (s service) saveFindings(ctx context.Context, scope string, request Finding
 
 	qtx := s.db.WithTx(tx)
 
-	err = qtx.DeleteAuditFindingsByAuditId(ctx, au.ID)
+	err = qtx.DeleteAuditFindingsByAuditIdAndScope(ctx, db.DeleteAuditFindingsByAuditIdAndScopeParams{
+		AuditID: au.ID,
+		Scope:   scope,
+	})
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.Errorf("Unable to delete audit findings %w", err), request)
 	}
