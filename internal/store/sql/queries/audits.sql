@@ -126,7 +126,7 @@ FROM audit_findings
 WHERE audit_id = $1;
 
 -- name: GetAuditFindingsByScopeAndTrackingNumber :many
-SELECT af.*, aus.description
+SELECT af.id, af.section_id,af.assurance_rating, aus.description
 FROM audit_findings af
          JOIN audit_sections aus ON af.section_id = aus.id
          JOIN audits au ON af.audit_id = au.id
@@ -181,7 +181,7 @@ VALUES ($1, $2, $3)
 RETURNING *;
 
 -- name: GetAuditFindingRequirementsById :many
-SELECT *
+SELECT afr.requirement_id,ar.description,afr.findings
 FROM audit_finding_requirements afr
          JOIN audit_requirements ar ON afr.requirement_id = ar.id
 WHERE afr.audit_finding_id = $1;

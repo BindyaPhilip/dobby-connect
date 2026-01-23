@@ -468,6 +468,7 @@ func (s service) getFindings(ctx context.Context, scope string, request httpRequ
 			AssuranceRating: af.AssuranceRating,
 		})
 	}
+	fmt.Println(sections)
 	return FindingsResponse{
 		Sections: sections,
 	}, nil
