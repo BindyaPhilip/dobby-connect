@@ -28,7 +28,7 @@ func InitializeRoutes(router *mux.Router, svc AuditServiceImpl, _transport httpE
 	_transport.GetWithQuery(group, "/user", authorize(httpEncoders.EndpointHandler(svc.GetUserAudits)))
 	_transport.GetWithQuery(group, "/executive-summary", authorize(httpEncoders.EndpointHandler(svc.GetExecutiveSummary)))
 	_transport.GetWithQuery(group, "/overview", authorize(httpEncoders.EndpointHandler(svc.GetOverview)))
-	_transport.GetWithQuery(group, "/review-and-scope", authorize(httpEncoders.EndpointHandler(svc.GetOverview)))
+	_transport.GetWithQuery(group, "/review-and-scope", authorize(httpEncoders.EndpointHandler(svc.GetReviewAndScopeOfAudit)))
 	_transport.GetWithQuery(group, "/oversight-and-leadership", authorize(httpEncoders.EndpointHandler(svc.GetOversightAndLeadership)))
 	_transport.GetWithQuery(group, "/policies-and-procedures", authorize(httpEncoders.EndpointHandler(svc.GetPoliciesAndProcedures)))
 	_transport.GetWithQuery(group, "/training-and-awareness", authorize(httpEncoders.EndpointHandler(svc.GetTrainingAndAwareness)))
