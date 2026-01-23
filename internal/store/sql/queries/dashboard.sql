@@ -2,9 +2,8 @@
 SELECT
     a.type,
     COUNT(*) AS total
-FROM applications a
-GROUP BY a.type
-ORDER BY a.type;
+FROM applications a WHERE a.status != 'DRAFT'
+GROUP BY a.type;
 
 -- name: GetApplicationByStatus :many
 SELECT
@@ -110,12 +109,29 @@ WHERE status <> 'DRAFT'
   AND created_at < CURRENT_DATE - INTERVAL '90 days';
 
 -- name: GetCertificatesExpiringSoon :many
-SELECT COUNT(*) AS cnt, 'Next 30 days' AS bucket
+SELECT COUNT(*) AS cnt, '1 Week' AS bucket
 FROM licenses
 WHERE licenses.expiry_date >= CURRENT_DATE
+  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '7 days'
+UNION ALL
+SELECT COUNT(*), '2 Weeks'
+FROM licenses
+
+WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '7 days'
+  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '14 days'
+UNION ALL
+SELECT COUNT(*), '3 Weeks'
+FROM licenses
+
+WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '14 days'
+  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '21 days'
+UNION ALL
+SELECT COUNT(*), 'Next 30 days'
+FROM licenses
+
+WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '21 days'
   AND licenses.expiry_date < CURRENT_DATE + INTERVAL '30 days'
 UNION ALL
-
 SELECT COUNT(*), 'Next 60 days'
 FROM licenses
 
