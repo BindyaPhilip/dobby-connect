@@ -121,14 +121,22 @@ func (q *Queries) CreateAuditFindingRequirement(ctx context.Context, arg CreateA
 	return i, err
 }
 
-const deleteAuditFindingsByAuditId = `-- name: DeleteAuditFindingsByAuditId :exec
+const deleteAuditFindingsByAuditIdAndScope = `-- name: DeleteAuditFindingsByAuditIdAndScope :exec
 DELETE
-FROM audit_findings
-WHERE audit_id = $1
+FROM audit_findings af
+    USING audit_sections aus
+WHERE af.section_id = aus.id
+  AND af.audit_id = $1
+  AND aus.scope = $2
 `
 
-func (q *Queries) DeleteAuditFindingsByAuditId(ctx context.Context, auditID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, deleteAuditFindingsByAuditId, auditID)
+type DeleteAuditFindingsByAuditIdAndScopeParams struct {
+	AuditID uuid.UUID `json:"auditId"`
+	Scope   string    `json:"scope"`
+}
+
+func (q *Queries) DeleteAuditFindingsByAuditIdAndScope(ctx context.Context, arg DeleteAuditFindingsByAuditIdAndScopeParams) error {
+	_, err := q.db.Exec(ctx, deleteAuditFindingsByAuditIdAndScope, arg.AuditID, arg.Scope)
 	return err
 }
 
@@ -229,7 +237,7 @@ func (q *Queries) GetAuditExecutiveSummaryByTrackingNumber(ctx context.Context, 
 }
 
 const getAuditFindingRequirementsById = `-- name: GetAuditFindingRequirementsById :many
-SELECT afr.requirement_id,ar.description,afr.findings
+SELECT afr.requirement_id, ar.description, afr.findings
 FROM audit_finding_requirements afr
          JOIN audit_requirements ar ON afr.requirement_id = ar.id
 WHERE afr.audit_finding_id = $1
@@ -262,7 +270,7 @@ func (q *Queries) GetAuditFindingRequirementsById(ctx context.Context, auditFind
 }
 
 const getAuditFindingsByScopeAndTrackingNumber = `-- name: GetAuditFindingsByScopeAndTrackingNumber :many
-SELECT af.id, af.section_id,af.assurance_rating, aus.description
+SELECT af.id, af.section_id, af.assurance_rating, aus.description
 FROM audit_findings af
          JOIN audit_sections aus ON af.section_id = aus.id
          JOIN audits au ON af.audit_id = au.id
@@ -864,13 +872,13 @@ func (q *Queries) UpsertAuditOverview(ctx context.Context, arg UpsertAuditOvervi
 }
 
 const upsertAuditRecommendation = `-- name: UpsertAuditRecommendation :one
-INSERT INTO audit_recommendations (audit_id,recommendations, additional_recommendations,
-                                  created_at, updated_at)
+INSERT INTO audit_recommendations (audit_id, recommendations, additional_recommendations,
+                                   created_at, updated_at)
 VALUES ($1, $2, $3, now(), now())
 ON CONFLICT (audit_id)
-    DO UPDATE SET recommendations = excluded.recommendations,
-                  additional_recommendations                 = excluded.additional_recommendations,
-                  updated_at               = now()
+    DO UPDATE SET recommendations            = excluded.recommendations,
+                  additional_recommendations = excluded.additional_recommendations,
+                  updated_at                 = now()
 RETURNING id, audit_id, recommendations, additional_recommendations, created_at, updated_at
 `
 
