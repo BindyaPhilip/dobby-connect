@@ -109,9 +109,8 @@ const getApplicationKpi = `-- name: GetApplicationKpi :many
 SELECT
     a.type,
     COUNT(*) AS total
-FROM applications a
+FROM applications a WHERE a.status != 'DRAFT'
 GROUP BY a.type
-ORDER BY a.type
 `
 
 type GetApplicationKpiRow struct {
@@ -140,12 +139,29 @@ func (q *Queries) GetApplicationKpi(ctx context.Context) ([]GetApplicationKpiRow
 }
 
 const getCertificatesExpiringSoon = `-- name: GetCertificatesExpiringSoon :many
-SELECT COUNT(*) AS cnt, 'Next 30 days' AS bucket
+SELECT COUNT(*) AS cnt, '1 Week' AS bucket
 FROM licenses
 WHERE licenses.expiry_date >= CURRENT_DATE
+  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '7 days'
+UNION ALL
+SELECT COUNT(*), '2 Weeks'
+FROM licenses
+
+WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '7 days'
+  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '14 days'
+UNION ALL
+SELECT COUNT(*), '3 Weeks'
+FROM licenses
+
+WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '14 days'
+  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '21 days'
+UNION ALL
+SELECT COUNT(*), 'Next 30 days'
+FROM licenses
+
+WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '21 days'
   AND licenses.expiry_date < CURRENT_DATE + INTERVAL '30 days'
 UNION ALL
-
 SELECT COUNT(*), 'Next 60 days'
 FROM licenses
 
