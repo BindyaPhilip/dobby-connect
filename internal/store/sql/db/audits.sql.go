@@ -229,25 +229,16 @@ func (q *Queries) GetAuditExecutiveSummaryByTrackingNumber(ctx context.Context, 
 }
 
 const getAuditFindingRequirementsById = `-- name: GetAuditFindingRequirementsById :many
-SELECT afr.id, audit_finding_id, requirement_id, findings, afr.created_at, afr.updated_at, ar.id, section_id, description, position, ar.created_at, ar.updated_at
+SELECT afr.requirement_id,ar.description,afr.findings
 FROM audit_finding_requirements afr
          JOIN audit_requirements ar ON afr.requirement_id = ar.id
 WHERE afr.audit_finding_id = $1
 `
 
 type GetAuditFindingRequirementsByIdRow struct {
-	ID             uuid.UUID `json:"id"`
-	AuditFindingID uuid.UUID `json:"auditFindingId"`
-	RequirementID  uuid.UUID `json:"requirementId"`
-	Findings       string    `json:"findings"`
-	CreatedAt      time.Time `json:"createdAt"`
-	UpdatedAt      time.Time `json:"updatedAt"`
-	ID_2           uuid.UUID `json:"id2"`
-	SectionID      uuid.UUID `json:"sectionId"`
-	Description    string    `json:"description"`
-	Position       int64     `json:"position"`
-	CreatedAt_2    time.Time `json:"createdAt2"`
-	UpdatedAt_2    time.Time `json:"updatedAt2"`
+	RequirementID uuid.UUID `json:"requirementId"`
+	Description   string    `json:"description"`
+	Findings      string    `json:"findings"`
 }
 
 func (q *Queries) GetAuditFindingRequirementsById(ctx context.Context, auditFindingID uuid.UUID) ([]GetAuditFindingRequirementsByIdRow, error) {
@@ -259,20 +250,7 @@ func (q *Queries) GetAuditFindingRequirementsById(ctx context.Context, auditFind
 	var items []GetAuditFindingRequirementsByIdRow
 	for rows.Next() {
 		var i GetAuditFindingRequirementsByIdRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.AuditFindingID,
-			&i.RequirementID,
-			&i.Findings,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.ID_2,
-			&i.SectionID,
-			&i.Description,
-			&i.Position,
-			&i.CreatedAt_2,
-			&i.UpdatedAt_2,
-		); err != nil {
+		if err := rows.Scan(&i.RequirementID, &i.Description, &i.Findings); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -284,7 +262,7 @@ func (q *Queries) GetAuditFindingRequirementsById(ctx context.Context, auditFind
 }
 
 const getAuditFindingsByScopeAndTrackingNumber = `-- name: GetAuditFindingsByScopeAndTrackingNumber :many
-SELECT af.id, af.audit_id, af.section_id, af.assurance_rating, af.created_at, af.updated_at, aus.description
+SELECT af.id, af.section_id,af.assurance_rating, aus.description
 FROM audit_findings af
          JOIN audit_sections aus ON af.section_id = aus.id
          JOIN audits au ON af.audit_id = au.id
@@ -300,11 +278,8 @@ type GetAuditFindingsByScopeAndTrackingNumberParams struct {
 
 type GetAuditFindingsByScopeAndTrackingNumberRow struct {
 	ID              uuid.UUID `json:"id"`
-	AuditID         uuid.UUID `json:"auditId"`
 	SectionID       uuid.UUID `json:"sectionId"`
 	AssuranceRating string    `json:"assuranceRating"`
-	CreatedAt       time.Time `json:"createdAt"`
-	UpdatedAt       time.Time `json:"updatedAt"`
 	Description     string    `json:"description"`
 }
 
@@ -319,11 +294,8 @@ func (q *Queries) GetAuditFindingsByScopeAndTrackingNumber(ctx context.Context, 
 		var i GetAuditFindingsByScopeAndTrackingNumberRow
 		if err := rows.Scan(
 			&i.ID,
-			&i.AuditID,
 			&i.SectionID,
 			&i.AssuranceRating,
-			&i.CreatedAt,
-			&i.UpdatedAt,
 			&i.Description,
 		); err != nil {
 			return nil, err
