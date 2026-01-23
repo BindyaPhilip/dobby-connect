@@ -33,9 +33,7 @@ func (r CreateComplaintRequest) Validate() error {
 		if r.PreviousCommunicationModel == "" {
 			return fmt.Errorf("previous_communication_model is required")
 		}
-		if r.PreviousContactFirstName == "" || r.PreviousContactLastName == "" {
-			return fmt.Errorf("previous contact first and last name are required")
-		}
+
 	}
 
 	if r.OrganizationID == "" {
