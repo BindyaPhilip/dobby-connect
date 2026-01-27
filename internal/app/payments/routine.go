@@ -77,8 +77,6 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 			panic(p) // re-panic after rollback
 		} else if err != nil {
 			_ = tx.Rollback(ctx)
-		} else {
-			err = tx.Commit(ctx)
 		}
 	}()
 
@@ -120,8 +118,13 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 		if uerr != nil {
 			return fmt.Errorf("failed to update payment with status %s: %w", resp.Data.Status, uerr)
 		}
-		return nil
 	}
+	err = tx.Commit(ctx)
+	if err != nil {
+		fmt.Println("FAILED TO COMMIT TRANSACTION " + err.Error())
+		return err
+	}
+	return nil
 }
 
 func (p *paymentRoutine) handleSuccessfulPayment(ctx context.Context, qtx *db.Queries, payment db.Payment, resp *external.CheckStatusResponse) error {
