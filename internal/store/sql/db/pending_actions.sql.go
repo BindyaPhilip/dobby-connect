@@ -15,6 +15,7 @@ import (
 const createPendingActions = `-- name: CreatePendingActions :one
 INSERT INTO pending_actions (application_id, approval_level, user_type)
 VALUES ($1, $2, $3)
+ON CONFLICT (application_id, approval_level, user_type) DO NOTHING
 RETURNING
     id, application_id, approval_level, user_type, created_at
 `
