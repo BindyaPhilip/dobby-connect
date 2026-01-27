@@ -81,6 +81,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 	billio := external.NewBillioService(p.config, p.logger)
 
 	resp, err := billio.CheckTransactionStatus(ctx, payment.TransactionID)
+	fmt.Println(resp)
 	if err != nil {
 		_, uerr := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "FAILED",
@@ -93,6 +94,8 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 		}
 		return nil // commit handled in defer
 	}
+	fmt.Println("PAYMENT STATUS IS " + resp.Data.Status)
+	fmt.Println(resp.Data)
 
 	switch resp.Data.Status {
 	case "SUCCESS":
