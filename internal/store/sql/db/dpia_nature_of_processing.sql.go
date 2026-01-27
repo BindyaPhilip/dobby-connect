@@ -14,7 +14,7 @@ import (
 )
 
 const getDpiaProcessingNatureByTrackingNumber = `-- name: GetDpiaProcessingNatureByTrackingNumber :one
-SELECT dps.id, dps.dpia_id, dps.data_deletion_protocol, dps.data_sources, dps.data_sources_other_description, dps.data_recipients, dps.data_third_party_recipients, dps.data_automated_decisions_processing, dps.created_at, dps.updated_at
+SELECT dps.id, dps.dpia_id, dps.data_deletion_protocol, dps.data_sources, dps.data_sources_other_description, dps.data_recipients, dps.data_automated_decisions_processing, dps.created_at, dps.updated_at
 FROM dpia_data_processing_nature dps
          JOIN data_protection_impact_assessment dpia ON dps.dpia_id = dpia.id
          JOIN applications a ON dpia.application_id = a.id
@@ -31,7 +31,6 @@ func (q *Queries) GetDpiaProcessingNatureByTrackingNumber(ctx context.Context, t
 		&i.DataSources,
 		&i.DataSourcesOtherDescription,
 		&i.DataRecipients,
-		&i.DataThirdPartyRecipients,
 		&i.DataAutomatedDecisionsProcessing,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -45,19 +44,17 @@ INSERT INTO dpia_data_processing_nature (dpia_id,
                                          data_sources,
                                          data_sources_other_description,
                                          data_recipients,
-                                         data_third_party_recipients,
                                          data_automated_decisions_processing,
                                          created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, now(), now())
+VALUES ($1, $2, $3, $4, $5, $6, now(), now())
 ON CONFLICT (dpia_id) DO UPDATE
     SET data_deletion_protocol              = excluded.data_deletion_protocol,
         data_sources                        = excluded.data_sources,
         data_sources_other_description      = excluded.data_sources_other_description,
         data_recipients                     = excluded.data_recipients,
-        data_third_party_recipients         = excluded.data_third_party_recipients,
         data_automated_decisions_processing = excluded.data_automated_decisions_processing,
         updated_at                          = now()
-RETURNING id, dpia_id, data_deletion_protocol, data_sources, data_sources_other_description, data_recipients, data_third_party_recipients, data_automated_decisions_processing, created_at, updated_at
+RETURNING id, dpia_id, data_deletion_protocol, data_sources, data_sources_other_description, data_recipients, data_automated_decisions_processing, created_at, updated_at
 `
 
 type UpsertDpiaProcessingNatureParams struct {
@@ -66,7 +63,6 @@ type UpsertDpiaProcessingNatureParams struct {
 	DataSources                      pgtype.JSONB   `json:"dataSources"`
 	DataSourcesOtherDescription      sql.NullString `json:"dataSourcesOtherDescription"`
 	DataRecipients                   sql.NullString `json:"dataRecipients"`
-	DataThirdPartyRecipients         sql.NullString `json:"dataThirdPartyRecipients"`
 	DataAutomatedDecisionsProcessing sql.NullString `json:"dataAutomatedDecisionsProcessing"`
 }
 
@@ -77,7 +73,6 @@ func (q *Queries) UpsertDpiaProcessingNature(ctx context.Context, arg UpsertDpia
 		arg.DataSources,
 		arg.DataSourcesOtherDescription,
 		arg.DataRecipients,
-		arg.DataThirdPartyRecipients,
 		arg.DataAutomatedDecisionsProcessing,
 	)
 	var i DpiaDataProcessingNature
@@ -88,7 +83,6 @@ func (q *Queries) UpsertDpiaProcessingNature(ctx context.Context, arg UpsertDpia
 		&i.DataSources,
 		&i.DataSourcesOtherDescription,
 		&i.DataRecipients,
-		&i.DataThirdPartyRecipients,
 		&i.DataAutomatedDecisionsProcessing,
 		&i.CreatedAt,
 		&i.UpdatedAt,

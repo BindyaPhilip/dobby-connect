@@ -101,15 +101,7 @@ var (
 		File:    "/configs/logs.log",
 	}
 
-	externalServiceConfig = ExternalServiceConfig{
-		MailGunConfig: struct {
-			Domain string `yaml:"domain"`
-			APIKey string `yaml:"apiKey"`
-		}(struct {
-			Domain string
-			APIKey string
-		}{Domain: "mgx.ugonline.go.ug", APIKey: "7a7fe4b41ace7dae80b6d473a827f014-1654a412-cd44afe1"}),
-	}
+	externalServiceConfig = ExternalServiceConfig{}
 )
 
 type Config struct {
@@ -193,20 +185,18 @@ type AdminUnitClientConfig struct {
 }
 
 type ExternalServiceConfig struct {
-	MailGunConfig struct {
-		Domain string `yaml:"domain"`
-		APIKey string `yaml:"apiKey"`
-	} `yaml:"mailGunConfig"`
 	BillioConfig struct {
 		BaseURL string `yaml:"baseURL"`
 	} `yaml:"billioConfig"`
+
 	URAConfig struct {
-		BaseURL   string `yaml:"baseURL"`
-		Username  string `yaml:"username"`
-		Password  string `yaml:"password"`
-		Signature string `yaml:"signature"`
-		TaxHead   string `yaml:"taxHead"`
+		ConsumerKey    string `yaml:"consumerKey"`
+		ConsumerSecret string `yaml:"consumerSecret"`
+		AuthBaseUrl    string `yaml:"authBaseUrl"`
+		Scopes         string `yaml:"scopes"`
+		ApiBaseUrl     string `yaml:"apiBaseUrl"`
 	} `yaml:"uraConfig"`
+
 	NiraConfig struct {
 		BaseURL  string `yaml:"baseURL"`
 		Username string `yaml:"username"`

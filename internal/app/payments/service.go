@@ -7,7 +7,6 @@ import (
 	"math"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -17,83 +16,107 @@ import (
 	pkgErrors "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
+	"github.com/pkg/errors"
 	"go.uber.org/zap"
 )
 
 type PaymentServiceImpl interface {
-	GeneratePaymentPRN(ctx context.Context, request PRNRequest) (interface{}, pkgErrors.Error)
-	MakePayment(ctx context.Context, request PaymentRequest) (interface{}, pkgErrors.Error)
+	MakePayment(ctx context.Context, request PaymentRequest) (PaymentResponse, pkgErrors.Error)
 	GetPaymentByTransactionID(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
-	GetPaymentPRNStatus(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
+	GetPaymentPRNDetails(ctx context.Context, request httpRequests.PagedRequest) (external.PrnResponse, pkgErrors.Error)
 	ListPayments(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgErrors.Error)
 	GetPaymentByApplicationId(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
 }
 
 type serviceImpl struct {
-	db     *sql.SqlDB
-	config *config.Config
-	logger *zap.Logger
+	db         *sql.SqlDB
+	config     *config.Config
+	uraService external.URAService
+	logger     *zap.Logger
 }
 
-func NewPaymentServiceImpl(db *sql.SqlDB, config *config.Config, logger *zap.Logger) PaymentServiceImpl {
+func NewPaymentServiceImpl(db *sql.SqlDB, config *config.Config, uraService external.URAService, logger *zap.Logger) PaymentServiceImpl {
 	return &serviceImpl{
-		db:     db,
-		config: config,
-		logger: logger,
+		db:         db,
+		config:     config,
+		uraService: uraService,
+		logger:     logger,
 	}
 }
 
-func (s *serviceImpl) GeneratePaymentPRN(ctx context.Context, request PRNRequest) (interface{}, pkgErrors.Error) {
-	uraService := external.NewURAClient(s.config, s.logger)
-	transactionId := uuid.New().String()
-	amt := strconv.FormatFloat(request.Amount, 'f', -1, 64)
-	resp, err := uraService.GetPRN(request.TaxHead, amt, transactionId, request.Msisdn)
+func (s *serviceImpl) GetPaymentPRNDetails(ctx context.Context, request httpRequests.PagedRequest) (external.PrnResponse, pkgErrors.Error) {
+	resp, err := s.uraService.GetPrnDetails(ctx, request.Query.(string))
 	if err != nil {
-		return nil, pkgErrors.InternalError[PRNRequest](err, request)
-	}
-	return map[string]interface{}{
-		"prn": resp.Body.GetPRNResponse.GetPRNResult.PRN,
-	}, nil
-}
-
-func (s *serviceImpl) GetPaymentPRNStatus(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error) {
-	uraService := external.NewURAClient(s.config, s.logger)
-	resp, err := uraService.GetPRNStatus(request.Query.(string))
-	if err != nil {
-		return nil, pkgErrors.InternalError[PRNRequest](err, request)
+		return external.PrnResponse{}, pkgErrors.InternalError[any](err, request)
 	}
 	return resp, nil
 }
 
-func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (interface{}, pkgErrors.Error) {
-	applicationId, err := uuid.Parse(request.ApplicationID)
+func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (PaymentResponse, pkgErrors.Error) {
+	err := request.Validate()
 	if err != nil {
-		return nil, pkgErrors.InternalError[PaymentRequest](err, request)
+		return PaymentResponse{}, pkgErrors.ValidationError[any](err, request)
 	}
-	if request.PaymentMethod == "CARD" {
-		if len(request.RedirectURL) <= 0 {
-			return nil, pkgErrors.ValidationError[PaymentRequest](fmt.Errorf("missing required redirect url"), request)
-		}
-		amount := utils.FloatToNumeric(request.Amount)
-		transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
+	amount := utils.FloatToNumeric(request.Amount)
+	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return PaymentResponse{}, pkgErrors.SQLError[any](errors.New("Failed to find application"), request)
+	}
+	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
+	if request.PaymentMethod == "ALREADY_PAID_PRN" {
 		paymentRecord := db.CreatePaymentParams{
-			ApplicationID:  applicationId,
+			ApplicationID:  app.ID,
 			Msisdn:         request.Msisdn,
-			Prn:            request.PRN,
+			Prn:            request.Prn,
 			Amount:         amount,
 			TransactionID:  transactionId,
-			PaymentMethod:  "CARD",
+			PaymentMethod:  request.PaymentMethod,
 			Status:         "PENDING",
 			TrackingNumber: request.TrackingNumber,
 		}
 		payment, err := s.db.CreatePayment(ctx, paymentRecord)
 		if err != nil {
-			return nil, pkgErrors.SQLError[PaymentRequest](err, request)
+			return PaymentResponse{
+				Prn: payment.Prn,
+			}, pkgErrors.SQLError[PaymentRequest](err, request)
 		}
+		return PaymentResponse{
+			Prn:           payment.Prn,
+			TransactionId: transactionId,
+		}, nil
+	}
+	prnRequest := external.PrnRequest{}
+	prnRequest.TaxHead = "URSB73"
+	prnRequest.TaxPayerName = request.TaxPayerName
+	prnRequest.MobileNo = request.Msisdn
+	prnRequest.Email = request.Email
+	prnRequest.PaymentMode = "ONLINE"
+	prnRequest.SRCSystem = "URSB"
+	prnRequest.PaymentType = "DT"
+	prnRequest.Amount = strconv.FormatFloat(request.Amount, 'f', 0, 64)
+	prnResponse, err := s.uraService.GeneratePRN(ctx, prnRequest)
+	if err != nil {
+		return PaymentResponse{}, pkgErrors.ValidationError[any](errors.Errorf("Failed to generate PRN %w", err), request)
+	}
+
+	payment, err := s.db.CreatePayment(ctx, db.CreatePaymentParams{
+		ApplicationID:  app.ID,
+		Msisdn:         request.Msisdn,
+		Prn:            prnResponse.Prn,
+		Amount:         amount,
+		TransactionID:  transactionId,
+		PaymentMethod:  request.PaymentMethod,
+		Status:         "PENDING",
+		TrackingNumber: request.TrackingNumber,
+	})
+	if err != nil {
+		return PaymentResponse{}, pkgErrors.SQLError[PaymentRequest](err, request)
+	}
+	if request.PaymentMethod == "CARD" {
 		billio := external.NewBillioService(s.config, s.logger)
 		resp, err := billio.MakeTransactionRequest(ctx, external.TransactionRequuest{
 			CustomerRef:    request.Msisdn,
-			PaymentRef:     request.PRN,
+			PaymentRef:     prnResponse.Prn,
 			Amount:         request.Amount,
 			TransactionRef: transactionId,
 			PaymentType:    "CARD",
@@ -108,48 +131,33 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 				},
 				ID: payment.ID,
 			}); err != nil {
-				return nil, pkgErrors.SQLError[PaymentRequest](err, request)
+				return PaymentResponse{}, pkgErrors.SQLError[PaymentRequest](err, request)
 			}
-			return nil, pkgErrors.InternalError[PaymentRequest](fmt.Errorf("failed to create payment link, please try again later:%w", err), request)
+			return PaymentResponse{}, pkgErrors.InternalError[PaymentRequest](fmt.Errorf("failed to create payment link, please try again later:%w", err), request)
 		}
 		if _, err := s.db.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 			Status: "PENDING",
 			ID:     payment.ApplicationID,
 		}); err != nil {
-			return nil, pkgErrors.InternalError[PaymentRequest](fmt.Errorf("error updating payment record"), request)
+			return PaymentResponse{}, pkgErrors.InternalError[PaymentRequest](fmt.Errorf("error updating payment record"), request)
 		}
 		if _, err := s.db.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "SENT",
 			ID:     payment.ID,
 		}); err != nil {
-			return nil, pkgErrors.SQLError[PaymentRequest](err, request)
+			return PaymentResponse{}, pkgErrors.SQLError[PaymentRequest](err, request)
 		}
-		return map[string]interface{}{
-			"paymentURL": resp.Data.URL,
+		return PaymentResponse{
+			Prn:           prnResponse.Prn,
+			PaymentUrl:    resp.Data.URL,
+			TransactionId: transactionId,
 		}, nil
 	}
-	amount := utils.FloatToNumeric(request.Amount)
-	transactionId := fmt.Sprintf("TX%s", strconv.Itoa(int(time.Now().Unix())))
-	paymentRecord := db.CreatePaymentParams{
-		ApplicationID:  applicationId,
-		Msisdn:         request.Msisdn,
-		Prn:            request.PRN,
-		Amount:         amount,
-		TransactionID:  transactionId,
-		PaymentMethod:  request.PaymentMethod,
-		Status:         "PENDING",
-		TrackingNumber: request.TrackingNumber,
-	}
-	if _, err := s.db.CreatePayment(ctx, paymentRecord); err != nil {
-		return nil, pkgErrors.SQLError[PaymentRequest](err, request)
-	}
-	if _, err := s.db.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		Status: "PENDING",
-		ID:     paymentRecord.ApplicationID,
-	}); err != nil {
-		return nil, pkgErrors.InternalError[PaymentRequest](fmt.Errorf("error updating payment record"), request)
-	}
-	return paymentRecord, nil
+	return PaymentResponse{
+		Prn:           prnResponse.Prn,
+		TransactionId: transactionId,
+	}, nil
+
 }
 
 func (s *serviceImpl) GetPaymentByTransactionID(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error) {

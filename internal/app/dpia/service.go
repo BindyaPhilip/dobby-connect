@@ -156,12 +156,14 @@ func (s service) GetScopeOfProcessing(ctx context.Context, request httpRequests.
 		})
 	}
 
+	procedures, err := utils.JSONBToStringSlice(processingScope.DataCollectionProcedures)
+
 	return ScopeOfProcessingResponse{
 		Id:                                   processingScope.ID,
 		PersonalData:                         personalData,
 		DataProcessingJustification:          processingScope.DataProcessingJustification,
 		DataCollectionFrequency:              processingScope.DataCollectionFrequency,
-		DataCollectionProcedure:              processingScope.DataCollectionProcedure,
+		DataCollectionProcedures:             procedures,
 		RetentionPolicy:                      processingScope.RetentionPolicy,
 		RetentionJustification:               processingScope.RetentionJustification,
 		GeographicalScopeAndRegulatoryImpact: processingScope.GeographicalScopeAndRegulatoryImpact,
@@ -191,7 +193,6 @@ func (s service) GetNatureOfProcessing(ctx context.Context, request httpRequests
 		DataSources:                      dataSource,
 		DataSourcesOtherDescription:      utils.SQLNullStringToString(processingNature.DataSourcesOtherDescription),
 		DataRecipients:                   utils.SQLNullStringToString(processingNature.DataRecipients),
-		DataThirdPartyRecipients:         utils.SQLNullStringToString(processingNature.DataThirdPartyRecipients),
 		DataAutomatedDecisionsProcessing: utils.SQLNullStringToString(processingNature.DataAutomatedDecisionsProcessing),
 		CreatedAt:                        processingNature.CreatedAt.Format(time.DateTime),
 		UpdatedAt:                        processingNature.UpdatedAt.Format(time.DateTime),
@@ -529,7 +530,7 @@ func (s service) SaveScopeOfProcessing(ctx context.Context, request ScopeOfProce
 		DpiaID:                               dpia.ID,
 		DataProcessingJustification:          request.DataProcessingJustification,
 		DataCollectionFrequency:              request.DataCollectionFrequency,
-		DataCollectionProcedure:              utils.StringToUUID(request.DataCollectionProcedure),
+		DataCollectionProcedures:             utils.StringSliceToJsonB(request.DataCollectionProcedure),
 		RetentionPolicy:                      request.RetentionPolicy,
 		RetentionJustification:               request.RetentionJustification,
 		GeographicalScopeAndRegulatoryImpact: request.GeographicalScopeAndRegulatoryImpact,
@@ -567,7 +568,6 @@ func (s service) SaveNatureOfProcessing(ctx context.Context, request NatureOfDat
 		DataSources:                      utils.StringSliceToJsonB(request.DataSources),
 		DataSourcesOtherDescription:      utils.StringToNullString(request.DataSourcesOtherDescription),
 		DataRecipients:                   utils.StringToNullString(request.DataRecipients),
-		DataThirdPartyRecipients:         utils.StringToNullString(request.DataThirdPartyRecipients),
 		DataAutomatedDecisionsProcessing: utils.StringToNullString(request.DataAutomatedDecisionsProcessing),
 	})
 	if err != nil {

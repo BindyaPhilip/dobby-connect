@@ -4,9 +4,7 @@ CREATE TABLE registration_data_collection_purposes (
                                           registration_id UUID NOT NULL UNIQUE,
                                           purpose VARCHAR(255) NOT NULL,
                                           law_for_data_collection_id UUID NOT NULL,
-                                          total_records BIGINT NOT NULL,
-                                          percentage_annual_growth REAL NOT NULL,
-                                          retention_period BIGINT NOT NULL,
+                                          retention_period VARCHAR(20) NOT NULL,
                                           created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                                           updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 

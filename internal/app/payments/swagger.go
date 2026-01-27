@@ -1,19 +1,5 @@
 package payments
 
-// Payments API Swagger Documentation
-
-// @Summary		Generate Payment PRN
-// @Description	Generate a Payment Reference Number (PRN) for URA payments
-// @Tags			Payments
-// @Accept			json
-// @Produce		json
-// @Param			request	body		PRNRequest			true	"PRN generation request"
-// @Success		200		{object}	map[string]string	"PRN generated successfully"
-// @Failure		400		{object}	map[string]string	"Invalid request"
-// @Failure		500		{object}	map[string]string	"Internal server error"
-// @Router			/payments/prn/generate [post]
-func _() {}
-
 // @Summary		Make Payment
 // @Description	Initiate a payment transaction
 // @Tags			Payments

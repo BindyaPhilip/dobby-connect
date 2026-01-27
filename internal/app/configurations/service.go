@@ -58,8 +58,6 @@ type ServiceImp interface {
 
 	DpiaRisks(ctx context.Context, request httpRequests.PagedRequest) ([]DpiaRiskResponse, pkgErrors.Error)
 	AdequacyAssessmentSections(ctx context.Context, request httpRequests.PagedRequest) ([]AdequacyAssessmentSectionResponse, pkgErrors.Error)
-
-	DpiaDataCollectionProcedures(ctx context.Context, request httpRequests.PagedRequest) ([]DpiaDataCollectionProcedureResponse, pkgErrors.Error)
 }
 
 func NewConfigurationsServiceImpl(db *sql.SqlDB, config *config.Config) ServiceImp {
@@ -72,36 +70,6 @@ func NewConfigurationsServiceImpl(db *sql.SqlDB, config *config.Config) ServiceI
 type service struct {
 	db     *sql.SqlDB
 	config *config.Config
-}
-
-func (s service) DpiaDataCollectionProcedures(ctx context.Context, request httpRequests.PagedRequest) ([]DpiaDataCollectionProcedureResponse, pkgErrors.Error) {
-	status := request.Status
-	if status == "" {
-		status = utils.StatusActive
-	}
-
-	data, err := s.db.ListDpiaDataCollectionProcedures(ctx, db.ListDpiaDataCollectionProceduresParams{
-		Column1: request.Search,
-		Column2: status,
-	})
-	if err != nil {
-		if errors2.Is(err, pgx.ErrNoRows) {
-			return []DpiaDataCollectionProcedureResponse{}, nil
-		}
-	}
-
-	response := make([]DpiaDataCollectionProcedureResponse, 0)
-
-	for _, i := range data {
-		response = append(response, DpiaDataCollectionProcedureResponse{
-			Id:          i.ID,
-			Name:        i.Name,
-			Status:      i.Status,
-			Description: i.Description.String,
-		})
-	}
-
-	return response, nil
 }
 
 func (s service) AdequacyAssessmentSections(ctx context.Context, request httpRequests.PagedRequest) ([]AdequacyAssessmentSectionResponse, pkgErrors.Error) {

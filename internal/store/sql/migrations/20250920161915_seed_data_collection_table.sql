@@ -61,6 +61,9 @@ VALUES (gen_random_uuid(), 'Source of Data (Choose all that Apply)', NULL, '[
          "ENVIRONMENTAL_CONTROLS",
          "MULTIPLE_PHYSICAL_MEASURES"
        ]', 'ACTIVE', 'multiple', 2, 'SECURITY_MEASURES'),
+       (gen_random_uuid(), 'Logical Security Measures', NULL, '[
+         "DATA_ENCRYPTION", "MULTI_FACTOR_AUTHENTICATION","REGULAR_SECURITY_UPDATES","ACCESS_LOGGING_AND_MONITORING"
+       ]', 'ACTIVE', 'multiple', 3, 'SECURITY_MEASURES'),
        (gen_random_uuid(), 'Reason/Purpose for collecting the Data', NULL, '[
          "CONSENT",
          "PUBLIC TASK",

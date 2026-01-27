@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v4"
+
 	"github.com/govnet-pdpo/pdpo-core-api/external"
 	"github.com/jackc/pgtype"
 
@@ -21,7 +23,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
-	"github.com/jackc/pgx/v4"
+
 	"github.com/pkg/errors"
 )
 
@@ -2146,25 +2148,12 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 			NewValue:  newPurpose.Description.String,
 		})
 	}
-	if oldPurpose.TotalRecords != newPurpose.TotalRecords {
-		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
-			FieldName: "TotalRecords",
-			OldValue:  oldPurpose.TotalRecords,
-			NewValue:  newPurpose.TotalRecords,
-		})
-	}
+
 	if oldPurpose.RetentionPeriod != newPurpose.RetentionPeriod {
 		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
 			FieldName: "RetentionPeriod",
 			OldValue:  oldPurpose.RetentionPeriod,
 			NewValue:  newPurpose.RetentionPeriod,
-		})
-	}
-	if oldPurpose.PercentageAnnualGrowth != newPurpose.PercentageAnnualGrowth {
-		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
-			FieldName: "PercentageAnnualGrowth",
-			OldValue:  oldPurpose.PercentageAnnualGrowth,
-			NewValue:  newPurpose.PercentageAnnualGrowth,
 		})
 	}
 
