@@ -109,6 +109,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 		fmt.Println("HANDLING SUCCESSFUL PAYMENTS")
 		err = p.handleSuccessfulPayment(ctx, qtx, payment, resp)
 		if err != nil {
+			fmt.Println(err.Error())
 			return err
 		}
 	case "FAILED":
