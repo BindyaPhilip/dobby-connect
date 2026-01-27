@@ -2,7 +2,6 @@ package payments
 
 import (
 	"context"
-	sqlDb "database/sql"
 	"fmt"
 	"math"
 	"strconv"
@@ -109,30 +108,27 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 		Amount:         amount,
 		TransactionID:  transactionId,
 		PaymentMethod:  request.PaymentMethod,
-		Status:         "PENDING",
+		Status:         "INITIATED",
 		TrackingNumber: request.TrackingNumber,
 	})
 	if err != nil {
 		return PaymentResponse{}, pkgErrors.SQLError[PaymentRequest](err, request)
 	}
-	if request.PaymentMethod == "CARD" {
+	if request.PaymentMethod == "CARD" || request.PaymentMethod == "MOBILE_MONEY" {
 		billio := external.NewBillioService(s.config, s.logger)
 		resp, err := billio.MakeTransactionRequest(ctx, external.TransactionRequuest{
 			CustomerRef:    request.Msisdn,
 			PaymentRef:     prnResponse.Prn,
 			Amount:         request.Amount,
 			TransactionRef: transactionId,
-			PaymentType:    "CARD",
+			PaymentType:    request.PaymentMethod,
 			RedirectURL:    request.RedirectURL,
 		})
 		if err != nil {
 			if _, err := s.db.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 				Status: "FAILED",
-				Reason: sqlDb.NullString{
-					String: err.Error(),
-					Valid:  true,
-				},
-				ID: payment.ID,
+				Reason: utils.StringToNullString(err.Error()),
+				ID:     payment.ID,
 			}); err != nil {
 				return PaymentResponse{}, pkgErrors.SQLError[PaymentRequest](err, request)
 			}
