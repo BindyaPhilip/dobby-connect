@@ -106,8 +106,10 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 
 	switch resp.Data.Status {
 	case "SUCCESS":
+		fmt.Println("HANDLING SUCCESSFUL PAYMENTS")
 		return p.handleSuccessfulPayment(ctx, qtx, payment, resp)
 	case "FAILED":
+		fmt.Println("Handling failed payments")
 		return p.handleFailedPayment(ctx, qtx, payment, resp)
 	default:
 		_, uerr := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
@@ -119,6 +121,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 			return fmt.Errorf("failed to update payment with status %s: %w", resp.Data.Status, uerr)
 		}
 	}
+	fmt.Println("Commiting payment transactions")
 	err = tx.Commit(ctx)
 	if err != nil {
 		fmt.Println("FAILED TO COMMIT TRANSACTION " + err.Error())
