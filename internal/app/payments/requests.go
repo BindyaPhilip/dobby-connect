@@ -14,6 +14,9 @@ type PaymentRequest struct {
 }
 
 func (r PaymentRequest) Validate() error {
+	if r.Amount < 500 || r.Amount > 5000000 {
+		return errors.New("amount must be between 500 and 5,000,000")
+	}
 	if r.PaymentMethod == "CARD" || r.PaymentMethod == "MOBILE_MONEY" || r.PaymentMethod == "BANK" {
 		if r.TaxPayerName == "" {
 			return errors.New("tax Payer name is required")

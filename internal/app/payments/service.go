@@ -7,6 +7,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -89,6 +90,8 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 	prnRequest.TaxHead = "URSB73"
 	prnRequest.TaxPayerName = request.TaxPayerName
 	prnRequest.MobileNo = request.Msisdn
+	prnRequest.ReferenceNo = transactionId
+	prnRequest.AssessmentDate = time.Now().Format(time.RFC3339Nano)
 	prnRequest.Email = request.Email
 	prnRequest.PaymentMode = "ONLINE"
 	prnRequest.SRCSystem = "URSB"
