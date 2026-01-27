@@ -81,24 +81,20 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 	billio := external.NewBillioService(p.config, p.logger)
 
 	resp, err := billio.CheckTransactionStatus(ctx, payment.TransactionID)
-	fmt.Println(resp)
+
 	if err != nil {
 		_, uerr := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
-			Status: "FAILED",
+			Status: "PENDING",
 			Reason: sqlx.NullString{String: err.Error(), Valid: true},
 			ID:     payment.ID,
 		})
 		if uerr != nil {
-			fmt.Println("FAILED TO UPDATE PAYMENT STATUS")
 			return fmt.Errorf("failed to update FAILED status: %w", uerr)
 		}
 		return nil // commit handled in defer
 	}
-	fmt.Println("PAYMENT STATUS IS " + resp.Data.Status)
-	fmt.Println(resp.Data)
 
-	switch resp.Data.Status {
-	case "SUCCESS":
+	if resp.Data.Status == "SUCCESS" {
 		// update payment status
 		if _, err = qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "SUCCESS",
@@ -164,24 +160,18 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 		}
 		if errFound {
 			return fmt.Errorf("one or more batch operations failed")
-		}
 
-	case "FAILED":
-		if _, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-			Status: "FAILED",
-			ID:     payment.ApplicationID,
-		}); err != nil {
-			return fmt.Errorf("failed updating app status: %w", err)
 		}
-
+	} else if resp.Data.Status == "FAILED" {
 		if _, err = qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "FAILED",
-			Reason: sqlx.NullString{String: resp.Data.Message, Valid: true},
+			Reason: utils.StringToNullString(resp.Data.Message),
 			ID:     payment.ID,
 		}); err != nil {
 			fmt.Println("FAILED TO UPDATE PAYMENT FAILED")
 			return fmt.Errorf("failed updating FAILED status: %w", err)
 		}
+
 	}
 
 	return nil // commit handled in defer
