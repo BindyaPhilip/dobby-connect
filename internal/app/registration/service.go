@@ -2,7 +2,6 @@ package registration
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -117,8 +116,6 @@ func (s service) GetDataCollectionPurpose(ctx context.Context, request httpReque
 		Purpose:                purpose.Purpose,
 		LawForDataCollectionId: purpose.LawForDataCollectionID.String(),
 		LawForDataCollection:   purpose.LawName,
-		TotalRecords:           purpose.TotalRecords,
-		PercentageAnnualGrowth: purpose.PercentageAnnualGrowth,
 		RetentionPeriod:        purpose.RetentionPeriod,
 	}, nil
 }
@@ -133,9 +130,6 @@ func (s service) SaveDataCollectionPurpose(ctx context.Context, request DataColl
 		RegistrationID:         reg.ID,
 		Purpose:                request.Purpose,
 		LawForDataCollectionID: utils.StringToUUID(request.LawForDataCollectionId),
-		PercentageAnnualGrowth: request.PercentageAnnualGrowth,
-		RetentionPeriod:        request.RetentionPeriod,
-		TotalRecords:           request.TotalRecords,
 	})
 
 	if err != nil {
@@ -156,10 +150,14 @@ func (s service) GetFees(ctx context.Context, request httpRequests.PagedRequest)
 		return FeesResponse{}, pkgError.ValidationError[any](err, request)
 	}
 
-	// For registration: fixed 100,000 for 1 year
+	fee, err := s.db.GetApplicationPricingByApplicationType(ctx, reg.ApplicationType)
+	if err != nil {
+		return FeesResponse{}, pkgError.ValidationError[any](err, request)
+	}
+
 	if reg.ApplicationType == db.ApplicationTypeREGISTRATION {
 		return FeesResponse{
-			Amount: 100000,
+			Amount: utils.NumericToFloat(fee),
 			Years:  1,
 		}, nil
 	}
@@ -182,10 +180,10 @@ func (s service) GetFees(ctx context.Context, request httpRequests.PagedRequest)
 			years = 1
 		}
 
-		amount := years * 100000
+		amount := float64(years) * utils.NumericToFloat(fee)
 
 		return FeesResponse{
-			Amount: float64(amount),
+			Amount: amount,
 			Years:  years,
 		}, nil
 	}
@@ -196,7 +194,7 @@ func (s service) GetFees(ctx context.Context, request httpRequests.PagedRequest)
 
 	if registry.Name != reg.Name || !utils.CompareJsonStringSlices(registry.Category, reg.Category) {
 		return FeesResponse{
-			Amount: 100000,
+			Amount: utils.NumericToFloat(fee),
 			Years:  1,
 		}, nil
 
@@ -404,7 +402,7 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 		LastName:          request.LastName,
 		CountryID:         countryId,
 		Address:           utils.StringToNullString(request.Address),
-		YearsOfExperience: sql.NullInt32{Int32: int32(request.YearsOfExperience), Valid: true},
+		YearsOfExperience: request.YearsOfExperience,
 		OtherTitles:       utils.StringSliceToJsonB(request.OtherTitles),
 		RegistrationID:    registration.ID,
 		VillageID:         utils.NullUUID(villageId),
@@ -1303,7 +1301,7 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 		Type:              dpoDetails.Type,
 		FirstName:         dpoDetails.FirstName,
 		LastName:          dpoDetails.LastName,
-		YearsOfExperience: int(dpoDetails.YearsOfExperience.Int32),
+		YearsOfExperience: dpoDetails.YearsOfExperience,
 		OtherTitles:       otherTitles,
 		CountryId:         dpoDetails.CountryID.String(),
 		VillageID:         utils.NullUUIDToString(dpoDetails.VillageID),
@@ -1610,7 +1608,6 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 			"Purpose":         dataCollectionPurpose.Purpose,
 			"Law":             dataCollectionPurpose.LawForDataCollection,
 			"RetentionPeriod": dataCollectionPurpose.RetentionPeriod,
-			"AnnualGrowth":    dataCollectionPurpose.PercentageAnnualGrowth,
 		},
 		"Disclosure": map[string]interface{}{
 			"Bodies":                 bodies,
@@ -1916,9 +1913,7 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 		RegistrationID:         newRegistration.ID,
 		Purpose:                oldPurpose.Purpose,
 		LawForDataCollectionID: oldPurpose.LawForDataCollectionID,
-		PercentageAnnualGrowth: oldPurpose.PercentageAnnualGrowth,
 		RetentionPeriod:        oldPurpose.RetentionPeriod,
-		TotalRecords:           oldPurpose.TotalRecords,
 	})
 
 	if err != nil {

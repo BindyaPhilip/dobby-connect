@@ -98,7 +98,7 @@ type DpoDetailsRequest struct {
 	Type              string   `json:"type"`
 	FirstName         string   `json:"firstName"`
 	LastName          string   `json:"lastName"`
-	YearsOfExperience int      `json:"yearsOfExperience"`
+	YearsOfExperience string   `json:"yearsOfExperience"`
 	OtherTitles       []string `json:"otherTitles"`
 	VillageID         string   `json:"villageId"`
 	CountryID         string   `json:"countryId" validate:"required"`
@@ -123,12 +123,10 @@ type ChildrenDataCategoryRequest struct {
 }
 
 type DataCollectionPurposeRequest struct {
-	TrackingNumber         string  `json:"trackingNumber"`
-	Purpose                string  `json:"purpose"`
-	LawForDataCollectionId string  `json:"lawForDataCollectionId"`
-	TotalRecords           int64   `json:"totalRecords"`
-	PercentageAnnualGrowth float32 `json:"percentageAnnualGrowth"`
-	RetentionPeriod        int64   `json:"retentionPeriod"`
+	TrackingNumber         string `json:"trackingNumber"`
+	Purpose                string `json:"purpose"`
+	LawForDataCollectionId string `json:"lawForDataCollectionId"`
+	RetentionPeriod        string `json:"retentionPeriod"`
 }
 
 type SecurityMeasuresRequest struct {

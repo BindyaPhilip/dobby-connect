@@ -74,13 +74,11 @@ type RegistrationRowResponse struct {
 }
 
 type DataCollectionPurposeResponse struct {
-	TrackingNumber         string  `json:"trackingNumber"`
-	Purpose                string  `json:"purpose"`
-	LawForDataCollectionId string  `json:"lawForDataCollectionId"`
-	LawForDataCollection   string  `json:"lawForDataCollection"`
-	TotalRecords           int64   `json:"totalRecords"`
-	PercentageAnnualGrowth float32 `json:"percentageAnnualGrowth"`
-	RetentionPeriod        int64   `json:"retentionPeriod"`
+	TrackingNumber         string `json:"trackingNumber"`
+	Purpose                string `json:"purpose"`
+	LawForDataCollectionId string `json:"lawForDataCollectionId"`
+	LawForDataCollection   string `json:"lawForDataCollection"`
+	RetentionPeriod        string `json:"retentionPeriod"`
 }
 type PersonBodyPurposeResponse struct {
 	TrackingNumber string `json:"trackingNumber"`
@@ -105,7 +103,7 @@ type DpoDetailsResponse struct {
 	Type               string                    `json:"type"`
 	FirstName          string                    `json:"firstName"`
 	LastName           string                    `json:"lastName"`
-	YearsOfExperience  int                       `json:"yearsOfExperience"`
+	YearsOfExperience  string                    `json:"yearsOfExperience"`
 	OtherTitles        []string                  `json:"otherTitles"`
 	VillageID          string                    `json:"villageId"`
 	CountryId          string                    `json:"countryId"`

@@ -8,7 +8,7 @@ CREATE TABLE dpo_details
     type                VARCHAR(50)                            NOT NULL,
     first_name          VARCHAR(50)                            NOT NULL,
     last_name           VARCHAR(50)                            NOT NULL,
-    years_of_experience INT,
+    years_of_experience VARCHAR(20) NOT NULL DEFAULT '1-2',
     other_titles        JSONB,
     registration_id     UUID                                   NOT NULL UNIQUE REFERENCES registrations (id) ON DELETE CASCADE ON UPDATE CASCADE,
     country_id          UUID                                   NOT NULL REFERENCES admin_units (id) ON DELETE RESTRICT ON UPDATE CASCADE,

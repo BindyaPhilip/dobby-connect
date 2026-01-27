@@ -35,7 +35,7 @@ type ScopeOfProcessingRequest struct {
 	PersonalData                         []utils.SingleDataCategoryRequest `json:"personalData"`
 	DataProcessingJustification          string                            `json:"dataProcessingJustification"`
 	DataCollectionFrequency              db.DpiaDataCollectionFrequency    `json:"dataCollectionFrequency"`
-	DataCollectionProcedure              string                            `json:"dataCollectionProcedure"`
+	DataCollectionProcedure              []string                          `json:"dataCollectionProcedure"`
 	RetentionPolicy                      string                            `json:"retentionPolicy"`
 	RetentionJustification               string                            `json:"retentionJustification"`
 	GeographicalScopeAndRegulatoryImpact string                            `json:"geographicalScopeAndRegulatoryImpact"`
@@ -53,7 +53,6 @@ type NatureOfDataProcessingRequest struct {
 	DataSources                      []string `json:"dataSources"`
 	DataSourcesOtherDescription      string   `json:"dataSourcesOtherDescription"`
 	DataRecipients                   string   `json:"dataRecipients"`
-	DataThirdPartyRecipients         string   `json:"dataThirdPartyRecipients"`
 	DataAutomatedDecisionsProcessing string   `json:"dataAutomatedDecisionsProcessing"`
 }
 

@@ -18,29 +18,23 @@ INSERT INTO registration_data_collection_purposes (
     registration_id,
     purpose,
     law_for_data_collection_id,
-    total_records,
-    percentage_annual_growth,
     retention_period
 ) VALUES (
-             $1, $2, $3, $4, $5, $6
+             $1, $2, $3, $4
          )
 ON CONFLICT (registration_id) DO UPDATE
     SET
         purpose = EXCLUDED.purpose,
         law_for_data_collection_id = EXCLUDED.law_for_data_collection_id,
-        total_records = EXCLUDED.total_records,
-        percentage_annual_growth = EXCLUDED.percentage_annual_growth,
         retention_period = EXCLUDED.retention_period
-RETURNING id, registration_id, purpose, law_for_data_collection_id, total_records, percentage_annual_growth, retention_period, created_at, updated_at
+RETURNING id, registration_id, purpose, law_for_data_collection_id, retention_period, created_at, updated_at
 `
 
 type CreateRegistrationDataCollectionPurposeParams struct {
 	RegistrationID         uuid.UUID `json:"registrationId"`
 	Purpose                string    `json:"purpose"`
 	LawForDataCollectionID uuid.UUID `json:"lawForDataCollectionId"`
-	TotalRecords           int64     `json:"totalRecords"`
-	PercentageAnnualGrowth float32   `json:"percentageAnnualGrowth"`
-	RetentionPeriod        int64     `json:"retentionPeriod"`
+	RetentionPeriod        string    `json:"retentionPeriod"`
 }
 
 func (q *Queries) CreateRegistrationDataCollectionPurpose(ctx context.Context, arg CreateRegistrationDataCollectionPurposeParams) (RegistrationDataCollectionPurpose, error) {
@@ -48,8 +42,6 @@ func (q *Queries) CreateRegistrationDataCollectionPurpose(ctx context.Context, a
 		arg.RegistrationID,
 		arg.Purpose,
 		arg.LawForDataCollectionID,
-		arg.TotalRecords,
-		arg.PercentageAnnualGrowth,
 		arg.RetentionPeriod,
 	)
 	var i RegistrationDataCollectionPurpose
@@ -58,8 +50,6 @@ func (q *Queries) CreateRegistrationDataCollectionPurpose(ctx context.Context, a
 		&i.RegistrationID,
 		&i.Purpose,
 		&i.LawForDataCollectionID,
-		&i.TotalRecords,
-		&i.PercentageAnnualGrowth,
 		&i.RetentionPeriod,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -78,7 +68,7 @@ func (q *Queries) DeleteRegistrationDataCollectionPurposeByRegistrationId(ctx co
 }
 
 const getRegistrationDataCollectionPurposeByRegistrationId = `-- name: GetRegistrationDataCollectionPurposeByRegistrationId :one
-SELECT rdcp.id, registration_id, purpose, law_for_data_collection_id, total_records, percentage_annual_growth, retention_period, rdcp.created_at, rdcp.updated_at, l.id, name, description, status, l.created_at, l.updated_at,l.name as law_name
+SELECT rdcp.id, registration_id, purpose, law_for_data_collection_id, retention_period, rdcp.created_at, rdcp.updated_at, l.id, name, description, status, l.created_at, l.updated_at,l.name as law_name
 FROM registration_data_collection_purposes rdcp
 JOIN laws_for_data_collection l ON rdcp.law_for_data_collection_id = l.id
 WHERE registration_id = $1
@@ -89,9 +79,7 @@ type GetRegistrationDataCollectionPurposeByRegistrationIdRow struct {
 	RegistrationID         uuid.UUID      `json:"registrationId"`
 	Purpose                string         `json:"purpose"`
 	LawForDataCollectionID uuid.UUID      `json:"lawForDataCollectionId"`
-	TotalRecords           int64          `json:"totalRecords"`
-	PercentageAnnualGrowth float32        `json:"percentageAnnualGrowth"`
-	RetentionPeriod        int64          `json:"retentionPeriod"`
+	RetentionPeriod        string         `json:"retentionPeriod"`
 	CreatedAt              sql.NullTime   `json:"createdAt"`
 	UpdatedAt              sql.NullTime   `json:"updatedAt"`
 	ID_2                   uuid.UUID      `json:"id2"`
@@ -111,8 +99,6 @@ func (q *Queries) GetRegistrationDataCollectionPurposeByRegistrationId(ctx conte
 		&i.RegistrationID,
 		&i.Purpose,
 		&i.LawForDataCollectionID,
-		&i.TotalRecords,
-		&i.PercentageAnnualGrowth,
 		&i.RetentionPeriod,
 		&i.CreatedAt,
 		&i.UpdatedAt,

@@ -558,6 +558,14 @@ type ApplicationAttachment struct {
 	UpdatedAt     time.Time      `json:"updatedAt"`
 }
 
+type ApplicationPricing struct {
+	ID              uuid.UUID       `json:"id"`
+	ApplicationType ApplicationType `json:"applicationType"`
+	Price           pgtype.Numeric  `json:"price"`
+	CreatedAt       time.Time       `json:"createdAt"`
+	UpdatedAt       time.Time       `json:"updatedAt"`
+}
+
 type ApplicationStatus struct {
 	ID            uuid.UUID      `json:"id"`
 	ApplicationID uuid.UUID      `json:"applicationId"`
@@ -1125,15 +1133,6 @@ type DpiaConsultationAndRight struct {
 	UpdatedAt                               time.Time      `json:"updatedAt"`
 }
 
-type DpiaDataCollectionProcedure struct {
-	ID          uuid.UUID      `json:"id"`
-	Name        string         `json:"name"`
-	Description sql.NullString `json:"description"`
-	Status      string         `json:"status"`
-	CreatedAt   time.Time      `json:"createdAt"`
-	UpdatedAt   time.Time      `json:"updatedAt"`
-}
-
 type DpiaDataProcessingContext struct {
 	ID                               uuid.UUID      `json:"id"`
 	DpiaID                           uuid.UUID      `json:"dpiaId"`
@@ -1160,7 +1159,6 @@ type DpiaDataProcessingNature struct {
 	DataSources                      pgtype.JSONB   `json:"dataSources"`
 	DataSourcesOtherDescription      sql.NullString `json:"dataSourcesOtherDescription"`
 	DataRecipients                   sql.NullString `json:"dataRecipients"`
-	DataThirdPartyRecipients         sql.NullString `json:"dataThirdPartyRecipients"`
 	DataAutomatedDecisionsProcessing sql.NullString `json:"dataAutomatedDecisionsProcessing"`
 	CreatedAt                        time.Time      `json:"createdAt"`
 	UpdatedAt                        time.Time      `json:"updatedAt"`
@@ -1182,7 +1180,7 @@ type DpiaProcessingScope struct {
 	DpiaID                               uuid.UUID                   `json:"dpiaId"`
 	DataProcessingJustification          string                      `json:"dataProcessingJustification"`
 	DataCollectionFrequency              DpiaDataCollectionFrequency `json:"dataCollectionFrequency"`
-	DataCollectionProcedure              uuid.UUID                   `json:"dataCollectionProcedure"`
+	DataCollectionProcedures             pgtype.JSONB                `json:"dataCollectionProcedures"`
 	RetentionPolicy                      string                      `json:"retentionPolicy"`
 	RetentionJustification               string                      `json:"retentionJustification"`
 	GeographicalScopeAndRegulatoryImpact string                      `json:"geographicalScopeAndRegulatoryImpact"`
@@ -1283,7 +1281,7 @@ type DpoDetail struct {
 	Type              string         `json:"type"`
 	FirstName         string         `json:"firstName"`
 	LastName          string         `json:"lastName"`
-	YearsOfExperience sql.NullInt32  `json:"yearsOfExperience"`
+	YearsOfExperience string         `json:"yearsOfExperience"`
 	OtherTitles       pgtype.JSONB   `json:"otherTitles"`
 	RegistrationID    uuid.UUID      `json:"registrationId"`
 	CountryID         uuid.UUID      `json:"countryId"`
@@ -1575,9 +1573,7 @@ type RegistrationDataCollectionPurpose struct {
 	RegistrationID         uuid.UUID    `json:"registrationId"`
 	Purpose                string       `json:"purpose"`
 	LawForDataCollectionID uuid.UUID    `json:"lawForDataCollectionId"`
-	TotalRecords           int64        `json:"totalRecords"`
-	PercentageAnnualGrowth float32      `json:"percentageAnnualGrowth"`
-	RetentionPeriod        int64        `json:"retentionPeriod"`
+	RetentionPeriod        string       `json:"retentionPeriod"`
 	CreatedAt              sql.NullTime `json:"createdAt"`
 	UpdatedAt              sql.NullTime `json:"updatedAt"`
 }

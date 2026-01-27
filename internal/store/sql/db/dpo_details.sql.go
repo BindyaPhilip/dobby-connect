@@ -54,7 +54,7 @@ type CreateDPODetailParams struct {
 	Type              string         `json:"type"`
 	FirstName         string         `json:"firstName"`
 	LastName          string         `json:"lastName"`
-	YearsOfExperience sql.NullInt32  `json:"yearsOfExperience"`
+	YearsOfExperience string         `json:"yearsOfExperience"`
 	OtherTitles       pgtype.JSONB   `json:"otherTitles"`
 	RegistrationID    uuid.UUID      `json:"registrationId"`
 	VillageID         uuid.NullUUID  `json:"villageId"`
@@ -207,7 +207,7 @@ type GetDPODetailByIdRow struct {
 	Type              string         `json:"type"`
 	FirstName         string         `json:"firstName"`
 	LastName          string         `json:"lastName"`
-	YearsOfExperience sql.NullInt32  `json:"yearsOfExperience"`
+	YearsOfExperience string         `json:"yearsOfExperience"`
 	OtherTitles       pgtype.JSONB   `json:"otherTitles"`
 	RegistrationID    uuid.UUID      `json:"registrationId"`
 	CountryID         uuid.UUID      `json:"countryId"`
@@ -259,7 +259,7 @@ type GetDPODetailByRegistrationIdRow struct {
 	Type              string         `json:"type"`
 	FirstName         string         `json:"firstName"`
 	LastName          string         `json:"lastName"`
-	YearsOfExperience sql.NullInt32  `json:"yearsOfExperience"`
+	YearsOfExperience string         `json:"yearsOfExperience"`
 	OtherTitles       pgtype.JSONB   `json:"otherTitles"`
 	RegistrationID    uuid.UUID      `json:"registrationId"`
 	CountryID         uuid.UUID      `json:"countryId"`
@@ -313,7 +313,7 @@ type GetDPODetailByTrackingNumberRow struct {
 	Type              string         `json:"type"`
 	FirstName         string         `json:"firstName"`
 	LastName          string         `json:"lastName"`
-	YearsOfExperience sql.NullInt32  `json:"yearsOfExperience"`
+	YearsOfExperience string         `json:"yearsOfExperience"`
 	OtherTitles       pgtype.JSONB   `json:"otherTitles"`
 	RegistrationID    uuid.UUID      `json:"registrationId"`
 	CountryID         uuid.UUID      `json:"countryId"`

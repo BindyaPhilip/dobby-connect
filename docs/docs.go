@@ -10979,61 +10979,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/payments/prn/generate": {
-            "post": {
-                "description": "Generate a Payment Reference Number (PRN) for URA payments",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Payments"
-                ],
-                "summary": "Generate Payment PRN",
-                "parameters": [
-                    {
-                        "description": "PRN generation request",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_payments.PRNRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "PRN generated successfully",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/payments/status/{query}": {
             "get": {
                 "description": "Retrieve payment details by transaction ID",
@@ -16900,9 +16845,6 @@ const docTemplate = `{
                 "dataSourcesOtherDescription": {
                     "type": "string"
                 },
-                "dataThirdPartyRecipients": {
-                    "type": "string"
-                },
                 "trackingNumber": {
                     "type": "string"
                 }
@@ -17111,7 +17053,7 @@ const docTemplate = `{
                 "peopleInvolved": {
                     "type": "string"
                 },
-                "signoffData": {
+                "signoffDate": {
                     "type": "string"
                 },
                 "type": {
@@ -17146,7 +17088,10 @@ const docTemplate = `{
                     "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.DpiaDataCollectionFrequency"
                 },
                 "dataCollectionProcedure": {
-                    "type": "string"
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "dataProcessingJustification": {
                     "type": "string"
@@ -17187,7 +17132,10 @@ const docTemplate = `{
                     "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.DpiaDataCollectionFrequency"
                 },
                 "dataCollectionProcedure": {
-                    "type": "string"
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "dataProcessingJustification": {
                     "type": "string"
@@ -17465,40 +17413,17 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_payments.PRNRequest": {
-            "type": "object",
-            "required": [
-                "amount",
-                "msisdn",
-                "taxHead"
-            ],
-            "properties": {
-                "amount": {
-                    "type": "number"
-                },
-                "msisdn": {
-                    "type": "string"
-                },
-                "taxHead": {
-                    "type": "string"
-                }
-            }
-        },
         "internal_app_payments.PaymentRequest": {
             "type": "object",
             "required": [
-                "amount",
-                "applicationId",
-                "msisdn",
                 "paymentMethod",
-                "prn",
                 "trackingNumber"
             ],
             "properties": {
                 "amount": {
                     "type": "number"
                 },
-                "applicationId": {
+                "email": {
                     "type": "string"
                 },
                 "msisdn": {
@@ -17513,10 +17438,10 @@ const docTemplate = `{
                 "redirectURL": {
                     "type": "string"
                 },
-                "trackingNumber": {
+                "taxPayerName": {
                     "type": "string"
                 },
-                "transactionID": {
+                "trackingNumber": {
                     "type": "string"
                 }
             }
@@ -17577,17 +17502,11 @@ const docTemplate = `{
                 "lawForDataCollectionId": {
                     "type": "string"
                 },
-                "percentageAnnualGrowth": {
-                    "type": "number"
-                },
                 "purpose": {
                     "type": "string"
                 },
                 "retentionPeriod": {
-                    "type": "integer"
-                },
-                "totalRecords": {
-                    "type": "integer"
+                    "type": "string"
                 },
                 "trackingNumber": {
                     "type": "string"
@@ -17603,17 +17522,11 @@ const docTemplate = `{
                 "lawForDataCollectionId": {
                     "type": "string"
                 },
-                "percentageAnnualGrowth": {
-                    "type": "number"
-                },
                 "purpose": {
                     "type": "string"
                 },
                 "retentionPeriod": {
-                    "type": "integer"
-                },
-                "totalRecords": {
-                    "type": "integer"
+                    "type": "string"
                 },
                 "trackingNumber": {
                     "type": "string"
@@ -17796,7 +17709,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "yearsOfExperience": {
-                    "type": "integer"
+                    "type": "string"
                 }
             }
         },
@@ -17865,7 +17778,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "yearsOfExperience": {
-                    "type": "integer"
+                    "type": "string"
                 }
             }
         },

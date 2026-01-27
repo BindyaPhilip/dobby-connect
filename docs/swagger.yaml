@@ -2420,8 +2420,6 @@ definitions:
         type: array
       dataSourcesOtherDescription:
         type: string
-      dataThirdPartyRecipients:
-        type: string
       trackingNumber:
         type: string
     type: object
@@ -2558,7 +2556,7 @@ definitions:
         type: string
       peopleInvolved:
         type: string
-      signoffData:
+      signoffDate:
         type: string
       type:
         type: string
@@ -2581,7 +2579,9 @@ definitions:
       dataCollectionFrequency:
         $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.DpiaDataCollectionFrequency'
       dataCollectionProcedure:
-        type: string
+        items:
+          type: string
+        type: array
       dataProcessingJustification:
         type: string
       geographicalScopeAndRegulatoryImpact:
@@ -2608,7 +2608,9 @@ definitions:
       dataCollectionFrequency:
         $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.DpiaDataCollectionFrequency'
       dataCollectionProcedure:
-        type: string
+        items:
+          type: string
+        type: array
       dataProcessingJustification:
         type: string
       geographicalScopeAndRegulatoryImpact:
@@ -2791,24 +2793,11 @@ definitions:
       name:
         type: string
     type: object
-  internal_app_payments.PRNRequest:
-    properties:
-      amount:
-        type: number
-      msisdn:
-        type: string
-      taxHead:
-        type: string
-    required:
-    - amount
-    - msisdn
-    - taxHead
-    type: object
   internal_app_payments.PaymentRequest:
     properties:
       amount:
         type: number
-      applicationId:
+      email:
         type: string
       msisdn:
         type: string
@@ -2818,16 +2807,12 @@ definitions:
         type: string
       redirectURL:
         type: string
+      taxPayerName:
+        type: string
       trackingNumber:
         type: string
-      transactionID:
-        type: string
     required:
-    - amount
-    - applicationId
-    - msisdn
     - paymentMethod
-    - prn
     - trackingNumber
     type: object
   internal_app_registration.DataCategoryRequest:
@@ -2867,14 +2852,10 @@ definitions:
     properties:
       lawForDataCollectionId:
         type: string
-      percentageAnnualGrowth:
-        type: number
       purpose:
         type: string
       retentionPeriod:
-        type: integer
-      totalRecords:
-        type: integer
+        type: string
       trackingNumber:
         type: string
     type: object
@@ -2884,14 +2865,10 @@ definitions:
         type: string
       lawForDataCollectionId:
         type: string
-      percentageAnnualGrowth:
-        type: number
       purpose:
         type: string
       retentionPeriod:
-        type: integer
-      totalRecords:
-        type: integer
+        type: string
       trackingNumber:
         type: string
     type: object
@@ -3009,7 +2986,7 @@ definitions:
       villageId:
         type: string
       yearsOfExperience:
-        type: integer
+        type: string
     required:
     - countryId
     type: object
@@ -3057,7 +3034,7 @@ definitions:
       villageId:
         type: string
       yearsOfExperience:
-        type: integer
+        type: string
     type: object
   internal_app_registration.EntityRegistrationRequest:
     properties:
@@ -10545,42 +10522,6 @@ paths:
               type: string
             type: object
       summary: Get Payment PRN Status
-      tags:
-      - Payments
-  /payments/prn/generate:
-    post:
-      consumes:
-      - application/json
-      description: Generate a Payment Reference Number (PRN) for URA payments
-      parameters:
-      - description: PRN generation request
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_payments.PRNRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: PRN generated successfully
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Generate Payment PRN
       tags:
       - Payments
   /payments/status/{query}:
