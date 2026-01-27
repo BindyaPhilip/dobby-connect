@@ -54,7 +54,7 @@ func (p *paymentRoutine) checkPaymentStatus() {
 	}
 
 	for _, payment := range payments {
-		// Process each payment in its own transaction
+
 		err := p.processSinglePayment(ctx, payment)
 		if err != nil {
 			p.logger.Error("Failed to process payment",
