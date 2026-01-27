@@ -21,7 +21,7 @@ func (r PaymentRequest) Validate() error {
 		if r.Msisdn == "" {
 			return errors.New("MSISDN is required")
 		}
-		if r.RedirectURL == "" {
+		if r.PaymentMethod == "CARD" && r.RedirectURL == "" {
 			return errors.New("RedirectURL is required for CARD payments")
 		}
 	} else if r.PaymentMethod == "ALREADY_PAID_PRN" {
