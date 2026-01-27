@@ -17,6 +17,10 @@ RETURNING *;
 UPDATE payments SET mno_transaction_id = $1 WHERE id = $2
 RETURNING *;
 
+-- name: UpdatePaymentStatusAndMnoTx :one
+UPDATE payments SET status= $2, mno_transaction_id = $3 WHERE id = $1
+RETURNING *;
+
 -- name: ListPayments :many
 SELECT * FROM payments ORDER BY created_at DESC LIMIT $1 OFFSET $2;
 

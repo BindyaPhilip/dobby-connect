@@ -259,3 +259,35 @@ func (q *Queries) UpdatePaymentStatus(ctx context.Context, arg UpdatePaymentStat
 	)
 	return i, err
 }
+
+const updatePaymentStatusAndMnoTx = `-- name: UpdatePaymentStatusAndMnoTx :one
+UPDATE payments SET status= $2, mno_transaction_id = $3 WHERE id = $1
+RETURNING id, application_id, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at, tracking_number
+`
+
+type UpdatePaymentStatusAndMnoTxParams struct {
+	ID               uuid.UUID      `json:"id"`
+	Status           string         `json:"status"`
+	MnoTransactionID sql.NullString `json:"mnoTransactionId"`
+}
+
+func (q *Queries) UpdatePaymentStatusAndMnoTx(ctx context.Context, arg UpdatePaymentStatusAndMnoTxParams) (Payment, error) {
+	row := q.db.QueryRow(ctx, updatePaymentStatusAndMnoTx, arg.ID, arg.Status, arg.MnoTransactionID)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.Msisdn,
+		&i.Prn,
+		&i.Amount,
+		&i.PaymentMethod,
+		&i.Reason,
+		&i.TransactionID,
+		&i.MnoTransactionID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.TrackingNumber,
+	)
+	return i, err
+}
