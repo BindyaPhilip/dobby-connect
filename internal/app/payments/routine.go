@@ -107,10 +107,16 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 	switch resp.Data.Status {
 	case "SUCCESS":
 		fmt.Println("HANDLING SUCCESSFUL PAYMENTS")
-		return p.handleSuccessfulPayment(ctx, qtx, payment, resp)
+		err = p.handleSuccessfulPayment(ctx, qtx, payment, resp)
+		if err != nil {
+			return err
+		}
 	case "FAILED":
 		fmt.Println("Handling failed payments")
-		return p.handleFailedPayment(ctx, qtx, payment, resp)
+		err = p.handleFailedPayment(ctx, qtx, payment, resp)
+		if err != nil {
+			return err
+		}
 	default:
 		_, uerr := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: strings.ToUpper(resp.Data.Status),
