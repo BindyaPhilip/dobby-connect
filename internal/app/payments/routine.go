@@ -2,7 +2,6 @@ package payments
 
 import (
 	"context"
-	sqlx "database/sql"
 	"fmt"
 	"strings"
 	"time"
@@ -88,18 +87,6 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 		p.logger.Error("failed to check transaction status",
 			zap.Error(err),
 			zap.String("transaction_id", payment.TransactionID))
-
-		// Don't update status to PENDING if it's already PENDING
-		if payment.Status != "PENDING" {
-			_, uerr := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
-				Status: "PENDING",
-				Reason: sqlx.NullString{String: fmt.Sprintf("Status check failed: %v", err), Valid: true},
-				ID:     payment.ID,
-			})
-			if uerr != nil {
-				return fmt.Errorf("failed to update payment status after check error: %w", uerr)
-			}
-		}
 		return nil // Return nil so transaction commits
 	}
 
@@ -113,6 +100,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 	case "FAILED":
 		err = p.paymentService.HandleFailedPayment(ctx, qtx, payment, resp)
 		if err != nil {
+			fmt.Println(err.Error())
 			return err
 		}
 	default:
