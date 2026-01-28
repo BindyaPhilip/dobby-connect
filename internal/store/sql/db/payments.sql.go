@@ -60,6 +60,17 @@ func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) (P
 	return i, err
 }
 
+const existsPaymentByPrn = `-- name: ExistsPaymentByPrn :one
+    SELECT EXISTS(SELECT 1 FROM payments WHERE prn = $1)
+`
+
+func (q *Queries) ExistsPaymentByPrn(ctx context.Context, prn string) (bool, error) {
+	row := q.db.QueryRow(ctx, existsPaymentByPrn, prn)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const findPaymentByApplicationId = `-- name: FindPaymentByApplicationId :one
 SELECT id, application_id, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at, tracking_number FROM payments WHERE application_id = $1 ORDER BY created_at DESC
 LIMIT 1
@@ -122,6 +133,44 @@ type FindPaymentsByStatusParams struct {
 
 func (q *Queries) FindPaymentsByStatus(ctx context.Context, arg FindPaymentsByStatusParams) ([]Payment, error) {
 	rows, err := q.db.Query(ctx, findPaymentsByStatus, arg.Status, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Payment
+	for rows.Next() {
+		var i Payment
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.Msisdn,
+			&i.Prn,
+			&i.Amount,
+			&i.PaymentMethod,
+			&i.Reason,
+			&i.TransactionID,
+			&i.MnoTransactionID,
+			&i.Status,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.TrackingNumber,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const findPendingPayments = `-- name: FindPendingPayments :many
+SELECT id, application_id, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at, tracking_number FROM payments WHERE status = 'SENT' OR status='PENDING' ORDER BY created_at DESC LIMIT $1
+`
+
+func (q *Queries) FindPendingPayments(ctx context.Context, limit int32) ([]Payment, error) {
+	rows, err := q.db.Query(ctx, findPendingPayments, limit)
 	if err != nil {
 		return nil, err
 	}

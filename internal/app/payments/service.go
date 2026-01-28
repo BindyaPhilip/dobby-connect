@@ -82,6 +82,16 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 	if err != nil {
 		return PaymentResponse{}, pkgErrors.ValidationError[any](err, request)
 	}
+	exists, err := s.db.ExistsPaymentByPrn(ctx, request.Prn)
+	if err != nil {
+		return PaymentResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	if exists {
+		return PaymentResponse{}, pkgErrors.ValidationError[any](errors.New("PRN is already applied"), request)
+	}
+	if err != nil {
+		return PaymentResponse{}, pkgErrors.ValidationError[any](err, request)
+	}
 	amount := utils.FloatToNumeric(request.Amount)
 	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
@@ -89,6 +99,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 	}
 	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
 	if request.PaymentMethod == "ALREADY_PAID_PRN" {
+
 		details, err := s.uraService.GetPrnDetails(ctx, request.Prn)
 		if err != nil {
 			return PaymentResponse{}, pkgErrors.ValidationError[any](err, request)
@@ -96,6 +107,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 		if details.Status != "T" {
 			return PaymentResponse{}, pkgErrors.ValidationError[any](errors.New("PRN NOT PAID"), request)
 		}
+
 		paymentRecord := db.CreatePaymentParams{
 			ApplicationID:  app.ID,
 			Msisdn:         request.Msisdn,

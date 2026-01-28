@@ -130,6 +130,7 @@ func (s service) SaveDataCollectionPurpose(ctx context.Context, request DataColl
 		RegistrationID:         reg.ID,
 		Purpose:                request.Purpose,
 		LawForDataCollectionID: utils.StringToUUID(request.LawForDataCollectionId),
+		RetentionPeriod:        request.RetentionPeriod,
 	})
 
 	if err != nil {

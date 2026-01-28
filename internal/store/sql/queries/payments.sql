@@ -3,8 +3,14 @@ INSERT INTO payments (application_id, msisdn, prn, amount, transaction_id, payme
   $1, $2, $3, $4, $5, $6, $7, $8)
 RETURNING *;
 
+-- name: ExistsPaymentByPrn :one
+    SELECT EXISTS(SELECT 1 FROM payments WHERE prn = $1);
+
 -- name: FindPaymentsByStatus :many
 SELECT * FROM payments WHERE status = $1 ORDER BY created_at DESC LIMIT $2;
+
+-- name: FindPendingPayments :many
+SELECT * FROM payments WHERE status = 'SENT' OR status='PENDING' ORDER BY created_at DESC LIMIT $1;
 
 -- name: FindPaymentByTransactionId :one
 SELECT * FROM payments WHERE transaction_id = $1 ORDER BY created_at DESC LIMIT 1;

@@ -1181,10 +1181,6 @@ func (s service) approveDeRegistration(ctx context.Context, qtx *db.Queries, app
 }
 
 func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
-	fmt.Println(user)
-	fmt.Println(app)
-	fmt.Println(request)
-
 	signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1213,7 +1209,6 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 	)
 	name := registration.Name.(string)
 	var identificationNo string
-	fmt.Println(registration.RegistrationNumber)
 	if regNo, ok := registration.RegistrationNumber.(*string); ok && regNo != nil {
 		identificationNo = *regNo
 	}
