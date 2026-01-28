@@ -44,10 +44,7 @@ func (p *paymentRoutine) StartRoutines() {
 func (p *paymentRoutine) checkPaymentStatus() {
 	ctx := context.Background()
 
-	payments, err := p.db.FindPaymentsByStatus(ctx, db.FindPaymentsByStatusParams{
-		Status: "SENT",
-		Limit:  20,
-	})
+	payments, err := p.db.FindPendingPayments(ctx, 20)
 	if err != nil {
 		p.logger.Error("Error fetching payments", zap.Error(err))
 		return
