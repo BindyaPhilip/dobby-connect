@@ -1213,7 +1213,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 	)
 	name := registration.Name.(string)
 	var identificationNo string
-
+	fmt.Println(registration.RegistrationNumber)
 	if regNo, ok := registration.RegistrationNumber.(*string); ok && regNo != nil {
 		identificationNo = *regNo
 	}
