@@ -62,25 +62,52 @@ VALUES (gen_random_uuid(), 'Source of Data (Choose all that Apply)', NULL, '[
          "MULTIPLE_PHYSICAL_MEASURES"
        ]', 'ACTIVE', 'multiple', 2, 'SECURITY_MEASURES'),
        (gen_random_uuid(), 'Logical Security Measures', NULL, '[
-         "DATA_ENCRYPTION", "MULTI_FACTOR_AUTHENTICATION","REGULAR_SECURITY_UPDATES","ACCESS_LOGGING_AND_MONITORING"
+         "DATA_ENCRYPTION",
+         "MULTI_FACTOR_AUTHENTICATION",
+         "REGULAR_SECURITY_UPDATES",
+         "ACCESS_LOGGING_AND_MONITORING"
        ]', 'ACTIVE', 'multiple', 3, 'SECURITY_MEASURES'),
        (gen_random_uuid(), 'Reason/Purpose for collecting the Data', NULL, '[
          "CONSENT",
          "PUBLIC TASK",
          "LEGITIMATE INTEREST",
-         "PUBLIC TASK",
-         "VITAL INTERESTS",
          "CONTRACT PERFORMANCE",
          "EDUCATION SERVICES",
          "HEALTHCARE SERVICES",
          "PARENTAL CONSENT",
          "NECESSARY TO COMPLY WITH THE LAW"
-       ]', 'ACTIVE', 'multiple', 1, 'CHILDREN');
+       ]', 'ACTIVE', 'multiple', 1, 'CHILDREN'),
+       (gen_random_uuid(), 'The Organisation will not', NULL, '[
+         "Rectify/correct information it has about me.",
+         "Update information it has about me.",
+         "Erase/delete inaccurate/incomplete/excessive/irrelevant information it has about me.",
+         "Other"
+       ]', 'ACTIVE', 'multiple', 1, 'INACCURATE_PERSONAL_DATA'),
+    (gen_random_uuid(), 'The Organisation', NULL, '[
+  "Is not in the data protection register.",
+  "Has no complaint handling system.",
+  "Is not transparent about what data it collects and uses.",
+  "Keeps contacting me for marketing purposes.",
+  "Has lost my personal data.",
+  "Has used my personal data without my consent where consent was required.",
+  "Has used my personal data in a way I did not expect.",
+  "Will not give me details on information it has about me.",
+  "Has shared my personal data without my consent.",
+  "Has kept my personal data for a longer period than is required.",
+  "Has not given me a reason for collecting and using my personal data.",
+  "Collects or uses children''s personal data without prior consent of the parent or guardian.",
+  "Keeps making automated decisions or profiling me.",
+  "Other."
+]', 'ACTIVE', 'multiple', 1, 'INFRINGEMENT');
+
 -- +goose StatementEnd
 
 -- +goose Down
 -- +goose StatementBegin
 DELETE
 FROM data_collections
-WHERE scope IN ('PERSONAL', 'CHILDREN','SECURITY_MEASURES');
+WHERE scope IN ('PERSONAL', 'CHILDREN', 'SECURITY_MEASURES','INACCURATE_PERSONAL_DATA','INFRINGEMENT');
 -- +goose StatementEnd
+
+
+

@@ -1,12 +1,9 @@
--- name: GetComplaintTypeByID :one
-SELECT id, code, label, is_editable, created_at, updated_at
-FROM complaint_types
-WHERE id = $1;
-
-
 -- name: UpsertComplaint :one
 INSERT INTO complaints (application_id,
-                        complaint_type_id,
+                        complaint_type,
+                        details,
+                        data_collection_id,
+                        options,
                         organization_id,
                         organization_name,
                         organization_email,
@@ -26,9 +23,15 @@ VALUES ($1, $2, $3, $4,
         $5, $6, $7, $8,
         $9, $10, $11,
         $12, $13, $14,
-        $15, now(), now())
+        $15, $16,
+        $17, $18,
+        now(), now())
 ON CONFLICT (application_id)
     DO UPDATE SET complaint_type_id            = EXCLUDED.complaint_type_id,
+                  complaint_type               = EXCLUDED.complaint_type,
+                  details                      = EXCLUDED.details,
+                  data_collection_id           = EXCLUDED.data_collection_id,
+                  options                      = EXCLUDED.options,
                   organization_id              = EXCLUDED.organization_id,
                   organization_name            = EXCLUDED.organization_name,
                   organization_email           = EXCLUDED.organization_email,
@@ -46,19 +49,12 @@ ON CONFLICT (application_id)
 RETURNING *;
 
 
--- name: ListComplaintTypes :many
-SELECT id, code, label, is_editable, created_at, updated_at
-FROM complaint_types
-ORDER BY label ASC;
-
 -- name: GetComplaintByTrackingNumber :one
 SELECT c.*,
        a.tracking_number,
-       ct.code AS complaint_type_name,
        a.status AS application_status
 FROM complaints c
          JOIN applications a ON c.application_id = a.id
-         LEFT JOIN complaint_types ct ON c.complaint_type_id = ct.id
 WHERE a.tracking_number = $1;
 
 
@@ -74,23 +70,27 @@ INSERT INTO person_making_complaint (complaint_id,
                                      country_id,
                                      address,
                                      street,
-                                     submission_type,
+                                     is_individual,
+                                     representative_name,
+                                     letter_of_instruction,
                                      created_at,
                                      updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,$11, $12, now(), now())
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, now(), now())
 ON CONFLICT (complaint_id)
-    DO UPDATE SET first_name      = EXCLUDED.first_name,
-                  last_name       = EXCLUDED.last_name,
-                  email_address   = EXCLUDED.email_address,
-                  phone_number    = EXCLUDED.phone_number,
-                  age_bracket     = EXCLUDED.age_bracket,
-                  gender          = EXCLUDED.gender,
-                  village_id      = EXCLUDED.village_id,
-                  country_id      = EXCLUDED.country_id,
-                  address      = EXCLUDED.address,
-                  street          = EXCLUDED.street,
-                  submission_type = EXCLUDED.submission_type,
-                  updated_at      = now()
+    DO UPDATE SET first_name           = EXCLUDED.first_name,
+                  last_name            = EXCLUDED.last_name,
+                  email_address        = EXCLUDED.email_address,
+                  phone_number         = EXCLUDED.phone_number,
+                  age_bracket          = EXCLUDED.age_bracket,
+                  gender               = EXCLUDED.gender,
+                  village_id           = EXCLUDED.village_id,
+                  country_id           = EXCLUDED.country_id,
+                  address              = EXCLUDED.address,
+                  street               = EXCLUDED.street,
+                  is_individual        = EXCLUDED.is_individual,
+                  representative_name= EXCLUDED.representative_name,
+                  letter_of_instruction= EXCLUDED.letter_of_instruction,
+                  updated_at           = now()
 RETURNING *
 ;
 
@@ -134,28 +134,6 @@ FROM complaint_data_collections cdc
          JOIN applications a ON a.id = cp.application_id
 WHERE a.tracking_number = $1;
 
--- name: UpsertComplaintAttachment :one
-INSERT INTO complaints_attachments (complaint_id,
-                                    key,
-                                    file_name,
-                                    created_at,
-                                    updated_at)
-VALUES ($1, $2, $3, now(), now())
-ON CONFLICT (complaint_id, key)
-    DO UPDATE SET file_name  = EXCLUDED.file_name,
-                  updated_at = now()
-RETURNING id, complaint_id, key, file_name, created_at, updated_at;
-
--- name: GetComplaintAttachmentsByComplaintID :many
-SELECT id,
-       complaint_id,
-       key,
-       file_name,
-       created_at,
-       updated_at
-FROM complaints_attachments
-WHERE complaint_id = $1;
-
 -- name: UpdateComplaintFileName :exec
 UPDATE complaints
 SET file_name  = $2,
@@ -169,26 +147,24 @@ WHERE application_id = $1
 LIMIT 1;
 
 -- name: ListComplaints :many
-SELECT c.id              AS complaint_id,
-       a.id              AS application_id,
+SELECT c.id                           AS complaint_id,
+       a.id                           AS application_id,
        a.tracking_number,
        get_application_handlers(a.id) AS handlers,
-       a.status          AS application_status,
-       ct.code           AS complaint_type_code,
-       ct.label          AS complaint_type_label,
-       c.created_at      AS complaint_created_at,
-       c.updated_at      AS complaint_updated_at,
+       a.status                       AS application_status,
+       c.created_at                   AS complaint_created_at,
+       c.updated_at                   AS complaint_updated_at,
        c.organization_name,
        c.organization_email,
+       c.complaint_type,
        pmc.first_name,
        pmc.last_name,
-       pmc.email_address AS person_email,
-       pmc.phone_number  AS person_phone,
-       pmc.submission_type
+       pmc.email_address              AS person_email,
+       pmc.phone_number               AS person_phone
 FROM complaints c
          JOIN applications a ON a.id = c.application_id
-         JOIN complaint_types ct ON ct.id = c.complaint_type_id
          JOIN person_making_complaint pmc ON pmc.complaint_id = c.id
+         LEFT JOIN registry r ON c.organization_id = r.id
 
 WHERE (NOT COALESCE(@has_search::boolean, false)
     OR CONCAT_WS(
@@ -196,7 +172,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                a.tracking_number,
                a.type,
                a.status,
-                pmc.first_name,pmc.last_name, pmc.email_address,pmc.phone_number, ct.code, ct.label
+               pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
        ) ILIKE '%' || @search::text || '%'
     )
   AND (
@@ -205,6 +181,11 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          a.status = @status
          ))
     )
+  AND (NOT COALESCE(@has_user_id::boolean, false)
+    OR (
+           r.user_id = @user_id
+           ))
+
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR c.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR c.created_at <= @end_date::timestamp)
 ORDER BY a.created_at DESC
@@ -214,8 +195,8 @@ LIMIT $1 OFFSET $2;
 SELECT COUNT(*) AS total
 FROM complaints c
          JOIN applications a ON a.id = c.application_id
-         JOIN complaint_types ct ON ct.id = c.complaint_type_id
          JOIN person_making_complaint pmc ON pmc.complaint_id = c.id
+         LEFT JOIN registry r ON c.organization_id = r.id
 
 WHERE (NOT COALESCE(@has_search::boolean, false)
     OR CONCAT_WS(
@@ -223,7 +204,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                a.tracking_number,
                a.type,
                a.status,
-               pmc.first_name,pmc.last_name, pmc.email_address,pmc.phone_number, ct.code, ct.label
+               pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
        ) ILIKE '%' || @search::text || '%'
     )
   AND (
@@ -232,6 +213,14 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          a.status = @status
          ))
     )
+  AND (NOT COALESCE(@has_organization_id::boolean, false)
+    OR (
+           c.organization_id = @organization_id
+           ))
+  AND (NOT COALESCE(@has_user_id::boolean, false)
+    OR (
+           r.user_id = @user_id
+           ))
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR c.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR c.created_at <= @end_date::timestamp);
 

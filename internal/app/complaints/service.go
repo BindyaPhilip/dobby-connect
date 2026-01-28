@@ -5,8 +5,11 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/govnet-pdpo/pdpo-core-api/auth"
 	"math"
 	"time"
+
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
 
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 
@@ -30,15 +33,17 @@ type ComplaintsServiceImpl interface {
 	GetPersonMakingComplaint(ctx context.Context, request httpRequests.PagedRequest) (PersonMakingComplaintResponse, pkgError.Error)
 	SavePersonalDataAffected(ctx context.Context, request PersonalDataAffectedRequest) (string, pkgError.Error)
 	GetPersonalDataAffected(ctx context.Context, request httpRequests.PagedRequest) ([]utils.SingleDataCategoryResponse, pkgError.Error)
-	CreateComplaintAttachment(ctx context.Context, req ComplaintAttachmentRequest) (string, pkgError.Error)
-	GetComplaintAttachments(ctx context.Context, request httpRequests.PagedRequest) (ComplaintAttachmentsResponse, pkgError.Error)
+
+	SaveAttachments(ctx context.Context, request attachments.AttachmentUploadRequest) (string, pkgError.Error)
+	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (attachments.AttachmentUploadResponse, pkgError.Error)
 	GenerateComplaintLetter(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	Submit(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error)
+	ListUserComplaints(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	ListComplaints(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	EscalateComplaint(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error)
 }
 
-func NewComplaintsServiceImpl(db *internalSql.SqlDB, config *config.Config, addressService addresses.AddressServiceImpl, applicationService application.ApplicationServiceImpl, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplaintsServiceImpl {
+func NewComplaintsServiceImpl(db *internalSql.SqlDB, config *config.Config, addressService addresses.AddressServiceImpl, applicationService application.ApplicationServiceImpl, docfyService external.DocfyService, notificationClient external.NotificationClient, attachmentService attachments.AttachmentServiceImpl) ComplaintsServiceImpl {
 	return &service{
 		db:                 db,
 		config:             config,
@@ -46,6 +51,7 @@ func NewComplaintsServiceImpl(db *internalSql.SqlDB, config *config.Config, addr
 		notificationClient: notificationClient,
 		addressService:     addressService,
 		applicationService: applicationService,
+		attachmentService:  attachmentService,
 	}
 }
 
@@ -56,16 +62,13 @@ type service struct {
 	notificationClient external.NotificationClient
 	addressService     addresses.AddressServiceImpl
 	applicationService application.ApplicationServiceImpl
+	attachmentService  attachments.AttachmentServiceImpl
 }
 
 func (s service) CreateComplaint(ctx context.Context, request CreateComplaintRequest) (string, pkgError.Error) {
 	err := request.Validate()
 	if err != nil {
 		return "", pkgError.ValidationError[CreateComplaintRequest](err, request)
-	}
-	complaintTypeID := utils.StringToUUID(request.ComplaintTypeID)
-	if _, err := s.db.GetComplaintTypeByID(ctx, complaintTypeID); err != nil {
-		return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("invalid complaint type"), request)
 	}
 
 	var orgID uuid.NullUUID
@@ -106,7 +109,10 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 	// Upsert complaint
 	_, err = s.db.UpsertComplaint(ctx, db.UpsertComplaintParams{
 		ApplicationID:              app.ID,
-		ComplaintTypeID:            complaintTypeID,
+		ComplaintType:              request.ComplaintType,
+		Details:                    request.Details,
+		DataCollectionID:           utils.NullUUID(utils.StringToUUID(request.DataCollectionID)),
+		Options:                    utils.StringSliceToJsonB(request.Options),
 		OrganizationID:             orgID,
 		OrganizationName:           utils.SQLNullStringToString(orgName),
 		OrganizationEmail:          orgEmail,
@@ -143,13 +149,19 @@ func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedReq
 		}
 		return ComplaintResponse{}, pkgError.SQLError[string](err, trackingNumber)
 	}
+	options, err := utils.JSONBToStringSlice(complaint.Options)
+	if err != nil {
+		return ComplaintResponse{}, pkgError.ValidationError[string](err, trackingNumber)
+	}
 
 	return ComplaintResponse{
 		ID:                         complaint.ID,
 		ApplicationID:              complaint.ApplicationID,
 		TrackingNumber:             complaint.TrackingNumber,
-		ComplaintTypeID:            complaint.ComplaintTypeID,
-		ComplaintTypeName:          utils.SQLNullStringToString(complaint.ComplaintTypeName),
+		ComplaintType:              complaint.ComplaintType,
+		Details:                    complaint.Details,
+		DataCollectionID:           complaint.DataCollectionID,
+		Options:                    options,
 		OrganizationID:             complaint.OrganizationID.UUID,
 		OrganizationName:           complaint.OrganizationName,
 		Status:                     complaint.ApplicationStatus,
@@ -195,18 +207,20 @@ func (s service) CreatePersonMakingComplaint(ctx context.Context, req PersonMaki
 		}
 	}
 	_, err = s.db.UpsertPersonMakingComplaint(ctx, db.UpsertPersonMakingComplaintParams{
-		ComplaintID:    complaint.ID,
-		FirstName:      req.FirstName,
-		LastName:       req.LastName,
-		EmailAddress:   req.EmailAddress,
-		PhoneNumber:    req.PhoneNumber,
-		AgeBracket:     req.AgeBracket,
-		Gender:         req.Gender,
-		VillageID:      utils.NullUUID(villageId),
-		CountryID:      countryId,
-		Address:        utils.StringToNullString(req.Address),
-		Street:         req.Street,
-		SubmissionType: req.SubmissionType,
+		ComplaintID:         complaint.ID,
+		FirstName:           req.FirstName,
+		LastName:            req.LastName,
+		EmailAddress:        req.EmailAddress,
+		PhoneNumber:         req.PhoneNumber,
+		AgeBracket:          req.AgeBracket,
+		Gender:              req.Gender,
+		VillageID:           utils.NullUUID(villageId),
+		CountryID:           countryId,
+		Address:             utils.StringToNullString(req.Address),
+		Street:              req.Street,
+		IsIndividual:        req.IsIndividual,
+		RepresentativeName:  utils.StringToNullString(req.RepresentativeName),
+		LetterOfInstruction: utils.StringToNullString(req.LetterOfInstruction),
 	})
 	if err != nil {
 		return "", pkgError.SQLError[PersonMakingComplaintRequest](err, req)
@@ -258,21 +272,23 @@ func (s service) GetPersonMakingComplaint(ctx context.Context, request httpReque
 	}
 
 	return PersonMakingComplaintResponse{
-		ID:                 person.ID,
-		ComplaintID:        person.ComplaintID,
-		FirstName:          person.FirstName,
-		LastName:           person.LastName,
-		EmailAddress:       person.EmailAddress,
-		PhoneNumber:        person.PhoneNumber,
-		AgeBracket:         person.AgeBracket,
-		Gender:             person.Gender,
-		VillageID:          utils.NullUUIDToString(person.VillageID),
-		AddressDescription: utils.SQLNullStringToString(person.Address),
-		Address:            addr,
-		Street:             person.Street,
-		SubmissionType:     person.SubmissionType,
-		CreatedAt:          person.CreatedAt.Format(time.DateTime),
-		UpdatedAt:          person.UpdatedAt.Format(time.DateTime),
+		ID:                  person.ID,
+		ComplaintID:         person.ComplaintID,
+		FirstName:           person.FirstName,
+		LastName:            person.LastName,
+		EmailAddress:        person.EmailAddress,
+		PhoneNumber:         person.PhoneNumber,
+		AgeBracket:          person.AgeBracket,
+		Gender:              person.Gender,
+		VillageID:           utils.NullUUIDToString(person.VillageID),
+		AddressDescription:  utils.SQLNullStringToString(person.Address),
+		Address:             addr,
+		Street:              person.Street,
+		IsIndividual:        person.IsIndividual,
+		RepresentativeName:  utils.SQLNullStringToString(person.RepresentativeName),
+		LetterOfInstruction: utils.SQLNullStringToString(person.LetterOfInstruction),
+		CreatedAt:           person.CreatedAt.Format(time.DateTime),
+		UpdatedAt:           person.UpdatedAt.Format(time.DateTime),
 	}, nil
 }
 
@@ -383,74 +399,17 @@ func (s service) GetPersonalDataAffected(ctx context.Context, request httpReques
 	return dataCategories, nil
 }
 
-func (s service) CreateComplaintAttachment(ctx context.Context, request ComplaintAttachmentRequest) (string, pkgError.Error) {
-	err := request.Validate()
+func (s service) SaveAttachments(ctx context.Context, request attachments.AttachmentUploadRequest) (string, pkgError.Error) {
+	_, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
-	complaint, err := s.canUpdate(ctx, request.TrackingNumber)
-	if err != nil {
-		return "", pkgError.SQLError[string](err, request.TrackingNumber)
-	}
-
-	// Insert or update attachment
-	_, err = s.db.UpsertComplaintAttachment(ctx, db.UpsertComplaintAttachmentParams{
-		ComplaintID: complaint.ID,
-		Key:         request.Key,
-		FileName:    request.FileName,
-	})
-	if err != nil {
-		return "", pkgError.SQLError[ComplaintAttachmentRequest](err, request)
-	}
-
-	return complaint.TrackingNumber, nil
+	return s.attachmentService.SaveAttachments(ctx, request)
 }
 
-func (s service) GetComplaintAttachments(ctx context.Context, request httpRequests.PagedRequest) (ComplaintAttachmentsResponse, pkgError.Error) {
-	trackingNumber := request.TrackingNumber
-	if trackingNumber == "" {
-		return ComplaintAttachmentsResponse{}, pkgError.ValidationError[string](
-			fmt.Errorf("trackingNumber is required"), trackingNumber)
-	}
-
-	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, trackingNumber)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return ComplaintAttachmentsResponse{}, pkgError.NotFoundError[string](
-				fmt.Errorf("complaint not found"), trackingNumber)
-		}
-		return ComplaintAttachmentsResponse{}, pkgError.SQLError[string](err, trackingNumber)
-	}
-
-	// Get attachments for this complaint
-	attachments, err := s.db.GetComplaintAttachmentsByComplaintID(ctx, complaint.ID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return ComplaintAttachmentsResponse{
-				TrackingNumber: trackingNumber,
-				Attachments:    []ComplaintAttachmentResponse{},
-			}, nil
-		}
-		return ComplaintAttachmentsResponse{}, pkgError.SQLError[string](err, trackingNumber)
-	}
-
-	res := make([]ComplaintAttachmentResponse, 0, len(attachments))
-	for _, a := range attachments {
-		res = append(res, ComplaintAttachmentResponse{
-			ID:        a.ID,
-			Key:       a.Key,
-			FileName:  a.FileName,
-			CreatedAt: a.CreatedAt.Format(time.DateTime),
-			UpdatedAt: a.UpdatedAt.Format(time.DateTime),
-		})
-	}
-
-	return ComplaintAttachmentsResponse{
-		TrackingNumber: complaint.TrackingNumber,
-		Attachments:    res,
-	}, nil
+func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (attachments.AttachmentUploadResponse, pkgError.Error) {
+	return s.attachmentService.GetAttachments(ctx, request)
 }
-
 func (s service) GenerateComplaintLetter(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
@@ -621,6 +580,16 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 }
 
 func (s service) ListComplaints(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	return s.filterComplaints(ctx, uuid.Nil, request)
+}
+func (s service) ListUserComplaints(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return httpRequests.Pagination{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+	return s.filterComplaints(ctx, user.ID(), request)
+}
+func (s service) filterComplaints(ctx context.Context, userId uuid.UUID, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 
 	pagination := httpRequests.Pagination{}
 
@@ -654,6 +623,8 @@ func (s service) ListComplaints(ctx context.Context, request httpRequests.PagedR
 		Search:    request.Search,
 		HasStatus: request.Status != "",
 		Status:    request.Status,
+		HasUserID: userId != uuid.Nil,
+		UserID:    userId,
 		StartDate: startDate,
 		EndDate:   endDate,
 	})
@@ -668,6 +639,8 @@ func (s service) ListComplaints(ctx context.Context, request httpRequests.PagedR
 		Status:    request.Status,
 		StartDate: startDate,
 		EndDate:   endDate,
+		HasUserID: userId != uuid.Nil,
+		UserID:    userId,
 		Limit:     limit,
 		Offset:    (page - 1) * limit,
 	})
@@ -680,22 +653,20 @@ func (s service) ListComplaints(ctx context.Context, request httpRequests.PagedR
 
 	for _, c := range data {
 		res = append(res, ListComplaintsResponse{
-			ID:                   c.ComplaintID,
-			ApplicationID:        c.ApplicationID,
-			TrackingNumber:       c.TrackingNumber,
-			ApplicationStatus:    c.ApplicationStatus,
-			ComplaintTypeCode:    c.ComplaintTypeCode,
-			ComplaintTypeLabel:   c.ComplaintTypeLabel,
-			OrganizationName:     c.OrganizationName,
-			OrganizationEmail:    utils.SQLNullStringToString(c.OrganizationEmail),
-			Handlers:             c.Handlers,
-			PersonFirstName:      c.FirstName,
-			PersonLastName:       c.LastName,
-			PersonEmail:          c.PersonEmail,
-			PersonPhone:          c.PersonPhone,
-			PersonSubmissionType: c.SubmissionType,
-			CreatedAt:            c.ComplaintCreatedAt.Format(time.DateTime),
-			UpdatedAt:            c.ComplaintUpdatedAt.Format(time.DateTime),
+			ID:                c.ComplaintID,
+			ApplicationID:     c.ApplicationID,
+			TrackingNumber:    c.TrackingNumber,
+			ApplicationStatus: c.ApplicationStatus,
+			ComplaintType:     c.ComplaintType,
+			OrganizationName:  c.OrganizationName,
+			OrganizationEmail: utils.SQLNullStringToString(c.OrganizationEmail),
+			Handlers:          c.Handlers,
+			PersonFirstName:   c.FirstName,
+			PersonLastName:    c.LastName,
+			PersonEmail:       c.PersonEmail,
+			PersonPhone:       c.PersonPhone,
+			CreatedAt:         c.ComplaintCreatedAt.Format(time.DateTime),
+			UpdatedAt:         c.ComplaintUpdatedAt.Format(time.DateTime),
 		})
 	}
 

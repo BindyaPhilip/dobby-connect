@@ -16,11 +16,12 @@ func InitializeRoutes(router *mux.Router, svc ComplaintsServiceImpl, _transport 
 	_transport.GetWithQuery(group, "/person", httpEncoders.EndpointHandler(svc.GetPersonMakingComplaint))
 	_transport.Post(group, "/personal-data-affected", httpEncoders.EndpointHandler(svc.SavePersonalDataAffected))
 	_transport.GetWithQuery(group, "/personal-data-affected", httpEncoders.EndpointHandler(svc.GetPersonalDataAffected))
-	_transport.Post(group, "/attachments", httpEncoders.EndpointHandler(svc.CreateComplaintAttachment))
-	_transport.GetWithQuery(group, "/attachments", httpEncoders.EndpointHandler(svc.GetComplaintAttachments))
+	_transport.Post(group, "/attachments", httpEncoders.EndpointHandler(svc.SaveAttachments))
+	_transport.GetWithQuery(group, "/attachments", httpEncoders.EndpointHandler(svc.GetAttachments))
 	_transport.GetWithQuery(group, "/preview-letter", httpEncoders.EndpointHandler(svc.GenerateComplaintLetter))
 	_transport.Post(group, "/submit", httpEncoders.EndpointHandler(svc.Submit))
 	_transport.GetWithQuery(group, "/list", authorize(httpEncoders.EndpointHandler(svc.ListComplaints)))
+	_transport.GetWithQuery(group, "/user", authorize(httpEncoders.EndpointHandler(svc.ListUserComplaints)))
 	_transport.Post(group, "/escalate", httpEncoders.EndpointHandler(svc.EscalateComplaint))
 
 	return group
