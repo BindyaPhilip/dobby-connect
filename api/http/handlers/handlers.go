@@ -88,7 +88,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		AuditService:              audit.NewAuditServiceImpl(db, config, applicationService, docfy, notify),
 		AdequacyAssessmentService: adequacy_assessment.NewAdequacyAssessmentServiceImpl(db, config, applicationService, attachmentService),
 	}
-	handler._initRoutines(db, logger, config)
+	handler._initRoutines(db, logger, config, handler.PaymentsService)
 	handler._initRoutes(router, _transport, authorize)
 }
 
@@ -117,7 +117,7 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	audit.InitializeRoutes(router, h.AuditService, _transport, authorize)
 }
 
-func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config) {
-	paymentsRoutine := payments.NewPaymentRoutine(db, config, logger)
+func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config, paymentService payments.PaymentServiceImpl) {
+	paymentsRoutine := payments.NewPaymentRoutine(db, config, logger, paymentService)
 	go paymentsRoutine.StartRoutines()
 }

@@ -1,4 +1,45 @@
 definitions:
+  external.PrnResponse:
+    properties:
+      amountPaid:
+        type: string
+      currency:
+        type: string
+      datePaid:
+        type: string
+      expiryDate:
+        type: string
+      mdaName:
+        type: string
+      mobileNumber:
+        type: string
+      paymentBank:
+        type: string
+      paymentMode:
+        type: string
+      prn:
+        type: string
+      referenceNo:
+        type: string
+      searchCode:
+        type: string
+      stationName:
+        type: string
+      statusCode:
+        type: string
+      statusDesc:
+        type: string
+      taxHeadCode:
+        type: string
+      taxHeadName:
+        type: string
+      taxPayerEmail:
+        type: string
+      taxPayerName:
+        type: string
+      village:
+        type: string
+    type: object
   github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse:
     properties:
       address:
@@ -2793,12 +2834,23 @@ definitions:
       name:
         type: string
     type: object
-  internal_app_payments.PaymentRequest:
+  internal_app_payments.PRNRequest:
     properties:
       amount:
         type: number
       email:
         type: string
+      msisdn:
+        type: string
+      taxPayerName:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_payments.PaymentRequest:
+    properties:
+      amount:
+        type: number
       msisdn:
         type: string
       paymentMethod:
@@ -2807,13 +2859,19 @@ definitions:
         type: string
       redirectURL:
         type: string
-      taxPayerName:
-        type: string
       trackingNumber:
         type: string
     required:
-    - paymentMethod
     - trackingNumber
+    type: object
+  internal_app_payments.PaymentResponse:
+    properties:
+      paymentUrl:
+        type: string
+      prn:
+        type: string
+      transactionId:
+        type: string
     type: object
   internal_app_registration.DataCategoryRequest:
     properties:
@@ -10406,9 +10464,7 @@ paths:
         "200":
           description: Paginated payment list
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination'
         "500":
           description: Internal server error
           schema:
@@ -10422,7 +10478,7 @@ paths:
     get:
       consumes:
       - application/json
-      description: Retrieve payment details by application ID
+      description: Retrieve payment details by application ID (UUID)
       parameters:
       - description: Application ID (UUID)
         in: path
@@ -10435,8 +10491,7 @@ paths:
         "200":
           description: Payment details
           schema:
-            additionalProperties:
-              type: string
+            additionalProperties: true
             type: object
         "404":
           description: Payment not found
@@ -10471,11 +10526,9 @@ paths:
         "200":
           description: Payment initiated successfully
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/internal_app_payments.PaymentResponse'
         "400":
-          description: Invalid request or missing redirect URL
+          description: Invalid request or validation error
           schema:
             additionalProperties:
               type: string
@@ -10493,7 +10546,7 @@ paths:
     get:
       consumes:
       - application/json
-      description: Check the status of a PRN
+      description: Check the status and details of a PRN
       parameters:
       - description: PRN number
         in: path
@@ -10506,9 +10559,7 @@ paths:
         "200":
           description: PRN status details
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/external.PrnResponse'
         "404":
           description: PRN not found
           schema:
@@ -10521,7 +10572,41 @@ paths:
             additionalProperties:
               type: string
             type: object
-      summary: Get Payment PRN Status
+      summary: Get Payment PRN Details
+      tags:
+      - Payments
+  /payments/prn/generate:
+    post:
+      consumes:
+      - application/json
+      description: Generate a Payment Reference Number (PRN) for payment
+      parameters:
+      - description: PRN data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_app_payments.PRNRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PRN generated successfully
+          schema:
+            $ref: '#/definitions/external.PrnResponse'
+        "400":
+          description: Invalid request parameters
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Generate PRN
       tags:
       - Payments
   /payments/status/{query}:
@@ -10541,8 +10626,7 @@ paths:
         "200":
           description: Payment details
           schema:
-            additionalProperties:
-              type: string
+            additionalProperties: true
             type: object
         "404":
           description: Payment not found

@@ -2,11 +2,14 @@ package payments
 
 import (
 	"context"
+	sqlx "database/sql"
 	"fmt"
 	"math"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgtype"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -21,11 +24,14 @@ import (
 )
 
 type PaymentServiceImpl interface {
+	GeneratePRN(ctx context.Context, request PRNRequest) (external.PrnResponse, pkgErrors.Error)
 	MakePayment(ctx context.Context, request PaymentRequest) (PaymentResponse, pkgErrors.Error)
 	GetPaymentByTransactionID(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
 	GetPaymentPRNDetails(ctx context.Context, request httpRequests.PagedRequest) (external.PrnResponse, pkgErrors.Error)
 	ListPayments(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgErrors.Error)
 	GetPaymentByApplicationId(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
+	HandleFailedPayment(ctx context.Context, qtx *db.Queries, payment db.Payment, resp *external.CheckStatusResponse) error
+	HandleSuccessfulPayment(ctx context.Context, qtx *db.Queries, payment db.Payment, resp *external.CheckStatusResponse) error
 }
 
 type serviceImpl struct {
@@ -52,6 +58,25 @@ func (s *serviceImpl) GetPaymentPRNDetails(ctx context.Context, request httpRequ
 	return resp, nil
 }
 
+func (s *serviceImpl) GeneratePRN(ctx context.Context, request PRNRequest) (external.PrnResponse, pkgErrors.Error) {
+	prnRequest := external.PrnRequest{}
+	prnRequest.TaxHead = "URSB73"
+	prnRequest.TaxPayerName = request.TaxPayerName
+	prnRequest.ReferenceNo = request.TrackingNumber
+	prnRequest.MobileNo = request.Msisdn
+	prnRequest.AssessmentDate = time.Now().Format(time.RFC3339Nano)
+	prnRequest.Email = request.Email
+	prnRequest.PaymentMode = "ONLINE"
+	prnRequest.SRCSystem = "URSB"
+	prnRequest.PaymentType = "DT"
+	prnRequest.Amount = strconv.FormatFloat(request.Amount, 'f', 0, 64)
+	prnResponse, err := s.uraService.GeneratePRN(ctx, prnRequest)
+	if err != nil {
+		return external.PrnResponse{}, pkgErrors.ValidationError[any](errors.Errorf("Failed to generate PRN %w", err), request)
+	}
+	return prnResponse, nil
+}
+
 func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (PaymentResponse, pkgErrors.Error) {
 	err := request.Validate()
 	if err != nil {
@@ -64,6 +89,13 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 	}
 	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
 	if request.PaymentMethod == "ALREADY_PAID_PRN" {
+		details, err := s.uraService.GetPrnDetails(ctx, request.Prn)
+		if err != nil {
+			return PaymentResponse{}, pkgErrors.ValidationError[any](err, request)
+		}
+		if details.Status != "T" {
+			return PaymentResponse{}, pkgErrors.ValidationError[any](errors.New("PRN NOT PAID"), request)
+		}
 		paymentRecord := db.CreatePaymentParams{
 			ApplicationID:  app.ID,
 			Msisdn:         request.Msisdn,
@@ -71,7 +103,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 			Amount:         amount,
 			TransactionID:  transactionId,
 			PaymentMethod:  request.PaymentMethod,
-			Status:         "PENDING",
+			Status:         "SUCCESS",
 			TrackingNumber: request.TrackingNumber,
 		}
 		payment, err := s.db.CreatePayment(ctx, paymentRecord)
@@ -85,18 +117,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 			TransactionId: transactionId,
 		}, nil
 	}
-	prnRequest := external.PrnRequest{}
-	prnRequest.TaxHead = "URSB73"
-	prnRequest.TaxPayerName = request.TaxPayerName
-	prnRequest.MobileNo = request.Msisdn
-	prnRequest.ReferenceNo = transactionId
-	prnRequest.AssessmentDate = time.Now().Format(time.RFC3339Nano)
-	prnRequest.Email = request.Email
-	prnRequest.PaymentMode = "ONLINE"
-	prnRequest.SRCSystem = "URSB"
-	prnRequest.PaymentType = "DT"
-	prnRequest.Amount = strconv.FormatFloat(request.Amount, 'f', 0, 64)
-	prnResponse, err := s.uraService.GeneratePRN(ctx, prnRequest)
+
 	if err != nil {
 		return PaymentResponse{}, pkgErrors.ValidationError[any](errors.Errorf("Failed to generate PRN %w", err), request)
 	}
@@ -104,7 +125,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 	payment, err := s.db.CreatePayment(ctx, db.CreatePaymentParams{
 		ApplicationID:  app.ID,
 		Msisdn:         request.Msisdn,
-		Prn:            prnResponse.Prn,
+		Prn:            request.Prn,
 		Amount:         amount,
 		TransactionID:  transactionId,
 		PaymentMethod:  request.PaymentMethod,
@@ -118,7 +139,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 		billio := external.NewBillioService(s.config, s.logger)
 		resp, err := billio.MakeTransactionRequest(ctx, external.TransactionRequuest{
 			CustomerRef:    request.Msisdn,
-			PaymentRef:     prnResponse.Prn,
+			PaymentRef:     request.Prn,
 			Amount:         request.Amount,
 			TransactionRef: transactionId,
 			PaymentType:    request.PaymentMethod,
@@ -141,13 +162,13 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 			return PaymentResponse{}, pkgErrors.SQLError[PaymentRequest](err, request)
 		}
 		return PaymentResponse{
-			Prn:           prnResponse.Prn,
+			Prn:           request.Prn,
 			PaymentUrl:    resp.Data.URL,
 			TransactionId: transactionId,
 		}, nil
 	}
 	return PaymentResponse{
-		Prn:           prnResponse.Prn,
+		Prn:           request.Prn,
 		TransactionId: transactionId,
 	}, nil
 
@@ -260,4 +281,95 @@ func (s *serviceImpl) ListPayments(ctx context.Context, request httpRequests.Pag
 	pagination.Page = int(request.Page)
 
 	return pagination, nil
+}
+
+func (s *serviceImpl) HandleSuccessfulPayment(ctx context.Context, qtx *db.Queries, payment db.Payment, resp *external.CheckStatusResponse) error {
+	// Update payment status in a single transaction
+	if _, err := qtx.UpdatePaymentStatusAndMnoTx(ctx, db.UpdatePaymentStatusAndMnoTxParams{
+		Status: "SUCCESS",
+		MnoTransactionID: sqlx.NullString{
+			String: resp.Data.ThirdPartyTransactionID.String,
+			Valid:  resp.Data.ThirdPartyTransactionID.Valid,
+		},
+		ID: payment.ID,
+	}); err != nil {
+		return fmt.Errorf("failed updating payment to SUCCESS: %w", err)
+	}
+
+	// Get application
+	app, err := qtx.FindApplicationByID(ctx, payment.ApplicationID)
+	if err != nil {
+		return fmt.Errorf("failed to find application: %w", err)
+	}
+
+	// Update application status
+	if _, err := qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		Status: "SUBMITTED",
+		ID:     app.ID,
+	}); err != nil {
+		return fmt.Errorf("failed updating application status: %w", err)
+	}
+
+	// Create application status
+	var data pgtype.JSONB
+	if err := data.Set(nil); err != nil {
+		return fmt.Errorf("failed to set JSONB data: %w", err)
+	}
+
+	if _, err := qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: app.ID,
+		Status:        utils.ApplicationStatusSubmitted,
+		Type:          "USER",
+		UserID:        app.UserID.UUID,
+		Data:          data,
+		Level:         1,
+	}); err != nil {
+		return fmt.Errorf("failed creating application status: %w", err)
+	}
+
+	// Create pending actions
+	if err := s.createPendingActions(ctx, qtx, app.ID); err != nil {
+		return fmt.Errorf("failed creating pending actions: %w", err)
+	}
+
+	return nil
+}
+
+func (s *serviceImpl) HandleFailedPayment(ctx context.Context, qtx *db.Queries, payment db.Payment, resp *external.CheckStatusResponse) error {
+	if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+		Status: "FAILED",
+		Reason: utils.StringToNullString(resp.Data.Message),
+		ID:     payment.ID,
+	}); err != nil {
+		return fmt.Errorf("failed updating payment to FAILED: %w", err)
+	}
+
+	return nil
+}
+
+func (s *serviceImpl) createPendingActions(ctx context.Context, qtx *db.Queries, applicationID uuid.UUID) error {
+	batch := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
+		{ApplicationID: applicationID, UserType: "TECHNICAL", ApprovalLevel: 1},
+		{ApplicationID: applicationID, UserType: "LEGAL", ApprovalLevel: 1},
+	})
+
+	var batchErr error
+	batch.Query(func(i int, actions []db.PendingAction, berr error) {
+		if berr != nil {
+			fmt.Println("failed batch operation",
+				zap.Error(berr),
+				zap.Int("batch_index", i))
+			batchErr = berr
+		}
+	})
+
+	if err := batch.Close(); err != nil {
+		return fmt.Errorf("failed to close batch: %w", err)
+	}
+
+	if batchErr != nil {
+		return fmt.Errorf("batch operation failed: %w", batchErr)
+	}
+
+	return nil
 }
