@@ -10800,10 +10800,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Paginated payment list",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_pkg_httpRequests.Pagination"
                         }
                     },
                     "500": {
@@ -10820,7 +10817,7 @@ const docTemplate = `{
         },
         "/payments/application/{query}": {
             "get": {
-                "description": "Retrieve payment details by application ID",
+                "description": "Retrieve payment details by application ID (UUID)",
                 "consumes": [
                     "application/json"
                 ],
@@ -10845,9 +10842,7 @@ const docTemplate = `{
                         "description": "Payment details",
                         "schema": {
                             "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "additionalProperties": true
                         }
                     },
                     "404": {
@@ -10899,14 +10894,11 @@ const docTemplate = `{
                     "200": {
                         "description": "Payment initiated successfully",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/internal_app_payments.PaymentResponse"
                         }
                     },
                     "400": {
-                        "description": "Invalid request or missing redirect URL",
+                        "description": "Invalid request or validation error",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -10928,7 +10920,7 @@ const docTemplate = `{
         },
         "/payments/prn/check/{query}": {
             "get": {
-                "description": "Check the status of a PRN",
+                "description": "Check the status and details of a PRN",
                 "consumes": [
                     "application/json"
                 ],
@@ -10938,7 +10930,7 @@ const docTemplate = `{
                 "tags": [
                     "Payments"
                 ],
-                "summary": "Get Payment PRN Status",
+                "summary": "Get Payment PRN Details",
                 "parameters": [
                     {
                         "type": "string",
@@ -10952,14 +10944,63 @@ const docTemplate = `{
                     "200": {
                         "description": "PRN status details",
                         "schema": {
+                            "$ref": "#/definitions/external.PrnResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "PRN not found",
+                        "schema": {
                             "type": "object",
                             "additionalProperties": {
                                 "type": "string"
                             }
                         }
                     },
-                    "404": {
-                        "description": "PRN not found",
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/payments/prn/generate": {
+            "post": {
+                "description": "Generate a Payment Reference Number (PRN) for payment",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Generate PRN",
+                "parameters": [
+                    {
+                        "description": "PRN data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_app_payments.PRNRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "PRN generated successfully",
+                        "schema": {
+                            "$ref": "#/definitions/external.PrnResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request parameters",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -11006,9 +11047,7 @@ const docTemplate = `{
                         "description": "Payment details",
                         "schema": {
                             "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "additionalProperties": true
                         }
                     },
                     "404": {
@@ -13178,6 +13217,68 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "external.PrnResponse": {
+            "type": "object",
+            "properties": {
+                "amountPaid": {
+                    "type": "string"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "datePaid": {
+                    "type": "string"
+                },
+                "expiryDate": {
+                    "type": "string"
+                },
+                "mdaName": {
+                    "type": "string"
+                },
+                "mobileNumber": {
+                    "type": "string"
+                },
+                "paymentBank": {
+                    "type": "string"
+                },
+                "paymentMode": {
+                    "type": "string"
+                },
+                "prn": {
+                    "type": "string"
+                },
+                "referenceNo": {
+                    "type": "string"
+                },
+                "searchCode": {
+                    "type": "string"
+                },
+                "stationName": {
+                    "type": "string"
+                },
+                "statusCode": {
+                    "type": "string"
+                },
+                "statusDesc": {
+                    "type": "string"
+                },
+                "taxHeadCode": {
+                    "type": "string"
+                },
+                "taxHeadName": {
+                    "type": "string"
+                },
+                "taxPayerEmail": {
+                    "type": "string"
+                },
+                "taxPayerName": {
+                    "type": "string"
+                },
+                "village": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_govnet-pdpo_pdpo-core-api_internal_app_addresses.AddressResponse": {
             "type": "object",
             "properties": {
@@ -17413,18 +17514,34 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_payments.PaymentRequest": {
+        "internal_app_payments.PRNRequest": {
             "type": "object",
-            "required": [
-                "paymentMethod",
-                "trackingNumber"
-            ],
             "properties": {
                 "amount": {
                     "type": "number"
                 },
                 "email": {
                     "type": "string"
+                },
+                "msisdn": {
+                    "type": "string"
+                },
+                "taxPayerName": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_payments.PaymentRequest": {
+            "type": "object",
+            "required": [
+                "trackingNumber"
+            ],
+            "properties": {
+                "amount": {
+                    "type": "number"
                 },
                 "msisdn": {
                     "type": "string"
@@ -17438,10 +17555,21 @@ const docTemplate = `{
                 "redirectURL": {
                     "type": "string"
                 },
-                "taxPayerName": {
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_payments.PaymentResponse": {
+            "type": "object",
+            "properties": {
+                "paymentUrl": {
                     "type": "string"
                 },
-                "trackingNumber": {
+                "prn": {
+                    "type": "string"
+                },
+                "transactionId": {
                     "type": "string"
                 }
             }
