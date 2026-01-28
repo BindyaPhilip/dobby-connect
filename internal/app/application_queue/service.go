@@ -1212,9 +1212,9 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		RegistrationNumber string
 	)
 	name := registration.Name.(string)
-	identificationNo := ""
-	regNo := registration.RegistrationNumber.(*string)
-	if regNo != nil {
+	var identificationNo string
+
+	if regNo, ok := registration.RegistrationNumber.(*string); ok && regNo != nil {
 		identificationNo = *regNo
 	}
 	notificationTemplate := external.TemplateRegistrationApproved
