@@ -55,9 +55,7 @@ func (c *docfyService) GenerateBinaryDocument(ctx context.Context, template stri
 		"description":  trackingNo,
 		"data":         data,
 	}
-	fmt.Println(reqBody)
 	marshaledBody, err := json.Marshal(reqBody)
-	fmt.Println(string(marshaledBody))
 	if err != nil {
 		return "", err
 	}

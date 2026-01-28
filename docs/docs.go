@@ -13470,6 +13470,19 @@ const docTemplate = `{
                 "CertificationTypeCERTIFICATEOFREGISTRATION"
             ]
         },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ComplaintType": {
+            "type": "string",
+            "enum": [
+                "INAPPROPRIATE_SECURITY_MEASURES",
+                "INACCURATE_PERSONAL_DATA",
+                "INFRINGEMENT"
+            ],
+            "x-enum-varnames": [
+                "ComplaintTypeINAPPROPRIATESECURITYMEASURES",
+                "ComplaintTypeINACCURATEPERSONALDATA",
+                "ComplaintTypeINFRINGEMENT"
+            ]
+        },
         "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.DpiaDataCollectionFrequency": {
             "type": "string",
             "enum": [
@@ -15090,13 +15103,16 @@ const docTemplate = `{
                 "complainedBefore": {
                     "type": "boolean"
                 },
-                "complaintTypeId": {
-                    "type": "string"
-                },
-                "complaintTypeName": {
-                    "type": "string"
+                "complaintType": {
+                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ComplaintType"
                 },
                 "createdAt": {
+                    "type": "string"
+                },
+                "dataCollectionID": {
+                    "$ref": "#/definitions/uuid.NullUUID"
+                },
+                "details": {
                     "type": "string"
                 },
                 "id": {
@@ -15104,6 +15120,12 @@ const docTemplate = `{
                 },
                 "isCustomer": {
                     "type": "boolean"
+                },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "organizationAddress": {
                     "type": "string"
@@ -15167,11 +15189,23 @@ const docTemplate = `{
                 "complainedBefore": {
                     "type": "boolean"
                 },
-                "complaintTypeId": {
+                "complaintType": {
+                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ComplaintType"
+                },
+                "dataCollectionId": {
+                    "type": "string"
+                },
+                "details": {
                     "type": "string"
                 },
                 "isCustomer": {
                     "type": "boolean"
+                },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "organizationAddress": {
                     "type": "string"
@@ -15208,11 +15242,8 @@ const docTemplate = `{
                 "applicationStatus": {
                     "type": "string"
                 },
-                "complaintTypeCode": {
-                    "type": "string"
-                },
-                "complaintTypeLabel": {
-                    "type": "string"
+                "complaintType": {
+                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ComplaintType"
                 },
                 "createdAt": {
                     "type": "string"
@@ -15274,16 +15305,22 @@ const docTemplate = `{
                 "gender": {
                     "type": "string"
                 },
+                "isIndividual": {
+                    "type": "boolean"
+                },
                 "lastName": {
+                    "type": "string"
+                },
+                "letterOfInstruction": {
                     "type": "string"
                 },
                 "phoneNumber": {
                     "type": "string"
                 },
-                "street": {
+                "representativeName": {
                     "type": "string"
                 },
-                "submissionType": {
+                "street": {
                     "type": "string"
                 },
                 "trackingNumber": {
@@ -15324,16 +15361,22 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "isIndividual": {
+                    "type": "boolean"
+                },
                 "lastName": {
+                    "type": "string"
+                },
+                "letterOfInstruction": {
                     "type": "string"
                 },
                 "phoneNumber": {
                     "type": "string"
                 },
-                "street": {
+                "representativeName": {
                     "type": "string"
                 },
-                "submissionType": {
+                "street": {
                     "type": "string"
                 },
                 "updatedAt": {

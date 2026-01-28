@@ -248,6 +248,49 @@ func (ns NullCertificationType) Value() (driver.Value, error) {
 	return string(ns.CertificationType), nil
 }
 
+type ComplaintType string
+
+const (
+	ComplaintTypeINAPPROPRIATESECURITYMEASURES ComplaintType = "INAPPROPRIATE_SECURITY_MEASURES"
+	ComplaintTypeINACCURATEPERSONALDATA        ComplaintType = "INACCURATE_PERSONAL_DATA"
+	ComplaintTypeINFRINGEMENT                  ComplaintType = "INFRINGEMENT"
+)
+
+func (e *ComplaintType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ComplaintType(s)
+	case string:
+		*e = ComplaintType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ComplaintType: %T", src)
+	}
+	return nil
+}
+
+type NullComplaintType struct {
+	ComplaintType ComplaintType `json:"complaintType"`
+	Valid         bool          `json:"valid"` // Valid is true if ComplaintType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullComplaintType) Scan(value interface{}) error {
+	if value == nil {
+		ns.ComplaintType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ComplaintType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullComplaintType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ComplaintType), nil
+}
+
 type DpiaDataCollectionFrequency string
 
 const (
@@ -980,7 +1023,10 @@ type ComplainceTrainingAwareness struct {
 type Complaint struct {
 	ID                         uuid.UUID      `json:"id"`
 	ApplicationID              uuid.UUID      `json:"applicationId"`
-	ComplaintTypeID            uuid.UUID      `json:"complaintTypeId"`
+	ComplaintType              ComplaintType  `json:"complaintType"`
+	Details                    string         `json:"details"`
+	DataCollectionID           uuid.NullUUID  `json:"dataCollectionId"`
+	Options                    pgtype.JSONB   `json:"options"`
 	OrganizationID             uuid.NullUUID  `json:"organizationId"`
 	OrganizationName           string         `json:"organizationName"`
 	OrganizationEmail          sql.NullString `json:"organizationEmail"`
@@ -988,8 +1034,6 @@ type Complaint struct {
 	OrganizationPhone          sql.NullString `json:"organizationPhone"`
 	IsCustomer                 bool           `json:"isCustomer"`
 	ComplainedBefore           bool           `json:"complainedBefore"`
-	CreatedAt                  time.Time      `json:"createdAt"`
-	UpdatedAt                  time.Time      `json:"updatedAt"`
 	PreviousTrackingNumber     sql.NullString `json:"previousTrackingNumber"`
 	PreviousCommunicationModel sql.NullString `json:"previousCommunicationModel"`
 	PreviousContactFirstName   sql.NullString `json:"previousContactFirstName"`
@@ -997,6 +1041,8 @@ type Complaint struct {
 	PreviousContactEmail       sql.NullString `json:"previousContactEmail"`
 	PreviousContactPhone       sql.NullString `json:"previousContactPhone"`
 	FileName                   sql.NullString `json:"fileName"`
+	CreatedAt                  time.Time      `json:"createdAt"`
+	UpdatedAt                  time.Time      `json:"updatedAt"`
 	DecisionFilename           sql.NullString `json:"decisionFilename"`
 	Decision                   pgtype.JSONB   `json:"decision"`
 }
@@ -1009,24 +1055,6 @@ type ComplaintDataCollection struct {
 	Options          pgtype.JSONB `json:"options"`
 	CreatedAt        time.Time    `json:"createdAt"`
 	UpdatedAt        time.Time    `json:"updatedAt"`
-}
-
-type ComplaintType struct {
-	ID         uuid.UUID `json:"id"`
-	Code       string    `json:"code"`
-	Label      string    `json:"label"`
-	IsEditable bool      `json:"isEditable"`
-	CreatedAt  time.Time `json:"createdAt"`
-	UpdatedAt  time.Time `json:"updatedAt"`
-}
-
-type ComplaintsAttachment struct {
-	ID          uuid.UUID `json:"id"`
-	ComplaintID uuid.UUID `json:"complaintId"`
-	Key         string    `json:"key"`
-	FileName    string    `json:"fileName"`
-	CreatedAt   time.Time `json:"createdAt"`
-	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
 type ComplianceDeclaration struct {
@@ -1444,21 +1472,23 @@ type PendingAction struct {
 }
 
 type PersonMakingComplaint struct {
-	ID             uuid.UUID      `json:"id"`
-	ComplaintID    uuid.UUID      `json:"complaintId"`
-	FirstName      string         `json:"firstName"`
-	LastName       string         `json:"lastName"`
-	EmailAddress   string         `json:"emailAddress"`
-	PhoneNumber    string         `json:"phoneNumber"`
-	AgeBracket     string         `json:"ageBracket"`
-	Gender         string         `json:"gender"`
-	VillageID      uuid.NullUUID  `json:"villageId"`
-	CountryID      uuid.UUID      `json:"countryId"`
-	Address        sql.NullString `json:"address"`
-	Street         string         `json:"street"`
-	SubmissionType string         `json:"submissionType"`
-	CreatedAt      time.Time      `json:"createdAt"`
-	UpdatedAt      time.Time      `json:"updatedAt"`
+	ID                  uuid.UUID      `json:"id"`
+	ComplaintID         uuid.UUID      `json:"complaintId"`
+	FirstName           string         `json:"firstName"`
+	LastName            string         `json:"lastName"`
+	EmailAddress        string         `json:"emailAddress"`
+	PhoneNumber         string         `json:"phoneNumber"`
+	AgeBracket          string         `json:"ageBracket"`
+	Gender              string         `json:"gender"`
+	VillageID           uuid.NullUUID  `json:"villageId"`
+	CountryID           uuid.UUID      `json:"countryId"`
+	Address             sql.NullString `json:"address"`
+	Street              string         `json:"street"`
+	IsIndividual        bool           `json:"isIndividual"`
+	RepresentativeName  sql.NullString `json:"representativeName"`
+	LetterOfInstruction sql.NullString `json:"letterOfInstruction"`
+	CreatedAt           time.Time      `json:"createdAt"`
+	UpdatedAt           time.Time      `json:"updatedAt"`
 }
 
 type PotentialHarm struct {

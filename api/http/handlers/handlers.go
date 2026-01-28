@@ -78,7 +78,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		AccountService:            accounts.NewAccountServiceImpl(db, config),
 		TrackingService:           tracking.NewTrackingServiceImpl(db, config, logger),
 		ApplicationQueueService:   applicationqueue.NewApplicationQueueServiceServiceImpl(db, config, docfy, notify),
-		ComplaintService:          complaints.NewComplaintsServiceImpl(db, config, addressService, applicationService, docfy, notify),
+		ComplaintService:          complaints.NewComplaintsServiceImpl(db, config, addressService, applicationService, docfy, notify, attachmentService),
 		BreachService:             breach.NewBreachServiceImpl(db, config, docfy, notify, applicationService, attachmentService),
 		RemedialActionPlanService: remedial_action.NewRemedialActionPlanServiceImpl(db, config, applicationService, docfy, notify),
 		DeRegistrationService:     deregistration.NewDeRegistrationServiceImpl(db, config, applicationService, docfy, notify),

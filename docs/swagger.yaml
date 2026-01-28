@@ -178,6 +178,16 @@ definitions:
     x-enum-varnames:
     - CertificationTypeEXTRACTFROMREGISTRY
     - CertificationTypeCERTIFICATEOFREGISTRATION
+  github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ComplaintType:
+    enum:
+    - INAPPROPRIATE_SECURITY_MEASURES
+    - INACCURATE_PERSONAL_DATA
+    - INFRINGEMENT
+    type: string
+    x-enum-varnames:
+    - ComplaintTypeINAPPROPRIATESECURITYMEASURES
+    - ComplaintTypeINACCURATEPERSONALDATA
+    - ComplaintTypeINFRINGEMENT
   github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.DpiaDataCollectionFrequency:
     enum:
     - once
@@ -1243,16 +1253,22 @@ definitions:
         type: string
       complainedBefore:
         type: boolean
-      complaintTypeId:
-        type: string
-      complaintTypeName:
-        type: string
+      complaintType:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ComplaintType'
       createdAt:
+        type: string
+      dataCollectionID:
+        $ref: '#/definitions/uuid.NullUUID'
+      details:
         type: string
       id:
         type: string
       isCustomer:
         type: boolean
+      options:
+        items:
+          type: string
+        type: array
       organizationAddress:
         type: string
       organizationEmail:
@@ -1294,10 +1310,18 @@ definitions:
         type: string
       complainedBefore:
         type: boolean
-      complaintTypeId:
+      complaintType:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ComplaintType'
+      dataCollectionId:
+        type: string
+      details:
         type: string
       isCustomer:
         type: boolean
+      options:
+        items:
+          type: string
+        type: array
       organizationAddress:
         type: string
       organizationEmail:
@@ -1321,10 +1345,8 @@ definitions:
         type: string
       applicationStatus:
         type: string
-      complaintTypeCode:
-        type: string
-      complaintTypeLabel:
-        type: string
+      complaintType:
+        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ComplaintType'
       createdAt:
         type: string
       handlers: {}
@@ -1363,13 +1385,17 @@ definitions:
         type: string
       gender:
         type: string
+      isIndividual:
+        type: boolean
       lastName:
+        type: string
+      letterOfInstruction:
         type: string
       phoneNumber:
         type: string
-      street:
+      representativeName:
         type: string
-      submissionType:
+      street:
         type: string
       trackingNumber:
         type: string
@@ -1398,13 +1424,17 @@ definitions:
         type: string
       id:
         type: string
+      isIndividual:
+        type: boolean
       lastName:
+        type: string
+      letterOfInstruction:
         type: string
       phoneNumber:
         type: string
-      street:
+      representativeName:
         type: string
-      submissionType:
+      street:
         type: string
       updatedAt:
         type: string
