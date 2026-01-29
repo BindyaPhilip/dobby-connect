@@ -1189,9 +1189,10 @@ func (s service) NatureOfBusiness(ctx context.Context, request NatureOfBusinessF
 	response := make([]NatureOfBusinessResponse, 0)
 	for _, d := range data {
 		response = append(response, NatureOfBusinessResponse{
-			Id:     d.ID,
-			Name:   d.Name,
-			Status: d.Status,
+			Id:               d.ID,
+			ClassificationId: d.ClassificationID,
+			Name:             d.Name,
+			Status:           d.Status,
 		})
 	}
 
