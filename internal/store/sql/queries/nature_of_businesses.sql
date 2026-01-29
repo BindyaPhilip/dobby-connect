@@ -10,22 +10,17 @@ WHERE id = $1
 RETURNING *;
 
 -- name: ListNatureOfBusinesses :many
-SELECT
-    id,
-    name,
-    status,
-    classification_id,
-    created_at,
-    updated_at
-FROM nature_of_businesses
+SELECT nob.*, c.description as classification
+FROM nature_of_businesses nob
+JOIN classifications c ON nob.classification_id = c.id
 WHERE
      (NOT COALESCE(@has_search::boolean, false)
-            OR name ILIKE '%' || @search::text || '%'
+            OR nob.name ILIKE '%' || @search::text || '%'
      ) AND
     (NOT COALESCE(@has_classification_id::boolean, false)
-        OR classification_id = @classification_id
+        OR c.id = @classification_id
         )
-ORDER BY name;
+ORDER BY nob.name;
 
 -- name: GetNatureOfBusinessById :one
 SELECT

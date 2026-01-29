@@ -35,6 +35,7 @@ type NatureOfBusinessResponse struct {
 	ClassificationId uuid.UUID `json:"classificationId"`
 	Name             string    `json:"name"`
 	Status           string    `json:"status"`
+	Classification   string    `json:"classification"`
 }
 
 type DpoTitleResponse struct {

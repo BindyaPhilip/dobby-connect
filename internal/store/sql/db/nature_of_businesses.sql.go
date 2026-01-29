@@ -80,22 +80,17 @@ func (q *Queries) GetNatureOfBusinessById(ctx context.Context, id uuid.UUID) (Ge
 }
 
 const listNatureOfBusinesses = `-- name: ListNatureOfBusinesses :many
-SELECT
-    id,
-    name,
-    status,
-    classification_id,
-    created_at,
-    updated_at
-FROM nature_of_businesses
+SELECT nob.id, nob.classification_id, nob.name, nob.status, nob.created_at, nob.updated_at, c.description as classification
+FROM nature_of_businesses nob
+JOIN classifications c ON nob.classification_id = c.id
 WHERE
      (NOT COALESCE($1::boolean, false)
-            OR name ILIKE '%' || $2::text || '%'
+            OR nob.name ILIKE '%' || $2::text || '%'
      ) AND
     (NOT COALESCE($3::boolean, false)
-        OR classification_id = $4
+        OR c.id = $4
         )
-ORDER BY name
+ORDER BY nob.name
 `
 
 type ListNatureOfBusinessesParams struct {
@@ -107,11 +102,12 @@ type ListNatureOfBusinessesParams struct {
 
 type ListNatureOfBusinessesRow struct {
 	ID               uuid.UUID `json:"id"`
+	ClassificationID uuid.UUID `json:"classificationId"`
 	Name             string    `json:"name"`
 	Status           string    `json:"status"`
-	ClassificationID uuid.UUID `json:"classificationId"`
 	CreatedAt        time.Time `json:"createdAt"`
 	UpdatedAt        time.Time `json:"updatedAt"`
+	Classification   string    `json:"classification"`
 }
 
 func (q *Queries) ListNatureOfBusinesses(ctx context.Context, arg ListNatureOfBusinessesParams) ([]ListNatureOfBusinessesRow, error) {
@@ -130,11 +126,12 @@ func (q *Queries) ListNatureOfBusinesses(ctx context.Context, arg ListNatureOfBu
 		var i ListNatureOfBusinessesRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.ClassificationID,
 			&i.Name,
 			&i.Status,
-			&i.ClassificationID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Classification,
 		); err != nil {
 			return nil, err
 		}
