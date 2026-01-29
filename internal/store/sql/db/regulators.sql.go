@@ -97,9 +97,11 @@ func (q *Queries) GetRegulatorById(ctx context.Context, id uuid.UUID) (Regulator
 
 const listClassificationRegulators = `-- name: ListClassificationRegulators :many
 SELECT cr.id, cr.classification_id, cr.regulator_id, cr.created_at, cr.updated_at,
-       r.name as regulator_name
+       r.name as regulator_name,
+       c.description as classification_name
 FROM classification_regulators cr
          JOIN regulators r on cr.regulator_id = r.id
+         JOIN classifications c on cr.classification_id = c.id
 WHERE (NOT COALESCE($1::boolean, false)
     OR classification_id = $2
           )
@@ -112,12 +114,13 @@ type ListClassificationRegulatorsParams struct {
 }
 
 type ListClassificationRegulatorsRow struct {
-	ID               uuid.UUID `json:"id"`
-	ClassificationID uuid.UUID `json:"classificationId"`
-	RegulatorID      uuid.UUID `json:"regulatorId"`
-	CreatedAt        time.Time `json:"createdAt"`
-	UpdatedAt        time.Time `json:"updatedAt"`
-	RegulatorName    string    `json:"regulatorName"`
+	ID                 uuid.UUID `json:"id"`
+	ClassificationID   uuid.UUID `json:"classificationId"`
+	RegulatorID        uuid.UUID `json:"regulatorId"`
+	CreatedAt          time.Time `json:"createdAt"`
+	UpdatedAt          time.Time `json:"updatedAt"`
+	RegulatorName      string    `json:"regulatorName"`
+	ClassificationName string    `json:"classificationName"`
 }
 
 func (q *Queries) ListClassificationRegulators(ctx context.Context, arg ListClassificationRegulatorsParams) ([]ListClassificationRegulatorsRow, error) {
@@ -136,6 +139,7 @@ func (q *Queries) ListClassificationRegulators(ctx context.Context, arg ListClas
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.RegulatorName,
+			&i.ClassificationName,
 		); err != nil {
 			return nil, err
 		}
