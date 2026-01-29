@@ -1191,6 +1191,7 @@ func (s service) NatureOfBusiness(ctx context.Context, request NatureOfBusinessF
 		response = append(response, NatureOfBusinessResponse{
 			Id:               d.ID,
 			ClassificationId: d.ClassificationID,
+			Classification:   d.Classification,
 			Name:             d.Name,
 			Status:           d.Status,
 		})
