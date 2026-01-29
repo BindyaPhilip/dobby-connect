@@ -1041,10 +1041,10 @@ type Complaint struct {
 	PreviousContactEmail       sql.NullString `json:"previousContactEmail"`
 	PreviousContactPhone       sql.NullString `json:"previousContactPhone"`
 	FileName                   sql.NullString `json:"fileName"`
-	CreatedAt                  time.Time      `json:"createdAt"`
-	UpdatedAt                  time.Time      `json:"updatedAt"`
 	DecisionFilename           sql.NullString `json:"decisionFilename"`
 	Decision                   pgtype.JSONB   `json:"decision"`
+	CreatedAt                  time.Time      `json:"createdAt"`
+	UpdatedAt                  time.Time      `json:"updatedAt"`
 }
 
 type ComplaintDataCollection struct {

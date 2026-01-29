@@ -372,7 +372,27 @@ func (s service) SubmitAudit(ctx context.Context, request SubmitAuditRequest) (s
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
+	//create pending actions
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: rap.ApplicationID,
+		Status:        utils.ApplicationStatusApproved,
+		Type:          "COMPLIANCE",
+		Level:         1,
+		Data:          data,
+		UserID:        user.ID(),
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("failed to create status history"), request)
+	}
 
+	_, err = qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
+		ApplicationID: rap.ApplicationID,
+		UserType:      "COMPLIANCE",
+		ApprovalLevel: 2,
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
 	err = tx.Commit(ctx)
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
