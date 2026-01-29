@@ -28,6 +28,8 @@ CREATE TABLE complaints
     previous_contact_email       VARCHAR(255),
     previous_contact_phone       VARCHAR(50),
     file_name                    TEXT,
+    decision_filename            TEXT,
+    decision            JSONB,
     created_at                   TIMESTAMPTZ      DEFAULT now() NOT NULL,
     updated_at                   TIMESTAMPTZ      DEFAULT now() NOT NULL
 );
