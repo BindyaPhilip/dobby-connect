@@ -673,6 +673,10 @@ func (s service) AddClassificationRegulator(ctx context.Context, request Classif
 func (s service) AddNatureOfBusiness(ctx context.Context, request NatureOfBusinessRequest) (NatureOfBusinessResponse, pkgErrors.Error) {
 	var nob db.NatureOfBusiness
 	var err error
+	if request.ClassificationId == "" {
+		return NatureOfBusinessResponse{}, pkgErrors.ValidationError[any](errors.New("classification is required"), request)
+	}
+
 	if request.Id == "" {
 		nob, err = s.db.CreateNatureOfBusiness(ctx, db.CreateNatureOfBusinessParams{
 			Name:             request.Name,
