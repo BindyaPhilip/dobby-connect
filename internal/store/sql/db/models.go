@@ -1547,25 +1547,26 @@ type Recommendation struct {
 }
 
 type Registration struct {
-	ID                 uuid.UUID        `json:"id"`
-	Email              string           `json:"email"`
-	Phone              string           `json:"phone"`
-	DataSources        pgtype.JSONB     `json:"dataSources"`
-	OtherDescription   sql.NullString   `json:"otherDescription"`
-	ClassificationID   uuid.NullUUID    `json:"classificationId"`
-	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
-	IsBanking          bool             `json:"isBanking"`
-	CountryID          uuid.NullUUID    `json:"countryId"`
-	Address            sql.NullString   `json:"address"`
-	VillageID          uuid.NullUUID    `json:"villageId"`
-	StreetAddress      string           `json:"streetAddress"`
-	NatureOfBusinessID uuid.NullUUID    `json:"natureOfBusinessId"`
-	UpdatedAt          time.Time        `json:"updatedAt"`
-	CreatedAt          time.Time        `json:"createdAt"`
-	ApplicationID      uuid.UUID        `json:"applicationId"`
-	Type               RegistrationType `json:"type"`
-	Category           pgtype.JSONB     `json:"category"`
-	NationalityID      uuid.NullUUID    `json:"nationalityId"`
+	ID                   uuid.UUID        `json:"id"`
+	Email                string           `json:"email"`
+	Phone                string           `json:"phone"`
+	DataSources          pgtype.JSONB     `json:"dataSources"`
+	OtherDescription     sql.NullString   `json:"otherDescription"`
+	ClassificationID     uuid.NullUUID    `json:"classificationId"`
+	PrimaryRegulatorID   uuid.NullUUID    `json:"primaryRegulatorId"`
+	SecondaryRegulatorID uuid.NullUUID    `json:"secondaryRegulatorId"`
+	IsBanking            bool             `json:"isBanking"`
+	CountryID            uuid.NullUUID    `json:"countryId"`
+	Address              sql.NullString   `json:"address"`
+	VillageID            uuid.NullUUID    `json:"villageId"`
+	StreetAddress        string           `json:"streetAddress"`
+	NatureOfBusinessID   uuid.NullUUID    `json:"natureOfBusinessId"`
+	UpdatedAt            time.Time        `json:"updatedAt"`
+	CreatedAt            time.Time        `json:"createdAt"`
+	ApplicationID        uuid.UUID        `json:"applicationId"`
+	Type                 RegistrationType `json:"type"`
+	Category             pgtype.JSONB     `json:"category"`
+	NationalityID        uuid.NullUUID    `json:"nationalityId"`
 }
 
 type RegistrationBodiesAndPurposeOfDisclosure struct {
@@ -1635,7 +1636,8 @@ type Registry struct {
 	Email                  string           `json:"email"`
 	Phone                  string           `json:"phone"`
 	ClassificationID       uuid.UUID        `json:"classificationId"`
-	PrimaryRegulatorID     uuid.NullUUID    `json:"primaryRegulatorId"`
+	PrimaryRegulatorID     uuid.UUID        `json:"primaryRegulatorId"`
+	SecondaryRegulatorID   uuid.NullUUID    `json:"secondaryRegulatorId"`
 	IsBanking              bool             `json:"isBanking"`
 	VillageID              uuid.UUID        `json:"villageId"`
 	StreetAddress          string           `json:"streetAddress"`

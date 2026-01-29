@@ -9,22 +9,23 @@ import (
 )
 
 type EntityRegistrationRequest struct {
-	TrackingNumber     string   `json:"trackingNumber"`
-	Email              string   `json:"email" validate:"required|email"`
-	Phone              string   `json:"phone"`
-	ClassificationId   string   `json:"classificationId"`
-	PrimaryRegulatorId string   `json:"primaryRegulatorId"`
-	IsBanking          bool     `json:"isBanking"`
-	VillageId          string   `json:"villageId"`
-	CountryID          string   `json:"countryId" validate:"required"`
-	Address            string   `json:"address"`
-	NationalityId      string   `json:"nationalityId"`
-	StreetAddress      string   `json:"streetAddress"`
-	Category           []string `json:"category"`
-	NatureOfBusinessId string   `json:"natureOfBusinessId"`
-	RegistrationNumber string   `json:"registrationNumber"`
-	EntityType         string   `json:"entityType"`
-	OrganizationName   string   `json:"organizationName"`
+	TrackingNumber       string   `json:"trackingNumber"`
+	Email                string   `json:"email" validate:"required|email"`
+	Phone                string   `json:"phone"`
+	ClassificationId     string   `json:"classificationId"`
+	PrimaryRegulatorId   string   `json:"primaryRegulatorId"`
+	SecondaryRegulatorId string   `json:"secondaryRegulatorId"`
+	IsBanking            bool     `json:"isBanking"`
+	VillageId            string   `json:"villageId"`
+	CountryID            string   `json:"countryId" validate:"required"`
+	Address              string   `json:"address"`
+	NationalityId        string   `json:"nationalityId"`
+	StreetAddress        string   `json:"streetAddress"`
+	Category             []string `json:"category"`
+	NatureOfBusinessId   string   `json:"natureOfBusinessId"`
+	RegistrationNumber   string   `json:"registrationNumber"`
+	EntityType           string   `json:"entityType"`
+	OrganizationName     string   `json:"organizationName"`
 }
 
 func (r EntityRegistrationRequest) Validate() error {
@@ -52,23 +53,24 @@ func (r EntityRegistrationRequest) Validate() error {
 
 type IndividualRegistrationRequest struct {
 	//For all
-	TrackingNumber     string   `json:"trackingNumber"`
-	Email              string   `json:"email"`
-	Phone              string   `json:"phone"`
-	ClassificationId   string   `json:"classificationId"`
-	PrimaryRegulatorId string   `json:"primaryRegulatorId"`
-	IsBanking          bool     `json:"isBanking"`
-	VillageId          string   `json:"villageId"`
-	CountryID          string   `json:"countryId"`
-	Address            string   `json:"address"`
-	StreetAddress      string   `json:"streetAddress"`
-	Category           []string `json:"category"`
-	NatureOfBusinessId string   `json:"natureOfBusinessId"`
-	IdNumber           string   `json:"idNumber"`
-	IdType             string   `json:"idType"`
-	FirstName          string   `json:"firstName"`
-	LastName           string   `json:"lastName"`
-	NationalityId      string   `json:"nationalityId"`
+	TrackingNumber       string   `json:"trackingNumber"`
+	Email                string   `json:"email"`
+	Phone                string   `json:"phone"`
+	ClassificationId     string   `json:"classificationId"`
+	PrimaryRegulatorId   string   `json:"primaryRegulatorId"`
+	SecondaryRegulatorId string   `json:"secondaryRegulatorId"`
+	IsBanking            bool     `json:"isBanking"`
+	VillageId            string   `json:"villageId"`
+	CountryID            string   `json:"countryId"`
+	Address              string   `json:"address"`
+	StreetAddress        string   `json:"streetAddress"`
+	Category             []string `json:"category"`
+	NatureOfBusinessId   string   `json:"natureOfBusinessId"`
+	IdNumber             string   `json:"idNumber"`
+	IdType               string   `json:"idType"`
+	FirstName            string   `json:"firstName"`
+	LastName             string   `json:"lastName"`
+	NationalityId        string   `json:"nationalityId"`
 }
 
 func (r IndividualRegistrationRequest) Validate() error {

@@ -25,6 +25,7 @@ INSERT INTO registry (registration_number,
                       nationality_id,
                       classification_id,
                       primary_regulator_id,
+                      secondary_regulator_id,
                       is_banking,
                       village_id,
                       street_address,
@@ -34,29 +35,30 @@ INSERT INTO registry (registration_number,
                       application_id,
                       status,
                       commencement_date)
-VALUES ($1, generate_license_number(), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
-RETURNING id, user_id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, pdpo_registration_number, category, nationality_id
+VALUES ($1, generate_license_number(), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+RETURNING id, user_id, registration_number, name, email, phone, classification_id, primary_regulator_id, secondary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, pdpo_registration_number, category, nationality_id
 `
 
 type CreateRegistryParams struct {
-	RegistrationNumber sql.NullString   `json:"registrationNumber"`
-	UserID             uuid.UUID        `json:"userId"`
-	Type               RegistrationType `json:"type"`
-	Name               string           `json:"name"`
-	Email              string           `json:"email"`
-	Phone              string           `json:"phone"`
-	NationalityID      uuid.UUID        `json:"nationalityId"`
-	ClassificationID   uuid.UUID        `json:"classificationId"`
-	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
-	IsBanking          bool             `json:"isBanking"`
-	VillageID          uuid.UUID        `json:"villageId"`
-	StreetAddress      string           `json:"streetAddress"`
-	Category           pgtype.JSONB     `json:"category"`
-	NatureOfBusinessID uuid.UUID        `json:"natureOfBusinessId"`
-	DateOfEffect       time.Time        `json:"dateOfEffect"`
-	ApplicationID      uuid.UUID        `json:"applicationId"`
-	Status             RegistryStatus   `json:"status"`
-	CommencementDate   time.Time        `json:"commencementDate"`
+	RegistrationNumber   sql.NullString   `json:"registrationNumber"`
+	UserID               uuid.UUID        `json:"userId"`
+	Type                 RegistrationType `json:"type"`
+	Name                 string           `json:"name"`
+	Email                string           `json:"email"`
+	Phone                string           `json:"phone"`
+	NationalityID        uuid.UUID        `json:"nationalityId"`
+	ClassificationID     uuid.UUID        `json:"classificationId"`
+	PrimaryRegulatorID   uuid.UUID        `json:"primaryRegulatorId"`
+	SecondaryRegulatorID uuid.NullUUID    `json:"secondaryRegulatorId"`
+	IsBanking            bool             `json:"isBanking"`
+	VillageID            uuid.UUID        `json:"villageId"`
+	StreetAddress        string           `json:"streetAddress"`
+	Category             pgtype.JSONB     `json:"category"`
+	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
+	DateOfEffect         time.Time        `json:"dateOfEffect"`
+	ApplicationID        uuid.UUID        `json:"applicationId"`
+	Status               RegistryStatus   `json:"status"`
+	CommencementDate     time.Time        `json:"commencementDate"`
 }
 
 func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) (Registry, error) {
@@ -70,6 +72,7 @@ func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) 
 		arg.NationalityID,
 		arg.ClassificationID,
 		arg.PrimaryRegulatorID,
+		arg.SecondaryRegulatorID,
 		arg.IsBanking,
 		arg.VillageID,
 		arg.StreetAddress,
@@ -90,6 +93,7 @@ func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) 
 		&i.Phone,
 		&i.ClassificationID,
 		&i.PrimaryRegulatorID,
+		&i.SecondaryRegulatorID,
 		&i.IsBanking,
 		&i.VillageID,
 		&i.StreetAddress,
@@ -109,7 +113,7 @@ func (q *Queries) CreateRegistry(ctx context.Context, arg CreateRegistryParams) 
 }
 
 const getRegistryByDateAndRegistrationNumber = `-- name: GetRegistryByDateAndRegistrationNumber :one
-SELECT id, user_id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, pdpo_registration_number, category, nationality_id
+SELECT id, user_id, registration_number, name, email, phone, classification_id, primary_regulator_id, secondary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, pdpo_registration_number, category, nationality_id
 FROM registry
 WHERE DATE(date_of_effect) = $1::DATE
   AND pdpo_registration_number = TRIM($2)
@@ -132,6 +136,7 @@ func (q *Queries) GetRegistryByDateAndRegistrationNumber(ctx context.Context, ar
 		&i.Phone,
 		&i.ClassificationID,
 		&i.PrimaryRegulatorID,
+		&i.SecondaryRegulatorID,
 		&i.IsBanking,
 		&i.VillageID,
 		&i.StreetAddress,
@@ -151,7 +156,7 @@ func (q *Queries) GetRegistryByDateAndRegistrationNumber(ctx context.Context, ar
 }
 
 const getRegistryByRegistrationNumber = `-- name: GetRegistryByRegistrationNumber :one
-SELECT id, user_id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, pdpo_registration_number, category, nationality_id
+SELECT id, user_id, registration_number, name, email, phone, classification_id, primary_regulator_id, secondary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, pdpo_registration_number, category, nationality_id
 FROM registry
 WHERE registration_number = $1
 `
@@ -168,6 +173,7 @@ func (q *Queries) GetRegistryByRegistrationNumber(ctx context.Context, registrat
 		&i.Phone,
 		&i.ClassificationID,
 		&i.PrimaryRegulatorID,
+		&i.SecondaryRegulatorID,
 		&i.IsBanking,
 		&i.VillageID,
 		&i.StreetAddress,
@@ -187,7 +193,7 @@ func (q *Queries) GetRegistryByRegistrationNumber(ctx context.Context, registrat
 }
 
 const getRegistryEntityById = `-- name: GetRegistryEntityById :one
-SELECT r.id, r.user_id, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.is_banking, r.village_id, r.street_address, r.nature_of_business_id, r.date_of_effect, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at, r.type, r.pdpo_registration_number, r.category, r.nationality_id,c.description as classification,rg.name as regulator_name
+SELECT r.id, r.user_id, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.secondary_regulator_id, r.is_banking, r.village_id, r.street_address, r.nature_of_business_id, r.date_of_effect, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at, r.type, r.pdpo_registration_number, r.category, r.nationality_id,c.description as classification,rg.name as regulator_name
 FROM registry r
          JOIN classifications c ON c.id = r.classification_id
          JOIN regulators rg ON rg.id = r.primary_regulator_id
@@ -202,7 +208,8 @@ type GetRegistryEntityByIdRow struct {
 	Email                  string           `json:"email"`
 	Phone                  string           `json:"phone"`
 	ClassificationID       uuid.UUID        `json:"classificationId"`
-	PrimaryRegulatorID     uuid.NullUUID    `json:"primaryRegulatorId"`
+	PrimaryRegulatorID     uuid.UUID        `json:"primaryRegulatorId"`
+	SecondaryRegulatorID   uuid.NullUUID    `json:"secondaryRegulatorId"`
 	IsBanking              bool             `json:"isBanking"`
 	VillageID              uuid.UUID        `json:"villageId"`
 	StreetAddress          string           `json:"streetAddress"`
@@ -233,6 +240,7 @@ func (q *Queries) GetRegistryEntityById(ctx context.Context, id uuid.UUID) (GetR
 		&i.Phone,
 		&i.ClassificationID,
 		&i.PrimaryRegulatorID,
+		&i.SecondaryRegulatorID,
 		&i.IsBanking,
 		&i.VillageID,
 		&i.StreetAddress,
@@ -254,7 +262,7 @@ func (q *Queries) GetRegistryEntityById(ctx context.Context, id uuid.UUID) (GetR
 }
 
 const getRegistryEntityByUserId = `-- name: GetRegistryEntityByUserId :one
-SELECT id, user_id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, pdpo_registration_number, category, nationality_id
+SELECT id, user_id, registration_number, name, email, phone, classification_id, primary_regulator_id, secondary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, pdpo_registration_number, category, nationality_id
 FROM registry
 WHERE user_id = $1
 `
@@ -271,6 +279,7 @@ func (q *Queries) GetRegistryEntityByUserId(ctx context.Context, userID uuid.UUI
 		&i.Phone,
 		&i.ClassificationID,
 		&i.PrimaryRegulatorID,
+		&i.SecondaryRegulatorID,
 		&i.IsBanking,
 		&i.VillageID,
 		&i.StreetAddress,
@@ -290,7 +299,7 @@ func (q *Queries) GetRegistryEntityByUserId(ctx context.Context, userID uuid.UUI
 }
 
 const listRegistry = `-- name: ListRegistry :many
-SELECT r.id, r.user_id, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.is_banking, r.village_id, r.street_address, r.nature_of_business_id, r.date_of_effect, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at, r.type, r.pdpo_registration_number, r.category, r.nationality_id,
+SELECT r.id, r.user_id, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.secondary_regulator_id, r.is_banking, r.village_id, r.street_address, r.nature_of_business_id, r.date_of_effect, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at, r.type, r.pdpo_registration_number, r.category, r.nationality_id,
        a.tracking_number as tracking_number
 FROM registry r
          JOIN applications a ON a.id = r.application_id
@@ -331,7 +340,8 @@ type ListRegistryRow struct {
 	Email                  string           `json:"email"`
 	Phone                  string           `json:"phone"`
 	ClassificationID       uuid.UUID        `json:"classificationId"`
-	PrimaryRegulatorID     uuid.NullUUID    `json:"primaryRegulatorId"`
+	PrimaryRegulatorID     uuid.UUID        `json:"primaryRegulatorId"`
+	SecondaryRegulatorID   uuid.NullUUID    `json:"secondaryRegulatorId"`
 	IsBanking              bool             `json:"isBanking"`
 	VillageID              uuid.UUID        `json:"villageId"`
 	StreetAddress          string           `json:"streetAddress"`
@@ -374,6 +384,7 @@ func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]L
 			&i.Phone,
 			&i.ClassificationID,
 			&i.PrimaryRegulatorID,
+			&i.SecondaryRegulatorID,
 			&i.IsBanking,
 			&i.VillageID,
 			&i.StreetAddress,
@@ -456,26 +467,28 @@ SET name                  = $2,
     application_id        = $12,
     status                = $13,
     nationality_id                = $14,
+    secondary_regulator_id                = $15,
     updated_at            = CURRENT_TIMESTAMP
 WHERE id = $1
-RETURNING id, user_id, registration_number, name, email, phone, classification_id, primary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, pdpo_registration_number, category, nationality_id
+RETURNING id, user_id, registration_number, name, email, phone, classification_id, primary_regulator_id, secondary_regulator_id, is_banking, village_id, street_address, nature_of_business_id, date_of_effect, application_id, status, commencement_date, created_at, updated_at, type, pdpo_registration_number, category, nationality_id
 `
 
 type UpdateRegistryByIDParams struct {
-	ID                 uuid.UUID      `json:"id"`
-	Name               string         `json:"name"`
-	Email              string         `json:"email"`
-	Phone              string         `json:"phone"`
-	ClassificationID   uuid.UUID      `json:"classificationId"`
-	PrimaryRegulatorID uuid.NullUUID  `json:"primaryRegulatorId"`
-	IsBanking          bool           `json:"isBanking"`
-	VillageID          uuid.UUID      `json:"villageId"`
-	StreetAddress      string         `json:"streetAddress"`
-	Category           pgtype.JSONB   `json:"category"`
-	NatureOfBusinessID uuid.UUID      `json:"natureOfBusinessId"`
-	ApplicationID      uuid.UUID      `json:"applicationId"`
-	Status             RegistryStatus `json:"status"`
-	NationalityID      uuid.UUID      `json:"nationalityId"`
+	ID                   uuid.UUID      `json:"id"`
+	Name                 string         `json:"name"`
+	Email                string         `json:"email"`
+	Phone                string         `json:"phone"`
+	ClassificationID     uuid.UUID      `json:"classificationId"`
+	PrimaryRegulatorID   uuid.UUID      `json:"primaryRegulatorId"`
+	IsBanking            bool           `json:"isBanking"`
+	VillageID            uuid.UUID      `json:"villageId"`
+	StreetAddress        string         `json:"streetAddress"`
+	Category             pgtype.JSONB   `json:"category"`
+	NatureOfBusinessID   uuid.UUID      `json:"natureOfBusinessId"`
+	ApplicationID        uuid.UUID      `json:"applicationId"`
+	Status               RegistryStatus `json:"status"`
+	NationalityID        uuid.UUID      `json:"nationalityId"`
+	SecondaryRegulatorID uuid.NullUUID  `json:"secondaryRegulatorId"`
 }
 
 func (q *Queries) UpdateRegistryByID(ctx context.Context, arg UpdateRegistryByIDParams) (Registry, error) {
@@ -494,6 +507,7 @@ func (q *Queries) UpdateRegistryByID(ctx context.Context, arg UpdateRegistryByID
 		arg.ApplicationID,
 		arg.Status,
 		arg.NationalityID,
+		arg.SecondaryRegulatorID,
 	)
 	var i Registry
 	err := row.Scan(
@@ -505,6 +519,7 @@ func (q *Queries) UpdateRegistryByID(ctx context.Context, arg UpdateRegistryByID
 		&i.Phone,
 		&i.ClassificationID,
 		&i.PrimaryRegulatorID,
+		&i.SecondaryRegulatorID,
 		&i.IsBanking,
 		&i.VillageID,
 		&i.StreetAddress,

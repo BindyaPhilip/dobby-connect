@@ -47,30 +47,32 @@ type RegistrationResponse struct {
 }
 
 type RegistrationRowResponse struct {
-	ID                 string      `json:"id"`
-	ApplicationId      string      `json:"applicationId"`
-	Name               string      `json:"name"`
-	TrackingNumber     string      `json:"trackingNumber"`
-	Status             string      `json:"status"`
-	Email              string      `json:"email"`
-	Phone              string      `json:"phone"`
-	Handlers           interface{} `json:"handlers,omitempty"`
-	ClassificationId   string      `json:"classificationId"`
-	Classification     string      `json:"classification"`
-	PrimaryRegulatorId string      `json:"primaryRegulatorId"`
-	PrimaryRegulator   string      `json:"primaryRegulator"`
-	IsBanking          bool        `json:"isBanking"`
-	VillageId          string      `json:"villageId"`
-	CountryId          string      `json:"countryId"`
-	AddressDescription string      `json:"addressDescription"`
-	Village            string      `json:"village"`
-	StreetAddress      string      `json:"streetAddress"`
-	Category           []string    `json:"category"`
-	NatureOfBusinessId string      `json:"natureOfBusinessId"`
-	NatureOfBusiness   string      `json:"natureOfBusiness"`
-	Type               string      `json:"type"`
-	CreatedAt          string      `json:"createdAt"`
-	UpdatedAt          string      `json:"updatedAt"`
+	ID                   string      `json:"id"`
+	ApplicationId        string      `json:"applicationId"`
+	Name                 string      `json:"name"`
+	TrackingNumber       string      `json:"trackingNumber"`
+	Status               string      `json:"status"`
+	Email                string      `json:"email"`
+	Phone                string      `json:"phone"`
+	Handlers             interface{} `json:"handlers,omitempty"`
+	ClassificationId     string      `json:"classificationId"`
+	Classification       string      `json:"classification"`
+	PrimaryRegulatorId   string      `json:"primaryRegulatorId"`
+	PrimaryRegulator     string      `json:"primaryRegulator"`
+	SecondaryRegulatorId string      `json:"secondaryRegulatorId"`
+	SecondaryRegulator   string      `json:"secondaryRegulator"`
+	IsBanking            bool        `json:"isBanking"`
+	VillageId            string      `json:"villageId"`
+	CountryId            string      `json:"countryId"`
+	AddressDescription   string      `json:"addressDescription"`
+	Village              string      `json:"village"`
+	StreetAddress        string      `json:"streetAddress"`
+	Category             []string    `json:"category"`
+	NatureOfBusinessId   string      `json:"natureOfBusinessId"`
+	NatureOfBusiness     string      `json:"natureOfBusiness"`
+	Type                 string      `json:"type"`
+	CreatedAt            string      `json:"createdAt"`
+	UpdatedAt            string      `json:"updatedAt"`
 }
 
 type DataCollectionPurposeResponse struct {
