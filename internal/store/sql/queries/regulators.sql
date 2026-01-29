@@ -33,9 +33,11 @@ ORDER BY name;
 
 -- name: ListClassificationRegulators :many
 SELECT cr.*,
-       r.name as regulator_name
+       r.name as regulator_name,
+       c.description as classification_name
 FROM classification_regulators cr
          JOIN regulators r on cr.regulator_id = r.id
+         JOIN classifications c on cr.classification_id = c.id
 WHERE (NOT COALESCE(@has_classification_id::boolean, false)
     OR classification_id = @classification_id
           )

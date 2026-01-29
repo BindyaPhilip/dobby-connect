@@ -1140,10 +1140,11 @@ func (s service) ClassificationsRegulators(ctx context.Context, request Classifi
 	response := make([]ClassificationRegulatorResponse, 0)
 	for _, d := range data {
 		response = append(response, ClassificationRegulatorResponse{
-			Id:               d.ID,
-			ClassificationId: d.ClassificationID,
-			RegulatorId:      d.RegulatorID,
-			RegulatorName:    d.RegulatorName,
+			Id:                 d.ID,
+			ClassificationId:   d.ClassificationID,
+			RegulatorId:        d.RegulatorID,
+			RegulatorName:      d.RegulatorName,
+			ClassificationName: d.ClassificationName,
 		})
 	}
 
