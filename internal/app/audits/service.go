@@ -360,18 +360,6 @@ func (s service) SubmitAudit(ctx context.Context, request SubmitAuditRequest) (s
 	}
 	var data pgtype.JSONB
 	data.Set(nil)
-	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-		ApplicationID: rap.ApplicationID,
-		Status:        utils.ApplicationStatusSubmitted,
-		UserID:        user.ID(),
-		Data:          data,
-		Type:          "USER",
-		Level:         1,
-		Description:   utils.StringToNullString("Application submitted"),
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
 	//create pending actions
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: rap.ApplicationID,
