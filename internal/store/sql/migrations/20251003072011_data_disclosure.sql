@@ -8,9 +8,6 @@ CREATE TABLE data_disclosure_person_body
     created_at  TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL,
     updated_at  TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
 );
--- +goose StatementEnd
-
--- +goose StatementBegin
 CREATE INDEX idx_data_disclosure_person_body_status ON data_disclosure_person_body (status);
 -- +goose StatementEnd
 

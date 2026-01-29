@@ -459,6 +459,11 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		if resultErr != nil {
 			return "", resultErr
 		}
+	} else if app.Type == db.ApplicationTypeAUDITS {
+		resultErr = s.approveAudit(ctx, qtx, user, app, request)
+		if resultErr != nil {
+			return "", resultErr
+		}
 	} else {
 		return "", pkgError.ValidationError[ApprovalRequest](fmt.Errorf("unknown application type %s", app.Type), request)
 	}
@@ -1593,7 +1598,7 @@ func (s service) getRequiredManagerApprovalCount(applicationType db.ApplicationT
 		return 3
 	}
 
-	if applicationType == db.ApplicationTypeCOMPLAINT || applicationType == db.ApplicationTypeADEQUACYASSESSMENT {
+	if applicationType == db.ApplicationTypeCOMPLAINT || applicationType == db.ApplicationTypeADEQUACYASSESSMENT || applicationType == db.ApplicationTypeAUDITS {
 		return 1
 	}
 
@@ -2352,6 +2357,46 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 	})
 	if err != nil {
 		return pkgError.InternalError[any](err, request)
+	}
+
+	return nil
+}
+
+func (s service) approveAudit(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
+	au, err := s.db.GetAuditByTrackingNumber(ctx, app.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return pkgError.ValidationError[any](errors.New("remedial action plan not found"), app.TrackingNumber)
+
+		}
+		return pkgError.SQLError[any](fmt.Errorf("failed to get remedial action plan: %w", err), request)
+	}
+
+	// Update application status to reviewed (final approval)
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     app.ID,
+		Status: utils.ApplicationStatusReviewed,
+	})
+	if err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("unable to update application status to reviewed: %w", err), request)
+	}
+
+	// Send notification outside of transaction
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
+		Template: external.TemplateAuditReviewed,
+		Recipients: []external.Recipient{{
+			Name:  au.Name,
+			Email: au.Email,
+			Phone: utils.FormatUgandanNumber(au.Phone),
+		}},
+		Data: map[string]any{
+			"name":           au.Name,
+			"trackingNumber": app.TrackingNumber,
+		},
+	})
+	if err != nil {
+		// Log but don't fail the approval if notification fails
+		fmt.Printf("Failed to send notification: %v\n", err)
 	}
 
 	return nil
