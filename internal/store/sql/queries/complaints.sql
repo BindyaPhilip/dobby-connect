@@ -27,8 +27,7 @@ VALUES ($1, $2, $3, $4,
         $17, $18,
         now(), now())
 ON CONFLICT (application_id)
-    DO UPDATE SET complaint_type_id            = EXCLUDED.complaint_type_id,
-                  complaint_type               = EXCLUDED.complaint_type,
+    DO UPDATE SET complaint_type               = EXCLUDED.complaint_type,
                   details                      = EXCLUDED.details,
                   data_collection_id           = EXCLUDED.data_collection_id,
                   options                      = EXCLUDED.options,
