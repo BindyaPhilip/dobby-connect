@@ -347,13 +347,13 @@ func (s service) SubmitAudit(ctx context.Context, request SubmitAuditRequest) (s
 	}()
 
 	qtx := s.db.WithTx(tx)
-	rap, err := qtx.GetAuditByTrackingNumber(ctx, request.TrackingNumber)
+	au, err := qtx.GetAuditByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     rap.ApplicationID,
-		Status: utils.ApplicationStatusSubmitted,
+		ID:     au.ApplicationID,
+		Status: utils.ApplicationStatusUnderReview,
 	})
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
@@ -362,7 +362,7 @@ func (s service) SubmitAudit(ctx context.Context, request SubmitAuditRequest) (s
 	data.Set(nil)
 	//create pending actions
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-		ApplicationID: rap.ApplicationID,
+		ApplicationID: au.ApplicationID,
 		Status:        utils.ApplicationStatusApproved,
 		Type:          "COMPLIANCE",
 		Level:         1,
@@ -374,7 +374,7 @@ func (s service) SubmitAudit(ctx context.Context, request SubmitAuditRequest) (s
 	}
 
 	_, err = qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
-		ApplicationID: rap.ApplicationID,
+		ApplicationID: au.ApplicationID,
 		UserType:      "COMPLIANCE",
 		ApprovalLevel: 2,
 	})
