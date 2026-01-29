@@ -7,21 +7,28 @@ package db
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
 
 const createNatureOfBusiness = `-- name: CreateNatureOfBusiness :one
-INSERT INTO nature_of_businesses (name)
-VALUES ($1)
-RETURNING id, name, status, created_at, updated_at
+INSERT INTO nature_of_businesses (name, classification_id)
+VALUES ($1, $2)
+RETURNING id, classification_id, name, status, created_at, updated_at
 `
 
-func (q *Queries) CreateNatureOfBusiness(ctx context.Context, name string) (NatureOfBusiness, error) {
-	row := q.db.QueryRow(ctx, createNatureOfBusiness, name)
+type CreateNatureOfBusinessParams struct {
+	Name             string    `json:"name"`
+	ClassificationID uuid.UUID `json:"classificationId"`
+}
+
+func (q *Queries) CreateNatureOfBusiness(ctx context.Context, arg CreateNatureOfBusinessParams) (NatureOfBusiness, error) {
+	row := q.db.QueryRow(ctx, createNatureOfBusiness, arg.Name, arg.ClassificationID)
 	var i NatureOfBusiness
 	err := row.Scan(
 		&i.ID,
+		&i.ClassificationID,
 		&i.Name,
 		&i.Status,
 		&i.CreatedAt,
@@ -51,9 +58,17 @@ WHERE id = $1
 LIMIT 1
 `
 
-func (q *Queries) GetNatureOfBusinessById(ctx context.Context, id uuid.UUID) (NatureOfBusiness, error) {
+type GetNatureOfBusinessByIdRow struct {
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+func (q *Queries) GetNatureOfBusinessById(ctx context.Context, id uuid.UUID) (GetNatureOfBusinessByIdRow, error) {
 	row := q.db.QueryRow(ctx, getNatureOfBusinessById, id)
-	var i NatureOfBusiness
+	var i GetNatureOfBusinessByIdRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -69,25 +84,55 @@ SELECT
     id,
     name,
     status,
+    classification_id,
     created_at,
     updated_at
 FROM nature_of_businesses
+WHERE
+     (NOT COALESCE($1::boolean, false)
+            OR name ILIKE '%' || $2::text || '%'
+     ) AND
+    (NOT COALESCE($3::boolean, false)
+        OR classification_id = $4
+        )
 ORDER BY name
 `
 
-func (q *Queries) ListNatureOfBusinesses(ctx context.Context) ([]NatureOfBusiness, error) {
-	rows, err := q.db.Query(ctx, listNatureOfBusinesses)
+type ListNatureOfBusinessesParams struct {
+	HasSearch           bool      `json:"hasSearch"`
+	Search              string    `json:"search"`
+	HasClassificationID bool      `json:"hasClassificationId"`
+	ClassificationID    uuid.UUID `json:"classificationId"`
+}
+
+type ListNatureOfBusinessesRow struct {
+	ID               uuid.UUID `json:"id"`
+	Name             string    `json:"name"`
+	Status           string    `json:"status"`
+	ClassificationID uuid.UUID `json:"classificationId"`
+	CreatedAt        time.Time `json:"createdAt"`
+	UpdatedAt        time.Time `json:"updatedAt"`
+}
+
+func (q *Queries) ListNatureOfBusinesses(ctx context.Context, arg ListNatureOfBusinessesParams) ([]ListNatureOfBusinessesRow, error) {
+	rows, err := q.db.Query(ctx, listNatureOfBusinesses,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasClassificationID,
+		arg.ClassificationID,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []NatureOfBusiness
+	var items []ListNatureOfBusinessesRow
 	for rows.Next() {
-		var i NatureOfBusiness
+		var i ListNatureOfBusinessesRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
 			&i.Status,
+			&i.ClassificationID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -103,22 +148,29 @@ func (q *Queries) ListNatureOfBusinesses(ctx context.Context) ([]NatureOfBusines
 
 const updateNatureOfBusiness = `-- name: UpdateNatureOfBusiness :one
 UPDATE nature_of_businesses
-SET name = $2, status = $3
+SET name = $2, status = $3,classification_id=$4
 WHERE id = $1
-RETURNING id, name, status, created_at, updated_at
+RETURNING id, classification_id, name, status, created_at, updated_at
 `
 
 type UpdateNatureOfBusinessParams struct {
-	ID     uuid.UUID `json:"id"`
-	Name   string    `json:"name"`
-	Status string    `json:"status"`
+	ID               uuid.UUID `json:"id"`
+	Name             string    `json:"name"`
+	Status           string    `json:"status"`
+	ClassificationID uuid.UUID `json:"classificationId"`
 }
 
 func (q *Queries) UpdateNatureOfBusiness(ctx context.Context, arg UpdateNatureOfBusinessParams) (NatureOfBusiness, error) {
-	row := q.db.QueryRow(ctx, updateNatureOfBusiness, arg.ID, arg.Name, arg.Status)
+	row := q.db.QueryRow(ctx, updateNatureOfBusiness,
+		arg.ID,
+		arg.Name,
+		arg.Status,
+		arg.ClassificationID,
+	)
 	var i NatureOfBusiness
 	err := row.Scan(
 		&i.ID,
+		&i.ClassificationID,
 		&i.Name,
 		&i.Status,
 		&i.CreatedAt,

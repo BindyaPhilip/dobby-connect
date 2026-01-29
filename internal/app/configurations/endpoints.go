@@ -12,6 +12,7 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	group := router.PathPrefix("/configurations").Subrouter()
 	_transport.GetWithQuery(group, "/classifications", httpEncoders.EndpointHandler(svc.Classifications))
 	_transport.GetWithQuery(group, "/regulators", httpEncoders.EndpointHandler(svc.Regulators))
+	_transport.GetWithQuery(group, "/classification-regulators", httpEncoders.EndpointHandler(svc.ClassificationsRegulators))
 	_transport.GetWithQuery(group, "/nature-of-business", httpEncoders.EndpointHandler(svc.NatureOfBusiness))
 	_transport.GetWithQuery(group, "/dpo-titles", httpEncoders.EndpointHandler(svc.DpoTitles))
 	_transport.GetWithQuery(group, "/professional-qualifications", httpEncoders.EndpointHandler(svc.ProfessionalQualifications))
@@ -28,6 +29,7 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 
 	_transport.Post(group, "/classifications", httpEncoders.EndpointHandler(svc.AddClassifications))
 	_transport.Post(group, "/regulators", httpEncoders.EndpointHandler(svc.AddRegulators))
+	_transport.Post(group, "/classification-regulators", httpEncoders.EndpointHandler(svc.AddClassificationRegulator))
 	_transport.Post(group, "/nature-of-business", httpEncoders.EndpointHandler(svc.AddNatureOfBusiness))
 	_transport.Post(group, "/dpo-titles", httpEncoders.EndpointHandler(svc.AddDpoTitles))
 	_transport.Post(group, "/professional-qualifications", httpEncoders.EndpointHandler(svc.AddProfessionalQualifications))

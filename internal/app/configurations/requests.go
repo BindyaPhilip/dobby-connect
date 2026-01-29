@@ -12,9 +12,23 @@ type RegulatorRequest struct {
 	Name string `json:"name"`
 }
 
+type ClassificationRegulatorRequest struct {
+	Id               string `json:"id"`
+	ClassificationId string `json:"classificationId"`
+	RegulatorId      string `json:"regulatorId"`
+}
+
 type NatureOfBusinessRequest struct {
-	Name string `json:"name"`
-	Id   string `json:"id"`
+	Id               string `json:"id"`
+	ClassificationId string `json:"classificationId"`
+	Name             string `json:"name"`
+}
+type NatureOfBusinessFilter struct {
+	ClassificationId string `json:"classificationId"`
+	Search           string `json:"search"`
+}
+type ClassificationRegulatorFilter struct {
+	ClassificationId string `json:"classificationId"`
 }
 
 type DpoTitleRequest struct {

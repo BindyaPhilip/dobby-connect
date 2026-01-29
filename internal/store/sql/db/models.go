@@ -886,6 +886,14 @@ type Classification struct {
 	UpdatedAt   time.Time     `json:"updatedAt"`
 }
 
+type ClassificationRegulator struct {
+	ID               uuid.UUID `json:"id"`
+	ClassificationID uuid.UUID `json:"classificationId"`
+	RegulatorID      uuid.UUID `json:"regulatorId"`
+	CreatedAt        time.Time `json:"createdAt"`
+	UpdatedAt        time.Time `json:"updatedAt"`
+}
+
 type Complaince struct {
 	ID             uuid.UUID      `json:"id"`
 	ApplicationID  uuid.UUID      `json:"applicationId"`
@@ -1412,11 +1420,12 @@ type LicenseTrackingMetum struct {
 }
 
 type NatureOfBusiness struct {
-	ID        uuid.UUID `json:"id"`
-	Name      string    `json:"name"`
-	Status    string    `json:"status"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	ID               uuid.UUID `json:"id"`
+	ClassificationID uuid.UUID `json:"classificationId"`
+	Name             string    `json:"name"`
+	Status           string    `json:"status"`
+	CreatedAt        time.Time `json:"createdAt"`
+	UpdatedAt        time.Time `json:"updatedAt"`
 }
 
 type NewsArticle struct {
