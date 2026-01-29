@@ -343,6 +343,8 @@ func (s service) GetCertificationFees(ctx context.Context, request httpRequests.
 	if request.TrackingNumber == "" {
 		return FeesResponse{}, pkgError.ValidationError[any](fmt.Errorf("tracking number is required"), request)
 	}
+	pricing, err := s.db.GetApplicationPricingByApplicationType(ctx, db.ApplicationTypeDOCUMENTCERTIFICATION)
+	fees := utils.NumericToFloat(pricing)
 	item, err := s.db.GetCertificationByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -351,7 +353,7 @@ func (s service) GetCertificationFees(ctx context.Context, request httpRequests.
 	}
 	if item.CertificationType == db.CertificationTypeCERTIFICATEOFREGISTRATION {
 		return FeesResponse{
-			Amount: float64(25000),
+			Amount: fees,
 		}, nil
 	}
 
@@ -361,6 +363,6 @@ func (s service) GetCertificationFees(ctx context.Context, request httpRequests.
 	}
 	sectionNumbers := len(sections)
 	return FeesResponse{
-		Amount: float64(sectionNumbers * 25000),
+		Amount: float64(sectionNumbers) * fees,
 	}, nil
 }

@@ -483,6 +483,7 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 	classificationId := utils.StringToUUID(request.ClassificationId)
 	natureOfBusinessId := utils.StringToUUID(request.NatureOfBusinessId)
 	primaryRegulatorId := utils.StringToUUID(request.PrimaryRegulatorId)
+	secondaryRegulatorId := utils.StringToUUID(request.SecondaryRegulatorId)
 	nationalityID := utils.StringToUUID(request.NationalityId)
 	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, nationalityID, "COUNTRY")
 	if err != nil {
@@ -516,20 +517,21 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 	}
 
 	registration, err := qtx.UpsertRegistration(ctx, db.UpsertRegistrationParams{
-		ApplicationID:      app.ID,
-		Email:              request.Email,
-		Phone:              request.Phone,
-		ClassificationID:   utils.NullUUID(classification.ID),
-		NatureOfBusinessID: utils.NullUUID(natureOfBusinessId),
-		CountryID:          utils.NullUUID(countryId),
-		Address:            utils.StringToNullString(request.Address),
-		VillageID:          utils.NullUUID(villageId),
-		IsBanking:          request.IsBanking,
-		NationalityID:      utils.NullUUID(nationalityID),
-		StreetAddress:      request.StreetAddress,
-		Category:           utils.StringSliceToJsonB(request.Category),
-		Type:               db.RegistrationTypeINDIVIDUAL,
-		PrimaryRegulatorID: uuid.NullUUID{UUID: primaryRegulatorId, Valid: len(request.PrimaryRegulatorId) > 6},
+		ApplicationID:        app.ID,
+		Email:                request.Email,
+		Phone:                request.Phone,
+		ClassificationID:     utils.NullUUID(classification.ID),
+		NatureOfBusinessID:   utils.NullUUID(natureOfBusinessId),
+		CountryID:            utils.NullUUID(countryId),
+		Address:              utils.StringToNullString(request.Address),
+		VillageID:            utils.NullUUID(villageId),
+		IsBanking:            request.IsBanking,
+		NationalityID:        utils.NullUUID(nationalityID),
+		StreetAddress:        request.StreetAddress,
+		Category:             utils.StringSliceToJsonB(request.Category),
+		Type:                 db.RegistrationTypeINDIVIDUAL,
+		PrimaryRegulatorID:   utils.NullUUID(primaryRegulatorId),
+		SecondaryRegulatorID: utils.NullUUID(secondaryRegulatorId),
 	})
 
 	if err != nil {
@@ -706,6 +708,7 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 	classificationId := utils.StringToUUID(request.ClassificationId)
 	natureOfBusinessId := utils.StringToUUID(request.NatureOfBusinessId)
 	primaryRegulatorId := utils.StringToUUID(request.PrimaryRegulatorId)
+	secondaryRegulatorId := utils.StringToUUID(request.SecondaryRegulatorId)
 
 	nationalityID := utils.StringToUUID(request.NationalityId)
 	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, nationalityID, "COUNTRY")
@@ -735,20 +738,21 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 	}
 
 	registration, err := qtx.UpsertRegistration(ctx, db.UpsertRegistrationParams{
-		ApplicationID:      app.ID,
-		Email:              request.Email,
-		Phone:              request.Phone,
-		ClassificationID:   utils.NullUUID(classificationId),
-		NatureOfBusinessID: utils.NullUUID(natureOfBusinessId),
-		NationalityID:      utils.NullUUID(nationalityID),
-		CountryID:          utils.NullUUID(countryId),
-		Address:            utils.StringToNullString(request.Address),
-		VillageID:          utils.NullUUID(villageId),
-		IsBanking:          request.IsBanking,
-		StreetAddress:      request.StreetAddress,
-		Category:           utils.StringSliceToJsonB(request.Category),
-		Type:               db.RegistrationTypeENTITY,
-		PrimaryRegulatorID: uuid.NullUUID{UUID: primaryRegulatorId, Valid: len(request.PrimaryRegulatorId) > 6},
+		ApplicationID:        app.ID,
+		Email:                request.Email,
+		Phone:                request.Phone,
+		ClassificationID:     utils.NullUUID(classificationId),
+		NatureOfBusinessID:   utils.NullUUID(natureOfBusinessId),
+		NationalityID:        utils.NullUUID(nationalityID),
+		CountryID:            utils.NullUUID(countryId),
+		Address:              utils.StringToNullString(request.Address),
+		VillageID:            utils.NullUUID(villageId),
+		IsBanking:            request.IsBanking,
+		StreetAddress:        request.StreetAddress,
+		Category:             utils.StringSliceToJsonB(request.Category),
+		Type:                 db.RegistrationTypeENTITY,
+		PrimaryRegulatorID:   utils.NullUUID(primaryRegulatorId),
+		SecondaryRegulatorID: utils.NullUUID(secondaryRegulatorId),
 	})
 
 	if err != nil {

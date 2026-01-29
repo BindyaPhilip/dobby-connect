@@ -7,9 +7,34 @@ package db
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
+
+const createClassificationRegulator = `-- name: CreateClassificationRegulator :one
+INSERT INTO classification_regulators (classification_id, regulator_id)
+VALUES ($1, $2)
+RETURNING id, classification_id, regulator_id, created_at, updated_at
+`
+
+type CreateClassificationRegulatorParams struct {
+	ClassificationID uuid.UUID `json:"classificationId"`
+	RegulatorID      uuid.UUID `json:"regulatorId"`
+}
+
+func (q *Queries) CreateClassificationRegulator(ctx context.Context, arg CreateClassificationRegulatorParams) (ClassificationRegulator, error) {
+	row := q.db.QueryRow(ctx, createClassificationRegulator, arg.ClassificationID, arg.RegulatorID)
+	var i ClassificationRegulator
+	err := row.Scan(
+		&i.ID,
+		&i.ClassificationID,
+		&i.RegulatorID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
 
 const createRegulator = `-- name: CreateRegulator :one
 INSERT INTO regulators (name, status)
@@ -36,7 +61,9 @@ func (q *Queries) CreateRegulator(ctx context.Context, arg CreateRegulatorParams
 }
 
 const deleteRegulatorById = `-- name: DeleteRegulatorById :exec
-DELETE FROM regulators WHERE id = $1
+DELETE
+FROM regulators
+WHERE id = $1
 `
 
 func (q *Queries) DeleteRegulatorById(ctx context.Context, id uuid.UUID) error {
@@ -66,6 +93,58 @@ func (q *Queries) GetRegulatorById(ctx context.Context, id uuid.UUID) (Regulator
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const listClassificationRegulators = `-- name: ListClassificationRegulators :many
+SELECT cr.id, cr.classification_id, cr.regulator_id, cr.created_at, cr.updated_at,
+       r.name as regulator_name
+FROM classification_regulators cr
+         JOIN regulators r on cr.regulator_id = r.id
+WHERE (NOT COALESCE($1::boolean, false)
+    OR classification_id = $2
+          )
+ORDER BY r.name
+`
+
+type ListClassificationRegulatorsParams struct {
+	HasClassificationID bool      `json:"hasClassificationId"`
+	ClassificationID    uuid.UUID `json:"classificationId"`
+}
+
+type ListClassificationRegulatorsRow struct {
+	ID               uuid.UUID `json:"id"`
+	ClassificationID uuid.UUID `json:"classificationId"`
+	RegulatorID      uuid.UUID `json:"regulatorId"`
+	CreatedAt        time.Time `json:"createdAt"`
+	UpdatedAt        time.Time `json:"updatedAt"`
+	RegulatorName    string    `json:"regulatorName"`
+}
+
+func (q *Queries) ListClassificationRegulators(ctx context.Context, arg ListClassificationRegulatorsParams) ([]ListClassificationRegulatorsRow, error) {
+	rows, err := q.db.Query(ctx, listClassificationRegulators, arg.HasClassificationID, arg.ClassificationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListClassificationRegulatorsRow
+	for rows.Next() {
+		var i ListClassificationRegulatorsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ClassificationID,
+			&i.RegulatorID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.RegulatorName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listRegulators = `-- name: ListRegulators :many
@@ -104,9 +183,36 @@ func (q *Queries) ListRegulators(ctx context.Context) ([]Regulator, error) {
 	return items, nil
 }
 
+const updateClassificationRegulator = `-- name: UpdateClassificationRegulator :one
+UPDATE classification_regulators
+SET classification_id   = $2,
+    regulator_id = $3
+WHERE id = $1
+RETURNING id, classification_id, regulator_id, created_at, updated_at
+`
+
+type UpdateClassificationRegulatorParams struct {
+	ID               uuid.UUID `json:"id"`
+	ClassificationID uuid.UUID `json:"classificationId"`
+	RegulatorID      uuid.UUID `json:"regulatorId"`
+}
+
+func (q *Queries) UpdateClassificationRegulator(ctx context.Context, arg UpdateClassificationRegulatorParams) (ClassificationRegulator, error) {
+	row := q.db.QueryRow(ctx, updateClassificationRegulator, arg.ID, arg.ClassificationID, arg.RegulatorID)
+	var i ClassificationRegulator
+	err := row.Scan(
+		&i.ID,
+		&i.ClassificationID,
+		&i.RegulatorID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateRegulator = `-- name: UpdateRegulator :one
 UPDATE regulators
-SET name = $2,
+SET name   = $2,
     status = COALESCE($3, 'ACTIVE')
 WHERE id = $1
 RETURNING id, name, status, created_at, updated_at

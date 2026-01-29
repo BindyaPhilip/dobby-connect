@@ -18,9 +18,10 @@ import (
 type ServiceImp interface {
 	DeleteClassifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	Classifications(ctx context.Context, request httpRequests.PagedRequest) ([]ClassificationResponse, pkgErrors.Error)
+	ClassificationsRegulators(ctx context.Context, request ClassificationRegulatorFilter) ([]ClassificationRegulatorResponse, pkgErrors.Error)
 	Regulators(ctx context.Context, request httpRequests.PagedRequest) ([]RegulatorResponse, pkgErrors.Error)
 	DeleteRegulators(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
-	NatureOfBusiness(ctx context.Context, request httpRequests.PagedRequest) ([]NatureOfBusinessResponse, pkgErrors.Error)
+	NatureOfBusiness(ctx context.Context, request NatureOfBusinessFilter) ([]NatureOfBusinessResponse, pkgErrors.Error)
 	DeleteNatureOfBusiness(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	DpoTitles(ctx context.Context, request httpRequests.PagedRequest) ([]DpoTitleResponse, pkgErrors.Error)
 	DeleteDpoTitles(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
@@ -44,6 +45,7 @@ type ServiceImp interface {
 
 	AddClassifications(ctx context.Context, request ClassificationsRequest) (ClassificationResponse, pkgErrors.Error)
 	AddRegulators(ctx context.Context, request RegulatorRequest) (RegulatorResponse, pkgErrors.Error)
+	AddClassificationRegulator(ctx context.Context, request ClassificationRegulatorRequest) (ClassificationRegulatorResponse, pkgErrors.Error)
 	AddNatureOfBusiness(ctx context.Context, request NatureOfBusinessRequest) (NatureOfBusinessResponse, pkgErrors.Error)
 	AddDpoTitles(ctx context.Context, request DpoTitleRequest) (DpoTitleResponse, pkgErrors.Error)
 	AddProfessionalQualifications(ctx context.Context, request ProfessionalQualificationRequest) (ProfessionalQualificationResponse, pkgErrors.Error)
@@ -643,25 +645,55 @@ func (s service) AddRegulators(ctx context.Context, request RegulatorRequest) (R
 		Status: regulator.Status,
 	}, nil
 }
+func (s service) AddClassificationRegulator(ctx context.Context, request ClassificationRegulatorRequest) (ClassificationRegulatorResponse, pkgErrors.Error) {
+	var regulator db.ClassificationRegulator
+	var err error
+	if request.Id == "" {
+		regulator, err = s.db.CreateClassificationRegulator(ctx, db.CreateClassificationRegulatorParams{
+			ClassificationID: utils.StringToUUID(request.ClassificationId),
+			RegulatorID:      utils.StringToUUID(request.RegulatorId),
+		})
+	} else {
+		regulator, err = s.db.UpdateClassificationRegulator(ctx, db.UpdateClassificationRegulatorParams{
+			ID:               utils.StringToUUID(request.Id),
+			ClassificationID: utils.StringToUUID(request.ClassificationId),
+			RegulatorID:      utils.StringToUUID(request.RegulatorId),
+		})
+	}
+	if err != nil {
+		return ClassificationRegulatorResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return ClassificationRegulatorResponse{
+		Id:               regulator.ID,
+		ClassificationId: regulator.ClassificationID,
+		RegulatorId:      regulator.RegulatorID,
+	}, nil
+}
 
 func (s service) AddNatureOfBusiness(ctx context.Context, request NatureOfBusinessRequest) (NatureOfBusinessResponse, pkgErrors.Error) {
 	var nob db.NatureOfBusiness
 	var err error
 	if request.Id == "" {
-		nob, err = s.db.CreateNatureOfBusiness(ctx, request.Name)
+		nob, err = s.db.CreateNatureOfBusiness(ctx, db.CreateNatureOfBusinessParams{
+			Name:             request.Name,
+			ClassificationID: utils.StringToUUID(request.ClassificationId),
+		})
 	} else {
 		nob, err = s.db.UpdateNatureOfBusiness(ctx, db.UpdateNatureOfBusinessParams{
-			ID:   utils.StringToUUID(request.Id),
-			Name: request.Name,
+			ID:               utils.StringToUUID(request.Id),
+			Name:             request.Name,
+			Status:           "ACTIVE",
+			ClassificationID: utils.StringToUUID(request.ClassificationId),
 		})
 	}
 	if err != nil {
 		return NatureOfBusinessResponse{}, pkgErrors.SQLError[any](err, request)
 	}
 	return NatureOfBusinessResponse{
-		Id:     nob.ID,
-		Name:   nob.Name,
-		Status: nob.Status,
+		Id:               nob.ID,
+		ClassificationId: nob.ClassificationID,
+		Name:             nob.Name,
+		Status:           nob.Status,
 	}, nil
 }
 
@@ -1089,6 +1121,31 @@ func (s service) Classifications(ctx context.Context, request httpRequests.Paged
 	return response, nil
 }
 
+func (s service) ClassificationsRegulators(ctx context.Context, request ClassificationRegulatorFilter) ([]ClassificationRegulatorResponse, pkgErrors.Error) {
+	data, err := s.db.ListClassificationRegulators(ctx, db.ListClassificationRegulatorsParams{
+		HasClassificationID: request.ClassificationId != "",
+		ClassificationID:    utils.StringToUUID(request.ClassificationId),
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return []ClassificationRegulatorResponse{}, nil
+		}
+		return nil, pkgErrors.SQLError[any](err, nil)
+	}
+
+	response := make([]ClassificationRegulatorResponse, 0)
+	for _, d := range data {
+		response = append(response, ClassificationRegulatorResponse{
+			Id:               d.ID,
+			ClassificationId: d.ClassificationID,
+			RegulatorId:      d.RegulatorID,
+			RegulatorName:    d.RegulatorName,
+		})
+	}
+
+	return response, nil
+}
+
 func (s service) Regulators(ctx context.Context, request httpRequests.PagedRequest) ([]RegulatorResponse, pkgErrors.Error) {
 	data, err := s.db.ListRegulators(ctx)
 	if err != nil {
@@ -1110,8 +1167,13 @@ func (s service) Regulators(ctx context.Context, request httpRequests.PagedReque
 	return response, nil
 }
 
-func (s service) NatureOfBusiness(ctx context.Context, request httpRequests.PagedRequest) ([]NatureOfBusinessResponse, pkgErrors.Error) {
-	data, err := s.db.ListNatureOfBusinesses(ctx)
+func (s service) NatureOfBusiness(ctx context.Context, request NatureOfBusinessFilter) ([]NatureOfBusinessResponse, pkgErrors.Error) {
+	data, err := s.db.ListNatureOfBusinesses(ctx, db.ListNatureOfBusinessesParams{
+		HasSearch:           request.Search != "",
+		Search:              request.Search,
+		HasClassificationID: request.ClassificationId != "",
+		ClassificationID:    utils.StringToUUID(request.ClassificationId),
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return make([]NatureOfBusinessResponse, 0), nil

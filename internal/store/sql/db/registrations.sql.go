@@ -21,6 +21,7 @@ INSERT INTO registrations (application_id,
                            phone,
                            classification_id,
                            primary_regulator_id,
+                           secondary_regulator_id,
                            is_banking,
                            country_id,
                            village_id,
@@ -29,26 +30,27 @@ INSERT INTO registrations (application_id,
                            category,
 
                            nature_of_business_id, nationality_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 RETURNING
-    id, email, phone, data_sources, other_description, classification_id, primary_regulator_id, is_banking, country_id, address, village_id, street_address, nature_of_business_id, updated_at, created_at, application_id, type, category, nationality_id
+    id, email, phone, data_sources, other_description, classification_id, primary_regulator_id, secondary_regulator_id, is_banking, country_id, address, village_id, street_address, nature_of_business_id, updated_at, created_at, application_id, type, category, nationality_id
 `
 
 type CreateRegistrationParams struct {
-	ApplicationID      uuid.UUID        `json:"applicationId"`
-	Type               RegistrationType `json:"type"`
-	Email              string           `json:"email"`
-	Phone              string           `json:"phone"`
-	ClassificationID   uuid.NullUUID    `json:"classificationId"`
-	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
-	IsBanking          bool             `json:"isBanking"`
-	CountryID          uuid.NullUUID    `json:"countryId"`
-	VillageID          uuid.NullUUID    `json:"villageId"`
-	Address            sql.NullString   `json:"address"`
-	StreetAddress      string           `json:"streetAddress"`
-	Category           pgtype.JSONB     `json:"category"`
-	NatureOfBusinessID uuid.NullUUID    `json:"natureOfBusinessId"`
-	NationalityID      uuid.NullUUID    `json:"nationalityId"`
+	ApplicationID        uuid.UUID        `json:"applicationId"`
+	Type                 RegistrationType `json:"type"`
+	Email                string           `json:"email"`
+	Phone                string           `json:"phone"`
+	ClassificationID     uuid.NullUUID    `json:"classificationId"`
+	PrimaryRegulatorID   uuid.NullUUID    `json:"primaryRegulatorId"`
+	SecondaryRegulatorID uuid.NullUUID    `json:"secondaryRegulatorId"`
+	IsBanking            bool             `json:"isBanking"`
+	CountryID            uuid.NullUUID    `json:"countryId"`
+	VillageID            uuid.NullUUID    `json:"villageId"`
+	Address              sql.NullString   `json:"address"`
+	StreetAddress        string           `json:"streetAddress"`
+	Category             pgtype.JSONB     `json:"category"`
+	NatureOfBusinessID   uuid.NullUUID    `json:"natureOfBusinessId"`
+	NationalityID        uuid.NullUUID    `json:"nationalityId"`
 }
 
 func (q *Queries) CreateRegistration(ctx context.Context, arg CreateRegistrationParams) (Registration, error) {
@@ -59,6 +61,7 @@ func (q *Queries) CreateRegistration(ctx context.Context, arg CreateRegistration
 		arg.Phone,
 		arg.ClassificationID,
 		arg.PrimaryRegulatorID,
+		arg.SecondaryRegulatorID,
 		arg.IsBanking,
 		arg.CountryID,
 		arg.VillageID,
@@ -77,6 +80,7 @@ func (q *Queries) CreateRegistration(ctx context.Context, arg CreateRegistration
 		&i.OtherDescription,
 		&i.ClassificationID,
 		&i.PrimaryRegulatorID,
+		&i.SecondaryRegulatorID,
 		&i.IsBanking,
 		&i.CountryID,
 		&i.Address,
@@ -112,6 +116,7 @@ SELECT r.id           AS id,
        r.classification_id,
        cl.description as classification,
        r.primary_regulator_id,
+       r.secondary_regulator_id,
        rg.name        as primary_regulator_name,
        r.nationality_id,
        r.is_banking,
@@ -151,6 +156,7 @@ type GetRegistrationByApplicationIDRow struct {
 	ClassificationID     uuid.NullUUID    `json:"classificationId"`
 	Classification       string           `json:"classification"`
 	PrimaryRegulatorID   uuid.NullUUID    `json:"primaryRegulatorId"`
+	SecondaryRegulatorID uuid.NullUUID    `json:"secondaryRegulatorId"`
 	PrimaryRegulatorName string           `json:"primaryRegulatorName"`
 	NationalityID        uuid.NullUUID    `json:"nationalityId"`
 	IsBanking            bool             `json:"isBanking"`
@@ -185,6 +191,7 @@ func (q *Queries) GetRegistrationByApplicationID(ctx context.Context, id uuid.UU
 		&i.ClassificationID,
 		&i.Classification,
 		&i.PrimaryRegulatorID,
+		&i.SecondaryRegulatorID,
 		&i.PrimaryRegulatorName,
 		&i.NationalityID,
 		&i.IsBanking,
@@ -225,6 +232,7 @@ SELECT r.id           AS id,
        r.nationality_id,
        cl.description as classification,
        r.primary_regulator_id,
+       r.secondary_regulator_id,
        rg.name        as primary_regulator_name,
        r.is_banking,
        r.country_id,
@@ -264,6 +272,7 @@ type GetRegistrationByTrackingNumberRow struct {
 	NationalityID        uuid.NullUUID    `json:"nationalityId"`
 	Classification       sql.NullString   `json:"classification"`
 	PrimaryRegulatorID   uuid.NullUUID    `json:"primaryRegulatorId"`
+	SecondaryRegulatorID uuid.NullUUID    `json:"secondaryRegulatorId"`
 	PrimaryRegulatorName sql.NullString   `json:"primaryRegulatorName"`
 	IsBanking            bool             `json:"isBanking"`
 	CountryID            uuid.NullUUID    `json:"countryId"`
@@ -298,6 +307,7 @@ func (q *Queries) GetRegistrationByTrackingNumber(ctx context.Context, trackingN
 		&i.NationalityID,
 		&i.Classification,
 		&i.PrimaryRegulatorID,
+		&i.SecondaryRegulatorID,
 		&i.PrimaryRegulatorName,
 		&i.IsBanking,
 		&i.CountryID,
@@ -330,6 +340,7 @@ SELECT r.id                              AS id,
        r.phone,
        r.classification_id,
        r.primary_regulator_id,
+       r.secondary_regulator_id,
        r.is_banking,
        r.village_id,
        r.country_id,
@@ -411,6 +422,7 @@ type ListRegistrationsRow struct {
 	Phone                string           `json:"phone"`
 	ClassificationID     uuid.NullUUID    `json:"classificationId"`
 	PrimaryRegulatorID   uuid.NullUUID    `json:"primaryRegulatorId"`
+	SecondaryRegulatorID uuid.NullUUID    `json:"secondaryRegulatorId"`
 	IsBanking            bool             `json:"isBanking"`
 	VillageID            uuid.NullUUID    `json:"villageId"`
 	CountryID            uuid.NullUUID    `json:"countryId"`
@@ -459,6 +471,7 @@ func (q *Queries) ListRegistrations(ctx context.Context, arg ListRegistrationsPa
 			&i.Phone,
 			&i.ClassificationID,
 			&i.PrimaryRegulatorID,
+			&i.SecondaryRegulatorID,
 			&i.IsBanking,
 			&i.VillageID,
 			&i.CountryID,
@@ -576,6 +589,7 @@ INSERT INTO registrations (application_id,
                            phone,
                            classification_id,
                            primary_regulator_id,
+                           secondary_regulator_id,
                            is_banking,
                            country_id,
                            village_id,
@@ -584,13 +598,14 @@ INSERT INTO registrations (application_id,
                            category,
                            nationality_id,
                            nature_of_business_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 ON CONFLICT (application_id) DO UPDATE
     SET type                  = EXCLUDED.type,
         email                 = EXCLUDED.email,
         phone                 = EXCLUDED.phone,
         classification_id     = EXCLUDED.classification_id,
         primary_regulator_id  = EXCLUDED.primary_regulator_id,
+        secondary_regulator_id  = EXCLUDED.secondary_regulator_id,
         is_banking            = EXCLUDED.is_banking,
         village_id            = EXCLUDED.village_id,
         country_id            = EXCLUDED.country_id,
@@ -600,24 +615,25 @@ ON CONFLICT (application_id) DO UPDATE
         nationality_id              = EXCLUDED.nationality_id,
         nature_of_business_id = EXCLUDED.nature_of_business_id,
         updated_at            = now()
-RETURNING id, email, phone, data_sources, other_description, classification_id, primary_regulator_id, is_banking, country_id, address, village_id, street_address, nature_of_business_id, updated_at, created_at, application_id, type, category, nationality_id
+RETURNING id, email, phone, data_sources, other_description, classification_id, primary_regulator_id, secondary_regulator_id, is_banking, country_id, address, village_id, street_address, nature_of_business_id, updated_at, created_at, application_id, type, category, nationality_id
 `
 
 type UpsertRegistrationParams struct {
-	ApplicationID      uuid.UUID        `json:"applicationId"`
-	Type               RegistrationType `json:"type"`
-	Email              string           `json:"email"`
-	Phone              string           `json:"phone"`
-	ClassificationID   uuid.NullUUID    `json:"classificationId"`
-	PrimaryRegulatorID uuid.NullUUID    `json:"primaryRegulatorId"`
-	IsBanking          bool             `json:"isBanking"`
-	CountryID          uuid.NullUUID    `json:"countryId"`
-	VillageID          uuid.NullUUID    `json:"villageId"`
-	Address            sql.NullString   `json:"address"`
-	StreetAddress      string           `json:"streetAddress"`
-	Category           pgtype.JSONB     `json:"category"`
-	NationalityID      uuid.NullUUID    `json:"nationalityId"`
-	NatureOfBusinessID uuid.NullUUID    `json:"natureOfBusinessId"`
+	ApplicationID        uuid.UUID        `json:"applicationId"`
+	Type                 RegistrationType `json:"type"`
+	Email                string           `json:"email"`
+	Phone                string           `json:"phone"`
+	ClassificationID     uuid.NullUUID    `json:"classificationId"`
+	PrimaryRegulatorID   uuid.NullUUID    `json:"primaryRegulatorId"`
+	SecondaryRegulatorID uuid.NullUUID    `json:"secondaryRegulatorId"`
+	IsBanking            bool             `json:"isBanking"`
+	CountryID            uuid.NullUUID    `json:"countryId"`
+	VillageID            uuid.NullUUID    `json:"villageId"`
+	Address              sql.NullString   `json:"address"`
+	StreetAddress        string           `json:"streetAddress"`
+	Category             pgtype.JSONB     `json:"category"`
+	NationalityID        uuid.NullUUID    `json:"nationalityId"`
+	NatureOfBusinessID   uuid.NullUUID    `json:"natureOfBusinessId"`
 }
 
 func (q *Queries) UpsertRegistration(ctx context.Context, arg UpsertRegistrationParams) (Registration, error) {
@@ -628,6 +644,7 @@ func (q *Queries) UpsertRegistration(ctx context.Context, arg UpsertRegistration
 		arg.Phone,
 		arg.ClassificationID,
 		arg.PrimaryRegulatorID,
+		arg.SecondaryRegulatorID,
 		arg.IsBanking,
 		arg.CountryID,
 		arg.VillageID,
@@ -646,6 +663,7 @@ func (q *Queries) UpsertRegistration(ctx context.Context, arg UpsertRegistration
 		&i.OtherDescription,
 		&i.ClassificationID,
 		&i.PrimaryRegulatorID,
+		&i.SecondaryRegulatorID,
 		&i.IsBanking,
 		&i.CountryID,
 		&i.Address,

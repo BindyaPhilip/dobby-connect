@@ -23,10 +23,18 @@ type RegulatorResponse struct {
 	Status string    `json:"status"`
 }
 
+type ClassificationRegulatorResponse struct {
+	Id               uuid.UUID `json:"id"`
+	ClassificationId uuid.UUID `json:"classificationId"`
+	RegulatorId      uuid.UUID `json:"regulatorId"`
+	RegulatorName    string    `json:"regulatorName"`
+}
+
 type NatureOfBusinessResponse struct {
-	Name   string    `json:"name"`
-	Id     uuid.UUID `json:"id"`
-	Status string    `json:"status"`
+	Id               uuid.UUID `json:"id"`
+	ClassificationId uuid.UUID `json:"classificationId"`
+	Name             string    `json:"name"`
+	Status           string    `json:"status"`
 }
 
 type DpoTitleResponse struct {
