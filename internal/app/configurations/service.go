@@ -47,6 +47,7 @@ type ServiceImp interface {
 	AddClassifications(ctx context.Context, request ClassificationsRequest) (ClassificationResponse, pkgErrors.Error)
 	AddRegulators(ctx context.Context, request RegulatorRequest) (RegulatorResponse, pkgErrors.Error)
 	AddClassificationRegulator(ctx context.Context, request ClassificationRegulatorRequest) (ClassificationRegulatorResponse, pkgErrors.Error)
+	AddDisclosureBodyPurpose(ctx context.Context, request BodyPurposeRequest) (BodyPurposeResponse, pkgErrors.Error)
 	AddNatureOfBusiness(ctx context.Context, request NatureOfBusinessRequest) (NatureOfBusinessResponse, pkgErrors.Error)
 	AddDpoTitles(ctx context.Context, request DpoTitleRequest) (DpoTitleResponse, pkgErrors.Error)
 	AddProfessionalQualifications(ctx context.Context, request ProfessionalQualificationRequest) (ProfessionalQualificationResponse, pkgErrors.Error)
@@ -72,6 +73,31 @@ func NewConfigurationsServiceImpl(db *sql.SqlDB, config *config.Config) ServiceI
 type service struct {
 	db     *sql.SqlDB
 	config *config.Config
+}
+
+func (s service) AddDisclosureBodyPurpose(ctx context.Context, request BodyPurposeRequest) (BodyPurposeResponse, pkgErrors.Error) {
+	var disclosureBodyPurpose db.DisclosureBodyPurpose
+	var err error
+	if request.Id == "" {
+		disclosureBodyPurpose, err = s.db.CreateDisclosureBodyPurpose(ctx, db.CreateDisclosureBodyPurposeParams{
+			BodyID:    utils.StringToUUID(request.BodyId),
+			PurposeID: utils.StringToUUID(request.PurposeId),
+		})
+	} else {
+		disclosureBodyPurpose, err = s.db.UpdateDisclosureBodyPurpose(ctx, db.UpdateDisclosureBodyPurposeParams{
+			ID:        utils.StringToUUID(request.Id),
+			BodyID:    utils.StringToUUID(request.BodyId),
+			PurposeID: utils.StringToUUID(request.PurposeId),
+		})
+	}
+	if err != nil {
+		return BodyPurposeResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return BodyPurposeResponse{
+		Id:        disclosureBodyPurpose.ID,
+		BodyId:    disclosureBodyPurpose.BodyID,
+		PurposeId: disclosureBodyPurpose.PurposeID,
+	}, nil
 }
 
 func (s service) AdequacyAssessmentSections(ctx context.Context, request httpRequests.PagedRequest) ([]AdequacyAssessmentSectionResponse, pkgErrors.Error) {

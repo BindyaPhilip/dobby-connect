@@ -39,6 +39,7 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.Post(group, "/data-to-be-collected", httpEncoders.EndpointHandler(svc.AddDataCollections))
 	_transport.Post(group, "/data-disclosure-bodies", httpEncoders.EndpointHandler(svc.AddDisclosureBody))
 	_transport.Post(group, "/data-disclosure-purposes", httpEncoders.EndpointHandler(svc.AddDisclosurePurpose))
+	_transport.Post(group, "/data-disclosure-body-purposes", httpEncoders.EndpointHandler(svc.AddDisclosureBodyPurpose))
 	_transport.Post(group, "/laws-for-data-collection", httpEncoders.EndpointHandler(svc.AddLawsForDataCollection))
 	_transport.Post(group, "/breach-types", httpEncoders.EndpointHandler(svc.AddBreachType))
 
