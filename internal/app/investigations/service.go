@@ -75,6 +75,14 @@ func (s service) SubmitDppReport(ctx context.Context, request ReportRequest) (st
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
+
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     app.ID,
+		Status: utils.ApplicationStatusUnderReview,
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
 	err = tx.Commit(ctx)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
