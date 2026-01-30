@@ -22,6 +22,26 @@ type BreachResponse struct {
 	UpdatedAt         string      `json:"updatedAt"`
 }
 
+type BreachUnderInvestigationResponse struct {
+	ID                uuid.UUID   `json:"id"`
+	TrackingNumber    string      `json:"trackingNumber"`
+	ApplicationID     uuid.UUID   `json:"applicationId"`
+	ApplicationStatus string      `json:"applicationStatus"`
+	RegistryID        uuid.UUID   `json:"registryId,omitempty"`
+	Handlers          interface{} `json:"handlers,omitempty"`
+	Name              string      `json:"name"`
+	Email             string      `json:"email"`
+	Address           string      `json:"address"`
+	Phone             string      `json:"phone"`
+	Gravity           float64     `json:"gravity"`
+	VillageID         uuid.UUID   `json:"villageId"`
+	Comment           string      `json:"comment"`
+	DppComment        string      `json:"dppComment"`
+	DppReportFilename string      `json:"dppReportFilename"`
+	CreatedAt         string      `json:"createdAt"`
+	UpdatedAt         string      `json:"updatedAt"`
+}
+
 type GetBreachDetailsAndSubjectsResponse struct {
 	TrackingNumber        string                             `json:"trackingNumber"`
 	BreachDate            string                             `json:"breachDate"`

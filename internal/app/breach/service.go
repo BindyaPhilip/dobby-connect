@@ -45,6 +45,7 @@ type BreachServiceImpl interface {
 	GetBreachConsequenceTypes(ctx context.Context, request httpRequests.PagedRequest) ([]BreachConsequenceTypeResponse, pkgError.Error)
 	GetBreaches(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetUserBreaches(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	ListBreachesUnderInvestigation(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	Submit(ctx context.Context, request SubmitBreachRequest) (string, pkgError.Error)
 }
 
@@ -649,6 +650,13 @@ func (s service) validateDataOption(ctx context.Context, category utils.SingleDa
 
 	return dataCollection, nil
 }
+func (s service) GetUserBreaches(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return httpRequests.Pagination{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+	return s.FilterBreaches(ctx, user.ID(), request)
+}
 
 func (s service) GetBreaches(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 	return s.FilterBreaches(ctx, uuid.Nil, request)
@@ -738,13 +746,88 @@ func (s service) FilterBreaches(ctx context.Context, userId uuid.UUID, request h
 
 	return pagination, nil
 }
+func (s service) ListBreachesUnderInvestigation(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	pagination := httpRequests.Pagination{}
 
-func (s service) GetUserBreaches(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil {
-		return httpRequests.Pagination{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
 	}
-	return s.FilterBreaches(ctx, user.ID(), request)
+
+	if limit < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
+	}
+
+	pagination.Page = int(page)
+	pagination.Limit = int(limit)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.CountBreachesUnderInvestigation(ctx, db.CountBreachesUnderInvestigationParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		StartDate: startDate,
+		EndDate:   endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListBreachesUnderInvestigation(ctx, db.ListBreachesUnderInvestigationParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		StartDate: startDate,
+		EndDate:   endDate,
+		Limit:     limit,
+		Offset:    (page - 1) * limit,
+	})
+
+	if err != nil {
+		return pagination, pkgError.SQLError[any](err, nil)
+	}
+
+	res := make([]BreachUnderInvestigationResponse, 0)
+
+	for _, item := range data {
+		res = append(res, BreachUnderInvestigationResponse{
+			ID:                item.ID,
+			TrackingNumber:    item.TrackingNumber,
+			ApplicationID:     item.ApplicationID,
+			ApplicationStatus: item.ApplicationStatus,
+			RegistryID:        item.RegistryID,
+			Handlers:          item.Handlers,
+			Gravity:           item.Gravity,
+			Name:              item.Name,
+			Email:             item.Email,
+			Phone:             item.Phone,
+			Address:           item.StreetAddress,
+			VillageID:         item.VillageID,
+			DppComment:        utils.SQLNullStringToString(item.DppComment),
+			Comment:           utils.SQLNullStringToString(item.Comment),
+			DppReportFilename: utils.SQLNullStringToString(item.DppReportFilename),
+			CreatedAt:         item.ApplicationCreatedAt.Format(time.DateTime),
+			UpdatedAt:         item.ApplicationUpdatedAt.Format(time.DateTime),
+		})
+	}
+
+	pagination.Rows = res
+
+	return pagination, nil
 }
 
 func (s service) Submit(ctx context.Context, request SubmitBreachRequest) (string, pkgError.Error) {

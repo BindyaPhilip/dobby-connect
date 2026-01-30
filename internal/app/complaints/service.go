@@ -5,9 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"github.com/govnet-pdpo/pdpo-core-api/auth"
 	"math"
 	"time"
+
+	"github.com/govnet-pdpo/pdpo-core-api/auth"
 
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
 
@@ -40,6 +41,7 @@ type ComplaintsServiceImpl interface {
 	Submit(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error)
 	ListUserComplaints(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	ListComplaints(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	ListComplaintsUnderInvestigation(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	EscalateComplaint(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error)
 }
 
@@ -589,6 +591,7 @@ func (s service) ListUserComplaints(ctx context.Context, request httpRequests.Pa
 	}
 	return s.filterComplaints(ctx, user.ID(), request)
 }
+
 func (s service) filterComplaints(ctx context.Context, userId uuid.UUID, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 
 	pagination := httpRequests.Pagination{}
@@ -665,6 +668,90 @@ func (s service) filterComplaints(ctx context.Context, userId uuid.UUID, request
 			PersonLastName:    c.LastName,
 			PersonEmail:       c.PersonEmail,
 			PersonPhone:       c.PersonPhone,
+			CreatedAt:         c.ComplaintCreatedAt.Format(time.DateTime),
+			UpdatedAt:         c.ComplaintUpdatedAt.Format(time.DateTime),
+		})
+	}
+
+	pagination.Rows = res
+
+	return pagination, nil
+}
+func (s service) ListComplaintsUnderInvestigation(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+
+	pagination := httpRequests.Pagination{}
+
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
+	}
+
+	if limit < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
+	}
+
+	pagination.Page = int(page)
+	pagination.Limit = int(limit)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.CountComplaintsUnderInvestigation(ctx, db.CountComplaintsUnderInvestigationParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		StartDate: startDate,
+		EndDate:   endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListComplaintsUnderInvestigation(ctx, db.ListComplaintsUnderInvestigationParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		StartDate: startDate,
+		EndDate:   endDate,
+		Limit:     limit,
+		Offset:    (page - 1) * limit,
+	})
+
+	if err != nil {
+		return pagination, pkgError.SQLError[any](err, nil)
+	}
+
+	res := make([]ListComplaintsUnderInvestigationResponse, 0)
+
+	for _, c := range data {
+		res = append(res, ListComplaintsUnderInvestigationResponse{
+			ID:                c.ComplaintID,
+			ApplicationID:     c.ApplicationID,
+			TrackingNumber:    c.TrackingNumber,
+			ApplicationStatus: c.ApplicationStatus,
+			ComplaintType:     c.ComplaintType,
+			OrganizationName:  c.OrganizationName,
+			OrganizationEmail: utils.SQLNullStringToString(c.OrganizationEmail),
+			Handlers:          c.Handlers,
+			PersonFirstName:   c.FirstName,
+			PersonLastName:    c.LastName,
+			PersonEmail:       c.PersonEmail,
+			PersonPhone:       c.PersonPhone,
+			DppComment:        utils.SQLNullStringToString(c.DppComment),
+			Comment:           utils.SQLNullStringToString(c.Comment),
+			DppReportFilename: utils.SQLNullStringToString(c.DppReportFilename),
 			CreatedAt:         c.ComplaintCreatedAt.Format(time.DateTime),
 			UpdatedAt:         c.ComplaintUpdatedAt.Format(time.DateTime),
 		})

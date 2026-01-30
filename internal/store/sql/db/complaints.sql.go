@@ -79,6 +79,63 @@ func (q *Queries) CountComplaints(ctx context.Context, arg CountComplaintsParams
 	return total, err
 }
 
+const countComplaintsUnderInvestigation = `-- name: CountComplaintsUnderInvestigation :one
+SELECT COUNT(*) AS total
+FROM complaints c
+         JOIN applications a ON a.id = c.application_id
+         JOIN investigations ig ON ig.application_id = c.application_id
+         JOIN person_making_complaint pmc ON pmc.complaint_id = c.id
+
+WHERE (NOT COALESCE($1::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               a.type,
+               a.status,
+               pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
+       ) ILIKE '%' || $2::text || '%'
+    )
+  AND (
+    (NOT COALESCE($3::boolean, false)
+        OR (
+         a.status = $4
+         ))
+    )
+  AND (NOT COALESCE($5::boolean, false)
+    OR (
+           c.organization_id = $6
+           ))
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR c.created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR c.created_at <= $8::timestamp)
+`
+
+type CountComplaintsUnderInvestigationParams struct {
+	HasSearch         bool          `json:"hasSearch"`
+	Search            string        `json:"search"`
+	HasStatus         bool          `json:"hasStatus"`
+	Status            string        `json:"status"`
+	HasOrganizationID bool          `json:"hasOrganizationId"`
+	OrganizationID    uuid.NullUUID `json:"organizationId"`
+	StartDate         time.Time     `json:"startDate"`
+	EndDate           time.Time     `json:"endDate"`
+}
+
+func (q *Queries) CountComplaintsUnderInvestigation(ctx context.Context, arg CountComplaintsUnderInvestigationParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countComplaintsUnderInvestigation,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.HasOrganizationID,
+		arg.OrganizationID,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
+}
+
 const createComplaintDataCollection = `-- name: CreateComplaintDataCollection :one
 INSERT INTO complaint_data_collections (complaint_id,
                                         data_collection_id,
@@ -638,6 +695,128 @@ func (q *Queries) ListComplaints(ctx context.Context, arg ListComplaintsParams) 
 			&i.LastName,
 			&i.PersonEmail,
 			&i.PersonPhone,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listComplaintsUnderInvestigation = `-- name: ListComplaintsUnderInvestigation :many
+SELECT c.id                           AS complaint_id,
+       a.id                           AS application_id,
+       a.tracking_number,
+       get_application_handlers(a.id) AS handlers,
+       a.status                       AS application_status,
+       c.created_at                   AS complaint_created_at,
+       c.updated_at                   AS complaint_updated_at,
+       c.organization_name,
+       c.organization_email,
+       c.complaint_type,
+       pmc.first_name,
+       pmc.last_name,
+       pmc.email_address              AS person_email,
+       pmc.phone_number               AS person_phone,
+       ig.comment,
+       ig.dpp_comment,
+       ig.dpp_report_filename
+FROM complaints c
+         JOIN applications a ON a.id = c.application_id
+         JOIN investigations ig ON ig.application_id = c.application_id
+         JOIN person_making_complaint pmc ON pmc.complaint_id = c.id
+
+WHERE (NOT COALESCE($3::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               a.type,
+               a.status,
+               pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
+       ) ILIKE '%' || $4::text || '%'
+    )
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         a.status = $6
+         ))
+    )
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR c.created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR c.created_at <= $8::timestamp)
+ORDER BY a.created_at DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListComplaintsUnderInvestigationParams struct {
+	Limit     int32     `json:"limit"`
+	Offset    int32     `json:"offset"`
+	HasSearch bool      `json:"hasSearch"`
+	Search    string    `json:"search"`
+	HasStatus bool      `json:"hasStatus"`
+	Status    string    `json:"status"`
+	StartDate time.Time `json:"startDate"`
+	EndDate   time.Time `json:"endDate"`
+}
+
+type ListComplaintsUnderInvestigationRow struct {
+	ComplaintID        uuid.UUID      `json:"complaintId"`
+	ApplicationID      uuid.UUID      `json:"applicationId"`
+	TrackingNumber     string         `json:"trackingNumber"`
+	Handlers           pgtype.JSONB   `json:"handlers"`
+	ApplicationStatus  string         `json:"applicationStatus"`
+	ComplaintCreatedAt time.Time      `json:"complaintCreatedAt"`
+	ComplaintUpdatedAt time.Time      `json:"complaintUpdatedAt"`
+	OrganizationName   string         `json:"organizationName"`
+	OrganizationEmail  sql.NullString `json:"organizationEmail"`
+	ComplaintType      ComplaintType  `json:"complaintType"`
+	FirstName          string         `json:"firstName"`
+	LastName           string         `json:"lastName"`
+	PersonEmail        string         `json:"personEmail"`
+	PersonPhone        string         `json:"personPhone"`
+	Comment            sql.NullString `json:"comment"`
+	DppComment         sql.NullString `json:"dppComment"`
+	DppReportFilename  sql.NullString `json:"dppReportFilename"`
+}
+
+func (q *Queries) ListComplaintsUnderInvestigation(ctx context.Context, arg ListComplaintsUnderInvestigationParams) ([]ListComplaintsUnderInvestigationRow, error) {
+	rows, err := q.db.Query(ctx, listComplaintsUnderInvestigation,
+		arg.Limit,
+		arg.Offset,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListComplaintsUnderInvestigationRow
+	for rows.Next() {
+		var i ListComplaintsUnderInvestigationRow
+		if err := rows.Scan(
+			&i.ComplaintID,
+			&i.ApplicationID,
+			&i.TrackingNumber,
+			&i.Handlers,
+			&i.ApplicationStatus,
+			&i.ComplaintCreatedAt,
+			&i.ComplaintUpdatedAt,
+			&i.OrganizationName,
+			&i.OrganizationEmail,
+			&i.ComplaintType,
+			&i.FirstName,
+			&i.LastName,
+			&i.PersonEmail,
+			&i.PersonPhone,
+			&i.Comment,
+			&i.DppComment,
+			&i.DppReportFilename,
 		); err != nil {
 			return nil, err
 		}

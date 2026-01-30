@@ -31,6 +31,8 @@ const (
 	ApplicationStatusApproved           string = "APPROVED"
 	ApplicationStatusUnderReview        string = "UNDER_REVIEW"
 	ApplicationStatusReviewed           string = "REVIEWED"
+	ApplicationStatusEscalatedToDpp     string = "ESCALATED_TO_DPP"
+	ApplicationStatusEscalatedToCID     string = "ESCALATED_TO_CID"
 	ApplicationStatusQueried            string = "QUERIED"
 )
 

@@ -348,7 +348,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 				return "", pkgError.SQLError[any](fmt.Errorf("failed to create recommendation: %w", err), nil)
 			}
 		}
-	} else if app.Type == db.ApplicationTypeCOMPLAINT {
+	} else if app.Type == db.ApplicationTypeCOMPLAINT && !request.EscalateDpp {
 		complaint, err := qtx.GetComplaintByApplicationID(ctx, app.ID)
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.New("complaint not found"), request)
@@ -362,20 +362,20 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			return "", pkgError.ValidationError[ApprovalRequest](errors.New("Letter content is required for complaint approval"), request)
 		}
 	}
-
-	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-		ApplicationID: app.ID,
-		Status:        utils.ApplicationStatusApproved,
-		Type:          string(task.Type),
-		Level:         task.ApprovalLevel,
-		Data:          data,
-		UserID:        user.ID(),
-		Description:   utils.StringToNullString(request.Comment),
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to create status history"), request)
+	if !request.EscalateDpp {
+		_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+			ApplicationID: app.ID,
+			Status:        utils.ApplicationStatusApproved,
+			Type:          string(task.Type),
+			Level:         task.ApprovalLevel,
+			Data:          data,
+			UserID:        user.ID(),
+			Description:   utils.StringToNullString(request.Comment),
+		})
+		if err != nil {
+			return "", pkgError.SQLError[any](fmt.Errorf("failed to create status history"), request)
+		}
 	}
-
 	if task.Type != db.ApplicationTaskQueueTypeDIRECTOR {
 		if task.ApprovalLevel == 1 {
 			_, err := qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
@@ -729,6 +729,9 @@ func (s service) GetLatestQueryResponse(ctx context.Context, request httpRequest
 }
 
 func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
+	if request.EscalateDpp {
+		return s.escalateToDpp(ctx, qtx, app, request)
+	}
 	signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
 	if err != nil {
 		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)
@@ -857,8 +860,28 @@ func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.U
 	return nil
 }
 
+func (s service) escalateToDpp(ctx context.Context, qtx *db.Queries, app db.Application, request ApprovalRequest) pkgError.Error {
+	_, err := qtx.CreateInvestigation(ctx, db.CreateInvestigationParams{
+		ApplicationID: app.ID,
+		Comment:       utils.StringToNullString(request.Comment),
+	})
+	if err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("failed to create investigation"), request)
+	}
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     app.ID,
+		Status: utils.ApplicationStatusEscalatedToDpp,
+	})
+	if err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
+	}
+	return nil
+}
 func (s service) approveComplaint(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
 	// Load signature
+	if request.EscalateDpp {
+		return s.escalateToDpp(ctx, qtx, app, request)
+	}
 	signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
 	if err != nil {
 		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)

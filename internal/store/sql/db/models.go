@@ -1401,6 +1401,16 @@ type InformationCenterResource struct {
 	IsPublished bool                          `json:"isPublished"`
 }
 
+type Investigation struct {
+	ID                uuid.UUID      `json:"id"`
+	ApplicationID     uuid.UUID      `json:"applicationId"`
+	Comment           sql.NullString `json:"comment"`
+	DppComment        sql.NullString `json:"dppComment"`
+	DppReportFilename sql.NullString `json:"dppReportFilename"`
+	CreatedAt         time.Time      `json:"createdAt"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
+}
+
 type LawsForDataCollection struct {
 	ID          uuid.UUID      `json:"id"`
 	Name        string         `json:"name"`

@@ -7186,7 +7186,7 @@
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_app_configurations.DataDisclosurePersonBodyResponse"
+                                "$ref": "#/definitions/internal_app_configurations.DisclosureBodyResponse"
                             }
                         }
                     },
@@ -7228,7 +7228,7 @@
                     "200": {
                         "description": "Created/updated data disclosure body",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_configurations.DataDisclosurePersonBodyResponse"
+                            "$ref": "#/definitions/internal_app_configurations.DisclosureBodyResponse"
                         }
                     },
                     "500": {
@@ -7276,7 +7276,7 @@
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_app_configurations.DataDisclosurePurposeResponse"
+                                "$ref": "#/definitions/internal_app_configurations.DisclosurePurposeResponse"
                             }
                         }
                     },
@@ -7310,7 +7310,7 @@
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_configurations.DataDisclosurePurposeRequest"
+                            "$ref": "#/definitions/internal_app_configurations.DisclosurePurposeRequest"
                         }
                     }
                 ],
@@ -7318,7 +7318,7 @@
                     "200": {
                         "description": "Created/updated data disclosure purpose",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_configurations.DataDisclosurePurposeResponse"
+                            "$ref": "#/definitions/internal_app_configurations.DisclosurePurposeResponse"
                         }
                     },
                     "500": {
@@ -13914,6 +13914,9 @@
                 "decision": {
                     "$ref": "#/definitions/internal_app_application_queue.Decision"
                 },
+                "escalateDpp": {
+                    "type": "boolean"
+                },
                 "recommendations": {
                     "type": "array",
                     "items": {
@@ -16287,45 +16290,6 @@
                 }
             }
         },
-        "internal_app_configurations.DataDisclosurePersonBodyResponse": {
-            "type": "object",
-            "properties": {
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_configurations.DataDisclosurePurposeRequest": {
-            "type": "object",
-            "properties": {
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_configurations.DataDisclosurePurposeResponse": {
-            "type": "object",
-            "properties": {
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                }
-            }
-        },
         "internal_app_configurations.DataToBeCollectedRequest": {
             "type": "object",
             "properties": {
@@ -16375,6 +16339,45 @@
                     "type": "string"
                 },
                 "selectionType": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_configurations.DisclosureBodyResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_configurations.DisclosurePurposeRequest": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_configurations.DisclosurePurposeResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "name": {
                     "type": "string"
                 },
                 "status": {
@@ -16453,6 +16456,9 @@
         "internal_app_configurations.NatureOfBusinessRequest": {
             "type": "object",
             "properties": {
+                "classificationId": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -16464,6 +16470,12 @@
         "internal_app_configurations.NatureOfBusinessResponse": {
             "type": "object",
             "properties": {
+                "classification": {
+                    "type": "string"
+                },
+                "classificationId": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -17984,6 +17996,9 @@
                 "organizationName": {
                     "type": "string"
                 },
+                "otherNatureOfBusiness": {
+                    "type": "string"
+                },
                 "phone": {
                     "type": "string"
                 },
@@ -17991,6 +18006,9 @@
                     "type": "string"
                 },
                 "registrationNumber": {
+                    "type": "string"
+                },
+                "secondaryRegulatorId": {
                     "type": "string"
                 },
                 "streetAddress": {
@@ -18090,10 +18108,16 @@
                 "natureOfBusinessId": {
                     "type": "string"
                 },
+                "otherNatureOfBusiness": {
+                    "type": "string"
+                },
                 "phone": {
                     "type": "string"
                 },
                 "primaryRegulatorId": {
+                    "type": "string"
+                },
+                "secondaryRegulatorId": {
                     "type": "string"
                 },
                 "streetAddress": {
@@ -18204,6 +18228,9 @@
                     "type": "string"
                 },
                 "organizationName": {
+                    "type": "string"
+                },
+                "otherNatureOfBusiness": {
                     "type": "string"
                 },
                 "phone": {

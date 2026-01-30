@@ -481,6 +481,8 @@ definitions:
         type: string
       decision:
         $ref: '#/definitions/internal_app_application_queue.Decision'
+      escalateDpp:
+        type: boolean
       recommendations:
         items:
           $ref: '#/definitions/internal_app_application_queue.Recommendation'
@@ -2037,31 +2039,6 @@ definitions:
       name:
         type: string
     type: object
-  internal_app_configurations.DataDisclosurePersonBodyResponse:
-    properties:
-      id:
-        type: string
-      name:
-        type: string
-      status:
-        type: string
-    type: object
-  internal_app_configurations.DataDisclosurePurposeRequest:
-    properties:
-      id:
-        type: string
-      name:
-        type: string
-    type: object
-  internal_app_configurations.DataDisclosurePurposeResponse:
-    properties:
-      id:
-        type: string
-      name:
-        type: string
-      status:
-        type: string
-    type: object
   internal_app_configurations.DataToBeCollectedRequest:
     properties:
       description:
@@ -2095,6 +2072,31 @@ definitions:
       scope:
         type: string
       selectionType:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.DisclosureBodyResponse:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_app_configurations.DisclosurePurposeRequest:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_app_configurations.DisclosurePurposeResponse:
+    properties:
+      id:
+        type: string
+      name:
         type: string
       status:
         type: string
@@ -2145,6 +2147,8 @@ definitions:
     type: object
   internal_app_configurations.NatureOfBusinessRequest:
     properties:
+      classificationId:
+        type: string
       id:
         type: string
       name:
@@ -2152,6 +2156,10 @@ definitions:
     type: object
   internal_app_configurations.NatureOfBusinessResponse:
     properties:
+      classification:
+        type: string
+      classificationId:
+        type: string
       id:
         type: string
       name:
@@ -3148,11 +3156,15 @@ definitions:
         type: string
       organizationName:
         type: string
+      otherNatureOfBusiness:
+        type: string
       phone:
         type: string
       primaryRegulatorId:
         type: string
       registrationNumber:
+        type: string
+      secondaryRegulatorId:
         type: string
       streetAddress:
         type: string
@@ -3220,9 +3232,13 @@ definitions:
         type: string
       natureOfBusinessId:
         type: string
+      otherNatureOfBusiness:
+        type: string
       phone:
         type: string
       primaryRegulatorId:
+        type: string
+      secondaryRegulatorId:
         type: string
       streetAddress:
         type: string
@@ -3297,6 +3313,8 @@ definitions:
       natureOfBusinessId:
         type: string
       organizationName:
+        type: string
+      otherNatureOfBusiness:
         type: string
       phone:
         type: string
@@ -8141,7 +8159,7 @@ paths:
           description: List of data disclosure bodies
           schema:
             items:
-              $ref: '#/definitions/internal_app_configurations.DataDisclosurePersonBodyResponse'
+              $ref: '#/definitions/internal_app_configurations.DisclosureBodyResponse'
             type: array
         "500":
           description: Internal server error
@@ -8169,7 +8187,7 @@ paths:
         "200":
           description: Created/updated data disclosure body
           schema:
-            $ref: '#/definitions/internal_app_configurations.DataDisclosurePersonBodyResponse'
+            $ref: '#/definitions/internal_app_configurations.DisclosureBodyResponse'
         "500":
           description: Internal server error
           schema:
@@ -8200,7 +8218,7 @@ paths:
           description: List of data disclosure purposes
           schema:
             items:
-              $ref: '#/definitions/internal_app_configurations.DataDisclosurePurposeResponse'
+              $ref: '#/definitions/internal_app_configurations.DisclosurePurposeResponse'
             type: array
         "500":
           description: Internal server error
@@ -8221,14 +8239,14 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_configurations.DataDisclosurePurposeRequest'
+          $ref: '#/definitions/internal_app_configurations.DisclosurePurposeRequest'
       produces:
       - application/json
       responses:
         "200":
           description: Created/updated data disclosure purpose
           schema:
-            $ref: '#/definitions/internal_app_configurations.DataDisclosurePurposeResponse'
+            $ref: '#/definitions/internal_app_configurations.DisclosurePurposeResponse'
         "500":
           description: Internal server error
           schema:
