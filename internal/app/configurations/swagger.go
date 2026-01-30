@@ -196,10 +196,10 @@ func _() {}
 // @Tags			Configurations
 // @Accept			json
 // @Produce		json
-// @Param			search	query		string								false	"Search term"
-// @Param			status	query		string								false	"Status filter"
+// @Param			search	query		string					false	"Search term"
+// @Param			status	query		string					false	"Status filter"
 // @Success		200		{array}		DisclosureBodyResponse	"List of data disclosure bodies"
-// @Failure		500		{object}	map[string]string					"Internal server error"
+// @Failure		500		{object}	map[string]string		"Internal server error"
 // @Router			/configurations/data-disclosure-bodies [get]
 func _() {}
 
@@ -208,9 +208,9 @@ func _() {}
 // @Tags			Configurations
 // @Accept			json
 // @Produce		json
-// @Param			request	body		DataDisclosurePersonBodyRequest		true	"Data disclosure body data"
-// @Success		200		{object}	DisclosureBodyResponse	"Created/updated data disclosure body"
-// @Failure		500		{object}	map[string]string					"Internal server error"
+// @Param			request	body		DataDisclosurePersonBodyRequest	true	"Data disclosure body data"
+// @Success		200		{object}	DisclosureBodyResponse			"Created/updated data disclosure body"
+// @Failure		500		{object}	map[string]string				"Internal server error"
 // @Router			/configurations/data-disclosure-bodies [post]
 func _() {}
 
@@ -219,10 +219,10 @@ func _() {}
 // @Tags			Configurations
 // @Accept			json
 // @Produce		json
-// @Param			search	query		string							false	"Search term"
-// @Param			status	query		string							false	"Status filter"
+// @Param			search	query		string						false	"Search term"
+// @Param			status	query		string						false	"Status filter"
 // @Success		200		{array}		DisclosurePurposeResponse	"List of data disclosure purposes"
-// @Failure		500		{object}	map[string]string				"Internal server error"
+// @Failure		500		{object}	map[string]string			"Internal server error"
 // @Router			/configurations/data-disclosure-purposes [get]
 func _() {}
 
@@ -233,7 +233,7 @@ func _() {}
 // @Produce		json
 // @Param			request	body		DisclosurePurposeRequest	true	"Data disclosure purpose data"
 // @Success		200		{object}	DisclosurePurposeResponse	"Created/updated data disclosure purpose"
-// @Failure		500		{object}	map[string]string				"Internal server error"
+// @Failure		500		{object}	map[string]string			"Internal server error"
 // @Router			/configurations/data-disclosure-purposes [post]
 func _() {}
 
