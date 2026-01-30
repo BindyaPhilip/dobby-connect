@@ -2165,12 +2165,12 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 		Changes: []utils.ChangeMade{},
 	}
 
-	oldBodies, err := qtx.ListDataDisclosureBodyAndPurposesByRegistrationID(ctx, oldRegistration.ID)
+	oldBodies, err := qtx.ListRegistrationDisclosuresByRegistrationID(ctx, oldRegistration.ID)
 	if err != nil && !strings.Contains(err.Error(), "no rows in result set") {
 		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
 	}
 
-	newBodies, err := qtx.ListDataDisclosureBodyAndPurposesByRegistrationID(ctx, registration.ID)
+	newBodies, err := qtx.ListRegistrationDisclosuresByRegistrationID(ctx, registration.ID)
 	if err != nil && !strings.Contains(err.Error(), "no rows in result set") {
 		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
 	}

@@ -19,6 +19,7 @@ type ServiceImp interface {
 	DeleteClassifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	Classifications(ctx context.Context, request httpRequests.PagedRequest) ([]ClassificationResponse, pkgErrors.Error)
 	ClassificationsRegulators(ctx context.Context, request ClassificationRegulatorFilter) ([]ClassificationRegulatorResponse, pkgErrors.Error)
+	DataDisclosureBodyPurposes(ctx context.Context, request DisclosureBodyPurposeFilter) ([]BodyPurposeResponse, pkgErrors.Error)
 	Regulators(ctx context.Context, request httpRequests.PagedRequest) ([]RegulatorResponse, pkgErrors.Error)
 	DeleteRegulators(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	NatureOfBusiness(ctx context.Context, request NatureOfBusinessFilter) ([]NatureOfBusinessResponse, pkgErrors.Error)
@@ -38,10 +39,10 @@ type ServiceImp interface {
 	DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	DeleteBreachType(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	DeleteLawsForDataCollection(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
-	DataDisclosurePersonBodies(ctx context.Context, request httpRequests.PagedRequest) ([]DataDisclosurePersonBodyResponse, pkgErrors.Error)
+	DataDisclosureBodies(ctx context.Context, request httpRequests.PagedRequest) ([]DisclosureBodyResponse, pkgErrors.Error)
 	DeleteDataDisclosurePersonBodies(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
-	DataDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) ([]DataDisclosurePurposeResponse, pkgErrors.Error)
-	DeleteDataDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
+	DataDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) ([]DisclosurePurposeResponse, pkgErrors.Error)
+	DeleteDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 
 	AddClassifications(ctx context.Context, request ClassificationsRequest) (ClassificationResponse, pkgErrors.Error)
 	AddRegulators(ctx context.Context, request RegulatorRequest) (RegulatorResponse, pkgErrors.Error)
@@ -52,9 +53,9 @@ type ServiceImp interface {
 	AddProfessionalCertifications(ctx context.Context, request ProfessionalCertificationRequest) (ProfessionalCertificationResponse, pkgErrors.Error)
 	AddProfessionalMemberships(ctx context.Context, request ProfessionalMembershipRequest) (ProfessionalMembershipResponse, pkgErrors.Error)
 	AddDataCollections(ctx context.Context, request DataToBeCollectedRequest) (DataToBeCollectedResponse, pkgErrors.Error)
-	AddDataDisclosurePersonBodies(ctx context.Context, request DataDisclosurePersonBodyRequest) (DataDisclosurePersonBodyResponse, pkgErrors.Error)
+	AddDisclosureBody(ctx context.Context, request DataDisclosurePersonBodyRequest) (DisclosureBodyResponse, pkgErrors.Error)
 	AddLawsForDataCollection(ctx context.Context, request LawsForDataCollectionRequest) (LawsForDataCollectionResponse, pkgErrors.Error)
-	AddDataDisclosurePurposes(ctx context.Context, request DataDisclosurePurposeRequest) (DataDisclosurePurposeResponse, pkgErrors.Error)
+	AddDisclosurePurpose(ctx context.Context, request DisclosurePurposeRequest) (DisclosurePurposeResponse, pkgErrors.Error)
 	AddBreachType(ctx context.Context, request BreachTypeRequest) (BreachTypeResponse, pkgErrors.Error)
 
 	DpiaRisks(ctx context.Context, request httpRequests.PagedRequest) ([]DpiaRiskResponse, pkgErrors.Error)
@@ -522,7 +523,7 @@ func (s service) DeleteDataDisclosurePersonBodies(ctx context.Context, request h
 	return "Could not delete, status updated", nil
 }
 
-func (s service) DeleteDataDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+func (s service) DeleteDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
 
 	idString := request.Query.(string)
 	if idString == "" {
@@ -530,7 +531,7 @@ func (s service) DeleteDataDisclosurePurposes(ctx context.Context, request httpR
 	}
 
 	id := utils.StringToUUID(idString)
-	_, err := s.db.GetDataDisclosurePurpose(ctx, id)
+	_, err := s.db.GetDisclosurePurpose(ctx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return "", pkgErrors.ValidationError[any](errors.New("Data disclosure purpose does not exist "), idString)
@@ -538,12 +539,12 @@ func (s service) DeleteDataDisclosurePurposes(ctx context.Context, request httpR
 		return "", pkgErrors.ValidationError[any](err, idString)
 	}
 
-	err = s.db.DeleteDataDisclosurePurpose(ctx, id)
+	err = s.db.DeleteDisclosurePurpose(ctx, id)
 	if err == nil {
 		return "Deleted successfully", nil
 	}
 
-	_, err = s.db.UpdateDataDisclosurePurposeStatus(ctx, db.UpdateDataDisclosurePurposeStatusParams{
+	_, err = s.db.UpdateDisclosurePurposeStatus(ctx, db.UpdateDisclosurePurposeStatusParams{
 		Status: utils.StatusInActive,
 		ID:     id,
 	})
@@ -854,24 +855,24 @@ func (s service) AddDataCollections(ctx context.Context, request DataToBeCollect
 	}, nil
 }
 
-func (s service) AddDataDisclosurePersonBodies(ctx context.Context, request DataDisclosurePersonBodyRequest) (DataDisclosurePersonBodyResponse, pkgErrors.Error) {
-	var body db.DataDisclosurePersonBody
+func (s service) AddDisclosureBody(ctx context.Context, request DataDisclosurePersonBodyRequest) (DisclosureBodyResponse, pkgErrors.Error) {
+	var body db.DisclosureBody
 	var err error
 	if request.Id == "" {
-		body, err = s.db.CreateDataDisclosurePersonBody(ctx, db.CreateDataDisclosurePersonBodyParams{
+		body, err = s.db.CreateDisclosureBody(ctx, db.CreateDisclosureBodyParams{
 			Name:   request.Name,
 			Status: "ACTIVE",
 		})
 	} else {
-		body, err = s.db.UpdateDataDisclosurePersonBody(ctx, db.UpdateDataDisclosurePersonBodyParams{
+		body, err = s.db.UpdateDisclosureBody(ctx, db.UpdateDisclosureBodyParams{
 			ID:   utils.StringToUUID(request.Id),
 			Name: request.Name,
 		})
 	}
 	if err != nil {
-		return DataDisclosurePersonBodyResponse{}, nil
+		return DisclosureBodyResponse{}, nil
 	}
-	return DataDisclosurePersonBodyResponse{
+	return DisclosureBodyResponse{
 		Id:     body.ID,
 		Name:   body.Name,
 		Status: body.Status,
@@ -898,24 +899,24 @@ func (s service) AddLawsForDataCollection(ctx context.Context, request LawsForDa
 	}, nil
 }
 
-func (s service) AddDataDisclosurePurposes(ctx context.Context, request DataDisclosurePurposeRequest) (DataDisclosurePurposeResponse, pkgErrors.Error) {
-	var disclosurePurpose db.DataDisclosurePurpose
+func (s service) AddDisclosurePurpose(ctx context.Context, request DisclosurePurposeRequest) (DisclosurePurposeResponse, pkgErrors.Error) {
+	var disclosurePurpose db.DisclosurePurpose
 	var err error
 	if request.Id == "" {
-		disclosurePurpose, err = s.db.CreateDataDisclosurePurpose(ctx, db.CreateDataDisclosurePurposeParams{
+		disclosurePurpose, err = s.db.CreateDisclosurePurpose(ctx, db.CreateDisclosurePurposeParams{
 			Name:   request.Name,
 			Status: "Active",
 		})
 	} else {
-		disclosurePurpose, err = s.db.UpdateDataDisclosurePurpose(ctx, db.UpdateDataDisclosurePurposeParams{
+		disclosurePurpose, err = s.db.UpdateDisclosurePurpose(ctx, db.UpdateDisclosurePurposeParams{
 			ID:   utils.StringToUUID(request.Id),
 			Name: request.Name,
 		})
 	}
 	if err != nil {
-		return DataDisclosurePurposeResponse{}, nil
+		return DisclosurePurposeResponse{}, nil
 	}
-	return DataDisclosurePurposeResponse{
+	return DisclosurePurposeResponse{
 		Id:     disclosurePurpose.ID,
 		Name:   disclosurePurpose.Name,
 		Status: disclosurePurpose.Status,
@@ -1151,6 +1152,32 @@ func (s service) ClassificationsRegulators(ctx context.Context, request Classifi
 	return response, nil
 }
 
+func (s service) DataDisclosureBodyPurposes(ctx context.Context, request DisclosureBodyPurposeFilter) ([]BodyPurposeResponse, pkgErrors.Error) {
+	data, err := s.db.ListDisclosureBodyPurposes(ctx, db.ListDisclosureBodyPurposesParams{
+		HasBodyID: request.BodyId != "",
+		BodyID:    utils.StringToUUID(request.BodyId),
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return []BodyPurposeResponse{}, nil
+		}
+		return nil, pkgErrors.SQLError[any](err, nil)
+	}
+
+	response := make([]BodyPurposeResponse, 0)
+	for _, d := range data {
+		response = append(response, BodyPurposeResponse{
+			Id:          d.ID,
+			BodyId:      d.BodyID,
+			PurposeId:   d.PurposeID,
+			BodyName:    d.BodyName,
+			PurposeName: d.PurposeName,
+		})
+	}
+
+	return response, nil
+}
+
 func (s service) Regulators(ctx context.Context, request httpRequests.PagedRequest) ([]RegulatorResponse, pkgErrors.Error) {
 	data, err := s.db.ListRegulators(ctx)
 	if err != nil {
@@ -1201,19 +1228,19 @@ func (s service) NatureOfBusiness(ctx context.Context, request NatureOfBusinessF
 	return response, nil
 }
 
-func (s service) DataDisclosurePersonBodies(ctx context.Context, request httpRequests.PagedRequest) ([]DataDisclosurePersonBodyResponse, pkgErrors.Error) {
-	data, err := s.db.ListDataDisclosurePersonBodies(ctx)
+func (s service) DataDisclosureBodies(ctx context.Context, request httpRequests.PagedRequest) ([]DisclosureBodyResponse, pkgErrors.Error) {
+	data, err := s.db.ListDisclosureBodies(ctx)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return make([]DataDisclosurePersonBodyResponse, 0), nil
+			return make([]DisclosureBodyResponse, 0), nil
 		}
 
 		return nil, pkgErrors.SQLError[any](err, nil)
 	}
 
-	response := make([]DataDisclosurePersonBodyResponse, 0)
+	response := make([]DisclosureBodyResponse, 0)
 	for _, d := range data {
-		response = append(response, DataDisclosurePersonBodyResponse{
+		response = append(response, DisclosureBodyResponse{
 			Id:     d.ID,
 			Name:   d.Name,
 			Status: d.Status,
@@ -1223,19 +1250,19 @@ func (s service) DataDisclosurePersonBodies(ctx context.Context, request httpReq
 	return response, nil
 }
 
-func (s service) DataDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) ([]DataDisclosurePurposeResponse, pkgErrors.Error) {
-	data, err := s.db.ListDataDisclosurePurposes(ctx)
+func (s service) DataDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) ([]DisclosurePurposeResponse, pkgErrors.Error) {
+	data, err := s.db.ListDisclosurePurposes(ctx)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return make([]DataDisclosurePurposeResponse, 0), nil
+			return make([]DisclosurePurposeResponse, 0), nil
 		}
 
 		return nil, pkgErrors.SQLError[any](err, nil)
 	}
 
-	response := make([]DataDisclosurePurposeResponse, 0)
+	response := make([]DisclosurePurposeResponse, 0)
 	for _, d := range data {
-		response = append(response, DataDisclosurePurposeResponse{
+		response = append(response, DisclosurePurposeResponse{
 			Id:     d.ID,
 			Name:   d.Name,
 			Status: d.Status,

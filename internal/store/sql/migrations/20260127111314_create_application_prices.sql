@@ -12,7 +12,8 @@ INSERT INTO application_pricing (application_type, price)
 VALUES
     ('REGISTRATION',           100000.00),
     ('RENEWAL',                100000.00),
-    ('CHANGE_OF_PARTICULARS',  25000.00)
+    ('CHANGE_OF_PARTICULARS',  100000.00),
+    ('DOCUMENT_CERTIFICATION',  25000.00)
 ON CONFLICT (application_type) DO NOTHING;
 -- +goose StatementEnd
 

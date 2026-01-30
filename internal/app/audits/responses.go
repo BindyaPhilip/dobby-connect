@@ -42,6 +42,7 @@ type AuditRowResponse struct {
 	VillageID         uuid.UUID   `json:"villageId"`
 	Handlers          interface{} `json:"handlers"`
 	TrackingNumber    string      `json:"trackingNumber"`
+	ReportFileName    string      `json:"reportFileName"`
 	ApplicationStatus string      `json:"applicationStatus"`
 	CreatedAt         string      `json:"createdAt"`
 	UpdatedAt         string      `json:"updatedAt"`

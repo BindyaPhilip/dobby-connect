@@ -111,18 +111,25 @@ type BreachTypeResponse struct {
 	Status      string    `json:"status"`
 }
 
-type DataDisclosurePersonBodyResponse struct {
+type DisclosureBodyResponse struct {
 	Id     uuid.UUID `json:"id"`
 	Name   string    `json:"name"`
 	Status string    `json:"status"`
 }
 
-type DataDisclosurePurposeResponse struct {
+type DisclosurePurposeResponse struct {
 	Id     uuid.UUID `json:"id"`
 	Name   string    `json:"name"`
 	Status string    `json:"status"`
 }
 
+type BodyPurposeResponse struct {
+	Id          uuid.UUID `json:"id"`
+	BodyId      uuid.UUID `json:"bodyId"`
+	PurposeId   uuid.UUID `json:"purposeId"`
+	BodyName    string    `json:"bodyName"`
+	PurposeName string    `json:"purposeName"`
+}
 type CountryResponse struct {
 	Id   uuid.UUID `json:"id"`
 	Name string    `json:"name"`

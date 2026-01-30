@@ -517,21 +517,22 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 	}
 
 	registration, err := qtx.UpsertRegistration(ctx, db.UpsertRegistrationParams{
-		ApplicationID:        app.ID,
-		Email:                request.Email,
-		Phone:                request.Phone,
-		ClassificationID:     utils.NullUUID(classification.ID),
-		NatureOfBusinessID:   utils.NullUUID(natureOfBusinessId),
-		CountryID:            utils.NullUUID(countryId),
-		Address:              utils.StringToNullString(request.Address),
-		VillageID:            utils.NullUUID(villageId),
-		IsBanking:            request.IsBanking,
-		NationalityID:        utils.NullUUID(nationalityID),
-		StreetAddress:        request.StreetAddress,
-		Category:             utils.StringSliceToJsonB(request.Category),
-		Type:                 db.RegistrationTypeINDIVIDUAL,
-		PrimaryRegulatorID:   utils.NullUUID(primaryRegulatorId),
-		SecondaryRegulatorID: utils.NullUUID(secondaryRegulatorId),
+		ApplicationID:         app.ID,
+		Email:                 request.Email,
+		Phone:                 request.Phone,
+		ClassificationID:      utils.NullUUID(classification.ID),
+		NatureOfBusinessID:    utils.NullUUID(natureOfBusinessId),
+		OtherNatureOfBusiness: utils.StringToNullString(request.OtherNatureOfBusiness),
+		CountryID:             utils.NullUUID(countryId),
+		Address:               utils.StringToNullString(request.Address),
+		VillageID:             utils.NullUUID(villageId),
+		IsBanking:             request.IsBanking,
+		NationalityID:         utils.NullUUID(nationalityID),
+		StreetAddress:         request.StreetAddress,
+		Category:              utils.StringSliceToJsonB(request.Category),
+		Type:                  db.RegistrationTypeINDIVIDUAL,
+		PrimaryRegulatorID:    utils.NullUUID(primaryRegulatorId),
+		SecondaryRegulatorID:  utils.NullUUID(secondaryRegulatorId),
 	})
 
 	if err != nil {
@@ -738,21 +739,22 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 	}
 
 	registration, err := qtx.UpsertRegistration(ctx, db.UpsertRegistrationParams{
-		ApplicationID:        app.ID,
-		Email:                request.Email,
-		Phone:                request.Phone,
-		ClassificationID:     utils.NullUUID(classificationId),
-		NatureOfBusinessID:   utils.NullUUID(natureOfBusinessId),
-		NationalityID:        utils.NullUUID(nationalityID),
-		CountryID:            utils.NullUUID(countryId),
-		Address:              utils.StringToNullString(request.Address),
-		VillageID:            utils.NullUUID(villageId),
-		IsBanking:            request.IsBanking,
-		StreetAddress:        request.StreetAddress,
-		Category:             utils.StringSliceToJsonB(request.Category),
-		Type:                 db.RegistrationTypeENTITY,
-		PrimaryRegulatorID:   utils.NullUUID(primaryRegulatorId),
-		SecondaryRegulatorID: utils.NullUUID(secondaryRegulatorId),
+		ApplicationID:         app.ID,
+		Email:                 request.Email,
+		Phone:                 request.Phone,
+		ClassificationID:      utils.NullUUID(classificationId),
+		NatureOfBusinessID:    utils.NullUUID(natureOfBusinessId),
+		OtherNatureOfBusiness: utils.StringToNullString(request.OtherNatureOfBusiness),
+		NationalityID:         utils.NullUUID(nationalityID),
+		CountryID:             utils.NullUUID(countryId),
+		Address:               utils.StringToNullString(request.Address),
+		VillageID:             utils.NullUUID(villageId),
+		IsBanking:             request.IsBanking,
+		StreetAddress:         request.StreetAddress,
+		Category:              utils.StringSliceToJsonB(request.Category),
+		Type:                  db.RegistrationTypeENTITY,
+		PrimaryRegulatorID:    utils.NullUUID(primaryRegulatorId),
+		SecondaryRegulatorID:  utils.NullUUID(secondaryRegulatorId),
 	})
 
 	if err != nil {
@@ -862,12 +864,12 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 		if !exists {
 			return "", pkgError.ValidationError[any](fmt.Errorf("Body with id %s doesn't exist", disclosureBody.BodyID), request)
 		}
-		exists, err = qtx.ExistsDataDisclosurePurposeById(ctx, utils.StringToUUID(disclosureBody.PurposeID))
+		exists, err = qtx.ExistsDisclosurePurposeById(ctx, utils.StringToUUID(disclosureBody.PurposeID))
 		if !exists {
 			return "", pkgError.ValidationError[any](fmt.Errorf("Purpose with id %s doesn't exist", disclosureBody.PurposeID), request)
 		}
 
-		_, err = qtx.CreateDataDisclosureBodyAndPurpose(ctx, db.CreateDataDisclosureBodyAndPurposeParams{
+		_, err = qtx.CreateRegistrationDisclosure(ctx, db.CreateRegistrationDisclosureParams{
 			RegistrationID:      reg.ID,
 			DisclosureBodyID:    utils.StringToUUID(disclosureBody.BodyID),
 			DisclosurePurposeID: utils.StringToUUID(disclosureBody.PurposeID),
@@ -991,26 +993,27 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 	}
 	categories, err := utils.JSONBToStringSlice(item.Category)
 	res := RegistrationResponse{
-		ID:                 item.ID.String(),
-		ApplicationId:      item.ApplicationID.String(),
-		TrackingNumber:     item.TrackingNumber,
-		Status:             item.ApplicationStatus,
-		Email:              item.Email,
-		Phone:              item.Phone,
-		ClassificationId:   utils.NullUUIDToString(item.ClassificationID),
-		PrimaryRegulatorId: utils.NullUUIDToString(item.PrimaryRegulatorID),
-		PrimaryRegulator:   utils.SQLNullStringToString(item.PrimaryRegulatorName),
-		IsBanking:          item.IsBanking,
-		CountryId:          utils.NullUUIDToString(item.CountryID),
-		VillageId:          utils.NullUUIDToString(item.VillageID),
-		StreetAddress:      item.StreetAddress,
-		Category:           categories,
-		NatureOfBusinessId: utils.NullUUIDToString(item.NatureOfBusinessID),
-		NationalityId:      utils.NullUUIDToString(item.NationalityID),
-		NatureOfBusiness:   utils.SQLNullStringToString(item.NatureOfBusiness),
-		Type:               string(item.Type),
-		CreatedAt:          item.ApplicationCreatedAt.Format(time.DateTime),
-		UpdatedAt:          item.ApplicationUpdatedAt.Format(time.DateTime),
+		ID:                    item.ID.String(),
+		ApplicationId:         item.ApplicationID.String(),
+		TrackingNumber:        item.TrackingNumber,
+		Status:                item.ApplicationStatus,
+		Email:                 item.Email,
+		Phone:                 item.Phone,
+		ClassificationId:      utils.NullUUIDToString(item.ClassificationID),
+		PrimaryRegulatorId:    utils.NullUUIDToString(item.PrimaryRegulatorID),
+		PrimaryRegulator:      utils.SQLNullStringToString(item.PrimaryRegulatorName),
+		IsBanking:             item.IsBanking,
+		CountryId:             utils.NullUUIDToString(item.CountryID),
+		VillageId:             utils.NullUUIDToString(item.VillageID),
+		StreetAddress:         item.StreetAddress,
+		Category:              categories,
+		NatureOfBusinessId:    utils.NullUUIDToString(item.NatureOfBusinessID),
+		NatureOfBusiness:      utils.SQLNullStringToString(item.NatureOfBusiness),
+		NationalityId:         utils.NullUUIDToString(item.NationalityID),
+		OtherNatureOfBusiness: utils.SQLNullStringToString(item.OtherNatureOfBusiness),
+		Type:                  string(item.Type),
+		CreatedAt:             item.ApplicationCreatedAt.Format(time.DateTime),
+		UpdatedAt:             item.ApplicationUpdatedAt.Format(time.DateTime),
 	}
 	if item.Type == db.RegistrationTypeENTITY {
 		entity, err := s.db.FindEntityBasicDetailByRegistrationId(ctx, item.ID)
@@ -1091,7 +1094,7 @@ func (s service) GetDataDisclosure(ctx context.Context, request httpRequests.Pag
 		return DataDisclosureTransferResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	dbBodies, err := s.db.ListDataDisclosureBodyAndPurposesByRegistrationID(ctx, registration.ID)
+	dbBodies, err := s.db.ListRegistrationDisclosuresByRegistrationID(ctx, registration.ID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return DataDisclosureTransferResponse{}, pkgError.ValidationError[any](errors.New("Purpose for data collection not submitted for this tracking number! "), registration.ID)
@@ -1925,13 +1928,13 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	bodies, err := qtx.ListDataDisclosureBodyAndPurposesByRegistrationID(ctx, oldRegistration.ID)
+	bodies, err := qtx.ListRegistrationDisclosuresByRegistrationID(ctx, oldRegistration.ID)
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
 	for i, disclosureBody := range bodies {
-		_, err = qtx.CreateDataDisclosureBodyAndPurpose(ctx, db.CreateDataDisclosureBodyAndPurposeParams{
+		_, err = qtx.CreateRegistrationDisclosure(ctx, db.CreateRegistrationDisclosureParams{
 			RegistrationID:      newRegistration.ID,
 			DisclosureBodyID:    disclosureBody.DisclosureBodyID,
 			DisclosurePurposeID: disclosureBody.DisclosurePurposeID,
