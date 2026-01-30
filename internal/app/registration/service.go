@@ -860,7 +860,7 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 	}
 
 	for i, disclosureBody := range request.Bodies {
-		exists, err := qtx.ExistsDataDisclosurePersonBodyById(ctx, utils.StringToUUID(disclosureBody.BodyID))
+		exists, err := qtx.ExistsDisclosureBodyById(ctx, utils.StringToUUID(disclosureBody.BodyID))
 		if !exists {
 			return "", pkgError.ValidationError[any](fmt.Errorf("Body with id %s doesn't exist", disclosureBody.BodyID), request)
 		}
