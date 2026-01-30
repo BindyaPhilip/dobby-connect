@@ -12,3 +12,7 @@ SELECT ig.*,
 FROM investigations ig
          JOIN applications a ON ig.application_id = a.id
 WHERE a.tracking_number = $1;
+
+
+-- name: UpdateInvestigationReport :exec
+UPDATE investigations SET dpp_comment = $3, dpp_report_filename= $2 WHERE application_id= $1;
