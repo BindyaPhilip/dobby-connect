@@ -12,6 +12,30 @@ import (
 	"github.com/google/uuid"
 )
 
+const createDisclosureBodyPurpose = `-- name: CreateDisclosureBodyPurpose :one
+INSERT INTO disclosure_body_purposes (body_id, purpose_id)
+VALUES ($1, $2)
+RETURNING id, body_id, purpose_id, created_at, updated_at
+`
+
+type CreateDisclosureBodyPurposeParams struct {
+	BodyID    uuid.UUID `json:"bodyId"`
+	PurposeID uuid.UUID `json:"purposeId"`
+}
+
+func (q *Queries) CreateDisclosureBodyPurpose(ctx context.Context, arg CreateDisclosureBodyPurposeParams) (DisclosureBodyPurpose, error) {
+	row := q.db.QueryRow(ctx, createDisclosureBodyPurpose, arg.BodyID, arg.PurposeID)
+	var i DisclosureBodyPurpose
+	err := row.Scan(
+		&i.ID,
+		&i.BodyID,
+		&i.PurposeID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const listDisclosureBodyPurposes = `-- name: ListDisclosureBodyPurposes :many
 SELECT dbp.id, dbp.body_id, dbp.purpose_id, dbp.created_at, dbp.updated_at,
        db.name as body_name,
@@ -66,4 +90,31 @@ func (q *Queries) ListDisclosureBodyPurposes(ctx context.Context, arg ListDisclo
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateDisclosureBodyPurpose = `-- name: UpdateDisclosureBodyPurpose :one
+UPDATE disclosure_body_purposes
+SET body_id   = $2,
+    purpose_id = $3
+WHERE id = $1
+RETURNING id, body_id, purpose_id, created_at, updated_at
+`
+
+type UpdateDisclosureBodyPurposeParams struct {
+	ID        uuid.UUID `json:"id"`
+	BodyID    uuid.UUID `json:"bodyId"`
+	PurposeID uuid.UUID `json:"purposeId"`
+}
+
+func (q *Queries) UpdateDisclosureBodyPurpose(ctx context.Context, arg UpdateDisclosureBodyPurposeParams) (DisclosureBodyPurpose, error) {
+	row := q.db.QueryRow(ctx, updateDisclosureBodyPurpose, arg.ID, arg.BodyID, arg.PurposeID)
+	var i DisclosureBodyPurpose
+	err := row.Scan(
+		&i.ID,
+		&i.BodyID,
+		&i.PurposeID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }

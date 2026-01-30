@@ -34,6 +34,13 @@ type ClassificationRegulatorFilter struct {
 type DisclosureBodyPurposeFilter struct {
 	BodyId string `json:"bodyId"`
 }
+
+type BodyPurposeRequest struct {
+	Id        string `json:"Id"`
+	BodyId    string `json:"bodyId"`
+	PurposeId string `json:"purposeId"`
+}
+
 type DpoTitleRequest struct {
 	Id          string `json:"id"`
 	Name        string `json:"name"`
