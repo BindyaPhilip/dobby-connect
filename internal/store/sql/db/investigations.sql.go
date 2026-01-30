@@ -78,3 +78,18 @@ func (q *Queries) GetInvestigationByTrackingNumber(ctx context.Context, tracking
 	)
 	return i, err
 }
+
+const updateInvestigationReport = `-- name: UpdateInvestigationReport :exec
+UPDATE investigations SET dpp_comment = $3, dpp_report_filename= $2 WHERE application_id= $1
+`
+
+type UpdateInvestigationReportParams struct {
+	ApplicationID     uuid.UUID      `json:"applicationId"`
+	DppReportFilename sql.NullString `json:"dppReportFilename"`
+	DppComment        sql.NullString `json:"dppComment"`
+}
+
+func (q *Queries) UpdateInvestigationReport(ctx context.Context, arg UpdateInvestigationReportParams) error {
+	_, err := q.db.Exec(ctx, updateInvestigationReport, arg.ApplicationID, arg.DppReportFilename, arg.DppComment)
+	return err
+}
