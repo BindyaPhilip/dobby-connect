@@ -307,28 +307,35 @@ SELECT b.id,
        r.street_address,
        r.phone,
        r.village_id,
+       ig.dpp_report_filename,
+       ig.dpp_comment,
+       ig.comment,
        b.created_at,
        b.updated_at
 FROM breaches b
          JOIN applications a ON b.application_id = a.id
          JOIN registry r ON b.registry_id = r.id
+         LEFT JOIN investigations ig ON b.application_id = ig.application_id
 WHERE a.tracking_number = $1
 `
 
 type GetBreachByTrackingNumberRow struct {
-	ID                uuid.UUID `json:"id"`
-	TrackingNumber    string    `json:"trackingNumber"`
-	ApplicationStatus string    `json:"applicationStatus"`
-	ApplicationID     uuid.UUID `json:"applicationId"`
-	RegistryID        uuid.UUID `json:"registryId"`
-	Gravity           float64   `json:"gravity"`
-	Name              string    `json:"name"`
-	Email             string    `json:"email"`
-	StreetAddress     string    `json:"streetAddress"`
-	Phone             string    `json:"phone"`
-	VillageID         uuid.UUID `json:"villageId"`
-	CreatedAt         time.Time `json:"createdAt"`
-	UpdatedAt         time.Time `json:"updatedAt"`
+	ID                uuid.UUID      `json:"id"`
+	TrackingNumber    string         `json:"trackingNumber"`
+	ApplicationStatus string         `json:"applicationStatus"`
+	ApplicationID     uuid.UUID      `json:"applicationId"`
+	RegistryID        uuid.UUID      `json:"registryId"`
+	Gravity           float64        `json:"gravity"`
+	Name              string         `json:"name"`
+	Email             string         `json:"email"`
+	StreetAddress     string         `json:"streetAddress"`
+	Phone             string         `json:"phone"`
+	VillageID         uuid.UUID      `json:"villageId"`
+	DppReportFilename sql.NullString `json:"dppReportFilename"`
+	DppComment        sql.NullString `json:"dppComment"`
+	Comment           sql.NullString `json:"comment"`
+	CreatedAt         time.Time      `json:"createdAt"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
 }
 
 func (q *Queries) GetBreachByTrackingNumber(ctx context.Context, trackingNumber string) (GetBreachByTrackingNumberRow, error) {
@@ -346,6 +353,9 @@ func (q *Queries) GetBreachByTrackingNumber(ctx context.Context, trackingNumber 
 		&i.StreetAddress,
 		&i.Phone,
 		&i.VillageID,
+		&i.DppReportFilename,
+		&i.DppComment,
+		&i.Comment,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

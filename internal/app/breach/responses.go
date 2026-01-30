@@ -18,6 +18,9 @@ type BreachResponse struct {
 	Phone             string      `json:"phone"`
 	Gravity           float64     `json:"gravity"`
 	VillageID         uuid.UUID   `json:"villageId"`
+	Comment           string      `json:"comment"`
+	DppComment        string      `json:"dppComment"`
+	DppReportFilename string      `json:"dppReportFilename"`
 	CreatedAt         string      `json:"createdAt"`
 	UpdatedAt         string      `json:"updatedAt"`
 }

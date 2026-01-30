@@ -29,6 +29,9 @@ type ComplaintResponse struct {
 	PreviousContactLastName    string           `json:"previousContactLastName"`
 	PreviousContactEmail       string           `json:"previousContactEmail"`
 	PreviousContactPhone       string           `json:"previousContactPhone"`
+	Comment                    string           `json:"comment"`
+	DppComment                 string           `json:"dppComment"`
+	DppReportFilename          string           `json:"dppReportFilename"`
 	CreatedAt                  string           `json:"createdAt"`
 	UpdatedAt                  string           `json:"updatedAt"`
 }

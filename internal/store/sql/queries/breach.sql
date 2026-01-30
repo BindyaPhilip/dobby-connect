@@ -22,11 +22,15 @@ SELECT b.id,
        r.street_address,
        r.phone,
        r.village_id,
+       ig.dpp_report_filename,
+       ig.dpp_comment,
+       ig.comment,
        b.created_at,
        b.updated_at
 FROM breaches b
          JOIN applications a ON b.application_id = a.id
          JOIN registry r ON b.registry_id = r.id
+         LEFT JOIN investigations ig ON b.application_id = ig.application_id
 WHERE a.tracking_number = $1;
 
 

@@ -158,6 +158,9 @@ func (s service) GetBreachByTrackingNumber(ctx context.Context, request httpRequ
 		Phone:             item.Phone,
 		Address:           item.StreetAddress,
 		VillageID:         item.VillageID,
+		Comment:           utils.SQLNullStringToString(item.Comment),
+		DppComment:        utils.SQLNullStringToString(item.DppComment),
+		DppReportFilename: utils.SQLNullStringToString(item.DppReportFilename),
 		CreatedAt:         item.CreatedAt.Format(time.DateTime),
 		UpdatedAt:         item.UpdatedAt.Format(time.DateTime),
 	}, nil

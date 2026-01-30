@@ -23,7 +23,7 @@ INSERT INTO auth.permissions (id, name) VALUES ('ec2e2c0e-d100-4521-b768-a7b56d3
 ('e2d7547d-0ca8-4c36-a409-2e7e533486e4', 'change-of-particulars.approve'),
 ('775fc852-39cf-4e85-80f6-156bee8dcfac', 'admin.change-of-particulars.view'),
 ('faa6e191-defe-444f-a57e-c1f065f7f5c2', 'admin.complaints.view'),
-('3b78d68e-b699-4d83-96a8-2cfc5531b49d', 'dpp.complaints.view'),
+('3b78d68e-b699-4d83-96a8-2cfc5531b49d', 'investigations.complaints.view'),
 ('65c00bc0-5301-402f-83a7-366bd83dd902', 'complaints.approve'),
 ('66c00cd5-a2af-42e1-a803-8c4f8a11e48b', 'remedial-action-plans.approve'),
 ('2e81c6e1-ee92-4c59-a5f4-88907ec3cf28', 'admin.remedial-action-plans.view'),
@@ -39,7 +39,7 @@ INSERT INTO auth.permissions (id, name) VALUES ('ec2e2c0e-d100-4521-b768-a7b56d3
 ('74f5b909-2a30-42e3-a8f8-13a3e855f004', 'adequacy-assessment.approve'),
 ('100ce49f-ffdf-4b8b-8fba-1348fc08f046', 'admin.adequacy-assessment.view'),
 ('cfe5f08f-421b-430a-88f5-993fb6f9bcbd', 'admin.audits.view'),
-('7df31583-4a7b-496a-af11-1aea2917064b', 'dpp.audits.view'),
+('7df31583-4a7b-496a-af11-1aea2917064b', 'investigations.breaches.view'),
 ('ce79c8c4-2ec4-4ffb-859e-03b1fd33ca24', 'audits.approve'),
 ('fcac7d52-7abd-461d-887e-8abcaca7c0a1', 'inspections.approve'),
 ('9f9ac4e7-1c4f-4945-ac1c-ca4abc1afff3', 'admin.inspections.view');
