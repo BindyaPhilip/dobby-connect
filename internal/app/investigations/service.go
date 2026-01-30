@@ -2,6 +2,7 @@ package investigations
 
 import (
 	"context"
+	"fmt"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
@@ -42,7 +43,22 @@ func (s service) SubmitDppReport(ctx context.Context, request ReportRequest) (st
 		return "", pkgError.ValidationError[ReportRequest](errors.New("Investigation is not escalated to DPP"), request)
 	}
 
-	err = s.db.UpdateInvestigationReport(ctx, db.UpdateInvestigationReportParams{
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
+	}
+	defer func() {
+		if p := recover(); p != nil {
+			_ = tx.Rollback(ctx)
+			panic(p)
+		} else if err != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+
+	err = qtx.UpdateInvestigationReport(ctx, db.UpdateInvestigationReportParams{
 		ApplicationID:     app.ID,
 		DppReportFilename: utils.StringToNullString(request.ReportFilename),
 		DppComment:        utils.StringToNullString(request.Comment),
@@ -51,5 +67,17 @@ func (s service) SubmitDppReport(ctx context.Context, request ReportRequest) (st
 		return "", pkgError.SQLError[any](err, request)
 	}
 
-	return request.TrackingNumber, nil
+	_, err = qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
+		ApplicationID: app.ID,
+		ApprovalLevel: 2,
+		UserType:      "COMPLIANCE",
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+	return app.TrackingNumber, nil
 }
