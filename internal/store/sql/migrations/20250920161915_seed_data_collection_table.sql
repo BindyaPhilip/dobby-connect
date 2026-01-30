@@ -11,6 +11,7 @@ VALUES (gen_random_uuid(), 'Source of Data (Choose all that Apply)', NULL, '[
          "FIRST NAME",
          "LAST NAME",
          "NATIONALITY",
+         "MARITAL STATUS",
          "DATE OF BIRTH",
          "ADDRESS",
          "PHONE NUMBER",
