@@ -20,8 +20,9 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.GetWithQuery(group, "/professional-membership", httpEncoders.EndpointHandler(svc.ProfessionalMemberships))
 
 	_transport.GetWithQuery(group, "/data-to-be-collected", httpEncoders.EndpointHandler[DataCollectionFilter, []DataToBeCollectedResponse](svc.DataCollections))
-	_transport.GetWithQuery(group, "/data-disclosure-bodies", httpEncoders.EndpointHandler(svc.DataDisclosurePersonBodies))
+	_transport.GetWithQuery(group, "/data-disclosure-bodies", httpEncoders.EndpointHandler(svc.DataDisclosureBodies))
 	_transport.GetWithQuery(group, "/data-disclosure-purposes", httpEncoders.EndpointHandler(svc.DataDisclosurePurposes))
+	_transport.GetWithQuery(group, "/data-disclosure-body-purposes", httpEncoders.EndpointHandler(svc.DataDisclosureBodyPurposes))
 	_transport.GetWithQuery(group, "/laws-for-data-collection", httpEncoders.EndpointHandler(svc.LawsForDataCollection))
 	_transport.GetWithQuery(group, "/breach-types", httpEncoders.EndpointHandler(svc.BreachTypes))
 	_transport.GetWithQuery(group, "/dpia-risks", httpEncoders.EndpointHandler(svc.DpiaRisks))

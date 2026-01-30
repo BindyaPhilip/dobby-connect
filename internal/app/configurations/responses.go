@@ -123,6 +123,13 @@ type DisclosurePurposeResponse struct {
 	Status string    `json:"status"`
 }
 
+type BodyPurposeResponse struct {
+	Id          uuid.UUID `json:"id"`
+	BodyId      uuid.UUID `json:"bodyId"`
+	PurposeId   uuid.UUID `json:"purposeId"`
+	BodyName    string    `json:"bodyName"`
+	PurposeName string    `json:"purposeName"`
+}
 type CountryResponse struct {
 	Id   uuid.UUID `json:"id"`
 	Name string    `json:"name"`

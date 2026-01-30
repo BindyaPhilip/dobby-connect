@@ -19,6 +19,7 @@ type ServiceImp interface {
 	DeleteClassifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	Classifications(ctx context.Context, request httpRequests.PagedRequest) ([]ClassificationResponse, pkgErrors.Error)
 	ClassificationsRegulators(ctx context.Context, request ClassificationRegulatorFilter) ([]ClassificationRegulatorResponse, pkgErrors.Error)
+	DataDisclosureBodyPurposes(ctx context.Context, request DisclosureBodyPurposeFilter) ([]BodyPurposeResponse, pkgErrors.Error)
 	Regulators(ctx context.Context, request httpRequests.PagedRequest) ([]RegulatorResponse, pkgErrors.Error)
 	DeleteRegulators(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	NatureOfBusiness(ctx context.Context, request NatureOfBusinessFilter) ([]NatureOfBusinessResponse, pkgErrors.Error)
@@ -38,7 +39,7 @@ type ServiceImp interface {
 	DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	DeleteBreachType(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	DeleteLawsForDataCollection(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
-	DataDisclosurePersonBodies(ctx context.Context, request httpRequests.PagedRequest) ([]DisclosureBodyResponse, pkgErrors.Error)
+	DataDisclosureBodies(ctx context.Context, request httpRequests.PagedRequest) ([]DisclosureBodyResponse, pkgErrors.Error)
 	DeleteDataDisclosurePersonBodies(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	DataDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) ([]DisclosurePurposeResponse, pkgErrors.Error)
 	DeleteDisclosurePurposes(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
@@ -1151,6 +1152,32 @@ func (s service) ClassificationsRegulators(ctx context.Context, request Classifi
 	return response, nil
 }
 
+func (s service) DataDisclosureBodyPurposes(ctx context.Context, request DisclosureBodyPurposeFilter) ([]BodyPurposeResponse, pkgErrors.Error) {
+	data, err := s.db.ListDisclosureBodyPurposes(ctx, db.ListDisclosureBodyPurposesParams{
+		HasBodyID: request.BodyId != "",
+		BodyID:    utils.StringToUUID(request.BodyId),
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return []BodyPurposeResponse{}, nil
+		}
+		return nil, pkgErrors.SQLError[any](err, nil)
+	}
+
+	response := make([]BodyPurposeResponse, 0)
+	for _, d := range data {
+		response = append(response, BodyPurposeResponse{
+			Id:          d.ID,
+			BodyId:      d.BodyID,
+			PurposeId:   d.PurposeID,
+			BodyName:    d.BodyName,
+			PurposeName: d.PurposeName,
+		})
+	}
+
+	return response, nil
+}
+
 func (s service) Regulators(ctx context.Context, request httpRequests.PagedRequest) ([]RegulatorResponse, pkgErrors.Error) {
 	data, err := s.db.ListRegulators(ctx)
 	if err != nil {
@@ -1201,8 +1228,8 @@ func (s service) NatureOfBusiness(ctx context.Context, request NatureOfBusinessF
 	return response, nil
 }
 
-func (s service) DataDisclosurePersonBodies(ctx context.Context, request httpRequests.PagedRequest) ([]DisclosureBodyResponse, pkgErrors.Error) {
-	data, err := s.db.ListDataDisclosurePersonBodies(ctx)
+func (s service) DataDisclosureBodies(ctx context.Context, request httpRequests.PagedRequest) ([]DisclosureBodyResponse, pkgErrors.Error) {
+	data, err := s.db.ListDisclosureBodies(ctx)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return make([]DisclosureBodyResponse, 0), nil
