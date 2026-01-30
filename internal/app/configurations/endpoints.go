@@ -36,8 +36,8 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.Post(group, "/professional-certifications", httpEncoders.EndpointHandler(svc.AddProfessionalCertifications))
 	_transport.Post(group, "/professional-membership", httpEncoders.EndpointHandler(svc.AddProfessionalMemberships))
 	_transport.Post(group, "/data-to-be-collected", httpEncoders.EndpointHandler(svc.AddDataCollections))
-	_transport.Post(group, "/data-disclosure-bodies", httpEncoders.EndpointHandler(svc.AddDataDisclosurePersonBodies))
-	_transport.Post(group, "/data-disclosure-purposes", httpEncoders.EndpointHandler(svc.AddDataDisclosurePurposes))
+	_transport.Post(group, "/data-disclosure-bodies", httpEncoders.EndpointHandler(svc.AddDisclosureBody))
+	_transport.Post(group, "/data-disclosure-purposes", httpEncoders.EndpointHandler(svc.AddDisclosurePurpose))
 	_transport.Post(group, "/laws-for-data-collection", httpEncoders.EndpointHandler(svc.AddLawsForDataCollection))
 	_transport.Post(group, "/breach-types", httpEncoders.EndpointHandler(svc.AddBreachType))
 
@@ -50,7 +50,7 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.Delete(group, "/professional-certifications/{query}", httpEncoders.EndpointHandler(svc.DeleteProfessionalCertifications))
 	_transport.Delete(group, "/professional-membership/{query}", httpEncoders.EndpointHandler(svc.DeleteProfessionalMemberships))
 	_transport.Delete(group, "/data-disclosure-bodies/{query}", httpEncoders.EndpointHandler(svc.DeleteDataDisclosurePersonBodies))
-	_transport.Delete(group, "/data-disclosure-purposes/{query}", httpEncoders.EndpointHandler(svc.DeleteDataDisclosurePurposes))
+	_transport.Delete(group, "/data-disclosure-purposes/{query}", httpEncoders.EndpointHandler(svc.DeleteDisclosurePurposes))
 	_transport.Delete(group, "/laws-for-data-collection/{query}", httpEncoders.EndpointHandler(svc.DeleteLawsForDataCollection))
 	_transport.Delete(group, "/breach-types/{query}", httpEncoders.EndpointHandler(svc.DeleteBreachType))
 	return group

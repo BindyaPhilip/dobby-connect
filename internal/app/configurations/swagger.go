@@ -198,7 +198,7 @@ func _() {}
 // @Produce		json
 // @Param			search	query		string								false	"Search term"
 // @Param			status	query		string								false	"Status filter"
-// @Success		200		{array}		DataDisclosurePersonBodyResponse	"List of data disclosure bodies"
+// @Success		200		{array}		DisclosureBodyResponse	"List of data disclosure bodies"
 // @Failure		500		{object}	map[string]string					"Internal server error"
 // @Router			/configurations/data-disclosure-bodies [get]
 func _() {}
@@ -209,7 +209,7 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Param			request	body		DataDisclosurePersonBodyRequest		true	"Data disclosure body data"
-// @Success		200		{object}	DataDisclosurePersonBodyResponse	"Created/updated data disclosure body"
+// @Success		200		{object}	DisclosureBodyResponse	"Created/updated data disclosure body"
 // @Failure		500		{object}	map[string]string					"Internal server error"
 // @Router			/configurations/data-disclosure-bodies [post]
 func _() {}
@@ -221,7 +221,7 @@ func _() {}
 // @Produce		json
 // @Param			search	query		string							false	"Search term"
 // @Param			status	query		string							false	"Status filter"
-// @Success		200		{array}		DataDisclosurePurposeResponse	"List of data disclosure purposes"
+// @Success		200		{array}		DisclosurePurposeResponse	"List of data disclosure purposes"
 // @Failure		500		{object}	map[string]string				"Internal server error"
 // @Router			/configurations/data-disclosure-purposes [get]
 func _() {}
@@ -231,8 +231,8 @@ func _() {}
 // @Tags			Configurations
 // @Accept			json
 // @Produce		json
-// @Param			request	body		DataDisclosurePurposeRequest	true	"Data disclosure purpose data"
-// @Success		200		{object}	DataDisclosurePurposeResponse	"Created/updated data disclosure purpose"
+// @Param			request	body		DisclosurePurposeRequest	true	"Data disclosure purpose data"
+// @Success		200		{object}	DisclosurePurposeResponse	"Created/updated data disclosure purpose"
 // @Failure		500		{object}	map[string]string				"Internal server error"
 // @Router			/configurations/data-disclosure-purposes [post]
 func _() {}

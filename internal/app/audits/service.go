@@ -314,6 +314,7 @@ func (s service) FilterAudits(ctx context.Context, hasUser bool, request httpReq
 			Handlers:          item.Handlers,
 			TrackingNumber:    item.TrackingNumber,
 			ApplicationStatus: item.ApplicationStatus,
+			ReportFileName:    utils.SQLNullStringToString(item.ReportFilename),
 			CreatedAt:         item.ApplicationCreatedAt.Format(time.DateTime),
 			UpdatedAt:         item.ApplicationUpdatedAt.Format(time.DateTime),
 		})

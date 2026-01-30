@@ -88,7 +88,7 @@ type DataDisclosurePersonBodyRequest struct {
 	Name string `json:"name"`
 }
 
-type DataDisclosurePurposeRequest struct {
+type DisclosurePurposeRequest struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
 }

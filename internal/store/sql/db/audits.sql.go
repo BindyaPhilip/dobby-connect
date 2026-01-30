@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -562,6 +563,7 @@ SELECT au.id,
        au.title,
        au.scope_summary,
        au.intended_audience,
+       au.report_filename,
        r.name,
        r.email,
        r.street_address,
@@ -614,25 +616,26 @@ type ListAuditsParams struct {
 }
 
 type ListAuditsRow struct {
-	ID                   uuid.UUID    `json:"id"`
-	ApplicationID        uuid.UUID    `json:"applicationId"`
-	RegistryID           uuid.UUID    `json:"registryId"`
-	DateTime             time.Time    `json:"dateTime"`
-	Purpose              string       `json:"purpose"`
-	OfficerID            uuid.UUID    `json:"officerId"`
-	Title                string       `json:"title"`
-	ScopeSummary         string       `json:"scopeSummary"`
-	IntendedAudience     string       `json:"intendedAudience"`
-	Name                 string       `json:"name"`
-	Email                string       `json:"email"`
-	StreetAddress        string       `json:"streetAddress"`
-	Phone                string       `json:"phone"`
-	VillageID            uuid.UUID    `json:"villageId"`
-	Handlers             pgtype.JSONB `json:"handlers"`
-	TrackingNumber       string       `json:"trackingNumber"`
-	ApplicationStatus    string       `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time    `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time    `json:"applicationUpdatedAt"`
+	ID                   uuid.UUID      `json:"id"`
+	ApplicationID        uuid.UUID      `json:"applicationId"`
+	RegistryID           uuid.UUID      `json:"registryId"`
+	DateTime             time.Time      `json:"dateTime"`
+	Purpose              string         `json:"purpose"`
+	OfficerID            uuid.UUID      `json:"officerId"`
+	Title                string         `json:"title"`
+	ScopeSummary         string         `json:"scopeSummary"`
+	IntendedAudience     string         `json:"intendedAudience"`
+	ReportFilename       sql.NullString `json:"reportFilename"`
+	Name                 string         `json:"name"`
+	Email                string         `json:"email"`
+	StreetAddress        string         `json:"streetAddress"`
+	Phone                string         `json:"phone"`
+	VillageID            uuid.UUID      `json:"villageId"`
+	Handlers             pgtype.JSONB   `json:"handlers"`
+	TrackingNumber       string         `json:"trackingNumber"`
+	ApplicationStatus    string         `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time      `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time      `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) ListAudits(ctx context.Context, arg ListAuditsParams) ([]ListAuditsRow, error) {
@@ -665,6 +668,7 @@ func (q *Queries) ListAudits(ctx context.Context, arg ListAuditsParams) ([]ListA
 			&i.Title,
 			&i.ScopeSummary,
 			&i.IntendedAudience,
+			&i.ReportFilename,
 			&i.Name,
 			&i.Email,
 			&i.StreetAddress,
@@ -703,7 +707,7 @@ ON CONFLICT (application_id)
                   scope_summary=excluded.scope_summary,
                   intended_audience=excluded.intended_audience,
                   updated_at       = now()
-RETURNING id, application_id, registry_id, date_time, purpose, officer_id, title, scope_summary, intended_audience, created_at, updated_at
+RETURNING id, application_id, registry_id, date_time, purpose, officer_id, title, scope_summary, intended_audience, report_filename, created_at, updated_at
 `
 
 type UpsertAuditParams struct {
@@ -739,6 +743,7 @@ func (q *Queries) UpsertAudit(ctx context.Context, arg UpsertAuditParams) (Audit
 		&i.Title,
 		&i.ScopeSummary,
 		&i.IntendedAudience,
+		&i.ReportFilename,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

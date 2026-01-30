@@ -6,7 +6,7 @@ CREATE TABLE audit_sections
     id          UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
     description TEXT         NOT NULL,
     position    BIGINT       NOT NULL,
-    scope       VARCHAR(200) NOT NULL DEFAULT 'Data Protection and Privacy Act, 2019 Compliance',
+    scope       VARCHAR(200) NOT NULL,
     created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     updated_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
@@ -38,6 +38,7 @@ CREATE TABLE audits
     title             VARCHAR(200) NOT NULL,
     scope_summary     TEXT         NOT NULL,
     intended_audience TEXT         NOT NULL,
+    report_filename TEXT,
     created_at        TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     updated_at        TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     CONSTRAINT uq_audit_app_id UNIQUE (application_id)

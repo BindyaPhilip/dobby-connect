@@ -639,17 +639,18 @@ type ApplicationsTrackingMetum struct {
 }
 
 type Audit struct {
-	ID               uuid.UUID `json:"id"`
-	ApplicationID    uuid.UUID `json:"applicationId"`
-	RegistryID       uuid.UUID `json:"registryId"`
-	DateTime         time.Time `json:"dateTime"`
-	Purpose          string    `json:"purpose"`
-	OfficerID        uuid.UUID `json:"officerId"`
-	Title            string    `json:"title"`
-	ScopeSummary     string    `json:"scopeSummary"`
-	IntendedAudience string    `json:"intendedAudience"`
-	CreatedAt        time.Time `json:"createdAt"`
-	UpdatedAt        time.Time `json:"updatedAt"`
+	ID               uuid.UUID      `json:"id"`
+	ApplicationID    uuid.UUID      `json:"applicationId"`
+	RegistryID       uuid.UUID      `json:"registryId"`
+	DateTime         time.Time      `json:"dateTime"`
+	Purpose          string         `json:"purpose"`
+	OfficerID        uuid.UUID      `json:"officerId"`
+	Title            string         `json:"title"`
+	ScopeSummary     string         `json:"scopeSummary"`
+	IntendedAudience string         `json:"intendedAudience"`
+	ReportFilename   sql.NullString `json:"reportFilename"`
+	CreatedAt        time.Time      `json:"createdAt"`
+	UpdatedAt        time.Time      `json:"updatedAt"`
 }
 
 type AuditExecutiveSummary struct {
@@ -1103,22 +1104,6 @@ type DataCollection struct {
 	UpdatedAt     time.Time      `json:"updatedAt"`
 }
 
-type DataDisclosurePersonBody struct {
-	ID        uuid.UUID `json:"id"`
-	Name      string    `json:"name"`
-	Status    string    `json:"status"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
-}
-
-type DataDisclosurePurpose struct {
-	ID        uuid.UUID `json:"id"`
-	Name      string    `json:"name"`
-	Status    string    `json:"status"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
-}
-
 type DataProtectionImpactAssessment struct {
 	ID                            uuid.UUID `json:"id"`
 	ApplicationID                 uuid.UUID `json:"applicationId"`
@@ -1148,6 +1133,30 @@ type Deregistration struct {
 	AdditionalComments sql.NullString `json:"additionalComments"`
 	CreatedAt          time.Time      `json:"createdAt"`
 	UpdatedAt          time.Time      `json:"updatedAt"`
+}
+
+type DisclosureBody struct {
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type DisclosureBodyPurpose struct {
+	ID        uuid.UUID `json:"id"`
+	BodyID    uuid.UUID `json:"bodyId"`
+	PurposeID uuid.UUID `json:"purposeId"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type DisclosurePurpose struct {
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 type DpiaConsultationAndRight struct {
@@ -1547,35 +1556,27 @@ type Recommendation struct {
 }
 
 type Registration struct {
-	ID                   uuid.UUID        `json:"id"`
-	Email                string           `json:"email"`
-	Phone                string           `json:"phone"`
-	DataSources          pgtype.JSONB     `json:"dataSources"`
-	OtherDescription     sql.NullString   `json:"otherDescription"`
-	ClassificationID     uuid.NullUUID    `json:"classificationId"`
-	PrimaryRegulatorID   uuid.NullUUID    `json:"primaryRegulatorId"`
-	SecondaryRegulatorID uuid.NullUUID    `json:"secondaryRegulatorId"`
-	IsBanking            bool             `json:"isBanking"`
-	CountryID            uuid.NullUUID    `json:"countryId"`
-	Address              sql.NullString   `json:"address"`
-	VillageID            uuid.NullUUID    `json:"villageId"`
-	StreetAddress        string           `json:"streetAddress"`
-	NatureOfBusinessID   uuid.NullUUID    `json:"natureOfBusinessId"`
-	UpdatedAt            time.Time        `json:"updatedAt"`
-	CreatedAt            time.Time        `json:"createdAt"`
-	ApplicationID        uuid.UUID        `json:"applicationId"`
-	Type                 RegistrationType `json:"type"`
-	Category             pgtype.JSONB     `json:"category"`
-	NationalityID        uuid.NullUUID    `json:"nationalityId"`
-}
-
-type RegistrationBodiesAndPurposeOfDisclosure struct {
-	ID                  uuid.UUID    `json:"id"`
-	RegistrationID      uuid.UUID    `json:"registrationId"`
-	DisclosureBodyID    uuid.UUID    `json:"disclosureBodyId"`
-	DisclosurePurposeID uuid.UUID    `json:"disclosurePurposeId"`
-	CreatedAt           sql.NullTime `json:"createdAt"`
-	UpdatedAt           sql.NullTime `json:"updatedAt"`
+	ID                    uuid.UUID        `json:"id"`
+	Email                 string           `json:"email"`
+	Phone                 string           `json:"phone"`
+	DataSources           pgtype.JSONB     `json:"dataSources"`
+	OtherDescription      sql.NullString   `json:"otherDescription"`
+	ClassificationID      uuid.NullUUID    `json:"classificationId"`
+	PrimaryRegulatorID    uuid.NullUUID    `json:"primaryRegulatorId"`
+	SecondaryRegulatorID  uuid.NullUUID    `json:"secondaryRegulatorId"`
+	IsBanking             bool             `json:"isBanking"`
+	CountryID             uuid.NullUUID    `json:"countryId"`
+	Address               sql.NullString   `json:"address"`
+	VillageID             uuid.NullUUID    `json:"villageId"`
+	StreetAddress         string           `json:"streetAddress"`
+	NatureOfBusinessID    uuid.NullUUID    `json:"natureOfBusinessId"`
+	OtherNatureOfBusiness sql.NullString   `json:"otherNatureOfBusiness"`
+	UpdatedAt             time.Time        `json:"updatedAt"`
+	CreatedAt             time.Time        `json:"createdAt"`
+	ApplicationID         uuid.UUID        `json:"applicationId"`
+	Type                  RegistrationType `json:"type"`
+	Category              pgtype.JSONB     `json:"category"`
+	NationalityID         uuid.NullUUID    `json:"nationalityId"`
 }
 
 type RegistrationChildrenDatum struct {
@@ -1616,6 +1617,15 @@ type RegistrationDataCollectionPurpose struct {
 	RetentionPeriod        string       `json:"retentionPeriod"`
 	CreatedAt              sql.NullTime `json:"createdAt"`
 	UpdatedAt              sql.NullTime `json:"updatedAt"`
+}
+
+type RegistrationDisclosure struct {
+	ID                  uuid.UUID    `json:"id"`
+	RegistrationID      uuid.UUID    `json:"registrationId"`
+	DisclosureBodyID    uuid.UUID    `json:"disclosureBodyId"`
+	DisclosurePurposeID uuid.UUID    `json:"disclosurePurposeId"`
+	CreatedAt           sql.NullTime `json:"createdAt"`
+	UpdatedAt           sql.NullTime `json:"updatedAt"`
 }
 
 type RegistrationSecurityMeasure struct {
