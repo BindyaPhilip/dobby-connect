@@ -51,9 +51,14 @@ RETURNING *;
 -- name: GetComplaintByTrackingNumber :one
 SELECT c.*,
        a.tracking_number,
-       a.status AS application_status
+       a.status AS application_status,
+       ig.dpp_report_filename,
+       ig.dpp_comment,
+       ig.comment
+
 FROM complaints c
          JOIN applications a ON c.application_id = a.id
+         LEFT JOIN investigations ig ON c.application_id = ig.application_id
 WHERE a.tracking_number = $1;
 
 

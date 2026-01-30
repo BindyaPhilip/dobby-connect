@@ -178,6 +178,9 @@ func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedReq
 		PreviousContactLastName:    utils.SQLNullStringToString(complaint.PreviousContactLastName),
 		PreviousContactEmail:       utils.SQLNullStringToString(complaint.PreviousContactEmail),
 		PreviousContactPhone:       utils.SQLNullStringToString(complaint.PreviousContactPhone),
+		Comment:                    utils.SQLNullStringToString(complaint.Comment),
+		DppComment:                 utils.SQLNullStringToString(complaint.DppComment),
+		DppReportFilename:          utils.SQLNullStringToString(complaint.DppReportFilename),
 		CreatedAt:                  complaint.CreatedAt.Format(time.DateTime),
 		UpdatedAt:                  complaint.UpdatedAt.Format(time.DateTime),
 	}, nil

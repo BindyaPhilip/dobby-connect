@@ -227,9 +227,14 @@ func (q *Queries) GetComplaintByApplicationID(ctx context.Context, applicationID
 const getComplaintByTrackingNumber = `-- name: GetComplaintByTrackingNumber :one
 SELECT c.id, c.application_id, c.complaint_type, c.details, c.data_collection_id, c.options, c.organization_id, c.organization_name, c.organization_email, c.organization_address, c.organization_phone, c.is_customer, c.complained_before, c.previous_tracking_number, c.previous_communication_model, c.previous_contact_first_name, c.previous_contact_last_name, c.previous_contact_email, c.previous_contact_phone, c.file_name, c.decision_filename, c.decision, c.created_at, c.updated_at,
        a.tracking_number,
-       a.status AS application_status
+       a.status AS application_status,
+       ig.dpp_report_filename,
+       ig.dpp_comment,
+       ig.comment
+
 FROM complaints c
          JOIN applications a ON c.application_id = a.id
+         LEFT JOIN investigations ig ON c.application_id = ig.application_id
 WHERE a.tracking_number = $1
 `
 
@@ -260,6 +265,9 @@ type GetComplaintByTrackingNumberRow struct {
 	UpdatedAt                  time.Time      `json:"updatedAt"`
 	TrackingNumber             string         `json:"trackingNumber"`
 	ApplicationStatus          string         `json:"applicationStatus"`
+	DppReportFilename          sql.NullString `json:"dppReportFilename"`
+	DppComment                 sql.NullString `json:"dppComment"`
+	Comment                    sql.NullString `json:"comment"`
 }
 
 func (q *Queries) GetComplaintByTrackingNumber(ctx context.Context, trackingNumber string) (GetComplaintByTrackingNumberRow, error) {
@@ -292,6 +300,9 @@ func (q *Queries) GetComplaintByTrackingNumber(ctx context.Context, trackingNumb
 		&i.UpdatedAt,
 		&i.TrackingNumber,
 		&i.ApplicationStatus,
+		&i.DppReportFilename,
+		&i.DppComment,
+		&i.Comment,
 	)
 	return i, err
 }
