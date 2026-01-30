@@ -57,6 +57,7 @@ type Recommendation struct {
 type ApprovalRequest struct {
 	TaskID          string           `json:"taskId"`
 	Comment         string           `json:"comment"`
+	EscalateDpp     bool             `json:"escalateDpp"`
 	Decision        Decision         `json:"decision,omitempty"`
 	Recommendations []Recommendation `json:"recommendations,omitempty"`
 }

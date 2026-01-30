@@ -69,6 +69,53 @@ func (q *Queries) CountBreaches(ctx context.Context, arg CountBreachesParams) (i
 	return total, err
 }
 
+const countBreachesUnderInvestigation = `-- name: CountBreachesUnderInvestigation :one
+SELECT COUNT(*) AS total
+FROM breaches b
+         JOIN investigations ig ON ig.application_id = b.application_id
+         JOIN applications a ON a.id = b.application_id
+         JOIN registry r ON b.registry_id = r.id
+WHERE (NOT COALESCE($1::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               r.name, r.email, r.street_address, r.phone
+       ) ILIKE '%' || $2::text || '%'
+    )
+  AND (
+    (NOT COALESCE($3::boolean, false)
+        OR (
+         a.status = $4
+         ))
+    )
+
+  AND ($5::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $5::timestamp)
+  AND ($6::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $6::timestamp)
+`
+
+type CountBreachesUnderInvestigationParams struct {
+	HasSearch bool      `json:"hasSearch"`
+	Search    string    `json:"search"`
+	HasStatus bool      `json:"hasStatus"`
+	Status    string    `json:"status"`
+	StartDate time.Time `json:"startDate"`
+	EndDate   time.Time `json:"endDate"`
+}
+
+func (q *Queries) CountBreachesUnderInvestigation(ctx context.Context, arg CountBreachesUnderInvestigationParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countBreachesUnderInvestigation,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
+}
+
 const createBreachConsequence = `-- name: CreateBreachConsequence :one
 INSERT INTO breach_consequences (breach_id, consequence_type_id, notes)
 VALUES ($1, $2, $3)
@@ -878,6 +925,134 @@ func (q *Queries) ListBreaches(ctx context.Context, arg ListBreachesParams) ([]L
 			&i.ApplicationID_2,
 			&i.Handlers,
 			&i.TrackingNumber,
+			&i.ApplicationStatus,
+			&i.ApplicationCreatedAt,
+			&i.ApplicationUpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBreachesUnderInvestigation = `-- name: ListBreachesUnderInvestigation :many
+SELECT b.id, b.application_id, b.data_sources, b.other_description, b.gravity, b.registry_id, b.created_at, b.updated_at,
+       r.name,
+       r.email,
+       r.street_address,
+       r.phone,
+       r.village_id,
+       a.id                           AS application_id,
+       get_application_handlers(a.id) AS handlers,
+       a.tracking_number,
+       ig.comment,
+       ig.dpp_comment,
+       ig.dpp_report_filename,
+       a.status                       AS application_status,
+       a.created_at                   AS application_created_at,
+       a.updated_at                   AS application_updated_at
+FROM breaches b
+         JOIN investigations ig ON ig.application_id = b.application_id
+         JOIN applications a ON a.id = b.application_id
+         JOIN registry r ON b.registry_id = r.id
+
+WHERE (NOT COALESCE($3::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               r.name, r.email, r.street_address, r.phone
+       ) ILIKE '%' || $4::text || '%'
+    )
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         a.status = $6
+         ))
+    )
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $8::timestamp)
+ORDER BY a.created_at DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListBreachesUnderInvestigationParams struct {
+	Limit     int32     `json:"limit"`
+	Offset    int32     `json:"offset"`
+	HasSearch bool      `json:"hasSearch"`
+	Search    string    `json:"search"`
+	HasStatus bool      `json:"hasStatus"`
+	Status    string    `json:"status"`
+	StartDate time.Time `json:"startDate"`
+	EndDate   time.Time `json:"endDate"`
+}
+
+type ListBreachesUnderInvestigationRow struct {
+	ID                   uuid.UUID      `json:"id"`
+	ApplicationID        uuid.UUID      `json:"applicationId"`
+	DataSources          pgtype.JSONB   `json:"dataSources"`
+	OtherDescription     sql.NullString `json:"otherDescription"`
+	Gravity              float64        `json:"gravity"`
+	RegistryID           uuid.UUID      `json:"registryId"`
+	CreatedAt            time.Time      `json:"createdAt"`
+	UpdatedAt            time.Time      `json:"updatedAt"`
+	Name                 string         `json:"name"`
+	Email                string         `json:"email"`
+	StreetAddress        string         `json:"streetAddress"`
+	Phone                string         `json:"phone"`
+	VillageID            uuid.UUID      `json:"villageId"`
+	ApplicationID_2      uuid.UUID      `json:"applicationId2"`
+	Handlers             pgtype.JSONB   `json:"handlers"`
+	TrackingNumber       string         `json:"trackingNumber"`
+	Comment              sql.NullString `json:"comment"`
+	DppComment           sql.NullString `json:"dppComment"`
+	DppReportFilename    sql.NullString `json:"dppReportFilename"`
+	ApplicationStatus    string         `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time      `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time      `json:"applicationUpdatedAt"`
+}
+
+func (q *Queries) ListBreachesUnderInvestigation(ctx context.Context, arg ListBreachesUnderInvestigationParams) ([]ListBreachesUnderInvestigationRow, error) {
+	rows, err := q.db.Query(ctx, listBreachesUnderInvestigation,
+		arg.Limit,
+		arg.Offset,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListBreachesUnderInvestigationRow
+	for rows.Next() {
+		var i ListBreachesUnderInvestigationRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.DataSources,
+			&i.OtherDescription,
+			&i.Gravity,
+			&i.RegistryID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Name,
+			&i.Email,
+			&i.StreetAddress,
+			&i.Phone,
+			&i.VillageID,
+			&i.ApplicationID_2,
+			&i.Handlers,
+			&i.TrackingNumber,
+			&i.Comment,
+			&i.DppComment,
+			&i.DppReportFilename,
 			&i.ApplicationStatus,
 			&i.ApplicationCreatedAt,
 			&i.ApplicationUpdatedAt,

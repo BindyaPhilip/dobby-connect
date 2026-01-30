@@ -233,6 +233,78 @@ UPDATE complaints
 SET decision = $2
 WHERE id = $1;
 
+-- name: ListComplaintsUnderInvestigation :many
+SELECT c.id                           AS complaint_id,
+       a.id                           AS application_id,
+       a.tracking_number,
+       get_application_handlers(a.id) AS handlers,
+       a.status                       AS application_status,
+       c.created_at                   AS complaint_created_at,
+       c.updated_at                   AS complaint_updated_at,
+       c.organization_name,
+       c.organization_email,
+       c.complaint_type,
+       pmc.first_name,
+       pmc.last_name,
+       pmc.email_address              AS person_email,
+       pmc.phone_number               AS person_phone,
+       ig.comment,
+       ig.dpp_comment,
+       ig.dpp_report_filename
+FROM complaints c
+         JOIN applications a ON a.id = c.application_id
+         JOIN investigations ig ON ig.application_id = c.application_id
+         JOIN person_making_complaint pmc ON pmc.complaint_id = c.id
+
+WHERE (NOT COALESCE(@has_search::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               a.type,
+               a.status,
+               pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
+       ) ILIKE '%' || @search::text || '%'
+    )
+  AND (
+    (NOT COALESCE(@has_status::boolean, false)
+        OR (
+         a.status = @status
+         ))
+    )
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR c.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR c.created_at <= @end_date::timestamp)
+ORDER BY a.created_at DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountComplaintsUnderInvestigation :one
+SELECT COUNT(*) AS total
+FROM complaints c
+         JOIN applications a ON a.id = c.application_id
+         JOIN investigations ig ON ig.application_id = c.application_id
+         JOIN person_making_complaint pmc ON pmc.complaint_id = c.id
+
+WHERE (NOT COALESCE(@has_search::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               a.type,
+               a.status,
+               pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
+       ) ILIKE '%' || @search::text || '%'
+    )
+  AND (
+    (NOT COALESCE(@has_status::boolean, false)
+        OR (
+         a.status = @status
+         ))
+    )
+  AND (NOT COALESCE(@has_organization_id::boolean, false)
+    OR (
+           c.organization_id = @organization_id
+           ))
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR c.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR c.created_at <= @end_date::timestamp);
+
 
 
 

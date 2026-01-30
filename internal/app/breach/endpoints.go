@@ -20,6 +20,7 @@ func InitializeRoutes(router *mux.Router, svc BreachServiceImpl, _transport http
 
 	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetBreachByTrackingNumber)))
 	_transport.GetWithQuery(group, "/list", authorize(httpEncoders.EndpointHandler(svc.GetBreaches)))
+	_transport.GetWithQuery(group, "/under-investigation", authorize(httpEncoders.EndpointHandler(svc.ListBreachesUnderInvestigation)))
 	_transport.GetWithQuery(group, "/user", authorize(httpEncoders.EndpointHandler(svc.GetUserBreaches)))
 	_transport.GetWithQuery(group, "/details", authorize(httpEncoders.EndpointHandler(svc.GetBreachDetailsAndSubjects)))
 	_transport.GetWithQuery(group, "/recovery", authorize(httpEncoders.EndpointHandler(svc.GetContainmentAndRecovery)))

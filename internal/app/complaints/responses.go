@@ -88,3 +88,23 @@ type ListComplaintsResponse struct {
 	CreatedAt            string           `json:"createdAt"`
 	UpdatedAt            string           `json:"updatedAt"`
 }
+type ListComplaintsUnderInvestigationResponse struct {
+	ID                   uuid.UUID        `json:"id"`
+	ApplicationID        uuid.UUID        `json:"applicationId"`
+	TrackingNumber       string           `json:"trackingNumber"`
+	ApplicationStatus    string           `json:"applicationStatus"`
+	ComplaintType        db.ComplaintType `json:"complaintType"`
+	OrganizationName     string           `json:"organizationName"`
+	OrganizationEmail    string           `json:"organizationEmail"`
+	PersonFirstName      string           `json:"personFirstName"`
+	PersonLastName       string           `json:"personLastName"`
+	PersonEmail          string           `json:"personEmail"`
+	PersonPhone          string           `json:"personPhone"`
+	Handlers             interface{}      `json:"handlers,omitempty"`
+	PersonSubmissionType string           `json:"personSubmissionType"`
+	Comment              string           `json:"comment"`
+	DppComment           string           `json:"dppComment"`
+	DppReportFilename    string           `json:"dppReportFilename"`
+	CreatedAt            string           `json:"createdAt"`
+	UpdatedAt            string           `json:"updatedAt"`
+}
