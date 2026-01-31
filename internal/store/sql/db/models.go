@@ -1350,9 +1350,10 @@ type DpoDetailMembership struct {
 }
 
 type DpoDetailQualification struct {
-	DpoDetailID                 uuid.UUID `json:"dpoDetailId"`
-	ProfessionalQualificationID uuid.UUID `json:"professionalQualificationId"`
-	AssignedAt                  time.Time `json:"assignedAt"`
+	DpoDetailID              uuid.UUID      `json:"dpoDetailId"`
+	EducationQualificationID uuid.UUID      `json:"educationQualificationId"`
+	Course                   sql.NullString `json:"course"`
+	AssignedAt               time.Time      `json:"assignedAt"`
 }
 
 type DpoTrainingsAttended struct {
@@ -1362,6 +1363,15 @@ type DpoTrainingsAttended struct {
 	ConductedBy         string         `json:"conductedBy"`
 	TrainingDate        time.Time      `json:"trainingDate"`
 	EvidencePath        sql.NullString `json:"evidencePath"`
+}
+
+type EducationQualification struct {
+	ID            uuid.UUID      `json:"id"`
+	Name          string         `json:"name"`
+	Description   sql.NullString `json:"description"`
+	ProvideCourse bool           `json:"provideCourse"`
+	CreatedAt     time.Time      `json:"createdAt"`
+	UpdatedAt     time.Time      `json:"updatedAt"`
 }
 
 type EntityBasicDetail struct {
@@ -1544,15 +1554,6 @@ type ProfessionalMembership struct {
 	Status      string         `json:"status"`
 	CreatedAt   sql.NullTime   `json:"createdAt"`
 	UpdatedAt   sql.NullTime   `json:"updatedAt"`
-}
-
-type ProfessionalQualification struct {
-	ID          uuid.UUID      `json:"id"`
-	Name        string         `json:"name"`
-	Description sql.NullString `json:"description"`
-	Status      string         `json:"status"`
-	CreatedAt   time.Time      `json:"createdAt"`
-	UpdatedAt   time.Time      `json:"updatedAt"`
 }
 
 type Recommendation struct {
