@@ -1,5 +1,5 @@
--- name: CreateProfessionalQualification :one
-INSERT INTO professional_qualifications (
+-- name: CreateEducationQualification :one
+INSERT INTO education_qualifications (
     name,
     description,
     status
@@ -8,8 +8,8 @@ INSERT INTO professional_qualifications (
          )
 RETURNING *;
 
--- name: UpdateProfessionalQualification :one
-UPDATE professional_qualifications
+-- name: UpdateEducationQualification :one
+UPDATE education_qualifications
 SET
     name = $2,
     description = $3,
@@ -19,7 +19,7 @@ WHERE id = $1
 RETURNING *;
 
 
--- name: ListProfessionalQualifications :many
+-- name: ListEducationQualifications :many
 SELECT
     id,
     name,
@@ -27,7 +27,7 @@ SELECT
     status,
     created_at,
     updated_at
-FROM professional_qualifications
+FROM education_qualifications
 WHERE (
     $1::text = '' OR
     CONCAT(
@@ -42,7 +42,7 @@ WHERE (
     )
 ORDER BY created_at DESC;
 
--- name: GetProfessionalQualificationById :one
+-- name: GetEducationQualificationById :one
 SELECT
     id,
     name,
@@ -50,8 +50,8 @@ SELECT
     status,
     created_at,
     updated_at
-FROM professional_qualifications
+FROM education_qualifications
 WHERE id = $1;
 
--- name: DeleteProfessionalQualificationById :exec
-DELETE FROM professional_qualifications WHERE id = $1;
+-- name: DeleteEducationQualificationById :exec
+DELETE FROM education_qualifications WHERE id = $1;

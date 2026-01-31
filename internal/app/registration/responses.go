@@ -1,6 +1,7 @@
 package registration
 
 import (
+	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/addresses"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/configurations"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
@@ -29,8 +30,10 @@ type RegistrationResponse struct {
 	Phone                 string                                  `json:"phone"`
 	ClassificationId      string                                  `json:"classificationId"`
 	Classifications       []configurations.ClassificationResponse `json:"classifications"`
-	PrimaryRegulatorId    string                                  `json:"primaryRegulatorId"`
+	PrimaryRegulatorId    uuid.NullUUID                           `json:"primaryRegulatorId"`
 	PrimaryRegulator      string                                  `json:"primaryRegulator"`
+	SecondaryRegulatorId  uuid.NullUUID                           `json:"secondaryRegulatorId"`
+	SecondaryRegulator    string                                  `json:"secondaryRegulator"`
 	IsBanking             bool                                    `json:"isBanking"`
 	VillageId             string                                  `json:"villageId"`
 	CountryId             string                                  `json:"countryId"`

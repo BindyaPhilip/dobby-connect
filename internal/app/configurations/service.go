@@ -26,8 +26,8 @@ type ServiceImp interface {
 	DeleteNatureOfBusiness(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	DpoTitles(ctx context.Context, request httpRequests.PagedRequest) ([]DpoTitleResponse, pkgErrors.Error)
 	DeleteDpoTitles(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
-	ProfessionalQualifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalQualificationResponse, pkgErrors.Error)
-	DeleteProfessionalQualifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
+	EducationQualifications(ctx context.Context, request httpRequests.PagedRequest) ([]EducationQualificationResponse, pkgErrors.Error)
+	DeleteEducationQualifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	ProfessionalCertifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalCertificationResponse, pkgErrors.Error)
 	DeleteProfessionalCertifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	ProfessionalMemberships(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalMembershipResponse, pkgErrors.Error)
@@ -50,7 +50,7 @@ type ServiceImp interface {
 	AddDisclosureBodyPurpose(ctx context.Context, request BodyPurposeRequest) (BodyPurposeResponse, pkgErrors.Error)
 	AddNatureOfBusiness(ctx context.Context, request NatureOfBusinessRequest) (NatureOfBusinessResponse, pkgErrors.Error)
 	AddDpoTitles(ctx context.Context, request DpoTitleRequest) (DpoTitleResponse, pkgErrors.Error)
-	AddProfessionalQualifications(ctx context.Context, request ProfessionalQualificationRequest) (ProfessionalQualificationResponse, pkgErrors.Error)
+	AddEducationQualifications(ctx context.Context, request EducationQualificationRequest) (EducationQualificationResponse, pkgErrors.Error)
 	AddProfessionalCertifications(ctx context.Context, request ProfessionalCertificationRequest) (ProfessionalCertificationResponse, pkgErrors.Error)
 	AddProfessionalMemberships(ctx context.Context, request ProfessionalMembershipRequest) (ProfessionalMembershipResponse, pkgErrors.Error)
 	AddDataCollections(ctx context.Context, request DataToBeCollectedRequest) (DataToBeCollectedResponse, pkgErrors.Error)
@@ -380,14 +380,14 @@ func (s service) DeleteDpoTitles(ctx context.Context, request httpRequests.Paged
 	return "Could not delete, status updated", nil
 }
 
-func (s service) DeleteProfessionalQualifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+func (s service) DeleteEducationQualifications(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
 	idString := request.Query.(string)
 	if idString == "" {
 		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID. "), request.Query)
 	}
 
 	id := utils.StringToUUID(idString)
-	data, err := s.db.GetProfessionalQualificationById(ctx, id)
+	data, err := s.db.GetEducationQualificationById(ctx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
@@ -395,12 +395,12 @@ func (s service) DeleteProfessionalQualifications(ctx context.Context, request h
 		return "", pkgErrors.ValidationError[any](err, idString)
 	}
 
-	err = s.db.DeleteProfessionalQualificationById(ctx, id)
+	err = s.db.DeleteEducationQualificationById(ctx, id)
 	if err == nil {
 		return "Deleted successfully", nil
 	}
 
-	_, err = s.db.UpdateProfessionalQualification(ctx, db.UpdateProfessionalQualificationParams{
+	_, err = s.db.UpdateEducationQualification(ctx, db.UpdateEducationQualificationParams{
 		Status:      utils.StatusInActive,
 		ID:          id,
 		Name:        data.Name,
@@ -756,17 +756,17 @@ func (s service) AddDpoTitles(ctx context.Context, request DpoTitleRequest) (Dpo
 	}, nil
 }
 
-func (s service) AddProfessionalQualifications(ctx context.Context, request ProfessionalQualificationRequest) (ProfessionalQualificationResponse, pkgErrors.Error) {
-	var qualification db.ProfessionalQualification
+func (s service) AddEducationQualifications(ctx context.Context, request EducationQualificationRequest) (EducationQualificationResponse, pkgErrors.Error) {
+	var qualification db.EducationQualification
 	var err error
 	if request.Id == "" {
-		qualification, err = s.db.CreateProfessionalQualification(ctx, db.CreateProfessionalQualificationParams{
+		qualification, err = s.db.CreateEducationQualification(ctx, db.CreateEducationQualificationParams{
 			Name:        request.Name,
 			Description: utils.StringToNullString(request.Description),
 			Status:      request.Status,
 		})
 	} else {
-		qualification, err = s.db.UpdateProfessionalQualification(ctx, db.UpdateProfessionalQualificationParams{
+		qualification, err = s.db.UpdateEducationQualification(ctx, db.UpdateEducationQualificationParams{
 			ID:          utils.StringToUUID(request.Id),
 			Name:        request.Name,
 			Description: utils.StringToNullString(request.Description),
@@ -774,9 +774,9 @@ func (s service) AddProfessionalQualifications(ctx context.Context, request Prof
 		})
 	}
 	if err != nil {
-		return ProfessionalQualificationResponse{}, pkgErrors.SQLError[any](err, request)
+		return EducationQualificationResponse{}, pkgErrors.SQLError[any](err, request)
 	}
-	return ProfessionalQualificationResponse{
+	return EducationQualificationResponse{
 		Id:          qualification.ID,
 		Name:        qualification.Name,
 		Description: qualification.Description.String,
@@ -1068,12 +1068,12 @@ func (s service) ProfessionalCertifications(ctx context.Context, request httpReq
 	return response, nil
 }
 
-func (s service) ProfessionalQualifications(ctx context.Context, request httpRequests.PagedRequest) ([]ProfessionalQualificationResponse, pkgErrors.Error) {
-	data, err := s.db.ListProfessionalQualifications(ctx, db.ListProfessionalQualificationsParams{
+func (s service) EducationQualifications(ctx context.Context, request httpRequests.PagedRequest) ([]EducationQualificationResponse, pkgErrors.Error) {
+	data, err := s.db.ListEducationQualifications(ctx, db.ListEducationQualificationsParams{
 		Column1: request.Search,
 		Column2: request.Status,
 	})
-	response := make([]ProfessionalQualificationResponse, 0)
+	response := make([]EducationQualificationResponse, 0)
 	if err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return response, pkgErrors.SQLError[any](err, request)
@@ -1084,7 +1084,7 @@ func (s service) ProfessionalQualifications(ctx context.Context, request httpReq
 
 	for _, item := range data {
 
-		response = append(response, ProfessionalQualificationResponse{
+		response = append(response, EducationQualificationResponse{
 			Id:          item.ID,
 			Name:        item.Name,
 			Description: item.Description.String,

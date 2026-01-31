@@ -444,10 +444,11 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to save dpo detail "), request)
 	}
-	for _, qualificationId := range request.Qualifications {
+	for _, edq := range request.Qualifications {
 		_, err := qtx.CreateDPOQualification(ctx, db.CreateDPOQualificationParams{
-			DpoDetailID:                 dpo.ID,
-			ProfessionalQualificationID: utils.StringToUUID(qualificationId),
+			DpoDetailID:              dpo.ID,
+			EducationQualificationID: utils.StringToUUID(edq.EducationQualificationId),
+			Course:                   utils.StringToNullString(edq.Course),
 		})
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.New("Unable to save qualification "), request)
@@ -1000,8 +1001,10 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		Email:                 item.Email,
 		Phone:                 item.Phone,
 		ClassificationId:      utils.NullUUIDToString(item.ClassificationID),
-		PrimaryRegulatorId:    utils.NullUUIDToString(item.PrimaryRegulatorID),
+		PrimaryRegulatorId:    item.PrimaryRegulatorID,
 		PrimaryRegulator:      utils.SQLNullStringToString(item.PrimaryRegulatorName),
+		SecondaryRegulatorId:  item.SecondaryRegulatorID,
+		SecondaryRegulator:    utils.SQLNullStringToString(item.SecondaryRegulatorName),
 		IsBanking:             item.IsBanking,
 		CountryId:             utils.NullUUIDToString(item.CountryID),
 		VillageId:             utils.NullUUIDToString(item.VillageID),
@@ -1274,7 +1277,7 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 	qualifications := make([]IdName, 0)
 	for _, qual := range dbQualifications {
 		qualifications = append(qualifications, IdName{
-			ID:   qual.ProfessionalQualificationID.String(),
+			ID:   qual.EducationQualificationID.String(),
 			Name: qual.QualificationName,
 		})
 	}
@@ -1846,8 +1849,8 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 	}
 	for _, qualification := range qualifications {
 		_, err := qtx.CreateDPOQualification(ctx, db.CreateDPOQualificationParams{
-			DpoDetailID:                 dpo.ID,
-			ProfessionalQualificationID: qualification.ProfessionalQualificationID,
+			DpoDetailID:              dpo.ID,
+			EducationQualificationID: qualification.EducationQualificationID,
 		})
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.New("Unable to save qualification "), request)

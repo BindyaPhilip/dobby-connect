@@ -188,7 +188,8 @@ SELECT r.id           AS id,
        cl.description as classification,
        r.primary_regulator_id,
        r.secondary_regulator_id,
-       rg.name        as primary_regulator_name,
+       pr.name        as primary_regulator_name,
+       sr.name        as secondary_regulator_name,
        r.is_banking,
        r.country_id,
        r.village_id,
@@ -206,7 +207,8 @@ SELECT r.id           AS id,
        a.updated_at   AS application_updated_at
 FROM registrations r
          JOIN applications a ON a.id = r.application_id
-         LEFT JOIN regulators rg ON rg.id = r.primary_regulator_id
+         LEFT JOIN regulators pr ON pr.id = r.primary_regulator_id
+         LEFT JOIN regulators sr ON sr.id = r.secondary_regulator_id
          LEFT JOIN classifications cl ON cl.id = r.classification_id
          LEFT JOIN nature_of_businesses nob ON nob.id = r.nature_of_business_id
          LEFT JOIN entity_basic_details e ON e.registration_id = r.id AND r.type = 'ENTITY'

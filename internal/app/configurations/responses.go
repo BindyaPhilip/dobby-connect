@@ -65,7 +65,7 @@ type AdequacyAssessmentSectionResponse struct {
 	Status      string    `json:"status"`
 }
 
-type ProfessionalQualificationResponse struct {
+type EducationQualificationResponse struct {
 	Id          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
 	Description string    `json:"description"`

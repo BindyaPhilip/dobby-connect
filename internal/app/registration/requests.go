@@ -95,6 +95,11 @@ func (r IndividualRegistrationRequest) Validate() error {
 	return nil
 }
 
+type EducationQualificationsRequest struct {
+	EducationQualificationId string `json:"educationQualificationId"`
+	Course                   string `json:"course"`
+}
+
 type DpoDetailsRequest struct {
 	TrackingNumber    string   `json:"trackingNumber"`
 	Email             string   `json:"email"`
@@ -110,9 +115,9 @@ type DpoDetailsRequest struct {
 	TitleID           string   `json:"titleId"`
 
 	// Relationships
-	Memberships    []string `json:"memberships"`
-	Certifications []string `json:"certifications"`
-	Qualifications []string `json:"qualifications"`
+	Memberships    []string                         `json:"memberships"`
+	Certifications []string                         `json:"certifications"`
+	Qualifications []EducationQualificationsRequest `json:"qualifications"`
 }
 
 type DataCategoryRequest struct {
