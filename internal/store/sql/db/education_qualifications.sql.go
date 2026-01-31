@@ -86,13 +86,11 @@ WHERE (
     $1::text = '' OR
     CONCAT(
             name, ' ',
-            COALESCE(description, ''), ' ',
-            status
+            COALESCE(description, ''), ' '
     ) ILIKE '%' || $1::text || '%'
     )
   AND (
-    $2::text = '' OR
-    status = $2::text
+    $2::text = ''
     )
 ORDER BY created_at DESC
 `
