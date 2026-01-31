@@ -401,10 +401,10 @@ func (s service) DeleteEducationQualifications(ctx context.Context, request http
 	}
 
 	_, err = s.db.UpdateEducationQualification(ctx, db.UpdateEducationQualificationParams{
-		Status:      utils.StatusInActive,
-		ID:          id,
-		Name:        data.Name,
-		Description: data.Description,
+		ProvideCourse: true,
+		ID:            id,
+		Name:          data.Name,
+		Description:   data.Description,
 	})
 
 	if err != nil {
@@ -761,26 +761,26 @@ func (s service) AddEducationQualifications(ctx context.Context, request Educati
 	var err error
 	if request.Id == "" {
 		qualification, err = s.db.CreateEducationQualification(ctx, db.CreateEducationQualificationParams{
-			Name:        request.Name,
-			Description: utils.StringToNullString(request.Description),
-			Status:      request.Status,
+			Name:          request.Name,
+			Description:   utils.StringToNullString(request.Description),
+			ProvideCourse: request.ProvideCourse,
 		})
 	} else {
 		qualification, err = s.db.UpdateEducationQualification(ctx, db.UpdateEducationQualificationParams{
-			ID:          utils.StringToUUID(request.Id),
-			Name:        request.Name,
-			Description: utils.StringToNullString(request.Description),
-			Status:      request.Status,
+			ID:            utils.StringToUUID(request.Id),
+			Name:          request.Name,
+			Description:   utils.StringToNullString(request.Description),
+			ProvideCourse: true,
 		})
 	}
 	if err != nil {
 		return EducationQualificationResponse{}, pkgErrors.SQLError[any](err, request)
 	}
 	return EducationQualificationResponse{
-		Id:          qualification.ID,
-		Name:        qualification.Name,
-		Description: qualification.Description.String,
-		Status:      qualification.Status,
+		Id:            qualification.ID,
+		Name:          qualification.Name,
+		Description:   qualification.Description.String,
+		ProvideCourse: qualification.ProvideCourse,
 	}, nil
 }
 
@@ -1085,10 +1085,10 @@ func (s service) EducationQualifications(ctx context.Context, request httpReques
 	for _, item := range data {
 
 		response = append(response, EducationQualificationResponse{
-			Id:          item.ID,
-			Name:        item.Name,
-			Description: item.Description.String,
-			Status:      item.Status,
+			Id:            item.ID,
+			Name:          item.Name,
+			Description:   item.Description.String,
+			ProvideCourse: item.ProvideCourse,
 		})
 	}
 

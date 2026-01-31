@@ -2,7 +2,7 @@
 INSERT INTO education_qualifications (
     name,
     description,
-    status
+    provide_course
 ) VALUES (
              $1, $2, $3
          )
@@ -13,7 +13,7 @@ UPDATE education_qualifications
 SET
     name = $2,
     description = $3,
-    status = $4,
+    provide_course = $4,
     updated_at = NOW()
 WHERE id = $1
 RETURNING *;
@@ -21,12 +21,7 @@ RETURNING *;
 
 -- name: ListEducationQualifications :many
 SELECT
-    id,
-    name,
-    description,
-    status,
-    created_at,
-    updated_at
+    *
 FROM education_qualifications
 WHERE (
     $1::text = '' OR
@@ -47,7 +42,7 @@ SELECT
     id,
     name,
     description,
-    status,
+    provide_course,
     created_at,
     updated_at
 FROM education_qualifications

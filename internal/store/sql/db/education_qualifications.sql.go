@@ -16,27 +16,27 @@ const createEducationQualification = `-- name: CreateEducationQualification :one
 INSERT INTO education_qualifications (
     name,
     description,
-    status
+    provide_course
 ) VALUES (
              $1, $2, $3
          )
-RETURNING id, name, description, status, created_at, updated_at
+RETURNING id, name, description, provide_course, created_at, updated_at
 `
 
 type CreateEducationQualificationParams struct {
-	Name        string         `json:"name"`
-	Description sql.NullString `json:"description"`
-	Status      string         `json:"status"`
+	Name          string         `json:"name"`
+	Description   sql.NullString `json:"description"`
+	ProvideCourse bool           `json:"provideCourse"`
 }
 
 func (q *Queries) CreateEducationQualification(ctx context.Context, arg CreateEducationQualificationParams) (EducationQualification, error) {
-	row := q.db.QueryRow(ctx, createEducationQualification, arg.Name, arg.Description, arg.Status)
+	row := q.db.QueryRow(ctx, createEducationQualification, arg.Name, arg.Description, arg.ProvideCourse)
 	var i EducationQualification
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.Description,
-		&i.Status,
+		&i.ProvideCourse,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -57,7 +57,7 @@ SELECT
     id,
     name,
     description,
-    status,
+    provide_course,
     created_at,
     updated_at
 FROM education_qualifications
@@ -71,7 +71,7 @@ func (q *Queries) GetEducationQualificationById(ctx context.Context, id uuid.UUI
 		&i.ID,
 		&i.Name,
 		&i.Description,
-		&i.Status,
+		&i.ProvideCourse,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -80,12 +80,7 @@ func (q *Queries) GetEducationQualificationById(ctx context.Context, id uuid.UUI
 
 const listEducationQualifications = `-- name: ListEducationQualifications :many
 SELECT
-    id,
-    name,
-    description,
-    status,
-    created_at,
-    updated_at
+    id, name, description, provide_course, created_at, updated_at
 FROM education_qualifications
 WHERE (
     $1::text = '' OR
@@ -120,7 +115,7 @@ func (q *Queries) ListEducationQualifications(ctx context.Context, arg ListEduca
 			&i.ID,
 			&i.Name,
 			&i.Description,
-			&i.Status,
+			&i.ProvideCourse,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -139,17 +134,17 @@ UPDATE education_qualifications
 SET
     name = $2,
     description = $3,
-    status = $4,
+    provide_course = $4,
     updated_at = NOW()
 WHERE id = $1
-RETURNING id, name, description, status, created_at, updated_at
+RETURNING id, name, description, provide_course, created_at, updated_at
 `
 
 type UpdateEducationQualificationParams struct {
-	ID          uuid.UUID      `json:"id"`
-	Name        string         `json:"name"`
-	Description sql.NullString `json:"description"`
-	Status      string         `json:"status"`
+	ID            uuid.UUID      `json:"id"`
+	Name          string         `json:"name"`
+	Description   sql.NullString `json:"description"`
+	ProvideCourse bool           `json:"provideCourse"`
 }
 
 func (q *Queries) UpdateEducationQualification(ctx context.Context, arg UpdateEducationQualificationParams) (EducationQualification, error) {
@@ -157,14 +152,14 @@ func (q *Queries) UpdateEducationQualification(ctx context.Context, arg UpdateEd
 		arg.ID,
 		arg.Name,
 		arg.Description,
-		arg.Status,
+		arg.ProvideCourse,
 	)
 	var i EducationQualification
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.Description,
-		&i.Status,
+		&i.ProvideCourse,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

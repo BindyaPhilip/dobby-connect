@@ -32,7 +32,6 @@ SELECT ddq.dpo_detail_id,
        ddq.education_qualification_id,
        pq.name        AS qualification_name,
        pq.description AS qualification_description,
-       pq.status      AS qualification_status,
        ddq.assigned_at
 FROM dpo_detail_qualifications ddq
          JOIN education_qualifications pq ON pq.id = ddq.education_qualification_id
