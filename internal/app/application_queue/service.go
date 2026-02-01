@@ -1398,7 +1398,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			{
 				Type:        "qr",
 				PropertyKey: fmt.Sprintf("%s/storage/preview/%s", s.config.App.Docfy.BaseUrl, newFileName),
-				Position:    "topRight",
+				Position:    "TopRight",
 				Size:        5},
 		}})
 	if err != nil {
