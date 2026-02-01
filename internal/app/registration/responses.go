@@ -79,12 +79,16 @@ type RegistrationRowResponse struct {
 	UpdatedAt            string      `json:"updatedAt"`
 }
 
+type LawForDataCollectionResponse struct {
+	Id      uuid.UUID `json:"id"`
+	LawId   uuid.UUID `json:"lawId"`
+	LawName string    `json:"lawName"`
+}
 type DataCollectionPurposeResponse struct {
-	TrackingNumber         string `json:"trackingNumber"`
-	Purpose                string `json:"purpose"`
-	LawForDataCollectionId string `json:"lawForDataCollectionId"`
-	LawForDataCollection   string `json:"lawForDataCollection"`
-	RetentionPeriod        string `json:"retentionPeriod"`
+	TrackingNumber        string                         `json:"trackingNumber"`
+	Purpose               string                         `json:"purpose"`
+	LawsForDataCollection []LawForDataCollectionResponse `json:"lawsForDataCollection"`
+	RetentionPeriod       string                         `json:"retentionPeriod"`
 }
 type PersonBodyPurposeResponse struct {
 	TrackingNumber string `json:"trackingNumber"`

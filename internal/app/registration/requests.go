@@ -132,10 +132,10 @@ type ChildrenDataCategoryRequest struct {
 }
 
 type DataCollectionPurposeRequest struct {
-	TrackingNumber         string `json:"trackingNumber"`
-	Purpose                string `json:"purpose"`
-	LawForDataCollectionId string `json:"lawForDataCollectionId"`
-	RetentionPeriod        string `json:"retentionPeriod"`
+	TrackingNumber        string   `json:"trackingNumber"`
+	Purpose               string   `json:"purpose"`
+	LawsForDataCollection []string `json:"lawsForDataCollection"`
+	RetentionPeriod       string   `json:"retentionPeriod"`
 }
 
 type SecurityMeasuresRequest struct {

@@ -2168,27 +2168,6 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastCertif
 			NewValue:  newPurpose.Purpose,
 		})
 	}
-	if oldPurpose.Name != newPurpose.Name {
-		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
-			FieldName: "Name",
-			OldValue:  oldPurpose.Name,
-			NewValue:  newPurpose.Name,
-		})
-	}
-	if oldPurpose.LawForDataCollectionID != newPurpose.LawForDataCollectionID {
-		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
-			FieldName: "LawName",
-			OldValue:  oldPurpose.LawName,
-			NewValue:  newPurpose.LawName,
-		})
-	}
-	if oldPurpose.Description.String != newPurpose.Description.String {
-		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
-			FieldName: "Description",
-			OldValue:  oldPurpose.Description.String,
-			NewValue:  newPurpose.Description.String,
-		})
-	}
 
 	if oldPurpose.RetentionPeriod != newPurpose.RetentionPeriod {
 		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
