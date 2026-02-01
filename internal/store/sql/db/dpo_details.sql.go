@@ -123,7 +123,7 @@ INSERT INTO dpo_detail_qualifications (dpo_detail_id,
                                        education_qualification_id,
                                        course,
                                        assigned_at)
-VALUES ($1, $2, $3, COALESCE($3, now()))
+VALUES ($1, $2, $3, COALESCE($4, now()))
 ON CONFLICT (dpo_detail_id, education_qualification_id)
     DO UPDATE SET assigned_at = dpo_detail_qualifications.assigned_at
 RETURNING dpo_detail_id, education_qualification_id, assigned_at
@@ -133,6 +133,7 @@ type CreateDPOQualificationParams struct {
 	DpoDetailID              uuid.UUID      `json:"dpoDetailId"`
 	EducationQualificationID uuid.UUID      `json:"educationQualificationId"`
 	Course                   sql.NullString `json:"course"`
+	Column4                  interface{}    `json:"column4"`
 }
 
 type CreateDPOQualificationRow struct {
@@ -142,7 +143,12 @@ type CreateDPOQualificationRow struct {
 }
 
 func (q *Queries) CreateDPOQualification(ctx context.Context, arg CreateDPOQualificationParams) (CreateDPOQualificationRow, error) {
-	row := q.db.QueryRow(ctx, createDPOQualification, arg.DpoDetailID, arg.EducationQualificationID, arg.Course)
+	row := q.db.QueryRow(ctx, createDPOQualification,
+		arg.DpoDetailID,
+		arg.EducationQualificationID,
+		arg.Course,
+		arg.Column4,
+	)
 	var i CreateDPOQualificationRow
 	err := row.Scan(&i.DpoDetailID, &i.EducationQualificationID, &i.AssignedAt)
 	return i, err

@@ -17,7 +17,7 @@ INSERT INTO dpo_detail_qualifications (dpo_detail_id,
                                        education_qualification_id,
                                        course,
                                        assigned_at)
-VALUES ($1, $2, $3, COALESCE($3, now()))
+VALUES ($1, $2, $3, COALESCE($4, now()))
 ON CONFLICT (dpo_detail_id, education_qualification_id)
     DO UPDATE SET assigned_at = dpo_detail_qualifications.assigned_at
 RETURNING dpo_detail_id, education_qualification_id, assigned_at;
