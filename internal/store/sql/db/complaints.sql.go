@@ -166,27 +166,40 @@ INSERT INTO complaint_personal_data_affected (complaint_id,
                                         data_collection_id,
                                         name,
                                         options,
+                                              other_data_category,
                                         created_at,
                                         updated_at)
-VALUES ($1, $2, $3, $4, now(), now())
+VALUES ($1, $2, $3, $4, $5, now(), now())
 RETURNING id, complaint_id, data_collection_id, name, options, created_at, updated_at
 `
 
 type CreatePersonalDataAffectedParams struct {
+	ComplaintID       uuid.UUID      `json:"complaintId"`
+	DataCollectionID  uuid.UUID      `json:"dataCollectionId"`
+	Name              string         `json:"name"`
+	Options           pgtype.JSONB   `json:"options"`
+	OtherDataCategory sql.NullString `json:"otherDataCategory"`
+}
+
+type CreatePersonalDataAffectedRow struct {
+	ID               uuid.UUID    `json:"id"`
 	ComplaintID      uuid.UUID    `json:"complaintId"`
 	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
 	Name             string       `json:"name"`
 	Options          pgtype.JSONB `json:"options"`
+	CreatedAt        time.Time    `json:"createdAt"`
+	UpdatedAt        time.Time    `json:"updatedAt"`
 }
 
-func (q *Queries) CreatePersonalDataAffected(ctx context.Context, arg CreatePersonalDataAffectedParams) (ComplaintPersonalDataAffected, error) {
+func (q *Queries) CreatePersonalDataAffected(ctx context.Context, arg CreatePersonalDataAffectedParams) (CreatePersonalDataAffectedRow, error) {
 	row := q.db.QueryRow(ctx, createPersonalDataAffected,
 		arg.ComplaintID,
 		arg.DataCollectionID,
 		arg.Name,
 		arg.Options,
+		arg.OtherDataCategory,
 	)
-	var i ComplaintPersonalDataAffected
+	var i CreatePersonalDataAffectedRow
 	err := row.Scan(
 		&i.ID,
 		&i.ComplaintID,
@@ -473,7 +486,7 @@ func (q *Queries) GetPersonMakingComplaintByTrackingNumber(ctx context.Context, 
 }
 
 const getPersonalDataAffectedByComplaintID = `-- name: GetPersonalDataAffectedByComplaintID :many
-SELECT id, complaint_id, data_collection_id, name, options, created_at, updated_at
+SELECT id, complaint_id, data_collection_id, name, options, other_data_category, created_at, updated_at
 FROM complaint_personal_data_affected
 WHERE complaint_id = $1
 `
@@ -493,6 +506,7 @@ func (q *Queries) GetPersonalDataAffectedByComplaintID(ctx context.Context, comp
 			&i.DataCollectionID,
 			&i.Name,
 			&i.Options,
+			&i.OtherDataCategory,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -507,7 +521,7 @@ func (q *Queries) GetPersonalDataAffectedByComplaintID(ctx context.Context, comp
 }
 
 const getPersonalDataAffectedByTrackingNumber = `-- name: GetPersonalDataAffectedByTrackingNumber :many
-SELECT cdc.id, complaint_id, data_collection_id, name, options, cdc.created_at, cdc.updated_at, cp.id, complaint_type_id, application_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, cp.created_at, cp.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
+SELECT cdc.id, complaint_id, data_collection_id, name, options, other_data_category, cdc.created_at, cdc.updated_at, cp.id, complaint_type_id, application_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, cp.created_at, cp.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
 FROM complaint_personal_data_affected cdc
          JOIN complaints cp ON cdc.complaint_id = cp.id
          JOIN applications a ON a.id = cp.application_id
@@ -520,6 +534,7 @@ type GetPersonalDataAffectedByTrackingNumberRow struct {
 	DataCollectionID           uuid.UUID       `json:"dataCollectionId"`
 	Name                       string          `json:"name"`
 	Options                    pgtype.JSONB    `json:"options"`
+	OtherDataCategory          sql.NullString  `json:"otherDataCategory"`
 	CreatedAt                  time.Time       `json:"createdAt"`
 	UpdatedAt                  time.Time       `json:"updatedAt"`
 	ID_2                       uuid.UUID       `json:"id2"`
@@ -567,6 +582,7 @@ func (q *Queries) GetPersonalDataAffectedByTrackingNumber(ctx context.Context, t
 			&i.DataCollectionID,
 			&i.Name,
 			&i.Options,
+			&i.OtherDataCategory,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.ID_2,
