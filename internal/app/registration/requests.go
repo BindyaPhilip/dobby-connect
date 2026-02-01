@@ -18,7 +18,7 @@ type EntityRegistrationRequest struct {
 	IsBanking             bool     `json:"isBanking"`
 	VillageId             string   `json:"villageId"`
 	CountryID             string   `json:"countryId" validate:"required"`
-	Address               string   `json:"address"`
+	AddressDescription    string   `json:"addressDescription"`
 	NationalityId         string   `json:"nationalityId"`
 	StreetAddress         string   `json:"streetAddress"`
 	Category              []string `json:"category"`
@@ -63,7 +63,7 @@ type IndividualRegistrationRequest struct {
 	IsBanking             bool     `json:"isBanking"`
 	VillageId             string   `json:"villageId"`
 	CountryID             string   `json:"countryId"`
-	Address               string   `json:"address"`
+	AddressDescription    string   `json:"addressDescription"`
 	StreetAddress         string   `json:"streetAddress"`
 	Category              []string `json:"category"`
 	NatureOfBusinessId    string   `json:"natureOfBusinessId"`
