@@ -3,17 +3,20 @@ INSERT INTO registration_data_collections (registration_id,
                                            data_collection_id,
                                            name,
                                            options,
+                                           other_data_category,
                                            created_at,
                                            updated_at)
 VALUES ($1,
         $2,
         $3,
         $4,
+        $5,
         now(),
         now())
 ON CONFLICT (registration_id, data_collection_id) DO UPDATE
     SET name       = EXCLUDED.name,
         options    = EXCLUDED.options,
+        other_data_category    = EXCLUDED.other_data_category,
         updated_at = now()
 RETURNING *;
 

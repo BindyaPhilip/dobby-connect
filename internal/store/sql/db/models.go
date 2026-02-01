@@ -1573,13 +1573,14 @@ type RegistrationCountriesAndPurposeOfDisclosure struct {
 }
 
 type RegistrationDataCollection struct {
-	ID               uuid.UUID    `json:"id"`
-	RegistrationID   uuid.UUID    `json:"registrationId"`
-	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
-	Name             string       `json:"name"`
-	Options          pgtype.JSONB `json:"options"`
-	CreatedAt        time.Time    `json:"createdAt"`
-	UpdatedAt        time.Time    `json:"updatedAt"`
+	ID                uuid.UUID      `json:"id"`
+	RegistrationID    uuid.UUID      `json:"registrationId"`
+	DataCollectionID  uuid.UUID      `json:"dataCollectionId"`
+	Name              string         `json:"name"`
+	Options           pgtype.JSONB   `json:"options"`
+	OtherDataCategory sql.NullString `json:"otherDataCategory"`
+	CreatedAt         time.Time      `json:"createdAt"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
 }
 
 type RegistrationDataCollectionLaw struct {
