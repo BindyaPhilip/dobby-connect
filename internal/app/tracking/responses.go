@@ -5,10 +5,10 @@ import (
 )
 
 type TrackingResponse struct {
-	Status      string    `json:"status"`
-	UserID      uuid.UUID `json:"userId"`
-	Type        string    `json:"type"`
-	Description string    `json:"description"`
-	CreatedAt   string    `json:"createdAt"`
-	Level       int64     `json:"level"`
+	Status      string        `json:"status"`
+	UserID      uuid.NullUUID `json:"userId"`
+	Type        string        `json:"type"`
+	Description string        `json:"description"`
+	CreatedAt   string        `json:"createdAt"`
+	Level       int64         `json:"level"`
 }

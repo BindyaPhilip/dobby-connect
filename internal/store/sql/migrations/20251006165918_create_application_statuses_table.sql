@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS application_statuses (
                                                     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
                                                     application_id UUID NOT NULL,
                                                     status VARCHAR(100) NOT NULL,
-                                                    user_id UUID NOT NULL,
+                                                    user_id UUID,
                                                     type VARCHAR(100) NOT NULL,
                                                     data JSONB,
                                                     description VARCHAR(750),

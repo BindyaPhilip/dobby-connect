@@ -1599,7 +1599,7 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: compliance.ApplicationId,
 		Status:        utils.ApplicationStatusSubmitted,
-		UserID:        user.ID(),
+		UserID:        utils.NullUUID(user.ID()),
 		Data:          data,
 		Type:          "USER",
 		Level:         1,

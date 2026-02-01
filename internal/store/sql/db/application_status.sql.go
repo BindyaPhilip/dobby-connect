@@ -30,7 +30,7 @@ type CreateApplicationStatusParams struct {
 	ApplicationID uuid.UUID      `json:"applicationId"`
 	Type          string         `json:"type"`
 	Level         int64          `json:"level"`
-	UserID        uuid.UUID      `json:"userId"`
+	UserID        uuid.NullUUID  `json:"userId"`
 	Data          pgtype.JSONB   `json:"data"`
 	Status        string         `json:"status"`
 	Description   sql.NullString `json:"description"`

@@ -810,7 +810,7 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 		ApplicationID: app.ID,
 		Status:        utils.ApplicationStatusSubmitted,
 		Type:          "USER",
-		UserID:        app.UserID.UUID,
+		UserID:        app.UserID,
 		Data:          data,
 		Level:         1,
 	}); err != nil {

@@ -302,6 +302,7 @@ func (s service) SubmitCertification(ctx context.Context, request SubmitCertific
 		Status:        utils.ApplicationStatusSubmitted,
 		Data:          data,
 		Type:          "USER",
+		UserID:        utils.NullUUID(uuid.Nil),
 		Level:         1,
 		Description:   utils.StringToNullString("Application submitted"),
 	})
