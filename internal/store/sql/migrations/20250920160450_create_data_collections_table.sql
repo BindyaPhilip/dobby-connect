@@ -20,13 +20,7 @@ CREATE INDEX idx_data_collections_scope ON data_collections(scope);
 CREATE INDEX idx_data_collections_options ON data_collections USING gin (options jsonb_path_ops);
 
 INSERT INTO data_collections (id, name, description, options, status, selection_type, position, scope)
-VALUES (gen_random_uuid(), 'Source of Data (Choose all that Apply)', NULL, '[
-  "EMPLOYEES",
-  "CUSTOMERS",
-  "VENDORS",
-  "PARTNERS"
-]', 'ACTIVE', 'multiple', 1, 'PERSONAL'),
-       (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
+VALUES (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
          "Name",
          "Nationality",
          "Marital Status",

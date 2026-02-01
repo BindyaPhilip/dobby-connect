@@ -845,10 +845,6 @@ values  ('958d33e1-682e-42fd-9351-eb97d0de6d97', 'Real estate activities', 'M', 
         ('d11db826-828d-4652-9b90-109156d38741', 'Undifferentiated goods-producing activities of private households for own use', '9810', 'ACTIVE', '7e23af3c-eb35-4b10-81a0-7c6b26c05dea'),
         ('f35b813e-b11b-430d-baf9-313b2cce83f1', 'Undifferentiated service-producing activities of private households for own use', '9820', 'ACTIVE', '0b2b8e03-4879-45e9-9055-35caae66aae9'),
         ('3a8a5e2f-b217-433e-a80e-9a045ccb2732', 'Activities of extraterritorial organizations and bodies', '9900', 'ACTIVE', 'a77abcc9-63e8-4141-afc4-e934f12b1635');
-
--- +goose StatementEnd
-
--- +goose StatementBegin
 CREATE INDEX idx_classifications_status ON classifications (status);
 -- +goose StatementEnd
 

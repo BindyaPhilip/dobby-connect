@@ -1582,14 +1582,21 @@ type RegistrationDataCollection struct {
 	UpdatedAt        time.Time    `json:"updatedAt"`
 }
 
+type RegistrationDataCollectionLaw struct {
+	ID             uuid.UUID    `json:"id"`
+	RegistrationID uuid.UUID    `json:"registrationId"`
+	LawID          uuid.UUID    `json:"lawId"`
+	CreatedAt      sql.NullTime `json:"createdAt"`
+	UpdatedAt      sql.NullTime `json:"updatedAt"`
+}
+
 type RegistrationDataCollectionPurpose struct {
-	ID                     uuid.UUID    `json:"id"`
-	RegistrationID         uuid.UUID    `json:"registrationId"`
-	Purpose                string       `json:"purpose"`
-	LawForDataCollectionID uuid.UUID    `json:"lawForDataCollectionId"`
-	RetentionPeriod        string       `json:"retentionPeriod"`
-	CreatedAt              sql.NullTime `json:"createdAt"`
-	UpdatedAt              sql.NullTime `json:"updatedAt"`
+	ID              uuid.UUID    `json:"id"`
+	RegistrationID  uuid.UUID    `json:"registrationId"`
+	Purpose         string       `json:"purpose"`
+	RetentionPeriod string       `json:"retentionPeriod"`
+	CreatedAt       sql.NullTime `json:"createdAt"`
+	UpdatedAt       sql.NullTime `json:"updatedAt"`
 }
 
 type RegistrationDisclosure struct {

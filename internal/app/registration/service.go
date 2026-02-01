@@ -111,12 +111,25 @@ func (s service) GetDataCollectionPurpose(ctx context.Context, request httpReque
 		}
 	}
 
+	dbLaws, err := s.db.ListRegistrationDataCollectionLawsByRegistrationId(ctx, reg.ID)
+	if err != nil {
+		return DataCollectionPurposeResponse{}, pkgError.SQLError[any](err, request)
+	}
+
+	laws := make([]LawForDataCollectionResponse, len(dbLaws))
+	for i, law := range dbLaws {
+		laws[i] = LawForDataCollectionResponse{
+			Id:      law.ID,
+			LawId:   law.LawID,
+			LawName: law.LawName,
+		}
+	}
+
 	return DataCollectionPurposeResponse{
-		TrackingNumber:         reg.TrackingNumber,
-		Purpose:                purpose.Purpose,
-		LawForDataCollectionId: purpose.LawForDataCollectionID.String(),
-		LawForDataCollection:   purpose.LawName,
-		RetentionPeriod:        purpose.RetentionPeriod,
+		TrackingNumber:        reg.TrackingNumber,
+		Purpose:               purpose.Purpose,
+		LawsForDataCollection: laws,
+		RetentionPeriod:       purpose.RetentionPeriod,
 	}, nil
 }
 
@@ -126,15 +139,54 @@ func (s service) SaveDataCollectionPurpose(ctx context.Context, request DataColl
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	_, err = s.db.CreateRegistrationDataCollectionPurpose(ctx, db.CreateRegistrationDataCollectionPurposeParams{
-		RegistrationID:         reg.ID,
-		Purpose:                request.Purpose,
-		LawForDataCollectionID: utils.StringToUUID(request.LawForDataCollectionId),
-		RetentionPeriod:        request.RetentionPeriod,
-	})
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 
 	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+
+	_, err = qtx.UpsertRegistrationDataCollectionPurpose(ctx, db.UpsertRegistrationDataCollectionPurposeParams{
+		RegistrationID:  reg.ID,
+		Purpose:         request.Purpose,
+		RetentionPeriod: request.RetentionPeriod,
+	})
+	if err != nil {
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	err = qtx.DeleteRegistrationDataCollectionLawByRegistrationId(ctx, reg.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+	for position, lawId := range request.LawsForDataCollection {
+		law, err := qtx.GetLawForDataCollectionById(ctx, utils.StringToUUID(lawId))
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Failed to find law at position %d:%v", position, err)), request)
+		}
+
+		_, err = qtx.CreateRegistrationDataCollectionLaw(ctx, db.CreateRegistrationDataCollectionLawParams{
+			RegistrationID: reg.ID,
+			LawID:          law.ID,
+		})
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Failed to create data collection position %d:%v", position, err)), request)
+		}
+	}
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
 	}
 
 	return request.TrackingNumber, nil
@@ -1635,7 +1687,6 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		},
 		"Purpose": map[string]interface{}{
 			"Purpose":         dataCollectionPurpose.Purpose,
-			"Law":             dataCollectionPurpose.LawForDataCollection,
 			"RetentionPeriod": dataCollectionPurpose.RetentionPeriod,
 		},
 		"Disclosure": map[string]interface{}{
@@ -1908,15 +1959,29 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
-	_, err = qtx.CreateRegistrationDataCollectionPurpose(ctx, db.CreateRegistrationDataCollectionPurposeParams{
-		RegistrationID:         newRegistration.ID,
-		Purpose:                oldPurpose.Purpose,
-		LawForDataCollectionID: oldPurpose.LawForDataCollectionID,
-		RetentionPeriod:        oldPurpose.RetentionPeriod,
+	_, err = qtx.UpsertRegistrationDataCollectionPurpose(ctx, db.UpsertRegistrationDataCollectionPurposeParams{
+		RegistrationID:  newRegistration.ID,
+		Purpose:         oldPurpose.Purpose,
+		RetentionPeriod: oldPurpose.RetentionPeriod,
 	})
 
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	oldLaws, err := qtx.ListRegistrationDataCollectionLawsByRegistrationId(ctx, oldRegistration.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
+
+	for position, law := range oldLaws {
+		_, err = qtx.CreateRegistrationDataCollectionLaw(ctx, db.CreateRegistrationDataCollectionLawParams{
+			RegistrationID: newRegistration.ID,
+			LawID:          law.LawID,
+		})
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Failed to create data collection position %d:%v", position, err)), request)
+		}
 	}
 
 	bodies, err := qtx.ListRegistrationDisclosuresByRegistrationID(ctx, oldRegistration.ID)
