@@ -204,14 +204,16 @@ func TxOptions() pgx.TxOptions {
 }
 
 type SingleDataCategoryRequest struct {
-	ItemId  string   `json:"itemId" validate:"required"`
-	Options []string `json:"options" validate:"required"`
+	ItemId            string   `json:"itemId" validate:"required"`
+	Options           []string `json:"options" validate:"required"`
+	OtherDataCategory string   `json:"otherDataCategory"`
 }
 
 type SingleDataCategoryResponse struct {
-	ItemId   uuid.UUID `json:"itemId"`
-	ItemName string    `json:"itemName"`
-	Options  []string  `json:"options" validate:"required"`
+	ItemId            uuid.UUID `json:"itemId"`
+	ItemName          string    `json:"itemName"`
+	Options           []string  `json:"options" validate:"required"`
+	OtherDataCategory string    `json:"otherDataCategory"`
 }
 
 func ByteArrayToJsonB(ba []byte) pgtype.JSONB {

@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
@@ -17,26 +18,30 @@ INSERT INTO registration_data_collections (registration_id,
                                            data_collection_id,
                                            name,
                                            options,
+                                           other_data_category,
                                            created_at,
                                            updated_at)
 VALUES ($1,
         $2,
         $3,
         $4,
+        $5,
         now(),
         now())
 ON CONFLICT (registration_id, data_collection_id) DO UPDATE
     SET name       = EXCLUDED.name,
         options    = EXCLUDED.options,
+        other_data_category    = EXCLUDED.other_data_category,
         updated_at = now()
-RETURNING id, registration_id, data_collection_id, name, options, created_at, updated_at
+RETURNING id, registration_id, data_collection_id, name, options, other_data_category, created_at, updated_at
 `
 
 type CreateRegistrationDataCollectionParams struct {
-	RegistrationID   uuid.UUID    `json:"registrationId"`
-	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
-	Name             string       `json:"name"`
-	Options          pgtype.JSONB `json:"options"`
+	RegistrationID    uuid.UUID      `json:"registrationId"`
+	DataCollectionID  uuid.UUID      `json:"dataCollectionId"`
+	Name              string         `json:"name"`
+	Options           pgtype.JSONB   `json:"options"`
+	OtherDataCategory sql.NullString `json:"otherDataCategory"`
 }
 
 func (q *Queries) CreateRegistrationDataCollection(ctx context.Context, arg CreateRegistrationDataCollectionParams) (RegistrationDataCollection, error) {
@@ -45,6 +50,7 @@ func (q *Queries) CreateRegistrationDataCollection(ctx context.Context, arg Crea
 		arg.DataCollectionID,
 		arg.Name,
 		arg.Options,
+		arg.OtherDataCategory,
 	)
 	var i RegistrationDataCollection
 	err := row.Scan(
@@ -53,6 +59,7 @@ func (q *Queries) CreateRegistrationDataCollection(ctx context.Context, arg Crea
 		&i.DataCollectionID,
 		&i.Name,
 		&i.Options,
+		&i.OtherDataCategory,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -79,7 +86,7 @@ func (q *Queries) DeleteRegistrationDataCollectionsByIdAndScope(ctx context.Cont
 }
 
 const getRegistrationDataCollectionsById = `-- name: GetRegistrationDataCollectionsById :many
-SELECT id, registration_id, data_collection_id, name, options, created_at, updated_at
+SELECT id, registration_id, data_collection_id, name, options, other_data_category, created_at, updated_at
 FROM registration_data_collections
 WHERE registration_id = $1
 `
@@ -99,6 +106,7 @@ func (q *Queries) GetRegistrationDataCollectionsById(ctx context.Context, regist
 			&i.DataCollectionID,
 			&i.Name,
 			&i.Options,
+			&i.OtherDataCategory,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -113,7 +121,7 @@ func (q *Queries) GetRegistrationDataCollectionsById(ctx context.Context, regist
 }
 
 const getRegistrationDataCollectionsByIdAndScope = `-- name: GetRegistrationDataCollectionsByIdAndScope :many
-SELECT rdc.id, rdc.registration_id, rdc.data_collection_id, rdc.name, rdc.options, rdc.created_at, rdc.updated_at
+SELECT rdc.id, rdc.registration_id, rdc.data_collection_id, rdc.name, rdc.options, rdc.other_data_category, rdc.created_at, rdc.updated_at
 FROM registration_data_collections rdc
          JOIN data_collections dc ON rdc.data_collection_id = dc.id
 WHERE rdc.registration_id = $1
@@ -141,6 +149,7 @@ func (q *Queries) GetRegistrationDataCollectionsByIdAndScope(ctx context.Context
 			&i.DataCollectionID,
 			&i.Name,
 			&i.Options,
+			&i.OtherDataCategory,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -155,7 +164,7 @@ func (q *Queries) GetRegistrationDataCollectionsByIdAndScope(ctx context.Context
 }
 
 const getRegistrationDataCollectionsByTrackingNumberAndScope = `-- name: GetRegistrationDataCollectionsByTrackingNumberAndScope :many
-SELECT rdc.id, rdc.registration_id, rdc.data_collection_id, rdc.name, rdc.options, rdc.created_at, rdc.updated_at
+SELECT rdc.id, rdc.registration_id, rdc.data_collection_id, rdc.name, rdc.options, rdc.other_data_category, rdc.created_at, rdc.updated_at
 FROM registration_data_collections rdc
          JOIN data_collections dc ON rdc.data_collection_id = dc.id
          JOIN registrations r ON rdc.registration_id = r.id
@@ -185,6 +194,7 @@ func (q *Queries) GetRegistrationDataCollectionsByTrackingNumberAndScope(ctx con
 			&i.DataCollectionID,
 			&i.Name,
 			&i.Options,
+			&i.OtherDataCategory,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {

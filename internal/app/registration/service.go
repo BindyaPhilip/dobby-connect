@@ -322,10 +322,11 @@ func (s service) SaveChildrenDataCollection(ctx context.Context, request Childre
 		}
 
 		_, err = qtx.CreateRegistrationDataCollection(ctx, db.CreateRegistrationDataCollectionParams{
-			RegistrationID:   reg.ID,
-			DataCollectionID: dataCollection.ID,
-			Name:             dataCollection.Name,
-			Options:          utils.StringSliceToJsonB(item.Options),
+			RegistrationID:    reg.ID,
+			DataCollectionID:  dataCollection.ID,
+			Name:              dataCollection.Name,
+			Options:           utils.StringSliceToJsonB(item.Options),
+			OtherDataCategory: utils.StringToNullString(item.OtherDataCategory),
 		})
 
 		if err != nil {
@@ -398,10 +399,11 @@ func (s service) SaveDataCategories(ctx context.Context, request DataCategoryReq
 		}
 
 		_, err = qtx.CreateRegistrationDataCollection(ctx, db.CreateRegistrationDataCollectionParams{
-			RegistrationID:   reg.ID,
-			DataCollectionID: dataCollection.ID,
-			Name:             dataCollection.Name,
-			Options:          utils.StringSliceToJsonB(item.Options),
+			RegistrationID:    reg.ID,
+			DataCollectionID:  dataCollection.ID,
+			Name:              dataCollection.Name,
+			OtherDataCategory: utils.StringToNullString(item.OtherDataCategory),
+			Options:           utils.StringSliceToJsonB(item.Options),
 		})
 
 		if err != nil {
@@ -1015,10 +1017,11 @@ func (s service) SaveSecurityMeasures(ctx context.Context, request SecurityMeasu
 		}
 
 		_, err = qtx.CreateRegistrationDataCollection(ctx, db.CreateRegistrationDataCollectionParams{
-			RegistrationID:   reg.ID,
-			DataCollectionID: dataCollection.ID,
-			Name:             dataCollection.Name,
-			Options:          utils.StringSliceToJsonB(item.Options),
+			RegistrationID:    reg.ID,
+			DataCollectionID:  dataCollection.ID,
+			Name:              dataCollection.Name,
+			OtherDataCategory: utils.StringToNullString(item.OtherDataCategory),
+			Options:           utils.StringSliceToJsonB(item.Options),
 		})
 
 		if err != nil {
@@ -1237,9 +1240,10 @@ func (s service) GetDataCategories(ctx context.Context, request httpRequests.Pag
 		}
 
 		dataCategories = append(dataCategories, utils.SingleDataCategoryResponse{
-			ItemId:   category.DataCollectionID,
-			ItemName: category.Name,
-			Options:  options,
+			ItemId:            category.DataCollectionID,
+			ItemName:          category.Name,
+			Options:           options,
+			OtherDataCategory: utils.SQLNullStringToString(category.OtherDataCategory),
 		})
 	}
 
@@ -1280,9 +1284,10 @@ func (s service) GetChildrenData(ctx context.Context, request httpRequests.Paged
 		}
 
 		childrenData = append(childrenData, utils.SingleDataCategoryResponse{
-			ItemId:   childData.DataCollectionID,
-			ItemName: childData.Name,
-			Options:  options,
+			ItemId:            childData.DataCollectionID,
+			ItemName:          childData.Name,
+			Options:           options,
+			OtherDataCategory: utils.SQLNullStringToString(childData.OtherDataCategory),
 		})
 	}
 
@@ -1420,9 +1425,10 @@ func (s service) GetSecurityMeasures(ctx context.Context, request httpRequests.P
 			continue // Skip if we can't determine the scope
 		}
 		securityMeasures = append(securityMeasures, utils.SingleDataCategoryResponse{
-			ItemId:   measure.DataCollectionID,
-			ItemName: measure.Name,
-			Options:  options,
+			ItemId:            measure.DataCollectionID,
+			ItemName:          measure.Name,
+			Options:           options,
+			OtherDataCategory: utils.SQLNullStringToString(measure.OtherDataCategory),
 		})
 
 	}
@@ -1945,10 +1951,11 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 	}
 	for _, category := range oldRegistrationDataCollections {
 		_, err = qtx.CreateRegistrationDataCollection(ctx, db.CreateRegistrationDataCollectionParams{
-			RegistrationID:   newRegistration.ID,
-			DataCollectionID: category.DataCollectionID,
-			Name:             category.Name,
-			Options:          category.Options,
+			RegistrationID:    newRegistration.ID,
+			DataCollectionID:  category.DataCollectionID,
+			Name:              category.Name,
+			Options:           category.Options,
+			OtherDataCategory: category.OtherDataCategory,
 		})
 
 		if err != nil {
