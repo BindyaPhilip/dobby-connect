@@ -1,61 +1,69 @@
 -- +goose Up
 -- +goose StatementBegin
-CREATE TABLE data_collections (
-                                  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                                  name VARCHAR(255) NOT NULL UNIQUE,
-                                  description VARCHAR(500),
-                                  position BIGINT NOT NULL default 0,
-                                  scope VARCHAR(50) NOT NULL DEFAULT 'PERSONAL',
-                                  options JSONB NOT NULL,
-                                  status VARCHAR(8) NOT NULL CHECK (status IN ('ACTIVE', 'INACTIVE')),
-                                  selection_type VARCHAR(8) NOT NULL CHECK (selection_type IN ('single', 'multiple')),
-                                  created_at TIMESTAMP NOT NULL DEFAULT now(),
-                                  updated_at TIMESTAMP NOT NULL DEFAULT now()
+CREATE TABLE data_collections
+(
+    id             UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
+    name           VARCHAR(255) NOT NULL UNIQUE,
+    description    VARCHAR(500),
+    position       BIGINT       NOT NULL default 0,
+    scope          VARCHAR(50)  NOT NULL DEFAULT 'PERSONAL',
+    options        JSONB        NOT NULL,
+    status         VARCHAR(8)   NOT NULL CHECK (status IN ('ACTIVE', 'INACTIVE')),
+    selection_type VARCHAR(8)   NOT NULL CHECK (selection_type IN ('single', 'multiple')),
+    created_at     TIMESTAMP    NOT NULL DEFAULT now(),
+    updated_at     TIMESTAMP    NOT NULL DEFAULT now()
 );
 
 -- Indexes
-CREATE INDEX idx_data_collections_status ON data_collections(status);
-CREATE INDEX idx_data_collections_selection_type ON data_collections(selection_type);
-CREATE INDEX idx_data_collections_scope ON data_collections(scope);
+CREATE INDEX idx_data_collections_status ON data_collections (status);
+CREATE INDEX idx_data_collections_selection_type ON data_collections (selection_type);
+CREATE INDEX idx_data_collections_scope ON data_collections (scope);
 CREATE INDEX idx_data_collections_options ON data_collections USING gin (options jsonb_path_ops);
 
 INSERT INTO data_collections (id, name, description, options, status, selection_type, position, scope)
 VALUES (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
-         "Name",
-         "Nationality",
-         "Marital Status",
-         "Email Address",
-         "Bank Account Name",
-         "National Identification Number",
-         "Social Security Number",
-         "Driver’s Certificate Number",
-         "Date of Birth"
-       ]', 'ACTIVE', 'multiple', 2, 'PERSONAL'),
+  "Name",
+  "Nationality",
+  "Marital Status",
+  "Email Address",
+  "Bank Account Name",
+  "National Identification Number",
+  "Social Security Number",
+  "Driver’s Certificate Number",
+  "Date of Birth",
+  "Other"
+]', 'ACTIVE', 'multiple', 2, 'PERSONAL'),
        (gen_random_uuid(), 'Individual''s Commercial Information', NULL, '[
          "Purchasing habits",
-         "Records of personal property"
+         "Records of personal property",
+         "Other"
        ]', 'ACTIVE', 'multiple', 3, 'PERSONAL'),
        (gen_random_uuid(), 'Sensory Data', NULL, '[
          "Visual data",
-         "Audio data"
+         "Audio data",
+         "Other"
        ]', 'ACTIVE', 'multiple', 4, 'PERSONAL'),
        (gen_random_uuid(), 'Internet or Similar Network Activity', NULL, '[
          "Browsing history",
          "Search history",
          "Internet Protocol (IP) address",
-         "Interactions with websites, applications, or advertisements"
+         "Interactions with websites, applications, or advertisements",
+         "Other"
        ]', 'ACTIVE', 'multiple', 5, 'PERSONAL'),
        (gen_random_uuid(), 'Geolocation Data', NULL, '[
-         "GPS data or other geographical data collected from devices or online activity"
+         "GPS data or other geographical data collected from devices or online activity",
+         "Other"
        ]', 'ACTIVE', 'multiple', 6, 'PERSONAL'),
        (gen_random_uuid(), 'Education Information', NULL, '[
          "Educational qualifications",
-         "Curriculum vitae (CV)"
+         "Curriculum vitae (CV)",
+         "Other"
        ]', 'ACTIVE', 'multiple', 7, 'PERSONAL'),
        (gen_random_uuid(), 'Professional or Employment Related Information', NULL, '[
          "Professional association membership",
          "Performance evaluations",
-         "Disciplinary actions"
+         "Disciplinary actions",
+         "Other"
        ]', 'ACTIVE', 'multiple', 8, 'PERSONAL'),
        (gen_random_uuid(), 'Inferences Drawn from Other Personal Data to Create Individual Profiles', NULL, '[
          "Preferences",
@@ -66,7 +74,8 @@ VALUES (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
          "Psychological trends",
          "Intelligence",
          "Predisposition",
-         "Abilities"
+         "Abilities",
+         "Other"
        ]', 'ACTIVE', 'multiple', 9, 'PERSONAL'),
        (gen_random_uuid(), 'Special Personal Data', NULL, '[
          "Racial or ethnic origin",
@@ -77,7 +86,8 @@ VALUES (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
          "Sexual life details",
          "Religious or philosophical beliefs",
          "Financial information",
-         "Trade union membership"
+         "Trade union membership",
+         "Other"
        ]', 'ACTIVE', 'multiple', 10, 'PERSONAL'),
        (gen_random_uuid(), 'Technical measures', 'Technical Security Measures', '[
          "Network Security & Firewalls",
@@ -88,7 +98,8 @@ VALUES (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
          "Audit Trail and Logging",
          "Data Access Authorization & Authentication",
          "Data Minimization",
-         "Access controls"
+         "Access controls",
+         "Other"
        ]', 'ACTIVE', 'multiple', 1, 'SECURITY_MEASURES'),
        (gen_random_uuid(), 'Organizational Measures', 'Organization security measures', '[
          "Data Retention Policies",
@@ -101,13 +112,15 @@ VALUES (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
          "DPO Designation",
          "Regular Security Audits",
          "Vendor and Third-Party Management",
-         "Data Privacy Impact Assessments (DPIAs)"
+         "Data Privacy Impact Assessments (DPIAs)",
+         "Other"
        ]', 'ACTIVE', 'multiple', 2, 'SECURITY_MEASURES'),
        (gen_random_uuid(), 'Logical Security Measures', NULL, '[
          "Data encryption (at rest and in transit)",
          "Multi-factor authentication",
          "Regular security updates",
-         "Access logging and monitoring"
+         "Access logging and monitoring",
+         "Other"
        ]', 'ACTIVE', 'multiple', 3, 'SECURITY_MEASURES'),
        (gen_random_uuid(), 'Reason/Purpose for collecting the Data', NULL, '[
          "Consent",
@@ -117,7 +130,8 @@ VALUES (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
          "Education Services",
          "Healthcare Services",
          "Parental Consent",
-         "Necessary to comply with the law"
+         "Necessary to comply with the law",
+         "Other"
        ]', 'ACTIVE', 'multiple', 1, 'CHILDREN');
 
 -- +goose StatementEnd
