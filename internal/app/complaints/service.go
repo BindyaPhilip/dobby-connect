@@ -142,6 +142,10 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 	if err != nil {
 		return "", pkgError.SQLError[CreateComplaintRequest](err, request)
 	}
+	err = qtx.DeleteComplaintNaturesByComplaintId(ctx, cp.ID)
+	if err != nil {
+		return "", pkgError.SQLError[CreateComplaintRequest](err, request)
+	}
 
 	for position, nt := range request.Natures {
 		dbNature, err := qtx.GetNatureOfComplaintById(ctx, utils.StringToUUID(nt.NatureId))
@@ -386,10 +390,11 @@ func (s service) SavePersonalDataAffected(ctx context.Context, request PersonalD
 		}
 
 		_, err = qtx.CreatePersonalDataAffected(ctx, db.CreatePersonalDataAffectedParams{
-			ComplaintID:      complaint.ID,
-			DataCollectionID: dataCollection.ID,
-			Name:             dataCollection.Name,
-			Options:          utils.StringSliceToJsonB(item.Options),
+			ComplaintID:       complaint.ID,
+			DataCollectionID:  dataCollection.ID,
+			Name:              dataCollection.Name,
+			Options:           utils.StringSliceToJsonB(item.Options),
+			OtherDataCategory: utils.StringToNullString(item.OtherDataCategory),
 		})
 		if err != nil {
 			return "", pkgError.SQLError[any](fmt.Errorf("unable to save data collection point: %s", dataCollection.Name), request)
@@ -428,9 +433,10 @@ func (s service) GetPersonalDataAffected(ctx context.Context, request httpReques
 		}
 
 		dataCategories = append(dataCategories, utils.SingleDataCategoryResponse{
-			ItemId:   category.DataCollectionID,
-			ItemName: category.Name,
-			Options:  options,
+			ItemId:            category.DataCollectionID,
+			ItemName:          category.Name,
+			Options:           options,
+			OtherDataCategory: utils.SQLNullStringToString(category.OtherDataCategory),
 		})
 	}
 

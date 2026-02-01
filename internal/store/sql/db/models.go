@@ -897,13 +897,14 @@ type ComplaintNature struct {
 }
 
 type ComplaintPersonalDataAffected struct {
-	ID               uuid.UUID    `json:"id"`
-	ComplaintID      uuid.UUID    `json:"complaintId"`
-	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
-	Name             string       `json:"name"`
-	Options          pgtype.JSONB `json:"options"`
-	CreatedAt        time.Time    `json:"createdAt"`
-	UpdatedAt        time.Time    `json:"updatedAt"`
+	ID                uuid.UUID      `json:"id"`
+	ComplaintID       uuid.UUID      `json:"complaintId"`
+	DataCollectionID  uuid.UUID      `json:"dataCollectionId"`
+	Name              string         `json:"name"`
+	Options           pgtype.JSONB   `json:"options"`
+	OtherDataCategory sql.NullString `json:"otherDataCategory"`
+	CreatedAt         time.Time      `json:"createdAt"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
 }
 
 type ComplaintType struct {

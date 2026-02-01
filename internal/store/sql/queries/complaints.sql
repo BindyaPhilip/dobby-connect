@@ -114,9 +114,10 @@ INSERT INTO complaint_personal_data_affected (complaint_id,
                                         data_collection_id,
                                         name,
                                         options,
+                                              other_data_category,
                                         created_at,
                                         updated_at)
-VALUES ($1, $2, $3, $4, now(), now())
+VALUES ($1, $2, $3, $4, $5, now(), now())
 RETURNING id, complaint_id, data_collection_id, name, options, created_at, updated_at;
 
 -- name: GetPersonalDataAffectedByComplaintID :many

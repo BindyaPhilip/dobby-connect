@@ -28,7 +28,6 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/jackc/pgtype"
-	"github.com/jackc/pgx/v4"
 )
 
 type RegistrationServiceImpl interface {

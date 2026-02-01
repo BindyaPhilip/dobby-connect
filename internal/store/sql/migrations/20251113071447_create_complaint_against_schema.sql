@@ -79,6 +79,7 @@ CREATE TABLE complaint_personal_data_affected (
 
                                             name VARCHAR(255) NOT NULL,
                                             options JSONB NOT NULL,
+    other_data_category TEXT,
 
                                             created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
                                             updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
