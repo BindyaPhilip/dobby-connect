@@ -45,12 +45,12 @@ SELECT
         END), 0) AS BIGINT) AS revenue_this_year
 FROM payments;
 
--- name: GetLicenseStats :one
+-- name: GetCertificateStats :one
 SELECT
     COUNT(*)                                    AS total,
     COUNT(*) FILTER (WHERE expiry_date >= CURRENT_DATE) AS active,
     COUNT(*) FILTER (WHERE expiry_date < CURRENT_DATE)  AS expired
-FROM licenses;
+FROM certificates;
 
 -- name: GetRevenueByService :many
 SELECT
@@ -110,42 +110,42 @@ WHERE status <> 'DRAFT'
 
 -- name: GetCertificatesExpiringSoon :many
 SELECT COUNT(*) AS cnt, '1 Week' AS bucket
-FROM licenses
-WHERE licenses.expiry_date >= CURRENT_DATE
-  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '7 days'
+FROM certificates
+WHERE certificates.expiry_date >= CURRENT_DATE
+  AND certificates.expiry_date < CURRENT_DATE + INTERVAL '7 days'
 UNION ALL
 SELECT COUNT(*), '2 Weeks'
-FROM licenses
+FROM certificates
 
-WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '7 days'
-  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '14 days'
+WHERE certificates.expiry_date >= CURRENT_DATE + INTERVAL '7 days'
+  AND certificates.expiry_date < CURRENT_DATE + INTERVAL '14 days'
 UNION ALL
 SELECT COUNT(*), '3 Weeks'
-FROM licenses
+FROM certificates
 
-WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '14 days'
-  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '21 days'
+WHERE certificates.expiry_date >= CURRENT_DATE + INTERVAL '14 days'
+  AND certificates.expiry_date < CURRENT_DATE + INTERVAL '21 days'
 UNION ALL
 SELECT COUNT(*), 'Next 30 days'
-FROM licenses
+FROM certificates
 
-WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '21 days'
-  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '30 days'
+WHERE certificates.expiry_date >= CURRENT_DATE + INTERVAL '21 days'
+  AND certificates.expiry_date < CURRENT_DATE + INTERVAL '30 days'
 UNION ALL
 SELECT COUNT(*), 'Next 60 days'
-FROM licenses
+FROM certificates
 
-WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '30 days'
-  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '60 days'
+WHERE certificates.expiry_date >= CURRENT_DATE + INTERVAL '30 days'
+  AND certificates.expiry_date < CURRENT_DATE + INTERVAL '60 days'
 UNION ALL
 
 SELECT COUNT(*), 'Next 90 days'
-FROM licenses
-WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '60 days'
-  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '90 days'
+FROM certificates
+WHERE certificates.expiry_date >= CURRENT_DATE + INTERVAL '60 days'
+  AND certificates.expiry_date < CURRENT_DATE + INTERVAL '90 days'
 
 UNION ALL
 
 SELECT COUNT(*), 'Overdue'
-FROM licenses
-WHERE licenses.expiry_date < CURRENT_DATE;
+FROM certificates
+WHERE certificates.expiry_date < CURRENT_DATE;

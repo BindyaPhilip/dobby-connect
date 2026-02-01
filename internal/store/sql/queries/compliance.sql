@@ -1,5 +1,5 @@
--- name: UpsertComplaince :one
-INSERT INTO complaince (application_id, registry_id, report_month, report_year, overview)
+-- name: UpsertCompliance :one
+INSERT INTO compliance (application_id, registry_id, report_month, report_year, overview)
 VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (application_id) DO UPDATE
     SET report_month = EXCLUDED.report_month,
@@ -16,7 +16,7 @@ RETURNING
     updated_at;
 
 
--- name: GetComplainceByTrackingNumber :one
+-- name: GetComplianceByTrackingNumber :one
 SELECT c.id          AS id,
        a.id          AS application_id,
        c.registry_id AS registry_id,
@@ -27,7 +27,6 @@ SELECT c.id          AS id,
        r.name,
        c.conclusion_text,
        r.registration_number,
-       r.pdpo_registration_number,
        r.street_address,
        r.email,
        r.phone,
@@ -36,13 +35,13 @@ SELECT c.id          AS id,
        a.status      AS application_status,
        a.created_at  AS application_created_at,
        a.updated_at  AS application_updated_at
-FROM complaince c
+FROM compliance c
          JOIN applications a ON a.id = c.application_id
          JOIN registry r ON r.id = c.registry_id
 WHERE a.tracking_number = $1::text;
 
 
--- name: GetComplainceByID :one
+-- name: GetComplianceByID :one
 SELECT c.id          AS id,
        a.id          AS application_id,
        c.registry_id AS registry_id,
@@ -53,7 +52,6 @@ SELECT c.id          AS id,
        r.name,
        c.conclusion_text,
        r.registration_number,
-       r.pdpo_registration_number,
        r.street_address,
        r.email,
        r.phone,
@@ -62,12 +60,12 @@ SELECT c.id          AS id,
        a.status      AS application_status,
        a.created_at  AS application_created_at,
        a.updated_at  AS application_updated_at
-FROM complaince c
+FROM compliance c
          JOIN applications a ON a.id = c.application_id
          JOIN registry r ON r.id = c.registry_id
 WHERE c.id = $1::uuid;
 
--- name: GetComplainceByApplicationID :one
+-- name: GetComplianceByApplicationID :one
 SELECT c.id          AS id,
        a.id          AS application_id,
        c.registry_id AS registry_id,
@@ -76,7 +74,6 @@ SELECT c.id          AS id,
        c.overview,
        c.filename,
        c.conclusion_text,
-       r.pdpo_registration_number,
        r.registration_number,
        r.street_address,
        r.name,
@@ -85,13 +82,13 @@ SELECT c.id          AS id,
        a.status      AS application_status,
        a.created_at  AS application_created_at,
        a.updated_at  AS application_updated_at
-FROM complaince c
+FROM compliance c
          JOIN applications a ON a.id = c.application_id
          JOIN registry r ON r.id = c.registry_id
 WHERE a.id = $1::uuid;
 
--- name: UpdateComplainceConclusion :exec
-UPDATE complaince
+-- name: UpdateComplianceConclusion :exec
+UPDATE compliance
 SET conclusion_text = $2
 WHERE id = $1;
 
@@ -113,7 +110,7 @@ SELECT c.id                              AS id,
        a.status                          AS application_status,
        a.created_at                      AS application_created_at,
        a.updated_at                      AS application_updated_at
-FROM complaince c
+FROM compliance c
          JOIN applications a ON a.id = c.application_id
          JOIN registry r ON r.id = c.registry_id
 WHERE (NOT COALESCE(@has_search::boolean, false)
@@ -146,7 +143,7 @@ LIMIT $1 OFFSET $2;
 
 -- name: ListCompliancesCount :one
 SELECT COUNT(*) AS total
-FROM complaince c
+FROM compliance c
          JOIN applications a ON a.id = c.application_id
          JOIN registry r ON r.id = c.registry_id
 WHERE (NOT COALESCE(@has_search::boolean, false)
@@ -177,7 +174,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR r.created_at <= @end_date::timestamp);
 
 -- name: UpdateComplianceFileName :one
-UPDATE complaince
+UPDATE compliance
 SET filename   = $2,
     updated_at = now()
 WHERE id = $1

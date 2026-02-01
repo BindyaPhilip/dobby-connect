@@ -13,7 +13,7 @@ import (
 )
 
 const addComplaintDetail = `-- name: AddComplaintDetail :one
-INSERT INTO complaince_complaint_details (complaints_id, nature_of_complaint, total_complaints, resolved_count,
+INSERT INTO compliance_complaint_details (complaints_id, nature_of_complaint, total_complaints, resolved_count,
                                           pending_count)
 VALUES ($1, $2, $3, $4, $5)
 RETURNING complaints_id, nature_of_complaint, total_complaints, resolved_count, pending_count
@@ -28,7 +28,7 @@ type AddComplaintDetailParams struct {
 }
 
 // Complaint Details
-func (q *Queries) AddComplaintDetail(ctx context.Context, arg AddComplaintDetailParams) (ComplainceComplaintDetail, error) {
+func (q *Queries) AddComplaintDetail(ctx context.Context, arg AddComplaintDetailParams) (ComplianceComplaintDetail, error) {
 	row := q.db.QueryRow(ctx, addComplaintDetail,
 		arg.ComplaintsID,
 		arg.NatureOfComplaint,
@@ -36,7 +36,7 @@ func (q *Queries) AddComplaintDetail(ctx context.Context, arg AddComplaintDetail
 		arg.ResolvedCount,
 		arg.PendingCount,
 	)
-	var i ComplainceComplaintDetail
+	var i ComplianceComplaintDetail
 	err := row.Scan(
 		&i.ComplaintsID,
 		&i.NatureOfComplaint,
@@ -49,7 +49,7 @@ func (q *Queries) AddComplaintDetail(ctx context.Context, arg AddComplaintDetail
 
 const deleteAllComplaintDetails = `-- name: DeleteAllComplaintDetails :exec
 DELETE
-FROM complaince_complaint_details
+FROM compliance_complaint_details
 WHERE complaints_id = $1
 `
 
@@ -59,17 +59,17 @@ func (q *Queries) DeleteAllComplaintDetails(ctx context.Context, complaintsID uu
 }
 
 const getComplaintByComplianceID = `-- name: GetComplaintByComplianceID :one
-SELECT id, complaince_id, received_complaints, common_complaint_description, preventive_measures
-FROM complaince_complaints
-WHERE complaince_id = $1
+SELECT id, compliance_id, received_complaints, common_complaint_description, preventive_measures
+FROM compliance_complaints
+WHERE compliance_id = $1
 `
 
-func (q *Queries) GetComplaintByComplianceID(ctx context.Context, complainceID uuid.UUID) (ComplainceComplaint, error) {
-	row := q.db.QueryRow(ctx, getComplaintByComplianceID, complainceID)
-	var i ComplainceComplaint
+func (q *Queries) GetComplaintByComplianceID(ctx context.Context, complianceID uuid.UUID) (ComplianceComplaint, error) {
+	row := q.db.QueryRow(ctx, getComplaintByComplianceID, complianceID)
+	var i ComplianceComplaint
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.ReceivedComplaints,
 		&i.CommonComplaintDescription,
 		&i.PreventiveMeasures,
@@ -78,17 +78,17 @@ func (q *Queries) GetComplaintByComplianceID(ctx context.Context, complainceID u
 }
 
 const getComplaintByID = `-- name: GetComplaintByID :one
-SELECT id, complaince_id, received_complaints, common_complaint_description, preventive_measures
-FROM complaince_complaints
+SELECT id, compliance_id, received_complaints, common_complaint_description, preventive_measures
+FROM compliance_complaints
 WHERE id = $1
 `
 
-func (q *Queries) GetComplaintByID(ctx context.Context, id uuid.UUID) (ComplainceComplaint, error) {
+func (q *Queries) GetComplaintByID(ctx context.Context, id uuid.UUID) (ComplianceComplaint, error) {
 	row := q.db.QueryRow(ctx, getComplaintByID, id)
-	var i ComplainceComplaint
+	var i ComplianceComplaint
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.ReceivedComplaints,
 		&i.CommonComplaintDescription,
 		&i.PreventiveMeasures,
@@ -98,19 +98,19 @@ func (q *Queries) GetComplaintByID(ctx context.Context, id uuid.UUID) (Complainc
 
 const getComplaintDetailsByComplaintID = `-- name: GetComplaintDetailsByComplaintID :many
 SELECT complaints_id, nature_of_complaint, total_complaints, resolved_count, pending_count
-FROM complaince_complaint_details
+FROM compliance_complaint_details
 WHERE complaints_id = $1
 `
 
-func (q *Queries) GetComplaintDetailsByComplaintID(ctx context.Context, complaintsID uuid.UUID) ([]ComplainceComplaintDetail, error) {
+func (q *Queries) GetComplaintDetailsByComplaintID(ctx context.Context, complaintsID uuid.UUID) ([]ComplianceComplaintDetail, error) {
 	rows, err := q.db.Query(ctx, getComplaintDetailsByComplaintID, complaintsID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ComplainceComplaintDetail
+	var items []ComplianceComplaintDetail
 	for rows.Next() {
-		var i ComplainceComplaintDetail
+		var i ComplianceComplaintDetail
 		if err := rows.Scan(
 			&i.ComplaintsID,
 			&i.NatureOfComplaint,
@@ -129,19 +129,19 @@ func (q *Queries) GetComplaintDetailsByComplaintID(ctx context.Context, complain
 }
 
 const getCompleteComplaintData = `-- name: GetCompleteComplaintData :many
-SELECT cc.id, cc.complaince_id, cc.received_complaints, cc.common_complaint_description, cc.preventive_measures,
+SELECT cc.id, cc.compliance_id, cc.received_complaints, cc.common_complaint_description, cc.preventive_measures,
        ccd.nature_of_complaint,
        ccd.total_complaints,
        ccd.resolved_count,
        ccd.pending_count
-FROM complaince_complaints cc
-         LEFT JOIN complaince_complaint_details ccd ON cc.id = ccd.complaints_id
-WHERE cc.complaince_id = $1
+FROM compliance_complaints cc
+         LEFT JOIN compliance_complaint_details ccd ON cc.id = ccd.complaints_id
+WHERE cc.compliance_id = $1
 `
 
 type GetCompleteComplaintDataRow struct {
 	ID                         uuid.UUID      `json:"id"`
-	ComplainceID               uuid.UUID      `json:"complainceId"`
+	ComplianceID               uuid.UUID      `json:"complianceId"`
 	ReceivedComplaints         bool           `json:"receivedComplaints"`
 	CommonComplaintDescription sql.NullString `json:"commonComplaintDescription"`
 	PreventiveMeasures         sql.NullString `json:"preventiveMeasures"`
@@ -152,8 +152,8 @@ type GetCompleteComplaintDataRow struct {
 }
 
 // Combined queries for complete complaint data
-func (q *Queries) GetCompleteComplaintData(ctx context.Context, complainceID uuid.UUID) ([]GetCompleteComplaintDataRow, error) {
-	rows, err := q.db.Query(ctx, getCompleteComplaintData, complainceID)
+func (q *Queries) GetCompleteComplaintData(ctx context.Context, complianceID uuid.UUID) ([]GetCompleteComplaintDataRow, error) {
+	rows, err := q.db.Query(ctx, getCompleteComplaintData, complianceID)
 	if err != nil {
 		return nil, err
 	}
@@ -163,7 +163,7 @@ func (q *Queries) GetCompleteComplaintData(ctx context.Context, complainceID uui
 		var i GetCompleteComplaintDataRow
 		if err := rows.Scan(
 			&i.ID,
-			&i.ComplainceID,
+			&i.ComplianceID,
 			&i.ReceivedComplaints,
 			&i.CommonComplaintDescription,
 			&i.PreventiveMeasures,
@@ -183,36 +183,36 @@ func (q *Queries) GetCompleteComplaintData(ctx context.Context, complainceID uui
 }
 
 const upsertComplianceComplaint = `-- name: UpsertComplianceComplaint :one
-INSERT INTO complaince_complaints (complaince_id, received_complaints, common_complaint_description,
+INSERT INTO compliance_complaints (compliance_id, received_complaints, common_complaint_description,
                                    preventive_measures)
 VALUES ($1, $2, $3, $4)
-ON CONFLICT (complaince_id) DO UPDATE
+ON CONFLICT (compliance_id) DO UPDATE
     SET received_complaints          = EXCLUDED.received_complaints,
         common_complaint_description = EXCLUDED.common_complaint_description,
         preventive_measures          = EXCLUDED.preventive_measures
 RETURNING
-    id, complaince_id, received_complaints, common_complaint_description, preventive_measures
+    id, compliance_id, received_complaints, common_complaint_description, preventive_measures
 `
 
 type UpsertComplianceComplaintParams struct {
-	ComplainceID               uuid.UUID      `json:"complainceId"`
+	ComplianceID               uuid.UUID      `json:"complianceId"`
 	ReceivedComplaints         bool           `json:"receivedComplaints"`
 	CommonComplaintDescription sql.NullString `json:"commonComplaintDescription"`
 	PreventiveMeasures         sql.NullString `json:"preventiveMeasures"`
 }
 
 // Complaints Management
-func (q *Queries) UpsertComplianceComplaint(ctx context.Context, arg UpsertComplianceComplaintParams) (ComplainceComplaint, error) {
+func (q *Queries) UpsertComplianceComplaint(ctx context.Context, arg UpsertComplianceComplaintParams) (ComplianceComplaint, error) {
 	row := q.db.QueryRow(ctx, upsertComplianceComplaint,
-		arg.ComplainceID,
+		arg.ComplianceID,
 		arg.ReceivedComplaints,
 		arg.CommonComplaintDescription,
 		arg.PreventiveMeasures,
 	)
-	var i ComplainceComplaint
+	var i ComplianceComplaint
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.ReceivedComplaints,
 		&i.CommonComplaintDescription,
 		&i.PreventiveMeasures,

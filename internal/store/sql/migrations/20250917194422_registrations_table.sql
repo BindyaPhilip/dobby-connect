@@ -1,8 +1,16 @@
 -- +goose Up
 -- +goose StatementBegin
+
+CREATE TYPE registration_type AS ENUM (
+    'ENTITY',
+    'INDIVIDUAL'
+    );
+
 CREATE TABLE registrations
 (
     id                       UUID PRIMARY KEY         DEFAULT gen_random_uuid(),
+    application_id UUID NOT NULL unique references applications(id),
+    type registration_type NOT NULL default 'ENTITY'::registration_type,
     email                    VARCHAR(255)                           NOT NULL,
     phone                    VARCHAR(20)                            NOT NULL,
     data_sources             jsonb,
@@ -15,9 +23,10 @@ CREATE TABLE registrations
     address                  TEXT,
     village_id               UUID REFERENCES admin_units (id) ON DELETE CASCADE ON UPDATE CASCADE,
     street_address           VARCHAR(255)                           NOT NULL,
-    category                 VARCHAR(50),
+    category                 jsonb not null,
     nature_of_business_id    UUID REFERENCES nature_of_businesses (id) ON DELETE CASCADE ON UPDATE CASCADE,
     other_nature_of_business TEXT,
+    nationality_id UUID references admin_units(id) ON DELETE SET NULL,
     updated_at               TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL,
     created_at               TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
 );

@@ -28,30 +28,30 @@ import (
 	"github.com/jackc/pgx/v4"
 )
 
-type ComplainceServiceImpl interface {
-	SaveComplaince(ctx context.Context, request ComplainceInitRequest) (string, pkgError.Error)
-	SavePdpoRegistrationDetails(ctx context.Context, request ComplaincePdpoRegistration) (string, pkgError.Error)
-	SaveLeadershipAndOversight(ctx context.Context, request ComplainceLeadershipAndOversightRequest) (string, pkgError.Error)
-	SavePolicies(ctx context.Context, request ComplainceNoticesPolicyProcedureRequest) (string, pkgError.Error)
-	SaveTrainingAwareness(ctx context.Context, request ComplainceTrainingAwarenessRequest) (string, pkgError.Error)
+type ComplianceServiceImpl interface {
+	SaveCompliance(ctx context.Context, request ComplianceInitRequest) (string, pkgError.Error)
+	SavePdpoRegistrationDetails(ctx context.Context, request CompliancePdpoRegistration) (string, pkgError.Error)
+	SaveLeadershipAndOversight(ctx context.Context, request ComplianceLeadershipAndOversightRequest) (string, pkgError.Error)
+	SavePolicies(ctx context.Context, request ComplianceNoticesPolicyProcedureRequest) (string, pkgError.Error)
+	SaveTrainingAwareness(ctx context.Context, request ComplianceTrainingAwarenessRequest) (string, pkgError.Error)
 	SaveComplaints(ctx context.Context, request ComplianceComplaintRequest) (string, pkgError.Error)
 	SaveBreaches(ctx context.Context, request ComplianceBreachRequest) (string, pkgError.Error)
 	SaveImpactAssessment(ctx context.Context, request ComplianceImpactAssessmentRequest) (string, pkgError.Error)
 	SaveAudit(ctx context.Context, request ComplianceAuditRequest) (string, pkgError.Error)
-	SaveAttachments(ctx context.Context, request ComplainceAttachmentsRequest) (string, pkgError.Error)
+	SaveAttachments(ctx context.Context, request ComplianceAttachmentsRequest) (string, pkgError.Error)
 	SaveDeclaration(ctx context.Context, request DeclarationRequest) (string, pkgError.Error)
 	SubmitCompliance(ctx context.Context, request SubmitComplianceRequest) (string, pkgError.Error)
 
-	GetComplaince(ctx context.Context, request httpRequests.PagedRequest) (ComplianceResponse, pkgError.Error)
-	GetPdpoRegistrationDetails(ctx context.Context, request httpRequests.PagedRequest) (ComplaincePdpoRegistration, pkgError.Error)
-	GetLeadershipAndOversight(ctx context.Context, request httpRequests.PagedRequest) (ComplainceLeadershipAndOversightResponse, pkgError.Error)
-	GetPolicies(ctx context.Context, request httpRequests.PagedRequest) (ComplainceNoticesPolicyProcedureResponse, pkgError.Error)
-	GetTrainingAwareness(ctx context.Context, request httpRequests.PagedRequest) (ComplainceTrainingAwarenessResponse, pkgError.Error)
+	GetCompliance(ctx context.Context, request httpRequests.PagedRequest) (ComplianceResponse, pkgError.Error)
+	GetPdpoRegistrationDetails(ctx context.Context, request httpRequests.PagedRequest) (CompliancePdpoRegistration, pkgError.Error)
+	GetLeadershipAndOversight(ctx context.Context, request httpRequests.PagedRequest) (ComplianceLeadershipAndOversightResponse, pkgError.Error)
+	GetPolicies(ctx context.Context, request httpRequests.PagedRequest) (ComplianceNoticesPolicyProcedureResponse, pkgError.Error)
+	GetTrainingAwareness(ctx context.Context, request httpRequests.PagedRequest) (ComplianceTrainingAwarenessResponse, pkgError.Error)
 	GetComplaints(ctx context.Context, request httpRequests.PagedRequest) (ComplianceComplaintResponse, pkgError.Error)
 	GetBreaches(ctx context.Context, request httpRequests.PagedRequest) (ComplianceBreachResponse, pkgError.Error)
 	GetImpactAssessment(ctx context.Context, request httpRequests.PagedRequest) (ComplianceImpactAssessmentResponse, pkgError.Error)
 	GetAudit(ctx context.Context, request httpRequests.PagedRequest) (ComplianceAuditResponse, pkgError.Error)
-	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (ComplainceAttachmentsResponse, pkgError.Error)
+	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (ComplianceAttachmentsResponse, pkgError.Error)
 	GetDeclaration(ctx context.Context, request httpRequests.PagedRequest) (DeclarationResponse, pkgError.Error)
 
 	GetCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
@@ -59,7 +59,7 @@ type ComplainceServiceImpl interface {
 	GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 }
 
-func NewComplainceServiceImpl(db *internalSql.SqlDB, config *config.Config, applicationService application.ApplicationServiceImpl, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplainceServiceImpl {
+func NewComplianceServiceImpl(db *internalSql.SqlDB, config *config.Config, applicationService application.ApplicationServiceImpl, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplianceServiceImpl {
 	return &service{
 		db:                 db,
 		config:             config,
@@ -83,7 +83,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		return "", pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
-	compliance, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
+	compliance, err := s.db.GetComplianceByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return "", pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
@@ -285,7 +285,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 			"RenewalStatus": map[string]interface{}{
 				"OrganizationName":   registry,
 				"Date":               registry.CreatedAt.Format(time.DateTime),
-				"RegistrationNumber": registry.PdpoRegistrationNumber,
+				"RegistrationNumber": registry.RegistrationNumber,
 				"DateOfRenewal":      registry.CreatedAt.Format(time.DateTime),
 				"Categories":         categories,
 			},
@@ -307,7 +307,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 
 func (s service) canUpdate(ctx context.Context, trackingNumber string) (ComplianceResponse, error) {
 
-	item, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
+	item, err := s.db.GetComplianceByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ComplianceResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", trackingNumber)), nil)
@@ -336,7 +336,7 @@ func (s service) canUpdate(ctx context.Context, trackingNumber string) (Complian
 	}, nil
 }
 
-func (s service) SaveComplaince(ctx context.Context, request ComplainceInitRequest) (string, pkgError.Error) {
+func (s service) SaveCompliance(ctx context.Context, request ComplianceInitRequest) (string, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
@@ -364,7 +364,7 @@ func (s service) SaveComplaince(ctx context.Context, request ComplainceInitReque
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
-	_, err = s.db.UpsertComplaince(ctx, db.UpsertComplainceParams{
+	_, err = s.db.UpsertCompliance(ctx, db.UpsertComplianceParams{
 		ApplicationID: app.ID,
 		RegistryID:    registry.ID,
 		ReportMonth:   request.ReportMonth,
@@ -378,8 +378,8 @@ func (s service) SaveComplaince(ctx context.Context, request ComplainceInitReque
 	return app.TrackingNumber, nil
 }
 
-func (s service) SavePdpoRegistrationDetails(ctx context.Context, request ComplaincePdpoRegistration) (string, pkgError.Error) {
-	complaince, err := s.canUpdate(ctx, request.TrackingNumber)
+func (s service) SavePdpoRegistrationDetails(ctx context.Context, request CompliancePdpoRegistration) (string, pkgError.Error) {
+	compliance, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -388,8 +388,8 @@ func (s service) SavePdpoRegistrationDetails(ctx context.Context, request Compla
 		return "", pkgError.ValidationError[any](err, request)
 	}
 
-	_, err = s.db.UpsertComplaincePdpoRegistration(ctx, db.UpsertComplaincePdpoRegistrationParams{
-		ComplainceID: complaince.ID,
+	_, err = s.db.UpsertCompliancePdpoRegistration(ctx, db.UpsertCompliancePdpoRegistrationParams{
+		ComplianceID: compliance.ID,
 		StartDate:    utils.StringToTime(request.StartDate),
 		ExpiryDate:   utils.StringToTime(request.ExpiryDate),
 		ChangesMade:  utils.ByteArrayToJsonB(changes),
@@ -400,7 +400,7 @@ func (s service) SavePdpoRegistrationDetails(ctx context.Context, request Compla
 	return request.TrackingNumber, nil
 }
 
-func (s service) SaveLeadershipAndOversight(ctx context.Context, request ComplainceLeadershipAndOversightRequest) (string, pkgError.Error) {
+func (s service) SaveLeadershipAndOversight(ctx context.Context, request ComplianceLeadershipAndOversightRequest) (string, pkgError.Error) {
 	err := request.Validate()
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
@@ -436,8 +436,8 @@ func (s service) SaveLeadershipAndOversight(ctx context.Context, request Complai
 	qtx := s.db.WithTx(tx)
 
 	// Upsert main oversight record
-	oversight, txErr := qtx.UpsertComplainceLeadershipAndOversight(ctx, db.UpsertComplainceLeadershipAndOversightParams{
-		ComplainceID:                     complianceResponse.ID,
+	oversight, txErr := qtx.UpsertComplianceLeadershipAndOversight(ctx, db.UpsertComplianceLeadershipAndOversightParams{
+		ComplianceID:                     complianceResponse.ID,
 		ReportingLine:                    request.ReportingLine,
 		HasSeniorManagementAccess:        request.HasSeniorManagementAccess,
 		HasJobDescription:                request.HasJobDescription,
@@ -453,7 +453,7 @@ func (s service) SaveLeadershipAndOversight(ctx context.Context, request Complai
 
 	// Delete existing team members only if we have new ones or want to clear
 	if len(request.TeamMembers) > 0 {
-		txErr = qtx.DeleteComplainceLeadershipTeamMembers(ctx, oversight.ID)
+		txErr = qtx.DeleteComplianceLeadershipTeamMembers(ctx, oversight.ID)
 		if txErr != nil {
 			return "", pkgError.SQLError[any](txErr, request)
 		}
@@ -466,8 +466,8 @@ func (s service) SaveLeadershipAndOversight(ctx context.Context, request Complai
 				return "", pkgError.ValidationError[any](txErr, request)
 			}
 
-			_, txErr = qtx.AddComplainceLeadershipTeamMember(ctx, db.AddComplainceLeadershipTeamMemberParams{
-				ComplainceLaoID: oversight.ID,
+			_, txErr = qtx.AddComplianceLeadershipTeamMember(ctx, db.AddComplianceLeadershipTeamMemberParams{
+				ComplianceLaoID: oversight.ID,
 				Name:            strings.TrimSpace(member.Name),
 				Position:        strings.TrimSpace(member.Position),
 			})
@@ -478,7 +478,7 @@ func (s service) SaveLeadershipAndOversight(ctx context.Context, request Complai
 	} else {
 		// Optional: Delete all team members if the list is empty
 		// If you want to keep existing members when list is empty, remove this
-		txErr = qtx.DeleteComplainceLeadershipTeamMembers(ctx, oversight.ID)
+		txErr = qtx.DeleteComplianceLeadershipTeamMembers(ctx, oversight.ID)
 		if txErr != nil {
 			return "", pkgError.SQLError[any](txErr, request)
 		}
@@ -489,8 +489,8 @@ func (s service) SaveLeadershipAndOversight(ctx context.Context, request Complai
 	return request.TrackingNumber, nil
 }
 
-func (s service) SavePolicies(ctx context.Context, request ComplainceNoticesPolicyProcedureRequest) (string, pkgError.Error) {
-	complaince, err := s.canUpdate(ctx, request.TrackingNumber)
+func (s service) SavePolicies(ctx context.Context, request ComplianceNoticesPolicyProcedureRequest) (string, pkgError.Error) {
+	compliance, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -520,9 +520,9 @@ func (s service) SavePolicies(ctx context.Context, request ComplainceNoticesPoli
 
 	qtx := s.db.WithTx(tx)
 
-	// Upsert main complaincePolicy record
-	complaincePolicy, txErr := qtx.UpsertComplaincePolicy(ctx, db.UpsertComplaincePolicyParams{
-		ComplainceID:              complaince.ID,
+	// Upsert main compliancePolicy record
+	compliancePolicy, txErr := qtx.UpsertCompliancePolicy(ctx, db.UpsertCompliancePolicyParams{
+		ComplianceID:              compliance.ID,
 		PoliciesAvailableToStaff:  request.PoliciesAvailableToStaff,
 		PolicyCommunicationMethod: utils.StringToNullString(request.PolicyCommunicationMethod),
 	})
@@ -532,7 +532,7 @@ func (s service) SavePolicies(ctx context.Context, request ComplainceNoticesPoli
 
 	// Delete existing team members only if we have new ones or want to clear
 	if len(request.Policies) > 0 {
-		txErr = qtx.DeleteComplaincePolicyDetails(ctx, complaincePolicy.ID)
+		txErr = qtx.DeleteCompliancePolicyDetails(ctx, compliancePolicy.ID)
 		if txErr != nil {
 			return "", pkgError.SQLError[any](txErr, request)
 		}
@@ -545,8 +545,8 @@ func (s service) SavePolicies(ctx context.Context, request ComplainceNoticesPoli
 				return "", pkgError.ValidationError[any](txErr, request)
 			}
 
-			_, txErr = qtx.AddComplaincePolicyDetail(ctx, db.AddComplaincePolicyDetailParams{
-				ComplaincePolicyID: complaincePolicy.ID,
+			_, txErr = qtx.AddCompliancePolicyDetail(ctx, db.AddCompliancePolicyDetailParams{
+				CompliancePolicyID: compliancePolicy.ID,
 				PolicyTitle:        policy.PolicyTitle,
 				IsSelected:         policy.IsSelected,
 				TrainingsConducted: policy.TrainingsConducted,
@@ -562,7 +562,7 @@ func (s service) SavePolicies(ctx context.Context, request ComplainceNoticesPoli
 	} else {
 		// Optional: Delete all team members if the list is empty
 		// If you want to keep existing members when list is empty, remove this
-		txErr = qtx.DeleteComplaincePolicyDetails(ctx, complaincePolicy.ID)
+		txErr = qtx.DeleteCompliancePolicyDetails(ctx, compliancePolicy.ID)
 		if txErr != nil {
 			return "", pkgError.SQLError[any](txErr, request)
 		}
@@ -573,8 +573,8 @@ func (s service) SavePolicies(ctx context.Context, request ComplainceNoticesPoli
 	return request.TrackingNumber, nil
 }
 
-func (s service) SaveTrainingAwareness(ctx context.Context, request ComplainceTrainingAwarenessRequest) (string, pkgError.Error) {
-	complaince, err := s.canUpdate(ctx, request.TrackingNumber)
+func (s service) SaveTrainingAwareness(ctx context.Context, request ComplianceTrainingAwarenessRequest) (string, pkgError.Error) {
+	compliance, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -606,7 +606,7 @@ func (s service) SaveTrainingAwareness(ctx context.Context, request ComplainceTr
 
 	// Upsert main trainingAwareness record
 	trainingAwareness, txErr := qtx.UpsertTrainingAwareness(ctx, db.UpsertTrainingAwarenessParams{
-		ComplainceID:             complaince.ID,
+		ComplianceID:             compliance.ID,
 		PrivacyDayReport:         request.PrivacyDayReport,
 		PrivacyDayReportFilename: request.PrivacyDayReportFilename,
 	})
@@ -691,7 +691,7 @@ func (s service) SaveTrainingAwareness(ctx context.Context, request ComplainceTr
 }
 
 func (s service) SaveComplaints(ctx context.Context, request ComplianceComplaintRequest) (string, pkgError.Error) {
-	complaince, err := s.canUpdate(ctx, request.TrackingNumber)
+	compliance, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -723,7 +723,7 @@ func (s service) SaveComplaints(ctx context.Context, request ComplianceComplaint
 
 	// Upsert main trainingAwareness record
 	complaint, txErr := qtx.UpsertComplianceComplaint(ctx, db.UpsertComplianceComplaintParams{
-		ComplainceID:               complaince.ID,
+		ComplianceID:               compliance.ID,
 		ReceivedComplaints:         request.ReceivedComplaints,
 		CommonComplaintDescription: utils.StringToNullString(request.CommonComplaintDescription),
 		PreventiveMeasures:         utils.StringToNullString(request.PreventiveMeasures),
@@ -764,7 +764,7 @@ func (s service) SaveComplaints(ctx context.Context, request ComplianceComplaint
 }
 
 func (s service) SaveBreaches(ctx context.Context, request ComplianceBreachRequest) (string, pkgError.Error) {
-	complaince, err := s.canUpdate(ctx, request.TrackingNumber)
+	compliance, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -796,7 +796,7 @@ func (s service) SaveBreaches(ctx context.Context, request ComplianceBreachReque
 
 	// Upsert compliance breach
 	breach, txErr := qtx.UpsertComplianceBreach(ctx, db.UpsertComplianceBreachParams{
-		ComplainceID:                  complaince.ID,
+		ComplianceID:                  compliance.ID,
 		SufferedBreaches:              request.SufferedBreaches,
 		FrequentCauseDescription:      utils.StringToNullString(request.FrequentCauseDescription),
 		PreventiveMeasuresImplemented: utils.StringToNullString(request.PreventiveMeasuresImplemented),
@@ -838,7 +838,7 @@ func (s service) SaveBreaches(ctx context.Context, request ComplianceBreachReque
 }
 
 func (s service) SaveImpactAssessment(ctx context.Context, request ComplianceImpactAssessmentRequest) (string, pkgError.Error) {
-	complaince, err := s.canUpdate(ctx, request.TrackingNumber)
+	compliance, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -870,7 +870,7 @@ func (s service) SaveImpactAssessment(ctx context.Context, request ComplianceImp
 
 	// Upsert main trainingAwareness record
 	assessment, txErr := qtx.UpsertImpactAssessment(ctx, db.UpsertImpactAssessmentParams{
-		ComplainceID:               complaince.ID,
+		ComplianceID:               compliance.ID,
 		ConductedAssessments:       request.ConductedAssessments,
 		KeyFindingsRecommendations: utils.StringToNullString(request.KeyFindingsRecommendations),
 		ImplementedMeasures:        utils.StringToNullString(request.ImplementedMeasures),
@@ -901,7 +901,7 @@ func (s service) SaveImpactAssessment(ctx context.Context, request ComplianceImp
 }
 
 func (s service) SaveAudit(ctx context.Context, request ComplianceAuditRequest) (string, pkgError.Error) {
-	complaince, err := s.canUpdate(ctx, request.TrackingNumber)
+	compliance, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -933,7 +933,7 @@ func (s service) SaveAudit(ctx context.Context, request ComplianceAuditRequest) 
 
 	// Upsert main trainingAwareness record
 	audit, txErr := qtx.UpsertComplianceAudit(ctx, db.UpsertComplianceAuditParams{
-		ComplainceID:        complaince.ID,
+		ComplianceID:        compliance.ID,
 		ConductedAudits:     request.ConductedAudits,
 		KeyFindingsSummary:  utils.StringToNullString(request.KeyFindingsSummary),
 		ImplementedMeasures: utils.StringToNullString(request.ImplementedMeasures),
@@ -966,13 +966,13 @@ func (s service) SaveAudit(ctx context.Context, request ComplianceAuditRequest) 
 }
 
 func (s service) SaveDeclaration(ctx context.Context, request DeclarationRequest) (string, pkgError.Error) {
-	complaince, err := s.canUpdate(ctx, request.TrackingNumber)
+	compliance, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
 
-	err = s.db.UpdateComplainceConclusion(ctx, db.UpdateComplainceConclusionParams{
-		ID:             complaince.ID,
+	err = s.db.UpdateComplianceConclusion(ctx, db.UpdateComplianceConclusionParams{
+		ID:             compliance.ID,
 		ConclusionText: utils.StringToNullString(request.ConclusionText),
 	})
 
@@ -980,7 +980,7 @@ func (s service) SaveDeclaration(ctx context.Context, request DeclarationRequest
 		return "", pkgError.SQLError[any](err, request)
 	}
 	_, err = s.db.UpsertComplianceDeclaration(ctx, db.UpsertComplianceDeclarationParams{
-		ComplianceID:          complaince.ID,
+		ComplianceID:          compliance.ID,
 		DeclarantName:         request.DeclarantName,
 		PersonSubmittingTitle: request.PersonSubmittingTitle,
 		PersonSubmittingName:  request.PersonSubmittingName,
@@ -994,8 +994,8 @@ func (s service) SaveDeclaration(ctx context.Context, request DeclarationRequest
 	return request.TrackingNumber, nil
 }
 
-func (s service) SaveAttachments(ctx context.Context, request ComplainceAttachmentsRequest) (string, pkgError.Error) {
-	complaince, err := s.canUpdate(ctx, request.TrackingNumber)
+func (s service) SaveAttachments(ctx context.Context, request ComplianceAttachmentsRequest) (string, pkgError.Error) {
+	compliance, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -1020,7 +1020,7 @@ func (s service) SaveAttachments(ctx context.Context, request ComplainceAttachme
 
 	for _, att := range request.Attachments {
 		_, err = qtx.CreateAttachment(ctx, db.CreateAttachmentParams{
-			ApplicationID: complaince.ApplicationId,
+			ApplicationID: compliance.ApplicationId,
 			Key:           att.Key,
 			Section:       utils.StringToNullString(att.Section),
 			FileName:      att.FileName,
@@ -1037,11 +1037,11 @@ func (s service) SaveAttachments(ctx context.Context, request ComplainceAttachme
 	return request.TrackingNumber, nil
 }
 
-func (s service) GetComplaince(ctx context.Context, request httpRequests.PagedRequest) (ComplianceResponse, pkgError.Error) {
+func (s service) GetCompliance(ctx context.Context, request httpRequests.PagedRequest) (ComplianceResponse, pkgError.Error) {
 	if request.TrackingNumber == "" {
 		return ComplianceResponse{}, pkgError.ValidationError[any](fmt.Errorf("tracking number is required"), request)
 	}
-	item, err := s.db.GetComplainceByTrackingNumber(ctx, request.TrackingNumber)
+	item, err := s.db.GetComplianceByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ComplianceResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), nil)
@@ -1066,66 +1066,66 @@ func (s service) GetComplaince(ctx context.Context, request httpRequests.PagedRe
 	}, nil
 }
 
-func (s service) GetPdpoRegistrationDetails(ctx context.Context, request httpRequests.PagedRequest) (ComplaincePdpoRegistration, pkgError.Error) {
+func (s service) GetPdpoRegistrationDetails(ctx context.Context, request httpRequests.PagedRequest) (CompliancePdpoRegistration, pkgError.Error) {
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
-		return ComplaincePdpoRegistration{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+		return CompliancePdpoRegistration{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
-	complaince, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
+	compliance, err := s.db.GetComplianceByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return ComplaincePdpoRegistration{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+			return CompliancePdpoRegistration{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
 		}
-		return ComplaincePdpoRegistration{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return CompliancePdpoRegistration{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	pr, err := s.db.GetComplaincePdpoRegistrationByComplainceID(ctx, complaince.ID)
+	pr, err := s.db.GetCompliancePdpoRegistrationByComplianceID(ctx, compliance.ID)
 	if err != nil {
-		return ComplaincePdpoRegistration{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return CompliancePdpoRegistration{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 	var data map[string]any
 	if err := json.Unmarshal(pr.ChangesMade.Bytes, &data); err != nil {
-		return ComplaincePdpoRegistration{}, pkgError.ValidationError[any](err, "Failed to convert data")
+		return CompliancePdpoRegistration{}, pkgError.ValidationError[any](err, "Failed to convert data")
 	}
-	return ComplaincePdpoRegistration{
+	return CompliancePdpoRegistration{
 		StartDate:   pr.StartDate.Format("2006-01-02"),
 		ExpiryDate:  pr.ExpiryDate.Format("2006-01-02"),
 		ChangesMade: data,
 	}, nil
 }
 
-func (s service) GetLeadershipAndOversight(ctx context.Context, request httpRequests.PagedRequest) (ComplainceLeadershipAndOversightResponse, pkgError.Error) {
+func (s service) GetLeadershipAndOversight(ctx context.Context, request httpRequests.PagedRequest) (ComplianceLeadershipAndOversightResponse, pkgError.Error) {
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
-		return ComplainceLeadershipAndOversightResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+		return ComplianceLeadershipAndOversightResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
-	complaince, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
+	compliance, err := s.db.GetComplianceByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return ComplainceLeadershipAndOversightResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+			return ComplianceLeadershipAndOversightResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
 		}
-		return ComplainceLeadershipAndOversightResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return ComplianceLeadershipAndOversightResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	lao, err := s.db.GetComplainceLeadershipAndOversightByComplainceID(ctx, complaince.ID)
+	lao, err := s.db.GetComplianceLeadershipAndOversightByComplianceID(ctx, compliance.ID)
 	if err != nil {
-		return ComplainceLeadershipAndOversightResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return ComplianceLeadershipAndOversightResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	members, err := s.db.GetComplainceLeadershipTeamMembersByLeadershipID(ctx, lao.ID)
+	members, err := s.db.GetComplianceLeadershipTeamMembersByLeadershipID(ctx, lao.ID)
 	if err != nil {
-		return ComplainceLeadershipAndOversightResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return ComplianceLeadershipAndOversightResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	teamMembers := make([]ComplainceDpoTeamMemberResponse, 0)
+	teamMembers := make([]ComplianceDpoTeamMemberResponse, 0)
 	for _, member := range members {
-		teamMembers = append(teamMembers, ComplainceDpoTeamMemberResponse{
+		teamMembers = append(teamMembers, ComplianceDpoTeamMemberResponse{
 			ID:       member.ID,
 			Name:     member.Name,
 			Position: member.Position,
 		})
 	}
 
-	return ComplainceLeadershipAndOversightResponse{
+	return ComplianceLeadershipAndOversightResponse{
 		ReportingLine:                    lao.ReportingLine,
 		HasSeniorManagementAccess:        lao.HasSeniorManagementAccess,
 		HasPerformanceAppraisal:          lao.HasPerformanceAppraisal,
@@ -1138,35 +1138,35 @@ func (s service) GetLeadershipAndOversight(ctx context.Context, request httpRequ
 	}, nil
 }
 
-func (s service) GetPolicies(ctx context.Context, request httpRequests.PagedRequest) (ComplainceNoticesPolicyProcedureResponse, pkgError.Error) {
+func (s service) GetPolicies(ctx context.Context, request httpRequests.PagedRequest) (ComplianceNoticesPolicyProcedureResponse, pkgError.Error) {
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
-		return ComplainceNoticesPolicyProcedureResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+		return ComplianceNoticesPolicyProcedureResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
-	complaince, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
+	compliance, err := s.db.GetComplianceByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return ComplainceNoticesPolicyProcedureResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+			return ComplianceNoticesPolicyProcedureResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
 		}
-		return ComplainceNoticesPolicyProcedureResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return ComplianceNoticesPolicyProcedureResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	policy, err := s.db.GetComplaincePolicyByComplainceID(ctx, complaince.ID)
+	policy, err := s.db.GetCompliancePolicyByComplianceID(ctx, compliance.ID)
 	if err != nil {
-		return ComplainceNoticesPolicyProcedureResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return ComplianceNoticesPolicyProcedureResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	details, err := s.db.GetComplaincePolicyDetailsByPolicyID(ctx, policy.ID)
+	details, err := s.db.GetCompliancePolicyDetailsByPolicyID(ctx, policy.ID)
 	if err != nil {
-		return ComplainceNoticesPolicyProcedureResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return ComplianceNoticesPolicyProcedureResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	policies := make([]ComplaincePolicy, 0)
+	policies := make([]CompliancePolicy, 0)
 	for _, policyDetail := range details {
 		attachments, err := utils.JSONBToStringSlice(policyDetail.Attachments)
 		if err != nil {
-			return ComplainceNoticesPolicyProcedureResponse{}, pkgError.ValidationError[any](err, nil)
+			return ComplianceNoticesPolicyProcedureResponse{}, pkgError.ValidationError[any](err, nil)
 		}
-		policies = append(policies, ComplaincePolicy{
+		policies = append(policies, CompliancePolicy{
 			PolicyTitle:        policyDetail.PolicyTitle,
 			IsSelected:         policyDetail.IsSelected,
 			ApprovalDate:       policyDetail.ApprovalDate.Format("2006-01-02"),
@@ -1177,29 +1177,29 @@ func (s service) GetPolicies(ctx context.Context, request httpRequests.PagedRequ
 		})
 	}
 
-	return ComplainceNoticesPolicyProcedureResponse{
+	return ComplianceNoticesPolicyProcedureResponse{
 		PoliciesAvailableToStaff:  policy.PoliciesAvailableToStaff,
 		PolicyCommunicationMethod: policy.PolicyCommunicationMethod.String,
 		Policies:                  policies,
 	}, nil
 }
 
-func (s service) GetTrainingAwareness(ctx context.Context, request httpRequests.PagedRequest) (ComplainceTrainingAwarenessResponse, pkgError.Error) {
+func (s service) GetTrainingAwareness(ctx context.Context, request httpRequests.PagedRequest) (ComplianceTrainingAwarenessResponse, pkgError.Error) {
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
-		return ComplainceTrainingAwarenessResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+		return ComplianceTrainingAwarenessResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
-	complaince, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
+	compliance, err := s.db.GetComplianceByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return ComplainceTrainingAwarenessResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+			return ComplianceTrainingAwarenessResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
 		}
-		return ComplainceTrainingAwarenessResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return ComplianceTrainingAwarenessResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	training, err := s.db.GetTrainingAwarenessByComplianceID(ctx, complaince.ID)
+	training, err := s.db.GetTrainingAwarenessByComplianceID(ctx, compliance.ID)
 	if err != nil {
-		return ComplainceTrainingAwarenessResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return ComplianceTrainingAwarenessResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 	dbTrainingsAttended, err := s.db.GetDPOTrainingsByTrainingAwarenessID(ctx, training.ID)
 	trainingsAttended := make([]DpoTrainingAttended, 0)
@@ -1234,7 +1234,7 @@ func (s service) GetTrainingAwareness(ctx context.Context, request httpRequests.
 		})
 	}
 
-	return ComplainceTrainingAwarenessResponse{
+	return ComplianceTrainingAwarenessResponse{
 		PrivacyDayReport:             training.PrivacyDayReport,
 		PrivacyDayReportFilename:     training.PrivacyDayReportFilename,
 		TrainingsAttended:            trainingsAttended,
@@ -1249,14 +1249,14 @@ func (s service) GetComplaints(ctx context.Context, request httpRequests.PagedRe
 		return ComplianceComplaintResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
-	complaince, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
+	compliance, err := s.db.GetComplianceByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ComplianceComplaintResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
 		}
 		return ComplianceComplaintResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	complaint, err := s.db.GetComplaintByComplianceID(ctx, complaince.ID)
+	complaint, err := s.db.GetComplaintByComplianceID(ctx, compliance.ID)
 	if err != nil {
 		return ComplianceComplaintResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
@@ -1289,14 +1289,14 @@ func (s service) GetBreaches(ctx context.Context, request httpRequests.PagedRequ
 		return ComplianceBreachResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
-	complaince, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
+	compliance, err := s.db.GetComplianceByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ComplianceBreachResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
 		}
 		return ComplianceBreachResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	breach, err := s.db.GetComplianceBreachByComplianceID(ctx, complaince.ID)
+	breach, err := s.db.GetComplianceBreachByComplianceID(ctx, compliance.ID)
 	if err != nil {
 		return ComplianceBreachResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
@@ -1332,14 +1332,14 @@ func (s service) GetImpactAssessment(ctx context.Context, request httpRequests.P
 		return ComplianceImpactAssessmentResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
-	complaince, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
+	compliance, err := s.db.GetComplianceByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ComplianceImpactAssessmentResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
 		}
 		return ComplianceImpactAssessmentResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	assessment, err := s.db.GetImpactAssessmentByComplianceID(ctx, complaince.ID)
+	assessment, err := s.db.GetImpactAssessmentByComplianceID(ctx, compliance.ID)
 	if err != nil {
 		return ComplianceImpactAssessmentResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
@@ -1371,14 +1371,14 @@ func (s service) GetAudit(ctx context.Context, request httpRequests.PagedRequest
 		return ComplianceAuditResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
-	complaince, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
+	compliance, err := s.db.GetComplianceByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ComplianceAuditResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
 		}
 		return ComplianceAuditResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	dbAudit, err := s.db.GetComplianceAuditByComplianceID(ctx, complaince.ID)
+	dbAudit, err := s.db.GetComplianceAuditByComplianceID(ctx, compliance.ID)
 	if err != nil {
 		return ComplianceAuditResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
@@ -1412,7 +1412,7 @@ func (s service) GetDeclaration(ctx context.Context, request httpRequests.PagedR
 		return DeclarationResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
-	complaince, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
+	compliance, err := s.db.GetComplianceByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return DeclarationResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
@@ -1420,34 +1420,34 @@ func (s service) GetDeclaration(ctx context.Context, request httpRequests.PagedR
 		return DeclarationResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	declaration, err := s.db.FindComplianceDeclarationByComplianceID(ctx, complaince.ID)
+	declaration, err := s.db.FindComplianceDeclarationByComplianceID(ctx, compliance.ID)
 	return DeclarationResponse{
 		ID:                    declaration.ID,
 		DeclarantName:         declaration.DeclarantName,
 		PersonSubmittingName:  declaration.PersonSubmittingName,
 		PersonSubmittingTitle: declaration.PersonSubmittingTitle,
 		DateSubmitted:         declaration.DateSubmitted.Format(time.DateTime),
-		ConclusionText:        complaince.ConclusionText.String,
+		ConclusionText:        compliance.ConclusionText.String,
 	}, nil
 }
 
-func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (ComplainceAttachmentsResponse, pkgError.Error) {
+func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (ComplianceAttachmentsResponse, pkgError.Error) {
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
-		return ComplainceAttachmentsResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+		return ComplianceAttachmentsResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
-	complaince, err := s.db.GetComplainceByTrackingNumber(ctx, trackingNumber)
+	compliance, err := s.db.GetComplianceByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return ComplainceAttachmentsResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+			return ComplianceAttachmentsResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
 		}
-		return ComplainceAttachmentsResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return ComplianceAttachmentsResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	dbAttachments, err := s.db.GetAttachmentsByApplicationId(ctx, complaince.ApplicationID)
+	dbAttachments, err := s.db.GetAttachmentsByApplicationId(ctx, compliance.ApplicationID)
 	if err != nil {
-		return ComplainceAttachmentsResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return ComplianceAttachmentsResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
 	detailResponses := make([]AttachmentResponse, 0)
@@ -1458,7 +1458,7 @@ func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedR
 			FileName: attachment.FileName,
 		})
 	}
-	return ComplainceAttachmentsResponse{
+	return ComplianceAttachmentsResponse{
 		detailResponses,
 	}, nil
 }
@@ -1564,7 +1564,7 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
 	}
-	complaince, err := s.canUpdate(ctx, request.TrackingNumber)
+	compliance, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -1587,7 +1587,7 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 
 	qtx := s.db.WithTx(tx)
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     complaince.ApplicationId,
+		ID:     compliance.ApplicationId,
 		Status: utils.ApplicationStatusSubmitted,
 	})
 	if err != nil {
@@ -1597,7 +1597,7 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 	var data pgtype.JSONB
 	data.Set(nil)
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-		ApplicationID: complaince.ApplicationId,
+		ApplicationID: compliance.ApplicationId,
 		Status:        utils.ApplicationStatusSubmitted,
 		UserID:        user.ID(),
 		Data:          data,
@@ -1607,9 +1607,9 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 	})
 
 	batchResults := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
-		{ApplicationID: complaince.ApplicationId, UserType: "TECHNICAL", ApprovalLevel: 1},
-		{ApplicationID: complaince.ApplicationId, UserType: "LEGAL", ApprovalLevel: 1},
-		{ApplicationID: complaince.ApplicationId, UserType: "COMPLIANCE", ApprovalLevel: 1},
+		{ApplicationID: compliance.ApplicationId, UserType: "TECHNICAL", ApprovalLevel: 1},
+		{ApplicationID: compliance.ApplicationId, UserType: "LEGAL", ApprovalLevel: 1},
+		{ApplicationID: compliance.ApplicationId, UserType: "COMPLIANCE", ApprovalLevel: 1},
 	})
 
 	// Check for errors during batch execution

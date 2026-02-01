@@ -17,6 +17,10 @@ type ClassificationRegulatorRequest struct {
 	ClassificationId string `json:"classificationId"`
 	RegulatorId      string `json:"regulatorId"`
 }
+type NatureOfComplaintFilter struct {
+	ComplaintTypeId string `json:"complaintTypeId"`
+	Search          string `json:"search"`
+}
 
 type NatureOfBusinessRequest struct {
 	Id               string `json:"id"`

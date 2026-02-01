@@ -94,6 +94,10 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 	}
 
 	var app db.Application
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
+	}
 
 	if request.TrackingNumber != "" {
 		app, err = s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
@@ -107,14 +111,20 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 			return "", pkgError.SQLError[CreateComplaintRequest](err, request)
 		}
 	}
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+	qtx := s.db.WithTx(tx)
 
 	// Upsert complaint
-	_, err = s.db.UpsertComplaint(ctx, db.UpsertComplaintParams{
+	cp, err := qtx.UpsertComplaint(ctx, db.UpsertComplaintParams{
 		ApplicationID:              app.ID,
-		ComplaintType:              request.ComplaintType,
-		Details:                    request.Details,
-		DataCollectionID:           utils.NullUUID(utils.StringToUUID(request.DataCollectionID)),
-		Options:                    utils.StringSliceToJsonB(request.Options),
+		ComplaintTypeID:            utils.StringToUUID(request.TypeId),
 		OrganizationID:             orgID,
 		OrganizationName:           utils.SQLNullStringToString(orgName),
 		OrganizationEmail:          orgEmail,
@@ -131,6 +141,25 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 	})
 	if err != nil {
 		return "", pkgError.SQLError[CreateComplaintRequest](err, request)
+	}
+
+	for position, nt := range request.Natures {
+		dbNature, err := qtx.GetNatureOfComplaintById(ctx, utils.StringToUUID(nt.NatureId))
+		if err != nil {
+			return "", pkgError.SQLError[CreateComplaintRequest](errors.New(fmt.Sprintf("Failed to find nature of complaint at position %d:%v", position, err)), request)
+		}
+		_, err = qtx.CreateComplaintNature(ctx, db.CreateComplaintNatureParams{
+			ComplaintID:            cp.ID,
+			NatureID:               dbNature.ID,
+			OtherNatureDescription: utils.StringToNullString(nt.OtherDescription),
+		})
+		if err != nil {
+			return "", pkgError.SQLError[CreateComplaintRequest](errors.New(fmt.Sprintf("Failed to save nature of complaint at position %d:%v", position, err)), request)
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to commit transaction: %w", err), request)
 	}
 
 	return app.TrackingNumber, nil
@@ -151,19 +180,23 @@ func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedReq
 		}
 		return ComplaintResponse{}, pkgError.SQLError[string](err, trackingNumber)
 	}
-	options, err := utils.JSONBToStringSlice(complaint.Options)
-	if err != nil {
-		return ComplaintResponse{}, pkgError.ValidationError[string](err, trackingNumber)
+
+	dbNatures, err := s.db.ListComplaintNaturesByComplaintId(ctx, complaint.ID)
+	natures := make([]NaturesResponse, len(dbNatures))
+	for index, nt := range dbNatures {
+		natures[index] = NaturesResponse{
+			NatureId:         nt.NatureID,
+			NatureName:       nt.Name,
+			OtherDescription: utils.SQLNullStringToString(nt.OtherNatureDescription),
+		}
 	}
 
 	return ComplaintResponse{
 		ID:                         complaint.ID,
 		ApplicationID:              complaint.ApplicationID,
 		TrackingNumber:             complaint.TrackingNumber,
-		ComplaintType:              complaint.ComplaintType,
-		Details:                    complaint.Details,
-		DataCollectionID:           complaint.DataCollectionID,
-		Options:                    options,
+		TypeId:                     complaint.ComplaintTypeID,
+		Natures:                    natures,
 		OrganizationID:             complaint.OrganizationID.UUID,
 		OrganizationName:           complaint.OrganizationName,
 		Status:                     complaint.ApplicationStatus,
@@ -352,7 +385,7 @@ func (s service) SavePersonalDataAffected(ctx context.Context, request PersonalD
 			return "", pkgError.ValidationError[any](fmt.Errorf("invalid data collection scope: %s", dataCollection.Scope), request)
 		}
 
-		_, err = qtx.CreateComplaintDataCollection(ctx, db.CreateComplaintDataCollectionParams{
+		_, err = qtx.CreatePersonalDataAffected(ctx, db.CreatePersonalDataAffectedParams{
 			ComplaintID:      complaint.ID,
 			DataCollectionID: dataCollection.ID,
 			Name:             dataCollection.Name,
@@ -374,13 +407,13 @@ func (s service) GetPersonalDataAffected(ctx context.Context, request httpReques
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
 		return []utils.SingleDataCategoryResponse{}, pkgError.ValidationError[any](
-			errors.New("Tracking number is required!"), nil)
+			errors.New("tracking number is required"), nil)
 	}
 	dbDataCategories, err := s.db.GetPersonalDataAffectedByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return []utils.SingleDataCategoryResponse{}, pkgError.ValidationError[any](
-				errors.New("Data categories not submitted for this tracking number!"), request)
+				errors.New("data categories not submitted for this tracking number"), request)
 		}
 		return []utils.SingleDataCategoryResponse{}, pkgError.SQLError[any](
 			err, request)
@@ -391,7 +424,7 @@ func (s service) GetPersonalDataAffected(ctx context.Context, request httpReques
 		options, err := utils.JSONBToStringSlice(category.Options)
 		if err != nil {
 			return []utils.SingleDataCategoryResponse{}, pkgError.SQLError[any](
-				errors.New("Error parsing data category options"), trackingNumber)
+				errors.New("error parsing data category options"), trackingNumber)
 		}
 
 		dataCategories = append(dataCategories, utils.SingleDataCategoryResponse{
@@ -663,7 +696,6 @@ func (s service) filterComplaints(ctx context.Context, userId uuid.UUID, request
 			ApplicationID:     c.ApplicationID,
 			TrackingNumber:    c.TrackingNumber,
 			ApplicationStatus: c.ApplicationStatus,
-			ComplaintType:     c.ComplaintType,
 			OrganizationName:  c.OrganizationName,
 			OrganizationEmail: utils.SQLNullStringToString(c.OrganizationEmail),
 			Handlers:          c.Handlers,
@@ -744,7 +776,6 @@ func (s service) ListComplaintsUnderInvestigation(ctx context.Context, request h
 			ApplicationID:     c.ApplicationID,
 			TrackingNumber:    c.TrackingNumber,
 			ApplicationStatus: c.ApplicationStatus,
-			ComplaintType:     c.ComplaintType,
 			OrganizationName:  c.OrganizationName,
 			OrganizationEmail: utils.SQLNullStringToString(c.OrganizationEmail),
 			Handlers:          c.Handlers,

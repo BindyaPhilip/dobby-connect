@@ -91,7 +91,7 @@ func (s service) SaveRemedialActionPlan(ctx context.Context, request RemedialAct
 	if err != nil {
 		return "", pkgError.SQLError[any](err, nil)
 	}
-	compliance, err := qtx.GetComplainceByID(ctx, utils.StringToUUID(request.ComplianceId))
+	compliance, err := qtx.GetComplianceByID(ctx, utils.StringToUUID(request.ComplianceId))
 	if err != nil {
 		return "", pkgError.SQLError[any](err, nil)
 	}

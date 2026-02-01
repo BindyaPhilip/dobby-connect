@@ -254,17 +254,17 @@ func (q *Queries) GetThirdPartyTrainingsByTrainingAwarenessID(ctx context.Contex
 }
 
 const getTrainingAwarenessByComplianceID = `-- name: GetTrainingAwarenessByComplianceID :one
-SELECT id, complaince_id, privacy_day_report, privacy_day_report_filename
-FROM complaince_training_awareness
-WHERE complaince_id = $1
+SELECT id, compliance_id, privacy_day_report, privacy_day_report_filename
+FROM compliance_training_awareness
+WHERE compliance_id = $1
 `
 
-func (q *Queries) GetTrainingAwarenessByComplianceID(ctx context.Context, complainceID uuid.UUID) (ComplainceTrainingAwareness, error) {
-	row := q.db.QueryRow(ctx, getTrainingAwarenessByComplianceID, complainceID)
-	var i ComplainceTrainingAwareness
+func (q *Queries) GetTrainingAwarenessByComplianceID(ctx context.Context, complianceID uuid.UUID) (ComplianceTrainingAwareness, error) {
+	row := q.db.QueryRow(ctx, getTrainingAwarenessByComplianceID, complianceID)
+	var i ComplianceTrainingAwareness
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.PrivacyDayReport,
 		&i.PrivacyDayReportFilename,
 	)
@@ -272,27 +272,27 @@ func (q *Queries) GetTrainingAwarenessByComplianceID(ctx context.Context, compla
 }
 
 const upsertTrainingAwareness = `-- name: UpsertTrainingAwareness :one
-INSERT INTO complaince_training_awareness (complaince_id, privacy_day_report, privacy_day_report_filename)
+INSERT INTO compliance_training_awareness (compliance_id, privacy_day_report, privacy_day_report_filename)
 VALUES ($1, $2, $3)
-ON CONFLICT (complaince_id) DO UPDATE
+ON CONFLICT (compliance_id) DO UPDATE
     SET privacy_day_report          = EXCLUDED.privacy_day_report,
         privacy_day_report_filename = EXCLUDED.privacy_day_report_filename
 RETURNING
-    id, complaince_id, privacy_day_report, privacy_day_report_filename
+    id, compliance_id, privacy_day_report, privacy_day_report_filename
 `
 
 type UpsertTrainingAwarenessParams struct {
-	ComplainceID             uuid.UUID `json:"complainceId"`
+	ComplianceID             uuid.UUID `json:"complianceId"`
 	PrivacyDayReport         string    `json:"privacyDayReport"`
 	PrivacyDayReportFilename string    `json:"privacyDayReportFilename"`
 }
 
-func (q *Queries) UpsertTrainingAwareness(ctx context.Context, arg UpsertTrainingAwarenessParams) (ComplainceTrainingAwareness, error) {
-	row := q.db.QueryRow(ctx, upsertTrainingAwareness, arg.ComplainceID, arg.PrivacyDayReport, arg.PrivacyDayReportFilename)
-	var i ComplainceTrainingAwareness
+func (q *Queries) UpsertTrainingAwareness(ctx context.Context, arg UpsertTrainingAwarenessParams) (ComplianceTrainingAwareness, error) {
+	row := q.db.QueryRow(ctx, upsertTrainingAwareness, arg.ComplianceID, arg.PrivacyDayReport, arg.PrivacyDayReportFilename)
+	var i ComplianceTrainingAwareness
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.PrivacyDayReport,
 		&i.PrivacyDayReportFilename,
 	)

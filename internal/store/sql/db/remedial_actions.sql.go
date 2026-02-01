@@ -72,7 +72,7 @@ SELECT rap.id             AS id,
        a.created_at       AS application_created_at,
        a.updated_at       AS application_updated_at
 FROM remedial_action_plan rap
-         JOIN complaince comp ON comp.id = rap.compliance_id
+         JOIN compliance comp ON comp.id = rap.compliance_id
          JOIN registry r ON r.id = comp.registry_id
          JOIN applications a ON a.id = rap.application_id
          JOIN applications a2 ON a2.id = comp.application_id

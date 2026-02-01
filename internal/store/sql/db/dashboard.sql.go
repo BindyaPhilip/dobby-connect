@@ -138,47 +138,68 @@ func (q *Queries) GetApplicationKpi(ctx context.Context) ([]GetApplicationKpiRow
 	return items, nil
 }
 
+const getCertificateStats = `-- name: GetCertificateStats :one
+SELECT
+    COUNT(*)                                    AS total,
+    COUNT(*) FILTER (WHERE expiry_date >= CURRENT_DATE) AS active,
+    COUNT(*) FILTER (WHERE expiry_date < CURRENT_DATE)  AS expired
+FROM certificates
+`
+
+type GetCertificateStatsRow struct {
+	Total   int64 `json:"total"`
+	Active  int64 `json:"active"`
+	Expired int64 `json:"expired"`
+}
+
+func (q *Queries) GetCertificateStats(ctx context.Context) (GetCertificateStatsRow, error) {
+	row := q.db.QueryRow(ctx, getCertificateStats)
+	var i GetCertificateStatsRow
+	err := row.Scan(&i.Total, &i.Active, &i.Expired)
+	return i, err
+}
+
 const getCertificatesExpiringSoon = `-- name: GetCertificatesExpiringSoon :many
 SELECT COUNT(*) AS cnt, '1 Week' AS bucket
-FROM licenses
-WHERE licenses.expiry_date >= CURRENT_DATE
-  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '7 days'
+FROM certificates
+WHERE certificates.expiry_date >= CURRENT_DATE
+  AND certificates.expiry_date < CURRENT_DATE + INTERVAL '7 days'
 UNION ALL
 SELECT COUNT(*), '2 Weeks'
-FROM licenses
+FROM certificates
 
-WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '7 days'
-  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '14 days'
+WHERE certificates.expiry_date >= CURRENT_DATE + INTERVAL '7 days'
+  AND certificates.expiry_date < CURRENT_DATE + INTERVAL '14 days'
 UNION ALL
 SELECT COUNT(*), '3 Weeks'
-FROM licenses
+FROM certificates
 
-WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '14 days'
-  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '21 days'
+WHERE certificates.expiry_date >= CURRENT_DATE + INTERVAL '14 days'
+  AND certificates.expiry_date < CURRENT_DATE + INTERVAL '21 days'
 UNION ALL
 SELECT COUNT(*), 'Next 30 days'
-FROM licenses
+FROM certificates
 
-WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '21 days'
-  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '30 days'
+WHERE certificates.expiry_date >= CURRENT_DATE + INTERVAL '21 days'
+  AND certificates.expiry_date < CURRENT_DATE + INTERVAL '30 days'
 UNION ALL
 SELECT COUNT(*), 'Next 60 days'
-FROM licenses
+FROM certificates
 
-WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '30 days'
-  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '60 days'
+WHERE certificates.expiry_date >= CURRENT_DATE + INTERVAL '30 days'
+  AND certificates.expiry_date < CURRENT_DATE + INTERVAL '60 days'
 UNION ALL
 
 SELECT COUNT(*), 'Next 90 days'
-FROM licenses
-WHERE licenses.expiry_date >= CURRENT_DATE + INTERVAL '60 days'
-  AND licenses.expiry_date < CURRENT_DATE + INTERVAL '90 days'
+FROM certificates
+WHERE certificates.expiry_date >= CURRENT_DATE + INTERVAL '60 days'
+  AND certificates.expiry_date < CURRENT_DATE + INTERVAL '90 days'
 
 UNION ALL
 
 SELECT COUNT(*), 'Overdue'
-FROM licenses
-WHERE licenses.expiry_date < CURRENT_DATE
+FROM certificates
+WHERE certificates.expiry_date < CURRENT_DATE
 `
 
 type GetCertificatesExpiringSoonRow struct {
@@ -204,27 +225,6 @@ func (q *Queries) GetCertificatesExpiringSoon(ctx context.Context) ([]GetCertifi
 		return nil, err
 	}
 	return items, nil
-}
-
-const getLicenseStats = `-- name: GetLicenseStats :one
-SELECT
-    COUNT(*)                                    AS total,
-    COUNT(*) FILTER (WHERE expiry_date >= CURRENT_DATE) AS active,
-    COUNT(*) FILTER (WHERE expiry_date < CURRENT_DATE)  AS expired
-FROM licenses
-`
-
-type GetLicenseStatsRow struct {
-	Total   int64 `json:"total"`
-	Active  int64 `json:"active"`
-	Expired int64 `json:"expired"`
-}
-
-func (q *Queries) GetLicenseStats(ctx context.Context) (GetLicenseStatsRow, error) {
-	row := q.db.QueryRow(ctx, getLicenseStats)
-	var i GetLicenseStatsRow
-	err := row.Scan(&i.Total, &i.Active, &i.Expired)
-	return i, err
 }
 
 const getQueriedApplicationsByType = `-- name: GetQueriedApplicationsByType :many

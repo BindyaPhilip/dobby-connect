@@ -13,7 +13,6 @@ type ApiResponse struct {
 type RegistryResponse struct {
 	ID                 uuid.UUID `json:"id"`
 	UserID             uuid.UUID `json:"userId"`
-	LicenseNumber      string    `json:"licenseNumber"`
 	RegistrationNumber string    `json:"registrationNumber"`
 	Name               string    `json:"name"`
 	Email              string    `json:"email"`
@@ -35,7 +34,7 @@ type RegistryResponse struct {
 	Type               string    `json:"type"`
 }
 
-type LicenseResponse struct {
+type CertificateResponse struct {
 	ID                 uuid.UUID `json:"id"`
 	Name               string    `json:"name"`
 	RegistryID         uuid.UUID `json:"registryId"`
@@ -48,12 +47,11 @@ type LicenseResponse struct {
 	ExpiryDate         string    `json:"expiryDate"`
 	CreatedAt          string    `json:"createdAt"`
 	UpdatedAt          string    `json:"updatedAt"`
-	LicenseNumber      string    `json:"licenseNumber"`
 	Filename           string    `json:"filename"`
 	RegistrationNumber string    `json:"registrationNumber"`
 }
 
-type RenewLicenseResponse struct {
+type RenewCertificateResponse struct {
 	TrackingNumber    string `json:"trackingNumber"`
 	OldTrackingNumber string `json:"oldTrackingNumber"`
 }

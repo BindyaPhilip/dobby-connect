@@ -13,7 +13,7 @@ import (
 )
 
 const addBreachDetail = `-- name: AddBreachDetail :one
-INSERT INTO complaince_breach_details (
+INSERT INTO compliance_breach_details (
     breaches_id, breach_type_id, breach_type_other, number_of_breaches, breach_year, resolved_count, pending_count
 ) VALUES (
              $1, $2, $3, $4, $5, $6, $7
@@ -32,7 +32,7 @@ type AddBreachDetailParams struct {
 }
 
 // Breach Details
-func (q *Queries) AddBreachDetail(ctx context.Context, arg AddBreachDetailParams) (ComplainceBreachDetail, error) {
+func (q *Queries) AddBreachDetail(ctx context.Context, arg AddBreachDetailParams) (ComplianceBreachDetail, error) {
 	row := q.db.QueryRow(ctx, addBreachDetail,
 		arg.BreachesID,
 		arg.BreachTypeID,
@@ -42,7 +42,7 @@ func (q *Queries) AddBreachDetail(ctx context.Context, arg AddBreachDetailParams
 		arg.ResolvedCount,
 		arg.PendingCount,
 	)
-	var i ComplainceBreachDetail
+	var i ComplianceBreachDetail
 	err := row.Scan(
 		&i.BreachesID,
 		&i.BreachTypeOther,
@@ -56,7 +56,7 @@ func (q *Queries) AddBreachDetail(ctx context.Context, arg AddBreachDetailParams
 }
 
 const deleteAllBreachDetails = `-- name: DeleteAllBreachDetails :exec
-DELETE FROM complaince_breach_details
+DELETE FROM compliance_breach_details
 WHERE breaches_id = $1
 `
 
@@ -66,7 +66,7 @@ func (q *Queries) DeleteAllBreachDetails(ctx context.Context, breachesID uuid.UU
 }
 
 const deleteComplianceBreach = `-- name: DeleteComplianceBreach :exec
-DELETE FROM complaince_breaches
+DELETE FROM compliance_breaches
 WHERE id = $1
 `
 
@@ -76,17 +76,17 @@ func (q *Queries) DeleteComplianceBreach(ctx context.Context, id uuid.UUID) erro
 }
 
 const deleteComplianceBreachByComplianceID = `-- name: DeleteComplianceBreachByComplianceID :exec
-DELETE FROM complaince_breaches
-WHERE complaince_id = $1
+DELETE FROM compliance_breaches
+WHERE compliance_id = $1
 `
 
-func (q *Queries) DeleteComplianceBreachByComplianceID(ctx context.Context, complainceID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, deleteComplianceBreachByComplianceID, complainceID)
+func (q *Queries) DeleteComplianceBreachByComplianceID(ctx context.Context, complianceID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteComplianceBreachByComplianceID, complianceID)
 	return err
 }
 
 const getBreachDetailsByBreachID = `-- name: GetBreachDetailsByBreachID :many
-SELECT cbd.breaches_id, cbd.breach_type_other, cbd.number_of_breaches, cbd.breach_year, cbd.resolved_count, cbd.pending_count, cbd.breach_type_id, bt.name as breach_type_name FROM complaince_breach_details cbd
+SELECT cbd.breaches_id, cbd.breach_type_other, cbd.number_of_breaches, cbd.breach_year, cbd.resolved_count, cbd.pending_count, cbd.breach_type_id, bt.name as breach_type_name FROM compliance_breach_details cbd
          JOIN breach_types bt ON cbd.breach_type_id = bt.id
 WHERE cbd.breaches_id = $1
 `
@@ -132,16 +132,16 @@ func (q *Queries) GetBreachDetailsByBreachID(ctx context.Context, breachesID uui
 }
 
 const getComplianceBreachByComplianceID = `-- name: GetComplianceBreachByComplianceID :one
-SELECT id, complaince_id, suffered_breaches, frequent_cause_description, preventive_measures_implemented FROM complaince_breaches
-WHERE complaince_id = $1
+SELECT id, compliance_id, suffered_breaches, frequent_cause_description, preventive_measures_implemented FROM compliance_breaches
+WHERE compliance_id = $1
 `
 
-func (q *Queries) GetComplianceBreachByComplianceID(ctx context.Context, complainceID uuid.UUID) (ComplainceBreach, error) {
-	row := q.db.QueryRow(ctx, getComplianceBreachByComplianceID, complainceID)
-	var i ComplainceBreach
+func (q *Queries) GetComplianceBreachByComplianceID(ctx context.Context, complianceID uuid.UUID) (ComplianceBreach, error) {
+	row := q.db.QueryRow(ctx, getComplianceBreachByComplianceID, complianceID)
+	var i ComplianceBreach
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.SufferedBreaches,
 		&i.FrequentCauseDescription,
 		&i.PreventiveMeasuresImplemented,
@@ -150,16 +150,16 @@ func (q *Queries) GetComplianceBreachByComplianceID(ctx context.Context, complai
 }
 
 const getComplianceBreachByID = `-- name: GetComplianceBreachByID :one
-SELECT id, complaince_id, suffered_breaches, frequent_cause_description, preventive_measures_implemented FROM complaince_breaches
+SELECT id, compliance_id, suffered_breaches, frequent_cause_description, preventive_measures_implemented FROM compliance_breaches
 WHERE id = $1
 `
 
-func (q *Queries) GetComplianceBreachByID(ctx context.Context, id uuid.UUID) (ComplainceBreach, error) {
+func (q *Queries) GetComplianceBreachByID(ctx context.Context, id uuid.UUID) (ComplianceBreach, error) {
 	row := q.db.QueryRow(ctx, getComplianceBreachByID, id)
-	var i ComplainceBreach
+	var i ComplianceBreach
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.SufferedBreaches,
 		&i.FrequentCauseDescription,
 		&i.PreventiveMeasuresImplemented,
@@ -168,38 +168,38 @@ func (q *Queries) GetComplianceBreachByID(ctx context.Context, id uuid.UUID) (Co
 }
 
 const upsertComplianceBreach = `-- name: UpsertComplianceBreach :one
-INSERT INTO complaince_breaches (
-    complaince_id, suffered_breaches, frequent_cause_description, preventive_measures_implemented
+INSERT INTO compliance_breaches (
+    compliance_id, suffered_breaches, frequent_cause_description, preventive_measures_implemented
 ) VALUES (
              $1, $2, $3, $4
          )
-ON CONFLICT (complaince_id)
+ON CONFLICT (compliance_id)
     DO UPDATE SET
                   suffered_breaches = EXCLUDED.suffered_breaches,
                   frequent_cause_description = EXCLUDED.frequent_cause_description,
                   preventive_measures_implemented = EXCLUDED.preventive_measures_implemented
-RETURNING id, complaince_id, suffered_breaches, frequent_cause_description, preventive_measures_implemented
+RETURNING id, compliance_id, suffered_breaches, frequent_cause_description, preventive_measures_implemented
 `
 
 type UpsertComplianceBreachParams struct {
-	ComplainceID                  uuid.UUID      `json:"complainceId"`
+	ComplianceID                  uuid.UUID      `json:"complianceId"`
 	SufferedBreaches              bool           `json:"sufferedBreaches"`
 	FrequentCauseDescription      sql.NullString `json:"frequentCauseDescription"`
 	PreventiveMeasuresImplemented sql.NullString `json:"preventiveMeasuresImplemented"`
 }
 
 // Data Security Breaches
-func (q *Queries) UpsertComplianceBreach(ctx context.Context, arg UpsertComplianceBreachParams) (ComplainceBreach, error) {
+func (q *Queries) UpsertComplianceBreach(ctx context.Context, arg UpsertComplianceBreachParams) (ComplianceBreach, error) {
 	row := q.db.QueryRow(ctx, upsertComplianceBreach,
-		arg.ComplainceID,
+		arg.ComplianceID,
 		arg.SufferedBreaches,
 		arg.FrequentCauseDescription,
 		arg.PreventiveMeasuresImplemented,
 	)
-	var i ComplainceBreach
+	var i ComplianceBreach
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.SufferedBreaches,
 		&i.FrequentCauseDescription,
 		&i.PreventiveMeasuresImplemented,

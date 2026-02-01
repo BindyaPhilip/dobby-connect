@@ -1,9 +1,9 @@
 -- +goose Up
 -- +goose StatementBegin
-ALTER TABLE complaince ADD COLUMN filename VARCHAR(200);
+ALTER TABLE compliance ADD COLUMN filename VARCHAR(200);
 -- +goose StatementEnd
 
 -- +goose Down
 -- +goose StatementBegin
-ALTER TABLE complaince DROP COLUMN filename;
+ALTER TABLE compliance DROP COLUMN filename;
 -- +goose StatementEnd

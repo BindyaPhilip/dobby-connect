@@ -5,17 +5,18 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
-
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 )
 
+type NaturesRequest struct {
+	NatureId         string `json:"natureId"`
+	OtherDescription string `json:"otherDescription"`
+}
+
 type CreateComplaintRequest struct {
 	TrackingNumber             string           `json:"trackingNumber"`
-	ComplaintType              db.ComplaintType `json:"complaintType"`
-	Details                    string           `json:"details"`
-	DataCollectionID           string           `json:"dataCollectionId"`
-	Options                    []string         `json:"options"`
+	TypeId                     string           `json:"typeId"`
+	Natures                    []NaturesRequest `json:"natures"`
 	OrganizationID             string           `json:"organizationId"`
 	IsCustomer                 bool             `json:"isCustomer"`
 	ComplainedBefore           bool             `json:"complainedBefore"`
@@ -32,8 +33,11 @@ type CreateComplaintRequest struct {
 }
 
 func (r CreateComplaintRequest) Validate() error {
-	if r.ComplaintType == "" {
+	if r.TypeId == "" {
 		return fmt.Errorf("complaint type is required")
+	}
+	if len(r.Natures) < 1 {
+		return fmt.Errorf("please select atleast on nature of complaint")
 	}
 	if r.ComplainedBefore {
 		if r.PreviousCommunicationModel == "" {
@@ -127,25 +131,6 @@ func (r PersonalDataAffectedRequest) Validate() error {
 
 	if len(r.DataCategories) < 1 {
 		return fmt.Errorf("dataCategories is required")
-	}
-	return nil
-}
-
-type ComplaintAttachmentRequest struct {
-	TrackingNumber string `json:"trackingNumber" validate:"required"`
-	Key            string `json:"key" validate:"required"`
-	FileName       string `json:"fileName" validate:"required"`
-}
-
-func (r ComplaintAttachmentRequest) Validate() error {
-	if r.TrackingNumber == "" {
-		return fmt.Errorf("trackingNumber is required")
-	}
-	if r.Key == "" {
-		return fmt.Errorf("key is required")
-	}
-	if r.FileName == "" {
-		return fmt.Errorf("fileName is required")
 	}
 	return nil
 }

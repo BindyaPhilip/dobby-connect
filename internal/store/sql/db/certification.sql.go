@@ -80,7 +80,7 @@ SELECT
     r.type,
     r.phone,
     r.date_of_effect,
-    r.pdpo_registration_number,
+    r.registration_number,
     a.tracking_number,
     a.type AS application_type,
     a.status AS application_status,
@@ -93,30 +93,30 @@ WHERE a.tracking_number = $1
 `
 
 type GetCertificationByTrackingNumberRow struct {
-	ID                     uuid.UUID         `json:"id"`
-	ApplicationID          uuid.UUID         `json:"applicationId"`
-	RegistryID             uuid.UUID         `json:"registryId"`
-	CertificationType      CertificationType `json:"certificationType"`
-	Purpose                string            `json:"purpose"`
-	Sections               pgtype.JSONB      `json:"sections"`
-	ApplicantName          string            `json:"applicantName"`
-	ApplicantEmail         string            `json:"applicantEmail"`
-	ApplicantPhone         string            `json:"applicantPhone"`
-	ApplicantPlace         string            `json:"applicantPlace"`
-	FileName               sql.NullString    `json:"fileName"`
-	CreatedAt              time.Time         `json:"createdAt"`
-	UpdatedAt              time.Time         `json:"updatedAt"`
-	Name                   string            `json:"name"`
-	Email                  string            `json:"email"`
-	Type                   RegistrationType  `json:"type"`
-	Phone                  string            `json:"phone"`
-	DateOfEffect           time.Time         `json:"dateOfEffect"`
-	PdpoRegistrationNumber string            `json:"pdpoRegistrationNumber"`
-	TrackingNumber         string            `json:"trackingNumber"`
-	ApplicationType        ApplicationType   `json:"applicationType"`
-	ApplicationStatus      string            `json:"applicationStatus"`
-	ApplicationCreatedAt   time.Time         `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt   time.Time         `json:"applicationUpdatedAt"`
+	ID                   uuid.UUID         `json:"id"`
+	ApplicationID        uuid.UUID         `json:"applicationId"`
+	RegistryID           uuid.UUID         `json:"registryId"`
+	CertificationType    CertificationType `json:"certificationType"`
+	Purpose              string            `json:"purpose"`
+	Sections             pgtype.JSONB      `json:"sections"`
+	ApplicantName        string            `json:"applicantName"`
+	ApplicantEmail       string            `json:"applicantEmail"`
+	ApplicantPhone       string            `json:"applicantPhone"`
+	ApplicantPlace       string            `json:"applicantPlace"`
+	FileName             sql.NullString    `json:"fileName"`
+	CreatedAt            time.Time         `json:"createdAt"`
+	UpdatedAt            time.Time         `json:"updatedAt"`
+	Name                 string            `json:"name"`
+	Email                string            `json:"email"`
+	Type                 RegistrationType  `json:"type"`
+	Phone                string            `json:"phone"`
+	DateOfEffect         time.Time         `json:"dateOfEffect"`
+	RegistrationNumber   string            `json:"registrationNumber"`
+	TrackingNumber       string            `json:"trackingNumber"`
+	ApplicationType      ApplicationType   `json:"applicationType"`
+	ApplicationStatus    string            `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time         `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time         `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) GetCertificationByTrackingNumber(ctx context.Context, trackingNumber string) (GetCertificationByTrackingNumberRow, error) {
@@ -141,7 +141,7 @@ func (q *Queries) GetCertificationByTrackingNumber(ctx context.Context, tracking
 		&i.Type,
 		&i.Phone,
 		&i.DateOfEffect,
-		&i.PdpoRegistrationNumber,
+		&i.RegistrationNumber,
 		&i.TrackingNumber,
 		&i.ApplicationType,
 		&i.ApplicationStatus,

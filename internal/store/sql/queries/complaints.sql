@@ -1,9 +1,6 @@
 -- name: UpsertComplaint :one
 INSERT INTO complaints (application_id,
-                        complaint_type,
-                        details,
-                        data_collection_id,
-                        options,
+                        complaint_type_id,
                         organization_id,
                         organization_name,
                         organization_email,
@@ -23,14 +20,10 @@ VALUES ($1, $2, $3, $4,
         $5, $6, $7, $8,
         $9, $10, $11,
         $12, $13, $14,
-        $15, $16,
-        $17, $18,
+        $15,
         now(), now())
 ON CONFLICT (application_id)
-    DO UPDATE SET complaint_type               = EXCLUDED.complaint_type,
-                  details                      = EXCLUDED.details,
-                  data_collection_id           = EXCLUDED.data_collection_id,
-                  options                      = EXCLUDED.options,
+    DO UPDATE SET complaint_type_id               = EXCLUDED.complaint_type_id,
                   organization_id              = EXCLUDED.organization_id,
                   organization_name            = EXCLUDED.organization_name,
                   organization_email           = EXCLUDED.organization_email,
@@ -113,11 +106,11 @@ WHERE a.tracking_number = $1;
 
 -- name: DeletePersonalDataAffectedByComplaintID :exec
 DELETE
-FROM complaint_data_collections
+FROM complaint_personal_data_affected
 WHERE complaint_id = $1;
 
--- name: CreateComplaintDataCollection :one
-INSERT INTO complaint_data_collections (complaint_id,
+-- name: CreatePersonalDataAffected :one
+INSERT INTO complaint_personal_data_affected (complaint_id,
                                         data_collection_id,
                                         name,
                                         options,
@@ -128,12 +121,12 @@ RETURNING id, complaint_id, data_collection_id, name, options, created_at, updat
 
 -- name: GetPersonalDataAffectedByComplaintID :many
 SELECT *
-FROM complaint_data_collections
+FROM complaint_personal_data_affected
 WHERE complaint_id = $1;
 
 -- name: GetPersonalDataAffectedByTrackingNumber :many
 SELECT *
-FROM complaint_data_collections cdc
+FROM complaint_personal_data_affected cdc
          JOIN complaints cp ON cdc.complaint_id = cp.id
          JOIN applications a ON a.id = cp.application_id
 WHERE a.tracking_number = $1;
@@ -160,7 +153,6 @@ SELECT c.id                           AS complaint_id,
        c.updated_at                   AS complaint_updated_at,
        c.organization_name,
        c.organization_email,
-       c.complaint_type,
        pmc.first_name,
        pmc.last_name,
        pmc.email_address              AS person_email,
@@ -248,7 +240,6 @@ SELECT c.id                           AS complaint_id,
        c.updated_at                   AS complaint_updated_at,
        c.organization_name,
        c.organization_email,
-       c.complaint_type,
        pmc.first_name,
        pmc.last_name,
        pmc.email_address              AS person_email,
@@ -310,7 +301,13 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR c.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR c.created_at <= @end_date::timestamp);
 
+-- name: CreateComplaintNature :one
+INSERT INTO complaint_natures (complaint_id, nature_id, other_nature_description)
+VALUES ($1, $2, $3) returning *;
 
+-- name: DeleteComplaintNaturesByComplaintId :exec
+DELETE FROM complaint_natures WHERE complaint_id =$1;
 
-
-
+-- name: ListComplaintNaturesByComplaintId :many
+SELECT cn.*,nc.name FROM complaint_natures cn JOIN nature_of_complaints nc on cn.nature_id = nc.id
+         WHERE cn.complaint_id =$1 order by cn.created_at;

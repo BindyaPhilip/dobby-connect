@@ -11,10 +11,14 @@ type ClassificationResponse struct {
 }
 
 type ComplaintTypeResponse struct {
-	Id       uuid.UUID `json:"id"`
-	Code     string    `json:"code"`
-	Label    string    `json:"label"`
-	Editable bool      `json:"editable"`
+	Id   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+}
+
+type NatureOfComplaintResponse struct {
+	Id              uuid.UUID `json:"id"`
+	ComplaintTypeId uuid.UUID `json:"complaintTypeId"`
+	Name            string    `json:"name"`
 }
 
 type RegulatorResponse struct {

@@ -31,7 +31,7 @@ INSERT INTO registrations (application_id,
                            nature_of_business_id, nationality_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 RETURNING
-    id, email, phone, data_sources, other_description, classification_id, primary_regulator_id, secondary_regulator_id, is_banking, country_id, address, village_id, street_address, nature_of_business_id, other_nature_of_business, updated_at, created_at, application_id, type, category, nationality_id
+    id, application_id, type, email, phone, data_sources, other_description, classification_id, primary_regulator_id, secondary_regulator_id, is_banking, country_id, address, village_id, street_address, category, nature_of_business_id, other_nature_of_business, nationality_id, updated_at, created_at
 `
 
 type CreateRegistrationParams struct {
@@ -73,6 +73,8 @@ func (q *Queries) CreateRegistration(ctx context.Context, arg CreateRegistration
 	var i Registration
 	err := row.Scan(
 		&i.ID,
+		&i.ApplicationID,
+		&i.Type,
 		&i.Email,
 		&i.Phone,
 		&i.DataSources,
@@ -85,14 +87,12 @@ func (q *Queries) CreateRegistration(ctx context.Context, arg CreateRegistration
 		&i.Address,
 		&i.VillageID,
 		&i.StreetAddress,
+		&i.Category,
 		&i.NatureOfBusinessID,
 		&i.OtherNatureOfBusiness,
+		&i.NationalityID,
 		&i.UpdatedAt,
 		&i.CreatedAt,
-		&i.ApplicationID,
-		&i.Type,
-		&i.Category,
-		&i.NationalityID,
 	)
 	return i, err
 }
@@ -629,7 +629,7 @@ ON CONFLICT (application_id) DO UPDATE
         nature_of_business_id    = EXCLUDED.nature_of_business_id,
         other_nature_of_business = EXCLUDED.other_nature_of_business,
         updated_at               = now()
-RETURNING id, email, phone, data_sources, other_description, classification_id, primary_regulator_id, secondary_regulator_id, is_banking, country_id, address, village_id, street_address, nature_of_business_id, other_nature_of_business, updated_at, created_at, application_id, type, category, nationality_id
+RETURNING id, application_id, type, email, phone, data_sources, other_description, classification_id, primary_regulator_id, secondary_regulator_id, is_banking, country_id, address, village_id, street_address, category, nature_of_business_id, other_nature_of_business, nationality_id, updated_at, created_at
 `
 
 type UpsertRegistrationParams struct {
@@ -675,6 +675,8 @@ func (q *Queries) UpsertRegistration(ctx context.Context, arg UpsertRegistration
 	var i Registration
 	err := row.Scan(
 		&i.ID,
+		&i.ApplicationID,
+		&i.Type,
 		&i.Email,
 		&i.Phone,
 		&i.DataSources,
@@ -687,14 +689,12 @@ func (q *Queries) UpsertRegistration(ctx context.Context, arg UpsertRegistration
 		&i.Address,
 		&i.VillageID,
 		&i.StreetAddress,
+		&i.Category,
 		&i.NatureOfBusinessID,
 		&i.OtherNatureOfBusiness,
+		&i.NationalityID,
 		&i.UpdatedAt,
 		&i.CreatedAt,
-		&i.ApplicationID,
-		&i.Type,
-		&i.Category,
-		&i.NationalityID,
 	)
 	return i, err
 }
