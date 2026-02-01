@@ -1341,11 +1341,12 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 		return DpoDetailsResponse{}, pkgError.SQLError[any](errors.New("Error fetching DPO qualifications"), request)
 	}
 
-	qualifications := make([]IdName, 0)
+	qualifications := make([]EducationQualificationsResponse, 0)
 	for _, qual := range dbQualifications {
-		qualifications = append(qualifications, IdName{
-			ID:   qual.EducationQualificationID.String(),
-			Name: qual.QualificationName,
+		qualifications = append(qualifications, EducationQualificationsResponse{
+			ID:     qual.EducationQualificationID.String(),
+			Name:   qual.QualificationName,
+			Course: utils.SQLNullStringToString(qual.Course),
 		})
 	}
 
