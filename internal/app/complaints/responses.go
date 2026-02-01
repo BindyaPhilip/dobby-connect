@@ -7,33 +7,37 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 )
 
+type NaturesResponse struct {
+	NatureId         uuid.UUID `json:"natureId"`
+	NatureName       string    `json:"natureName"`
+	OtherDescription string    `json:"otherDescription"`
+}
+
 type ComplaintResponse struct {
-	ID                         uuid.UUID        `json:"id"`
-	ApplicationID              uuid.UUID        `json:"applicationId"`
-	TrackingNumber             string           `json:"trackingNumber"`
-	ComplaintType              db.ComplaintType `json:"complaintType"`
-	Details                    string           `json:"details"`
-	DataCollectionID           uuid.NullUUID    `json:"dataCollectionID"`
-	Options                    []string         `json:"options"`
-	Status                     string           `json:"status"`
-	OrganizationID             uuid.UUID        `json:"organizationId"`
-	OrganizationName           string           `json:"organizationName"`
-	OrganizationEmail          string           `json:"organizationEmail"`
-	OrganizationAddress        string           `json:"organizationAddress"`
-	OrganizationPhone          string           `json:"organizationPhone"`
-	IsCustomer                 bool             `json:"isCustomer"`
-	ComplainedBefore           bool             `json:"complainedBefore"`
-	PreviousTrackingNumber     string           `json:"previousTrackingNumber"`
-	PreviousCommunicationModel string           `json:"previousCommunicationModel"`
-	PreviousContactFirstName   string           `json:"previousContactFirstName"`
-	PreviousContactLastName    string           `json:"previousContactLastName"`
-	PreviousContactEmail       string           `json:"previousContactEmail"`
-	PreviousContactPhone       string           `json:"previousContactPhone"`
-	Comment                    string           `json:"comment"`
-	DppComment                 string           `json:"dppComment"`
-	DppReportFilename          string           `json:"dppReportFilename"`
-	CreatedAt                  string           `json:"createdAt"`
-	UpdatedAt                  string           `json:"updatedAt"`
+	ID                         uuid.UUID         `json:"id"`
+	ApplicationID              uuid.UUID         `json:"applicationId"`
+	TrackingNumber             string            `json:"trackingNumber"`
+	TypeId                     uuid.UUID         `json:"typeId"`
+	Natures                    []NaturesResponse `json:"natures"`
+	Status                     string            `json:"status"`
+	OrganizationID             uuid.UUID         `json:"organizationId"`
+	OrganizationName           string            `json:"organizationName"`
+	OrganizationEmail          string            `json:"organizationEmail"`
+	OrganizationAddress        string            `json:"organizationAddress"`
+	OrganizationPhone          string            `json:"organizationPhone"`
+	IsCustomer                 bool              `json:"isCustomer"`
+	ComplainedBefore           bool              `json:"complainedBefore"`
+	PreviousTrackingNumber     string            `json:"previousTrackingNumber"`
+	PreviousCommunicationModel string            `json:"previousCommunicationModel"`
+	PreviousContactFirstName   string            `json:"previousContactFirstName"`
+	PreviousContactLastName    string            `json:"previousContactLastName"`
+	PreviousContactEmail       string            `json:"previousContactEmail"`
+	PreviousContactPhone       string            `json:"previousContactPhone"`
+	Comment                    string            `json:"comment"`
+	DppComment                 string            `json:"dppComment"`
+	DppReportFilename          string            `json:"dppReportFilename"`
+	CreatedAt                  string            `json:"createdAt"`
+	UpdatedAt                  string            `json:"updatedAt"`
 }
 
 type PersonMakingComplaintResponse struct {

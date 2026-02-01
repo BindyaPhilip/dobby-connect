@@ -125,7 +125,6 @@ const (
 	ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT ApplicationType = "DATA_PROTECTION_AND_IMPACT_ASSESSMENT"
 	ApplicationTypeADEQUACYASSESSMENT                ApplicationType = "ADEQUACY_ASSESSMENT"
 	ApplicationTypeAUDITS                            ApplicationType = "AUDITS"
-	ApplicationTypeINSPECTIONS                       ApplicationType = "INSPECTIONS"
 )
 
 func (e *ApplicationType) Scan(src interface{}) error {
@@ -246,49 +245,6 @@ func (ns NullCertificationType) Value() (driver.Value, error) {
 		return nil, nil
 	}
 	return string(ns.CertificationType), nil
-}
-
-type ComplaintType string
-
-const (
-	ComplaintTypeINAPPROPRIATESECURITYMEASURES ComplaintType = "INAPPROPRIATE_SECURITY_MEASURES"
-	ComplaintTypeINACCURATEPERSONALDATA        ComplaintType = "INACCURATE_PERSONAL_DATA"
-	ComplaintTypeINFRINGEMENT                  ComplaintType = "INFRINGEMENT"
-)
-
-func (e *ComplaintType) Scan(src interface{}) error {
-	switch s := src.(type) {
-	case []byte:
-		*e = ComplaintType(s)
-	case string:
-		*e = ComplaintType(s)
-	default:
-		return fmt.Errorf("unsupported scan type for ComplaintType: %T", src)
-	}
-	return nil
-}
-
-type NullComplaintType struct {
-	ComplaintType ComplaintType `json:"complaintType"`
-	Valid         bool          `json:"valid"` // Valid is true if ComplaintType is not NULL
-}
-
-// Scan implements the Scanner interface.
-func (ns *NullComplaintType) Scan(value interface{}) error {
-	if value == nil {
-		ns.ComplaintType, ns.Valid = "", false
-		return nil
-	}
-	ns.Valid = true
-	return ns.ComplaintType.Scan(value)
-}
-
-// Value implements the driver Valuer interface.
-func (ns NullComplaintType) Value() (driver.Value, error) {
-	if !ns.Valid {
-		return nil, nil
-	}
-	return string(ns.ComplaintType), nil
 }
 
 type DpiaDataCollectionFrequency string
@@ -615,9 +571,9 @@ type ApplicationStatus struct {
 	Status        string         `json:"status"`
 	UserID        uuid.UUID      `json:"userId"`
 	Type          string         `json:"type"`
+	Data          pgtype.JSONB   `json:"data"`
 	Description   sql.NullString `json:"description"`
 	CreatedAt     time.Time      `json:"createdAt"`
-	Data          pgtype.JSONB   `json:"data"`
 	Level         int64          `json:"level"`
 }
 
@@ -852,6 +808,18 @@ type BreachType struct {
 	UpdatedAt   time.Time      `json:"updatedAt"`
 }
 
+type Certificate struct {
+	ID            uuid.UUID      `json:"id"`
+	RegistryID    uuid.UUID      `json:"registryId"`
+	UserID        uuid.UUID      `json:"userId"`
+	ApplicationID uuid.UUID      `json:"applicationId"`
+	IssueDate     time.Time      `json:"issueDate"`
+	ExpiryDate    time.Time      `json:"expiryDate"`
+	Filename      sql.NullString `json:"filename"`
+	CreatedAt     time.Time      `json:"createdAt"`
+	UpdatedAt     time.Time      `json:"updatedAt"`
+}
+
 type Certification struct {
 	ID                uuid.UUID         `json:"id"`
 	ApplicationID     uuid.UUID         `json:"applicationId"`
@@ -895,147 +863,10 @@ type ClassificationRegulator struct {
 	UpdatedAt        time.Time `json:"updatedAt"`
 }
 
-type Complaince struct {
-	ID             uuid.UUID      `json:"id"`
-	ApplicationID  uuid.UUID      `json:"applicationId"`
-	RegistryID     uuid.UUID      `json:"registryId"`
-	ReportMonth    int64          `json:"reportMonth"`
-	ReportYear     string         `json:"reportYear"`
-	Overview       string         `json:"overview"`
-	ConclusionText sql.NullString `json:"conclusionText"`
-	CreatedAt      time.Time      `json:"createdAt"`
-	UpdatedAt      time.Time      `json:"updatedAt"`
-	Filename       sql.NullString `json:"filename"`
-}
-
-type ComplainceAudit struct {
-	ID                  uuid.UUID      `json:"id"`
-	ComplainceID        uuid.UUID      `json:"complainceId"`
-	ConductedAudits     bool           `json:"conductedAudits"`
-	KeyFindingsSummary  sql.NullString `json:"keyFindingsSummary"`
-	ImplementedMeasures sql.NullString `json:"implementedMeasures"`
-}
-
-type ComplainceAuditCategory struct {
-	AuditsID                 uuid.UUID             `json:"auditsId"`
-	CategoryType             AuditCategoryTypeEnum `json:"categoryType"`
-	CategoryName             string                `json:"categoryName"`
-	NumberOfAudits           int64                 `json:"numberOfAudits"`
-	ImplementationPercentage int64                 `json:"implementationPercentage"`
-	AuditDocumentPath        sql.NullString        `json:"auditDocumentPath"`
-}
-
-type ComplainceBreach struct {
-	ID                            uuid.UUID      `json:"id"`
-	ComplainceID                  uuid.UUID      `json:"complainceId"`
-	SufferedBreaches              bool           `json:"sufferedBreaches"`
-	FrequentCauseDescription      sql.NullString `json:"frequentCauseDescription"`
-	PreventiveMeasuresImplemented sql.NullString `json:"preventiveMeasuresImplemented"`
-}
-
-type ComplainceBreachDetail struct {
-	BreachesID       uuid.UUID      `json:"breachesId"`
-	BreachTypeOther  sql.NullString `json:"breachTypeOther"`
-	NumberOfBreaches int64          `json:"numberOfBreaches"`
-	BreachYear       int64          `json:"breachYear"`
-	ResolvedCount    int64          `json:"resolvedCount"`
-	PendingCount     int64          `json:"pendingCount"`
-	BreachTypeID     uuid.NullUUID  `json:"breachTypeId"`
-}
-
-type ComplainceComplaint struct {
-	ID                         uuid.UUID      `json:"id"`
-	ComplainceID               uuid.UUID      `json:"complainceId"`
-	ReceivedComplaints         bool           `json:"receivedComplaints"`
-	CommonComplaintDescription sql.NullString `json:"commonComplaintDescription"`
-	PreventiveMeasures         sql.NullString `json:"preventiveMeasures"`
-}
-
-type ComplainceComplaintDetail struct {
-	ComplaintsID      uuid.UUID `json:"complaintsId"`
-	NatureOfComplaint string    `json:"natureOfComplaint"`
-	TotalComplaints   int64     `json:"totalComplaints"`
-	ResolvedCount     int64     `json:"resolvedCount"`
-	PendingCount      int64     `json:"pendingCount"`
-}
-
-type ComplainceImpactAssessment struct {
-	ID                         uuid.UUID      `json:"id"`
-	ComplainceID               uuid.UUID      `json:"complainceId"`
-	ConductedAssessments       bool           `json:"conductedAssessments"`
-	KeyFindingsRecommendations sql.NullString `json:"keyFindingsRecommendations"`
-	ImplementedMeasures        sql.NullString `json:"implementedMeasures"`
-}
-
-type ComplainceImpactAssessmentDetail struct {
-	ID                       uuid.UUID `json:"id"`
-	AssessmentID             uuid.UUID `json:"assessmentId"`
-	DataActivity             string    `json:"dataActivity"`
-	AssessmentConclusionDate time.Time `json:"assessmentConclusionDate"`
-	AssessmentDocumentPath   string    `json:"assessmentDocumentPath"`
-}
-
-type ComplainceLeadershipAndOversight struct {
-	ID                               uuid.UUID                            `json:"id"`
-	ComplainceID                     uuid.UUID                            `json:"complainceId"`
-	ReportingLine                    string                               `json:"reportingLine"`
-	HasSeniorManagementAccess        bool                                 `json:"hasSeniorManagementAccess"`
-	SeniorManagementMeetingFrequency SeniorManagementMeetingFrequencyType `json:"seniorManagementMeetingFrequency"`
-	AllocatedResources               sql.NullString                       `json:"allocatedResources"`
-	HasPerformanceAppraisal          bool                                 `json:"hasPerformanceAppraisal"`
-	HasJobDescription                bool                                 `json:"hasJobDescription"`
-	PerformanceAppraisalFilename     sql.NullString                       `json:"performanceAppraisalFilename"`
-	JobDescriptionFilename           sql.NullString                       `json:"jobDescriptionFilename"`
-}
-
-type ComplainceLeadershipAndOversightTeamMember struct {
-	ID              uuid.UUID `json:"id"`
-	ComplainceLaoID uuid.UUID `json:"complainceLaoId"`
-	Name            string    `json:"name"`
-	Position        string    `json:"position"`
-}
-
-type ComplaincePdpoRegistration struct {
-	ID           uuid.UUID    `json:"id"`
-	ComplainceID uuid.UUID    `json:"complainceId"`
-	StartDate    time.Time    `json:"startDate"`
-	ExpiryDate   time.Time    `json:"expiryDate"`
-	ChangesMade  pgtype.JSONB `json:"changesMade"`
-}
-
-type ComplaincePolicy struct {
-	ID                        uuid.UUID      `json:"id"`
-	ComplainceID              uuid.UUID      `json:"complainceId"`
-	PoliciesAvailableToStaff  bool           `json:"policiesAvailableToStaff"`
-	PolicyCommunicationMethod sql.NullString `json:"policyCommunicationMethod"`
-}
-
-type ComplaincePolicyDetail struct {
-	ID                 uuid.UUID      `json:"id"`
-	ComplaincePolicyID uuid.UUID      `json:"complaincePolicyId"`
-	PolicyTitle        string         `json:"policyTitle"`
-	IsSelected         bool           `json:"isSelected"`
-	ApprovalDate       time.Time      `json:"approvalDate"`
-	ReviewDate         time.Time      `json:"reviewDate"`
-	TrainingsConducted int64          `json:"trainingsConducted"`
-	Filename           sql.NullString `json:"filename"`
-	Attachments        pgtype.JSONB   `json:"attachments"`
-}
-
-type ComplainceTrainingAwareness struct {
-	ID                       uuid.UUID `json:"id"`
-	ComplainceID             uuid.UUID `json:"complainceId"`
-	PrivacyDayReport         string    `json:"privacyDayReport"`
-	PrivacyDayReportFilename string    `json:"privacyDayReportFilename"`
-}
-
 type Complaint struct {
 	ID                         uuid.UUID      `json:"id"`
+	ComplaintTypeID            uuid.UUID      `json:"complaintTypeId"`
 	ApplicationID              uuid.UUID      `json:"applicationId"`
-	ComplaintType              ComplaintType  `json:"complaintType"`
-	Details                    string         `json:"details"`
-	DataCollectionID           uuid.NullUUID  `json:"dataCollectionId"`
-	Options                    pgtype.JSONB   `json:"options"`
 	OrganizationID             uuid.NullUUID  `json:"organizationId"`
 	OrganizationName           string         `json:"organizationName"`
 	OrganizationEmail          sql.NullString `json:"organizationEmail"`
@@ -1056,7 +887,16 @@ type Complaint struct {
 	UpdatedAt                  time.Time      `json:"updatedAt"`
 }
 
-type ComplaintDataCollection struct {
+type ComplaintNature struct {
+	ID                     uuid.UUID      `json:"id"`
+	ComplaintID            uuid.UUID      `json:"complaintId"`
+	NatureID               uuid.UUID      `json:"natureId"`
+	OtherNatureDescription sql.NullString `json:"otherNatureDescription"`
+	CreatedAt              time.Time      `json:"createdAt"`
+	UpdatedAt              time.Time      `json:"updatedAt"`
+}
+
+type ComplaintPersonalDataAffected struct {
 	ID               uuid.UUID    `json:"id"`
 	ComplaintID      uuid.UUID    `json:"complaintId"`
 	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
@@ -1064,6 +904,78 @@ type ComplaintDataCollection struct {
 	Options          pgtype.JSONB `json:"options"`
 	CreatedAt        time.Time    `json:"createdAt"`
 	UpdatedAt        time.Time    `json:"updatedAt"`
+}
+
+type ComplaintType struct {
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	Position  int64     `json:"position"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type Compliance struct {
+	ID             uuid.UUID      `json:"id"`
+	ApplicationID  uuid.UUID      `json:"applicationId"`
+	RegistryID     uuid.UUID      `json:"registryId"`
+	ReportMonth    int64          `json:"reportMonth"`
+	ReportYear     string         `json:"reportYear"`
+	Overview       string         `json:"overview"`
+	ConclusionText sql.NullString `json:"conclusionText"`
+	CreatedAt      time.Time      `json:"createdAt"`
+	UpdatedAt      time.Time      `json:"updatedAt"`
+	Filename       sql.NullString `json:"filename"`
+}
+
+type ComplianceAudit struct {
+	ID                  uuid.UUID      `json:"id"`
+	ComplianceID        uuid.UUID      `json:"complianceId"`
+	ConductedAudits     bool           `json:"conductedAudits"`
+	KeyFindingsSummary  sql.NullString `json:"keyFindingsSummary"`
+	ImplementedMeasures sql.NullString `json:"implementedMeasures"`
+}
+
+type ComplianceAuditCategory struct {
+	AuditsID                 uuid.UUID             `json:"auditsId"`
+	CategoryType             AuditCategoryTypeEnum `json:"categoryType"`
+	CategoryName             string                `json:"categoryName"`
+	NumberOfAudits           int64                 `json:"numberOfAudits"`
+	ImplementationPercentage int64                 `json:"implementationPercentage"`
+	AuditDocumentPath        sql.NullString        `json:"auditDocumentPath"`
+}
+
+type ComplianceBreach struct {
+	ID                            uuid.UUID      `json:"id"`
+	ComplianceID                  uuid.UUID      `json:"complianceId"`
+	SufferedBreaches              bool           `json:"sufferedBreaches"`
+	FrequentCauseDescription      sql.NullString `json:"frequentCauseDescription"`
+	PreventiveMeasuresImplemented sql.NullString `json:"preventiveMeasuresImplemented"`
+}
+
+type ComplianceBreachDetail struct {
+	BreachesID       uuid.UUID      `json:"breachesId"`
+	BreachTypeOther  sql.NullString `json:"breachTypeOther"`
+	NumberOfBreaches int64          `json:"numberOfBreaches"`
+	BreachYear       int64          `json:"breachYear"`
+	ResolvedCount    int64          `json:"resolvedCount"`
+	PendingCount     int64          `json:"pendingCount"`
+	BreachTypeID     uuid.NullUUID  `json:"breachTypeId"`
+}
+
+type ComplianceComplaint struct {
+	ID                         uuid.UUID      `json:"id"`
+	ComplianceID               uuid.UUID      `json:"complianceId"`
+	ReceivedComplaints         bool           `json:"receivedComplaints"`
+	CommonComplaintDescription sql.NullString `json:"commonComplaintDescription"`
+	PreventiveMeasures         sql.NullString `json:"preventiveMeasures"`
+}
+
+type ComplianceComplaintDetail struct {
+	ComplaintsID      uuid.UUID `json:"complaintsId"`
+	NatureOfComplaint string    `json:"natureOfComplaint"`
+	TotalComplaints   int64     `json:"totalComplaints"`
+	ResolvedCount     int64     `json:"resolvedCount"`
+	PendingCount      int64     `json:"pendingCount"`
 }
 
 type ComplianceDeclaration struct {
@@ -1075,6 +987,76 @@ type ComplianceDeclaration struct {
 	DateSubmitted         time.Time    `json:"dateSubmitted"`
 	CreatedAt             sql.NullTime `json:"createdAt"`
 	UpdatedAt             sql.NullTime `json:"updatedAt"`
+}
+
+type ComplianceImpactAssessment struct {
+	ID                         uuid.UUID      `json:"id"`
+	ComplianceID               uuid.UUID      `json:"complianceId"`
+	ConductedAssessments       bool           `json:"conductedAssessments"`
+	KeyFindingsRecommendations sql.NullString `json:"keyFindingsRecommendations"`
+	ImplementedMeasures        sql.NullString `json:"implementedMeasures"`
+}
+
+type ComplianceImpactAssessmentDetail struct {
+	ID                       uuid.UUID `json:"id"`
+	AssessmentID             uuid.UUID `json:"assessmentId"`
+	DataActivity             string    `json:"dataActivity"`
+	AssessmentConclusionDate time.Time `json:"assessmentConclusionDate"`
+	AssessmentDocumentPath   string    `json:"assessmentDocumentPath"`
+}
+
+type ComplianceLeadershipAndOversight struct {
+	ID                               uuid.UUID                            `json:"id"`
+	ComplianceID                     uuid.UUID                            `json:"complianceId"`
+	ReportingLine                    string                               `json:"reportingLine"`
+	HasSeniorManagementAccess        bool                                 `json:"hasSeniorManagementAccess"`
+	SeniorManagementMeetingFrequency SeniorManagementMeetingFrequencyType `json:"seniorManagementMeetingFrequency"`
+	HasPerformanceAppraisal          bool                                 `json:"hasPerformanceAppraisal"`
+	PerformanceAppraisalFilename     sql.NullString                       `json:"performanceAppraisalFilename"`
+	HasJobDescription                bool                                 `json:"hasJobDescription"`
+	JobDescriptionFilename           sql.NullString                       `json:"jobDescriptionFilename"`
+	AllocatedResources               sql.NullString                       `json:"allocatedResources"`
+}
+
+type ComplianceLeadershipAndOversightTeamMember struct {
+	ID              uuid.UUID `json:"id"`
+	ComplianceLaoID uuid.UUID `json:"complianceLaoId"`
+	Name            string    `json:"name"`
+	Position        string    `json:"position"`
+}
+
+type CompliancePdpoRegistration struct {
+	ID           uuid.UUID    `json:"id"`
+	ComplianceID uuid.UUID    `json:"complianceId"`
+	StartDate    time.Time    `json:"startDate"`
+	ExpiryDate   time.Time    `json:"expiryDate"`
+	ChangesMade  pgtype.JSONB `json:"changesMade"`
+}
+
+type CompliancePolicy struct {
+	ID                        uuid.UUID      `json:"id"`
+	ComplianceID              uuid.UUID      `json:"complianceId"`
+	PoliciesAvailableToStaff  bool           `json:"policiesAvailableToStaff"`
+	PolicyCommunicationMethod sql.NullString `json:"policyCommunicationMethod"`
+}
+
+type CompliancePolicyDetail struct {
+	ID                 uuid.UUID      `json:"id"`
+	CompliancePolicyID uuid.UUID      `json:"compliancePolicyId"`
+	PolicyTitle        string         `json:"policyTitle"`
+	IsSelected         bool           `json:"isSelected"`
+	ApprovalDate       time.Time      `json:"approvalDate"`
+	ReviewDate         time.Time      `json:"reviewDate"`
+	TrainingsConducted int64          `json:"trainingsConducted"`
+	Filename           sql.NullString `json:"filename"`
+	Attachments        pgtype.JSONB   `json:"attachments"`
+}
+
+type ComplianceTrainingAwareness struct {
+	ID                       uuid.UUID `json:"id"`
+	ComplianceID             uuid.UUID `json:"complianceId"`
+	PrivacyDayReport         string    `json:"privacyDayReport"`
+	PrivacyDayReportFilename string    `json:"privacyDayReportFilename"`
 }
 
 type ContainmentRecovery struct {
@@ -1430,24 +1412,6 @@ type LawsForDataCollection struct {
 	UpdatedAt   time.Time      `json:"updatedAt"`
 }
 
-type License struct {
-	ID            uuid.UUID      `json:"id"`
-	RegistryID    uuid.UUID      `json:"registryId"`
-	UserID        uuid.UUID      `json:"userId"`
-	ApplicationID uuid.UUID      `json:"applicationId"`
-	IssueDate     time.Time      `json:"issueDate"`
-	ExpiryDate    time.Time      `json:"expiryDate"`
-	CreatedAt     time.Time      `json:"createdAt"`
-	UpdatedAt     time.Time      `json:"updatedAt"`
-	LicenseNumber sql.NullString `json:"licenseNumber"`
-	Filename      sql.NullString `json:"filename"`
-}
-
-type LicenseTrackingMetum struct {
-	ID             int32  `json:"id"`
-	LastResetMonth string `json:"lastResetMonth"`
-}
-
 type NatureOfBusiness struct {
 	ID               uuid.UUID `json:"id"`
 	ClassificationID uuid.UUID `json:"classificationId"`
@@ -1455,6 +1419,14 @@ type NatureOfBusiness struct {
 	Status           string    `json:"status"`
 	CreatedAt        time.Time `json:"createdAt"`
 	UpdatedAt        time.Time `json:"updatedAt"`
+}
+
+type NatureOfComplaint struct {
+	ID              uuid.UUID `json:"id"`
+	ComplaintTypeID uuid.UUID `json:"complaintTypeId"`
+	Name            string    `json:"name"`
+	CreatedAt       time.Time `json:"createdAt"`
+	UpdatedAt       time.Time `json:"updatedAt"`
 }
 
 type NewsArticle struct {
@@ -1479,6 +1451,7 @@ type NewsCategory struct {
 type Payment struct {
 	ID               uuid.UUID      `json:"id"`
 	ApplicationID    uuid.UUID      `json:"applicationId"`
+	TrackingNumber   string         `json:"trackingNumber"`
 	Msisdn           string         `json:"msisdn"`
 	Prn              string         `json:"prn"`
 	Amount           pgtype.Numeric `json:"amount"`
@@ -1489,7 +1462,6 @@ type Payment struct {
 	Status           string         `json:"status"`
 	CreatedAt        time.Time      `json:"createdAt"`
 	UpdatedAt        time.Time      `json:"updatedAt"`
-	TrackingNumber   string         `json:"trackingNumber"`
 }
 
 type PdpoDpoTitle struct {
@@ -1568,6 +1540,8 @@ type Recommendation struct {
 
 type Registration struct {
 	ID                    uuid.UUID        `json:"id"`
+	ApplicationID         uuid.UUID        `json:"applicationId"`
+	Type                  RegistrationType `json:"type"`
 	Email                 string           `json:"email"`
 	Phone                 string           `json:"phone"`
 	DataSources           pgtype.JSONB     `json:"dataSources"`
@@ -1580,24 +1554,12 @@ type Registration struct {
 	Address               sql.NullString   `json:"address"`
 	VillageID             uuid.NullUUID    `json:"villageId"`
 	StreetAddress         string           `json:"streetAddress"`
+	Category              pgtype.JSONB     `json:"category"`
 	NatureOfBusinessID    uuid.NullUUID    `json:"natureOfBusinessId"`
 	OtherNatureOfBusiness sql.NullString   `json:"otherNatureOfBusiness"`
+	NationalityID         uuid.NullUUID    `json:"nationalityId"`
 	UpdatedAt             time.Time        `json:"updatedAt"`
 	CreatedAt             time.Time        `json:"createdAt"`
-	ApplicationID         uuid.UUID        `json:"applicationId"`
-	Type                  RegistrationType `json:"type"`
-	Category              pgtype.JSONB     `json:"category"`
-	NationalityID         uuid.NullUUID    `json:"nationalityId"`
-}
-
-type RegistrationChildrenDatum struct {
-	ID               uuid.UUID    `json:"id"`
-	RegistrationID   uuid.UUID    `json:"registrationId"`
-	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
-	Name             string       `json:"name"`
-	Options          pgtype.JSONB `json:"options"`
-	CreatedAt        time.Time    `json:"createdAt"`
-	UpdatedAt        time.Time    `json:"updatedAt"`
 }
 
 type RegistrationCountriesAndPurposeOfDisclosure struct {
@@ -1639,40 +1601,30 @@ type RegistrationDisclosure struct {
 	UpdatedAt           sql.NullTime `json:"updatedAt"`
 }
 
-type RegistrationSecurityMeasure struct {
-	ID               uuid.UUID    `json:"id"`
-	RegistrationID   uuid.UUID    `json:"registrationId"`
-	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
-	Name             string       `json:"name"`
-	Options          pgtype.JSONB `json:"options"`
-	CreatedAt        time.Time    `json:"createdAt"`
-	UpdatedAt        time.Time    `json:"updatedAt"`
-}
-
 type Registry struct {
-	ID                     uuid.UUID        `json:"id"`
-	UserID                 uuid.UUID        `json:"userId"`
-	RegistrationNumber     sql.NullString   `json:"registrationNumber"`
-	Name                   string           `json:"name"`
-	Email                  string           `json:"email"`
-	Phone                  string           `json:"phone"`
-	ClassificationID       uuid.UUID        `json:"classificationId"`
-	PrimaryRegulatorID     uuid.UUID        `json:"primaryRegulatorId"`
-	SecondaryRegulatorID   uuid.NullUUID    `json:"secondaryRegulatorId"`
-	IsBanking              bool             `json:"isBanking"`
-	VillageID              uuid.UUID        `json:"villageId"`
-	StreetAddress          string           `json:"streetAddress"`
-	NatureOfBusinessID     uuid.UUID        `json:"natureOfBusinessId"`
-	DateOfEffect           time.Time        `json:"dateOfEffect"`
-	ApplicationID          uuid.UUID        `json:"applicationId"`
-	Status                 RegistryStatus   `json:"status"`
-	CommencementDate       time.Time        `json:"commencementDate"`
-	CreatedAt              time.Time        `json:"createdAt"`
-	UpdatedAt              time.Time        `json:"updatedAt"`
-	Type                   RegistrationType `json:"type"`
-	PdpoRegistrationNumber string           `json:"pdpoRegistrationNumber"`
-	Category               pgtype.JSONB     `json:"category"`
-	NationalityID          uuid.UUID        `json:"nationalityId"`
+	ID                   uuid.UUID        `json:"id"`
+	Type                 RegistrationType `json:"type"`
+	UserID               uuid.UUID        `json:"userId"`
+	IDNumber             sql.NullString   `json:"idNumber"`
+	RegistrationNumber   string           `json:"registrationNumber"`
+	Name                 string           `json:"name"`
+	Email                string           `json:"email"`
+	Phone                string           `json:"phone"`
+	ClassificationID     uuid.UUID        `json:"classificationId"`
+	PrimaryRegulatorID   uuid.UUID        `json:"primaryRegulatorId"`
+	SecondaryRegulatorID uuid.NullUUID    `json:"secondaryRegulatorId"`
+	IsBanking            bool             `json:"isBanking"`
+	VillageID            uuid.UUID        `json:"villageId"`
+	StreetAddress        string           `json:"streetAddress"`
+	Category             pgtype.JSONB     `json:"category"`
+	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
+	DateOfEffect         time.Time        `json:"dateOfEffect"`
+	NationalityID        uuid.NullUUID    `json:"nationalityId"`
+	ApplicationID        uuid.UUID        `json:"applicationId"`
+	Status               RegistryStatus   `json:"status"`
+	CommencementDate     time.Time        `json:"commencementDate"`
+	CreatedAt            time.Time        `json:"createdAt"`
+	UpdatedAt            time.Time        `json:"updatedAt"`
 }
 
 type RegistryPolicy struct {
@@ -1681,6 +1633,11 @@ type RegistryPolicy struct {
 	Title      string    `json:"title"`
 	CreatedAt  time.Time `json:"createdAt"`
 	UpdatedAt  time.Time `json:"updatedAt"`
+}
+
+type RegistryTrackingMetum struct {
+	ID             int32  `json:"id"`
+	LastResetMonth string `json:"lastResetMonth"`
 }
 
 type Regulator struct {

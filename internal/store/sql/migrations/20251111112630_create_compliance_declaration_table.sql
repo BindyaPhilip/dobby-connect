@@ -11,7 +11,7 @@ CREATE TABLE compliance_declaration
     date_submitted          TIMESTAMP WITH TIME ZONE NOT NULL,
     created_at              TIMESTAMP        DEFAULT CURRENT_TIMESTAMP,
     updated_at              TIMESTAMP        DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_compliance_declaration FOREIGN KEY (compliance_id) REFERENCES complaince (id) on UPDATE cascade on delete cascade,
+    CONSTRAINT fk_compliance_declaration FOREIGN KEY (compliance_id) REFERENCES compliance (id) on UPDATE cascade on delete cascade,
     CONSTRAINT uk_compliance_declaration_reg_id UNIQUE (compliance_id)
 );
 -- +goose StatementEnd

@@ -164,13 +164,13 @@ func (s service) GetFees(ctx context.Context, request httpRequests.PagedRequest)
 	}
 
 	// For renewal: calculate years since last license expiry
-	lastLicense, err := s.db.GetLastLicenseByUserID(ctx, user.ID())
+	lastCertificate, err := s.db.GetLastCertificateByUserID(ctx, user.ID())
 	if err != nil {
 		return FeesResponse{}, pkgError.SQLError[any](err, request)
 	}
 
 	if reg.ApplicationType == db.ApplicationTypeRENEWAL {
-		startDate := lastLicense.ExpiryDate
+		startDate := lastCertificate.ExpiryDate
 		today := time.Now()
 
 		// Calculate years since expiry
@@ -188,7 +188,7 @@ func (s service) GetFees(ctx context.Context, request httpRequests.PagedRequest)
 			Years:  years,
 		}, nil
 	}
-	registry, err := s.db.GetRegistryEntityById(ctx, lastLicense.RegistryID)
+	registry, err := s.db.GetRegistryEntityById(ctx, lastCertificate.RegistryID)
 	if err != nil {
 		return FeesResponse{}, pkgError.SQLError[any](err, request)
 	}
@@ -250,7 +250,10 @@ func (s service) SaveChildrenDataCollection(ctx context.Context, request Childre
 
 	qtx := s.db.WithTx(tx)
 
-	err = qtx.DeleteRegistrationChildrenDataByRegistrationID(ctx, reg.ID)
+	err = qtx.DeleteRegistrationDataCollectionsByIdAndScope(ctx, db.DeleteRegistrationDataCollectionsByIdAndScopeParams{
+		RegistrationID: reg.ID,
+		Scope:          utils.DataCollectionScopeChildren,
+	})
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -266,7 +269,7 @@ func (s service) SaveChildrenDataCollection(ctx context.Context, request Childre
 			return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid data collection scope: %s, its not for children", dataCollection.Scope)), request)
 		}
 
-		_, err = qtx.CreateRegistrationChildrenData(ctx, db.CreateRegistrationChildrenDataParams{
+		_, err = qtx.CreateRegistrationDataCollection(ctx, db.CreateRegistrationDataCollectionParams{
 			RegistrationID:   reg.ID,
 			DataCollectionID: dataCollection.ID,
 			Name:             dataCollection.Name,
@@ -323,7 +326,10 @@ func (s service) SaveDataCategories(ctx context.Context, request DataCategoryReq
 		return "", pkgError.SQLError[any](err, request)
 	}
 
-	err = qtx.DeleteRegistrationDataCollectionsByRegistrationID(ctx, reg.ID)
+	err = qtx.DeleteRegistrationDataCollectionsByIdAndScope(ctx, db.DeleteRegistrationDataCollectionsByIdAndScopeParams{
+		RegistrationID: reg.ID,
+		Scope:          utils.DataCollectionScopePersonalData,
+	})
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -442,7 +448,7 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 	}
 	err = qtx.DeleteDPOQualification(ctx, dpo.ID)
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to save dpo detail "), request)
+		return "", pkgError.SQLError[any](errors.New("Unable to delete qualification "+err.Error()), request)
 	}
 	for _, edq := range request.Qualifications {
 		_, err := qtx.CreateDPOQualification(ctx, db.CreateDPOQualificationParams{
@@ -451,7 +457,7 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 			Course:                   utils.StringToNullString(edq.Course),
 		})
 		if err != nil {
-			return "", pkgError.SQLError[any](errors.New("Unable to save qualification "), request)
+			return "", pkgError.SQLError[any](errors.New("Unable to save qualification "+err.Error()), request)
 		}
 	}
 
@@ -914,7 +920,7 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 }
 
 func (s service) SaveSecurityMeasures(ctx context.Context, request SecurityMeasuresRequest) (string, pkgError.Error) {
-	app, err := s.canUpdate(ctx, request.TrackingNumber)
+	reg, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -937,7 +943,10 @@ func (s service) SaveSecurityMeasures(ctx context.Context, request SecurityMeasu
 
 	qtx := s.db.WithTx(tx)
 
-	err = qtx.DeleteRegistrationSecurityMeasuresByRegistrationID(ctx, app.ID)
+	err = qtx.DeleteRegistrationDataCollectionsByIdAndScope(ctx, db.DeleteRegistrationDataCollectionsByIdAndScopeParams{
+		RegistrationID: reg.ID,
+		Scope:          utils.DataCollectionScopeSecurityMeasures,
+	})
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -953,8 +962,8 @@ func (s service) SaveSecurityMeasures(ctx context.Context, request SecurityMeasu
 			return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid data collection scope: %s, its not for SECURITY_MEASURES", dataCollection.Scope)), request)
 		}
 
-		_, err = qtx.CreateRegistrationSecurityMeasures(ctx, db.CreateRegistrationSecurityMeasuresParams{
-			RegistrationID:   app.ID,
+		_, err = qtx.CreateRegistrationDataCollection(ctx, db.CreateRegistrationDataCollectionParams{
+			RegistrationID:   reg.ID,
 			DataCollectionID: dataCollection.ID,
 			Name:             dataCollection.Name,
 			Options:          utils.StringSliceToJsonB(item.Options),
@@ -1157,7 +1166,10 @@ func (s service) GetDataCategories(ctx context.Context, request httpRequests.Pag
 		return DataCategoryResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
 
-	dbDataCategories, err := s.db.GetRegistrationDataCollectionsByRegistrationID(ctx, registration.ID)
+	dbDataCategories, err := s.db.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{
+		RegistrationID: registration.ID,
+		Scope:          utils.DataCollectionScopePersonalData,
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return DataCategoryResponse{}, pkgError.ValidationError[any](errors.New("Data categories not submitted for this tracking number!"), registration.ID)
@@ -1197,7 +1209,10 @@ func (s service) GetChildrenData(ctx context.Context, request httpRequests.Paged
 		return ChildrenDataCategoryResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
-	dbChildrenData, err := s.db.GetRegistrationChildrenDataByTrackingNumber(ctx, trackingNumber)
+	dbChildrenData, err := s.db.GetRegistrationDataCollectionsByTrackingNumberAndScope(ctx, db.GetRegistrationDataCollectionsByTrackingNumberAndScopeParams{
+		TrackingNumber: trackingNumber,
+		Scope:          utils.DataCollectionScopeChildren,
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ChildrenDataCategoryResponse{}, pkgError.ValidationError[any](errors.New("Children data not submitted for this tracking number!"), trackingNumber)
@@ -1331,7 +1346,10 @@ func (s service) GetSecurityMeasures(ctx context.Context, request httpRequests.P
 		return SecurityMeasuresResponse{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
 	}
 
-	dbSecurityMeasures, err := s.db.GetRegistrationSecurityMeasuresByTrackingNumber(ctx, trackingNumber)
+	dbSecurityMeasures, err := s.db.GetRegistrationDataCollectionsByTrackingNumberAndScope(ctx, db.GetRegistrationDataCollectionsByTrackingNumberAndScopeParams{
+		TrackingNumber: trackingNumber,
+		Scope:          utils.DataCollectionScopeSecurityMeasures,
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return SecurityMeasuresResponse{}, pkgError.ValidationError[any](errors.New("Security measures not submitted for this tracking number!"), trackingNumber)
@@ -1729,31 +1747,34 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 		}
 	}
 
-	lastLicense, err := qtx.GetLastLicenseByUserID(ctx, user.ID())
+	lastCertificate, err := qtx.GetLastCertificateByUserID(ctx, user.ID())
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
 
-	oldRegistration, err := qtx.GetRegistrationByApplicationID(ctx, lastLicense.ApplicationID)
+	oldRegistration, err := qtx.GetRegistrationByApplicationID(ctx, lastCertificate.ApplicationID)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
 
-	newRegistration, err := qtx.CreateRegistration(ctx, db.CreateRegistrationParams{
-		ApplicationID:      newApplication.ID,
-		Type:               oldRegistration.Type,
-		Email:              oldRegistration.Email,
-		Phone:              oldRegistration.Phone,
-		ClassificationID:   oldRegistration.ClassificationID,
-		PrimaryRegulatorID: oldRegistration.PrimaryRegulatorID,
-		IsBanking:          oldRegistration.IsBanking,
-		CountryID:          oldRegistration.CountryID,
-		Address:            oldRegistration.Address,
-		VillageID:          oldRegistration.VillageID,
-		StreetAddress:      oldRegistration.StreetAddress,
-		Category:           oldRegistration.Category,
-		NatureOfBusinessID: oldRegistration.NatureOfBusinessID,
-		NationalityID:      oldRegistration.NationalityID,
+	newRegistration, err := qtx.UpsertRegistration(ctx, db.UpsertRegistrationParams{
+		ApplicationID:         newApplication.ID,
+		Type:                  oldRegistration.Type,
+		Email:                 oldRegistration.Email,
+		Phone:                 oldRegistration.Phone,
+		ClassificationID:      oldRegistration.ClassificationID,
+		PrimaryRegulatorID:    oldRegistration.PrimaryRegulatorID,
+		SecondaryRegulatorID:  oldRegistration.SecondaryRegulatorID,
+		IsBanking:             oldRegistration.IsBanking,
+		CountryID:             oldRegistration.CountryID,
+		Address:               oldRegistration.Address,
+		VillageID:             oldRegistration.VillageID,
+		StreetAddress:         oldRegistration.StreetAddress,
+		Category:              oldRegistration.Category,
+		NatureOfBusinessID:    oldRegistration.NatureOfBusinessID,
+		NationalityID:         oldRegistration.NationalityID,
+		OtherDescription:      oldRegistration.OtherDescription,
+		OtherNatureOfBusiness: oldRegistration.OtherNatureOfBusiness,
 	})
 
 	if err != nil {
@@ -1866,11 +1887,11 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 		return "", pkgError.SQLError[any](err, request)
 	}
 
-	dataCategories, err := qtx.GetRegistrationDataCollectionsByRegistrationID(ctx, oldRegistration.ID)
+	oldRegistrationDataCollections, err := qtx.GetRegistrationDataCollectionsById(ctx, oldRegistration.ID)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
-	for _, category := range dataCategories {
+	for _, category := range oldRegistrationDataCollections {
 		_, err = qtx.CreateRegistrationDataCollection(ctx, db.CreateRegistrationDataCollectionParams{
 			RegistrationID:   newRegistration.ID,
 			DataCollectionID: category.DataCollectionID,
@@ -1883,39 +1904,6 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 		}
 	}
 
-	childrenData, err := qtx.GetRegistrationChildrenDataByRegistrationID(ctx, oldRegistration.ID)
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-	for _, childData := range childrenData {
-		_, err = qtx.CreateRegistrationChildrenData(ctx, db.CreateRegistrationChildrenDataParams{
-			RegistrationID:   newRegistration.ID,
-			DataCollectionID: childData.DataCollectionID,
-			Name:             childData.Name,
-			Options:          childData.Options,
-		})
-
-		if err != nil {
-			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save data collection point: %s", childData.Name)), request)
-		}
-	}
-
-	securityMeasures, err := qtx.GetRegistrationSecurityMeasuresByRegistrationID(ctx, oldRegistration.ID)
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-	for _, securityMeasure := range securityMeasures {
-		_, err = qtx.CreateRegistrationSecurityMeasures(ctx, db.CreateRegistrationSecurityMeasuresParams{
-			RegistrationID:   newRegistration.ID,
-			DataCollectionID: securityMeasure.DataCollectionID,
-			Name:             securityMeasure.Name,
-			Options:          securityMeasure.Options,
-		})
-
-		if err != nil {
-			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save data collection point: %s", securityMeasure.Name)), request)
-		}
-	}
 	oldPurpose, err := qtx.GetRegistrationDataCollectionPurposeByRegistrationId(ctx, oldRegistration.ID)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)

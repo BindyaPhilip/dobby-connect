@@ -18,7 +18,6 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.GetWithQuery(group, "/education-qualifications", httpEncoders.EndpointHandler(svc.EducationQualifications))
 	_transport.GetWithQuery(group, "/professional-certifications", httpEncoders.EndpointHandler(svc.ProfessionalCertifications))
 	_transport.GetWithQuery(group, "/professional-membership", httpEncoders.EndpointHandler(svc.ProfessionalMemberships))
-
 	_transport.GetWithQuery(group, "/data-to-be-collected", httpEncoders.EndpointHandler[DataCollectionFilter, []DataToBeCollectedResponse](svc.DataCollections))
 	_transport.GetWithQuery(group, "/data-disclosure-bodies", httpEncoders.EndpointHandler(svc.DataDisclosureBodies))
 	_transport.GetWithQuery(group, "/data-disclosure-purposes", httpEncoders.EndpointHandler(svc.DataDisclosurePurposes))
@@ -27,6 +26,8 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.GetWithQuery(group, "/breach-types", httpEncoders.EndpointHandler(svc.BreachTypes))
 	_transport.GetWithQuery(group, "/dpia-risks", httpEncoders.EndpointHandler(svc.DpiaRisks))
 	_transport.GetWithQuery(group, "/adequacy-assessment-sections", httpEncoders.EndpointHandler(svc.AdequacyAssessmentSections))
+	_transport.GetWithQuery(group, "/complaint-types", httpEncoders.EndpointHandler(svc.ComplaintTypes))
+	_transport.GetWithQuery(group, "/nature-of-complaints", httpEncoders.EndpointHandler(svc.NatureOfComplaints))
 
 	_transport.Post(group, "/classifications", httpEncoders.EndpointHandler(svc.AddClassifications))
 	_transport.Post(group, "/regulators", httpEncoders.EndpointHandler(svc.AddRegulators))

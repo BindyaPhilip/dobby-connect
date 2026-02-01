@@ -150,7 +150,7 @@ func (s service) GetCertification(ctx context.Context, request httpRequests.Page
 		ApplicantPlace:     item.ApplicantPlace,
 		CertificationType:  item.CertificationType,
 		RegistrationDate:   item.DateOfEffect.Format(time.DateOnly),
-		RegistrationNumber: item.PdpoRegistrationNumber,
+		RegistrationNumber: item.RegistrationNumber,
 		Sections:           sections,
 		Purpose:            item.Purpose,
 		FileName:           utils.SQLNullStringToString(item.FileName),

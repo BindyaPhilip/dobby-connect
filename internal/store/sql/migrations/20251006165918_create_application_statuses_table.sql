@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS application_statuses (
                                                     status VARCHAR(100) NOT NULL,
                                                     user_id UUID NOT NULL,
                                                     type VARCHAR(100) NOT NULL,
+                                                    data JSONB,
                                                     description VARCHAR(750),
                                                     created_at timestamptz DEFAULT now() NOT NULL,
                                                     CONSTRAINT application_statuses_application_id_fkey

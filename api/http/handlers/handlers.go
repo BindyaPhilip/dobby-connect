@@ -37,7 +37,7 @@ import (
 type Handler struct {
 	RegistrationService       registration.RegistrationServiceImpl
 	ConfigurationsService     configurations.ServiceImp
-	ComplainceService         compliance.ComplainceServiceImpl
+	ComplianceService         compliance.ComplianceServiceImpl
 	PaymentsService           payments.PaymentServiceImpl
 	RegistryService           registry.RegistryServiceImpl
 	InformationCenterService  information_centers.ServiceImp
@@ -70,7 +70,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 	handler := &Handler{
 		ApplicationService:        applicationService,
 		RegistryService:           registry.NewRegistryServiceImpl(db, config, logger, applicationService),
-		ComplainceService:         compliance.NewComplainceServiceImpl(db, config, applicationService, docfy, notify),
+		ComplianceService:         compliance.NewComplianceServiceImpl(db, config, applicationService, docfy, notify),
 		RegistrationService:       registration.NewRegistrationServiceImpl(db, config, applicationService, addressService, attachmentService, docfy),
 		ConfigurationsService:     configurations.NewConfigurationsServiceImpl(db, config),
 		PaymentsService:           payments.NewPaymentServiceImpl(db, config, uraService, logger),
@@ -98,7 +98,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
 	// init routes
 	application.InitializeRoutes(router, h.ApplicationService, _transport, authorize)
-	compliance.InitializeRoutes(router, h.ComplainceService, _transport, authorize)
+	compliance.InitializeRoutes(router, h.ComplianceService, _transport, authorize)
 	dashboard.InitializeRoutes(router, h.DashboardService, _transport, authorize)
 	registration.InitializeRoutes(router, h.RegistrationService, _transport, authorize)
 	configurations.InitializeRoutes(router, h.ConfigurationsService, _transport, authorize)

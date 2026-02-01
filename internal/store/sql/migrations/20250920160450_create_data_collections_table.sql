@@ -18,6 +18,114 @@ CREATE INDEX idx_data_collections_status ON data_collections(status);
 CREATE INDEX idx_data_collections_selection_type ON data_collections(selection_type);
 CREATE INDEX idx_data_collections_scope ON data_collections(scope);
 CREATE INDEX idx_data_collections_options ON data_collections USING gin (options jsonb_path_ops);
+
+INSERT INTO data_collections (id, name, description, options, status, selection_type, position, scope)
+VALUES (gen_random_uuid(), 'Source of Data (Choose all that Apply)', NULL, '[
+  "EMPLOYEES",
+  "CUSTOMERS",
+  "VENDORS",
+  "PARTNERS"
+]', 'ACTIVE', 'multiple', 1, 'PERSONAL'),
+       (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
+         "Name",
+         "Nationality",
+         "Marital Status",
+         "Email Address",
+         "Bank Account Name",
+         "National Identification Number",
+         "Social Security Number",
+         "Driver’s Certificate Number",
+         "Date of Birth"
+       ]', 'ACTIVE', 'multiple', 2, 'PERSONAL'),
+       (gen_random_uuid(), 'Individual''s Commercial Information', NULL, '[
+         "Purchasing habits",
+         "Records of personal property"
+       ]', 'ACTIVE', 'multiple', 3, 'PERSONAL'),
+       (gen_random_uuid(), 'Sensory Data', NULL, '[
+         "Visual data",
+         "Audio data"
+       ]', 'ACTIVE', 'multiple', 4, 'PERSONAL'),
+       (gen_random_uuid(), 'Internet or Similar Network Activity', NULL, '[
+         "Browsing history",
+         "Search history",
+         "Internet Protocol (IP) address",
+         "Interactions with websites, applications, or advertisements"
+       ]', 'ACTIVE', 'multiple', 5, 'PERSONAL'),
+       (gen_random_uuid(), 'Geolocation Data', NULL, '[
+         "GPS data or other geographical data collected from devices or online activity"
+       ]', 'ACTIVE', 'multiple', 6, 'PERSONAL'),
+       (gen_random_uuid(), 'Education Information', NULL, '[
+         "Educational qualifications",
+         "Curriculum vitae (CV)"
+       ]', 'ACTIVE', 'multiple', 7, 'PERSONAL'),
+       (gen_random_uuid(), 'Professional or Employment Related Information', NULL, '[
+         "Professional association membership",
+         "Performance evaluations",
+         "Disciplinary actions"
+       ]', 'ACTIVE', 'multiple', 8, 'PERSONAL'),
+       (gen_random_uuid(), 'Inferences Drawn from Other Personal Data to Create Individual Profiles', NULL, '[
+         "Preferences",
+         "Behavior",
+         "Aptitude",
+         "Characteristics",
+         "Attitudes",
+         "Psychological trends",
+         "Intelligence",
+         "Predisposition",
+         "Abilities"
+       ]', 'ACTIVE', 'multiple', 9, 'PERSONAL'),
+       (gen_random_uuid(), 'Special Personal Data', NULL, '[
+         "Racial or ethnic origin",
+         "Genetic data",
+         "Health status or medical records",
+         "Political opinion",
+         "Biometric data",
+         "Sexual life details",
+         "Religious or philosophical beliefs",
+         "Financial information",
+         "Trade union membership"
+       ]', 'ACTIVE', 'multiple', 10, 'PERSONAL'),
+       (gen_random_uuid(), 'Technical measures', 'Technical Security Measures', '[
+         "Network Security & Firewalls",
+         "Data Security Systems",
+         "Data Loss Prevention Solutions",
+         "Data Recovery Systems",
+         "Data Encryption",
+         "Audit Trail and Logging",
+         "Data Access Authorization & Authentication",
+         "Data Minimization",
+         "Access controls"
+       ]', 'ACTIVE', 'multiple', 1, 'SECURITY_MEASURES'),
+       (gen_random_uuid(), 'Organizational Measures', 'Organization security measures', '[
+         "Data Retention Policies",
+         "Data Protection Policies",
+         "Remediation and Incidence Response Systems",
+         "Specialized Trainings",
+         "Publicity of Data Subject Rights",
+         "Active Grievance Redress Mechanism",
+         "Cookie Consent",
+         "DPO Designation",
+         "Regular Security Audits",
+         "Vendor and Third-Party Management",
+         "Data Privacy Impact Assessments (DPIAs)"
+       ]', 'ACTIVE', 'multiple', 2, 'SECURITY_MEASURES'),
+       (gen_random_uuid(), 'Logical Security Measures', NULL, '[
+         "Data encryption (at rest and in transit)",
+         "Multi-factor authentication",
+         "Regular security updates",
+         "Access logging and monitoring"
+       ]', 'ACTIVE', 'multiple', 3, 'SECURITY_MEASURES'),
+       (gen_random_uuid(), 'Reason/Purpose for collecting the Data', NULL, '[
+         "Consent",
+         "Public Task",
+         "Legitimate Interest",
+         "Contract Performance",
+         "Education Services",
+         "Healthcare Services",
+         "Parental Consent",
+         "Necessary to comply with the law"
+       ]', 'ACTIVE', 'multiple', 1, 'CHILDREN');
+
 -- +goose StatementEnd
 
 -- +goose Down

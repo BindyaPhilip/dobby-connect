@@ -1,8 +1,8 @@
--- name: UpsertComplainceLeadershipAndOversight :one
-INSERT INTO complaince_leadership_and_oversight (complaince_id, reporting_line, has_senior_management_access,has_performance_appraisal,performance_appraisal_filename,has_job_description,
+-- name: UpsertComplianceLeadershipAndOversight :one
+INSERT INTO compliance_leadership_and_oversight (compliance_id, reporting_line, has_senior_management_access,has_performance_appraisal,performance_appraisal_filename,has_job_description,
                                                  job_description_filename,senior_management_meeting_frequency, allocated_resources)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-ON CONFLICT (complaince_id) DO UPDATE
+ON CONFLICT (compliance_id) DO UPDATE
     SET reporting_line                      = EXCLUDED.reporting_line,
         has_senior_management_access        = EXCLUDED.has_senior_management_access,
         has_performance_appraisal        = EXCLUDED.has_performance_appraisal,
@@ -14,21 +14,21 @@ ON CONFLICT (complaince_id) DO UPDATE
 RETURNING
     *;
 
--- name: GetComplainceLeadershipAndOversightByComplainceID :one
+-- name: GetComplianceLeadershipAndOversightByComplianceID :one
 SELECT *
-FROM complaince_leadership_and_oversight
-WHERE complaince_id = $1;
+FROM compliance_leadership_and_oversight
+WHERE compliance_id = $1;
 
--- name: DeleteComplainceLeadershipTeamMembers :exec
+-- name: DeleteComplianceLeadershipTeamMembers :exec
 DELETE
-FROM complaince_leadership_and_oversight_team_members
-WHERE complaince_lao_id = $1;
+FROM compliance_leadership_and_oversight_team_members
+WHERE compliance_lao_id = $1;
 
--- name: AddComplainceLeadershipTeamMember :one
-INSERT INTO complaince_leadership_and_oversight_team_members
-    (complaince_lao_id, name, position)
+-- name: AddComplianceLeadershipTeamMember :one
+INSERT INTO compliance_leadership_and_oversight_team_members
+    (compliance_lao_id, name, position)
 VALUES ($1, $2, $3)
 RETURNING *;
 
--- name: GetComplainceLeadershipTeamMembersByLeadershipID :many
-SELECT * FROM complaince_leadership_and_oversight_team_members WHERE complaince_lao_id = $1;
+-- name: GetComplianceLeadershipTeamMembersByLeadershipID :many
+SELECT * FROM compliance_leadership_and_oversight_team_members WHERE compliance_lao_id = $1;

@@ -527,25 +527,27 @@ func (s service) SaveBreachPotentialHarms(ctx context.Context, request BreachPot
 		}
 	}
 
-	if utils.ArrayContainsString(allOptions, "FIRST NAME") {
+	if utils.ArrayContainsString(allOptions, "Name") {
 		scale = 1
 	}
 
-	if utils.ArrayContainsString(allOptions, "FIRST NAME") &&
-		utils.ArrayContainsString(allOptions, "LAST NAME") {
-		scale = 2
-	}
-
-	if utils.ArrayContainsString(allOptions, "FIRST NAME") &&
-		utils.ArrayContainsString(allOptions, "LAST NAME") &&
-		utils.ArrayContainsString(allOptions, "DATE OF BIRTH") {
+	if utils.ArrayContainsString(allOptions, "Name") &&
+		utils.ArrayContainsString(allOptions, "Date of Birth") {
 		scale = 3
 	}
 
-	if utils.ArrayContainsString(allOptions, "FIRST NAME") &&
-		utils.ArrayContainsString(allOptions, "LAST NAME") &&
-		utils.ArrayContainsString(allOptions, "DATE OF BIRTH") && (utils.ArrayContainsString(allOptions, "POLITICAL OPINION") ||
-		utils.ArrayContainsString(allOptions, "RACIAL OR ETHNIC ORIGIN")) {
+	if utils.ArrayContainsString(allOptions, "Name") &&
+		utils.ArrayContainsString(allOptions, "Date of Birth") &&
+		(utils.ArrayContainsString(allOptions, "Racial or ethnic origin") ||
+			utils.ArrayContainsString(allOptions, "Genetic data") ||
+			utils.ArrayContainsString(allOptions, "Health status or medical records") ||
+			utils.ArrayContainsString(allOptions, "Political opinion") ||
+			utils.ArrayContainsString(allOptions, "Biometric data") ||
+			utils.ArrayContainsString(allOptions, "Sexual life details") ||
+			utils.ArrayContainsString(allOptions, "Racial or ethnic origin") ||
+			utils.ArrayContainsString(allOptions, "Religious or philosophical beliefs") ||
+			utils.ArrayContainsString(allOptions, "Financial information") ||
+			utils.ArrayContainsString(allOptions, "Trade union membership")) {
 		scale = 4
 	}
 

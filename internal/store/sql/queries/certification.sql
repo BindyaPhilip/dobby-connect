@@ -118,7 +118,7 @@ SELECT
     r.type,
     r.phone,
     r.date_of_effect,
-    r.pdpo_registration_number,
+    r.registration_number,
     a.tracking_number,
     a.type AS application_type,
     a.status AS application_status,

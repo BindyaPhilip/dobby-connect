@@ -14,7 +14,7 @@ import (
 )
 
 const addImpactAssessmentDetail = `-- name: AddImpactAssessmentDetail :one
-INSERT INTO complaince_impact_assessment_details (assessment_id, data_activity,
+INSERT INTO compliance_impact_assessment_details (assessment_id, data_activity,
                                                   assessment_conclusion_date, assessment_document_path)
 VALUES ($1, $2, $3, $4)
 RETURNING id, assessment_id, data_activity, assessment_conclusion_date, assessment_document_path
@@ -28,14 +28,14 @@ type AddImpactAssessmentDetailParams struct {
 }
 
 // Impact Assessment Details
-func (q *Queries) AddImpactAssessmentDetail(ctx context.Context, arg AddImpactAssessmentDetailParams) (ComplainceImpactAssessmentDetail, error) {
+func (q *Queries) AddImpactAssessmentDetail(ctx context.Context, arg AddImpactAssessmentDetailParams) (ComplianceImpactAssessmentDetail, error) {
 	row := q.db.QueryRow(ctx, addImpactAssessmentDetail,
 		arg.AssessmentID,
 		arg.DataActivity,
 		arg.AssessmentConclusionDate,
 		arg.AssessmentDocumentPath,
 	)
-	var i ComplainceImpactAssessmentDetail
+	var i ComplianceImpactAssessmentDetail
 	err := row.Scan(
 		&i.ID,
 		&i.AssessmentID,
@@ -48,7 +48,7 @@ func (q *Queries) AddImpactAssessmentDetail(ctx context.Context, arg AddImpactAs
 
 const deleteAllImpactAssessmentDetails = `-- name: DeleteAllImpactAssessmentDetails :exec
 DELETE
-FROM complaince_impact_assessment_details
+FROM compliance_impact_assessment_details
 WHERE assessment_id = $1
 `
 
@@ -59,7 +59,7 @@ func (q *Queries) DeleteAllImpactAssessmentDetails(ctx context.Context, assessme
 
 const deleteImpactAssessment = `-- name: DeleteImpactAssessment :exec
 DELETE
-FROM complaince_impact_assessments
+FROM compliance_impact_assessments
 WHERE id = $1
 `
 
@@ -70,18 +70,18 @@ func (q *Queries) DeleteImpactAssessment(ctx context.Context, id uuid.UUID) erro
 
 const deleteImpactAssessmentByComplianceID = `-- name: DeleteImpactAssessmentByComplianceID :exec
 DELETE
-FROM complaince_impact_assessments
-WHERE complaince_id = $1
+FROM compliance_impact_assessments
+WHERE compliance_id = $1
 `
 
-func (q *Queries) DeleteImpactAssessmentByComplianceID(ctx context.Context, complainceID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, deleteImpactAssessmentByComplianceID, complainceID)
+func (q *Queries) DeleteImpactAssessmentByComplianceID(ctx context.Context, complianceID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteImpactAssessmentByComplianceID, complianceID)
 	return err
 }
 
 const deleteImpactAssessmentDetail = `-- name: DeleteImpactAssessmentDetail :exec
 DELETE
-FROM complaince_impact_assessment_details
+FROM compliance_impact_assessment_details
 WHERE id = $1
 `
 
@@ -91,17 +91,17 @@ func (q *Queries) DeleteImpactAssessmentDetail(ctx context.Context, id uuid.UUID
 }
 
 const getImpactAssessmentByComplianceID = `-- name: GetImpactAssessmentByComplianceID :one
-SELECT id, complaince_id, conducted_assessments, key_findings_recommendations, implemented_measures
-FROM complaince_impact_assessments
-WHERE complaince_id = $1
+SELECT id, compliance_id, conducted_assessments, key_findings_recommendations, implemented_measures
+FROM compliance_impact_assessments
+WHERE compliance_id = $1
 `
 
-func (q *Queries) GetImpactAssessmentByComplianceID(ctx context.Context, complainceID uuid.UUID) (ComplainceImpactAssessment, error) {
-	row := q.db.QueryRow(ctx, getImpactAssessmentByComplianceID, complainceID)
-	var i ComplainceImpactAssessment
+func (q *Queries) GetImpactAssessmentByComplianceID(ctx context.Context, complianceID uuid.UUID) (ComplianceImpactAssessment, error) {
+	row := q.db.QueryRow(ctx, getImpactAssessmentByComplianceID, complianceID)
+	var i ComplianceImpactAssessment
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.ConductedAssessments,
 		&i.KeyFindingsRecommendations,
 		&i.ImplementedMeasures,
@@ -110,17 +110,17 @@ func (q *Queries) GetImpactAssessmentByComplianceID(ctx context.Context, complai
 }
 
 const getImpactAssessmentByID = `-- name: GetImpactAssessmentByID :one
-SELECT id, complaince_id, conducted_assessments, key_findings_recommendations, implemented_measures
-FROM complaince_impact_assessments
+SELECT id, compliance_id, conducted_assessments, key_findings_recommendations, implemented_measures
+FROM compliance_impact_assessments
 WHERE id = $1
 `
 
-func (q *Queries) GetImpactAssessmentByID(ctx context.Context, id uuid.UUID) (ComplainceImpactAssessment, error) {
+func (q *Queries) GetImpactAssessmentByID(ctx context.Context, id uuid.UUID) (ComplianceImpactAssessment, error) {
 	row := q.db.QueryRow(ctx, getImpactAssessmentByID, id)
-	var i ComplainceImpactAssessment
+	var i ComplianceImpactAssessment
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.ConductedAssessments,
 		&i.KeyFindingsRecommendations,
 		&i.ImplementedMeasures,
@@ -130,13 +130,13 @@ func (q *Queries) GetImpactAssessmentByID(ctx context.Context, id uuid.UUID) (Co
 
 const getImpactAssessmentDetailByID = `-- name: GetImpactAssessmentDetailByID :one
 SELECT id, assessment_id, data_activity, assessment_conclusion_date, assessment_document_path
-FROM complaince_impact_assessment_details
+FROM compliance_impact_assessment_details
 WHERE id = $1
 `
 
-func (q *Queries) GetImpactAssessmentDetailByID(ctx context.Context, id uuid.UUID) (ComplainceImpactAssessmentDetail, error) {
+func (q *Queries) GetImpactAssessmentDetailByID(ctx context.Context, id uuid.UUID) (ComplianceImpactAssessmentDetail, error) {
 	row := q.db.QueryRow(ctx, getImpactAssessmentDetailByID, id)
-	var i ComplainceImpactAssessmentDetail
+	var i ComplianceImpactAssessmentDetail
 	err := row.Scan(
 		&i.ID,
 		&i.AssessmentID,
@@ -149,19 +149,19 @@ func (q *Queries) GetImpactAssessmentDetailByID(ctx context.Context, id uuid.UUI
 
 const getImpactAssessmentDetailsByAssessmentID = `-- name: GetImpactAssessmentDetailsByAssessmentID :many
 SELECT id, assessment_id, data_activity, assessment_conclusion_date, assessment_document_path
-FROM complaince_impact_assessment_details
+FROM compliance_impact_assessment_details
 WHERE assessment_id = $1
 `
 
-func (q *Queries) GetImpactAssessmentDetailsByAssessmentID(ctx context.Context, assessmentID uuid.UUID) ([]ComplainceImpactAssessmentDetail, error) {
+func (q *Queries) GetImpactAssessmentDetailsByAssessmentID(ctx context.Context, assessmentID uuid.UUID) ([]ComplianceImpactAssessmentDetail, error) {
 	rows, err := q.db.Query(ctx, getImpactAssessmentDetailsByAssessmentID, assessmentID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ComplainceImpactAssessmentDetail
+	var items []ComplianceImpactAssessmentDetail
 	for rows.Next() {
-		var i ComplainceImpactAssessmentDetail
+		var i ComplianceImpactAssessmentDetail
 		if err := rows.Scan(
 			&i.ID,
 			&i.AssessmentID,
@@ -180,35 +180,35 @@ func (q *Queries) GetImpactAssessmentDetailsByAssessmentID(ctx context.Context, 
 }
 
 const upsertImpactAssessment = `-- name: UpsertImpactAssessment :one
-INSERT INTO complaince_impact_assessments (complaince_id, conducted_assessments, key_findings_recommendations,
+INSERT INTO compliance_impact_assessments (compliance_id, conducted_assessments, key_findings_recommendations,
                                            implemented_measures)
 VALUES ($1, $2, $3, $4)
-ON CONFLICT (complaince_id)
+ON CONFLICT (compliance_id)
     DO UPDATE SET conducted_assessments        = EXCLUDED.conducted_assessments,
                   key_findings_recommendations = EXCLUDED.key_findings_recommendations,
                   implemented_measures         = EXCLUDED.implemented_measures
-RETURNING id, complaince_id, conducted_assessments, key_findings_recommendations, implemented_measures
+RETURNING id, compliance_id, conducted_assessments, key_findings_recommendations, implemented_measures
 `
 
 type UpsertImpactAssessmentParams struct {
-	ComplainceID               uuid.UUID      `json:"complainceId"`
+	ComplianceID               uuid.UUID      `json:"complianceId"`
 	ConductedAssessments       bool           `json:"conductedAssessments"`
 	KeyFindingsRecommendations sql.NullString `json:"keyFindingsRecommendations"`
 	ImplementedMeasures        sql.NullString `json:"implementedMeasures"`
 }
 
 // Compliance Impact Assessments
-func (q *Queries) UpsertImpactAssessment(ctx context.Context, arg UpsertImpactAssessmentParams) (ComplainceImpactAssessment, error) {
+func (q *Queries) UpsertImpactAssessment(ctx context.Context, arg UpsertImpactAssessmentParams) (ComplianceImpactAssessment, error) {
 	row := q.db.QueryRow(ctx, upsertImpactAssessment,
-		arg.ComplainceID,
+		arg.ComplianceID,
 		arg.ConductedAssessments,
 		arg.KeyFindingsRecommendations,
 		arg.ImplementedMeasures,
 	)
-	var i ComplainceImpactAssessment
+	var i ComplianceImpactAssessment
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.ConductedAssessments,
 		&i.KeyFindingsRecommendations,
 		&i.ImplementedMeasures,

@@ -35,6 +35,8 @@ type ServiceImp interface {
 	DataCollections(ctx context.Context, request DataCollectionFilter) ([]DataToBeCollectedResponse, pkgErrors.Error)
 	LawsForDataCollection(ctx context.Context, request httpRequests.PagedRequest) ([]LawsForDataCollectionResponse, pkgErrors.Error)
 	BreachTypes(ctx context.Context, request httpRequests.PagedRequest) ([]BreachTypeResponse, pkgErrors.Error)
+	ComplaintTypes(ctx context.Context, request httpRequests.PagedRequest) ([]ComplaintTypeResponse, pkgErrors.Error)
+	NatureOfComplaints(ctx context.Context, request NatureOfComplaintFilter) ([]NatureOfComplaintResponse, pkgErrors.Error)
 
 	DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	DeleteBreachType(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
@@ -73,6 +75,54 @@ func NewConfigurationsServiceImpl(db *sql.SqlDB, config *config.Config) ServiceI
 type service struct {
 	db     *sql.SqlDB
 	config *config.Config
+}
+
+func (s service) ComplaintTypes(ctx context.Context, request httpRequests.PagedRequest) ([]ComplaintTypeResponse, pkgErrors.Error) {
+	data, err := s.db.ListComplaintTypes(ctx)
+
+	if err != nil {
+		if errors2.Is(err, pgx.ErrNoRows) {
+			return []ComplaintTypeResponse{}, nil
+		}
+	}
+
+	response := make([]ComplaintTypeResponse, 0)
+
+	for _, i := range data {
+		response = append(response, ComplaintTypeResponse{
+			Id:   i.ID,
+			Name: i.Name,
+		})
+	}
+
+	return response, nil
+}
+
+func (s service) NatureOfComplaints(ctx context.Context, request NatureOfComplaintFilter) ([]NatureOfComplaintResponse, pkgErrors.Error) {
+	data, err := s.db.ListNatureOfComplaints(ctx, db.ListNatureOfComplaintsParams{
+		HasSearch:          request.Search != "",
+		Search:             request.Search,
+		HasComplaintTypeID: request.ComplaintTypeId != "",
+		ComplaintTypeID:    utils.StringToUUID(request.ComplaintTypeId),
+	})
+
+	if err != nil {
+		if errors2.Is(err, pgx.ErrNoRows) {
+			return []NatureOfComplaintResponse{}, nil
+		}
+	}
+
+	response := make([]NatureOfComplaintResponse, 0)
+
+	for _, i := range data {
+		response = append(response, NatureOfComplaintResponse{
+			Id:              i.ID,
+			ComplaintTypeId: i.ComplaintTypeID,
+			Name:            i.Name,
+		})
+	}
+
+	return response, nil
 }
 
 func (s service) AddDisclosureBodyPurpose(ctx context.Context, request BodyPurposeRequest) (BodyPurposeResponse, pkgErrors.Error) {

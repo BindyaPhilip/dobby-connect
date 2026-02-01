@@ -16,7 +16,7 @@ type DashboardServiceImp interface {
 	GetApplicationByStatus(ctx context.Context, request httpRequests.PagedRequest) ([]db.GetApplicationByStatusRow, pkgErrors.Error)
 	GetServiceTrends(ctx context.Context, request httpRequests.PagedRequest) ([]db.GetServiceTrendsRow, pkgErrors.Error)
 	GetQueriedApplicationsByType(ctx context.Context, request httpRequests.PagedRequest) ([]db.GetQueriedApplicationsByTypeRow, pkgErrors.Error)
-	GetCertificateStats(ctx context.Context, request httpRequests.PagedRequest) (db.GetLicenseStatsRow, pkgErrors.Error)
+	GetCertificateStats(ctx context.Context, request httpRequests.PagedRequest) (db.GetCertificateStatsRow, pkgErrors.Error)
 	GetRevenueByService(ctx context.Context, request httpRequests.PagedRequest) ([]db.GetRevenueByServiceRow, pkgErrors.Error)
 	GetRevenueTotals(ctx context.Context, request httpRequests.PagedRequest) (db.GetRevenueTotalsRow, pkgErrors.Error)
 	GetReviewProgressBreakdown(ctx context.Context, request httpRequests.PagedRequest) ([]db.GetReviewProgressBreakdownRow, pkgErrors.Error)
@@ -76,10 +76,10 @@ func (s service) GetRevenueByService(ctx context.Context, request httpRequests.P
 	return rp, nil
 }
 
-func (s service) GetCertificateStats(ctx context.Context, request httpRequests.PagedRequest) (db.GetLicenseStatsRow, pkgErrors.Error) {
-	rp, err := s.db.GetLicenseStats(ctx)
+func (s service) GetCertificateStats(ctx context.Context, request httpRequests.PagedRequest) (db.GetCertificateStatsRow, pkgErrors.Error) {
+	rp, err := s.db.GetCertificateStats(ctx)
 	if err != nil {
-		return db.GetLicenseStatsRow{}, pkgErrors.SQLError[any](err, request)
+		return db.GetCertificateStatsRow{}, pkgErrors.SQLError[any](err, request)
 	}
 	return rp, nil
 }
