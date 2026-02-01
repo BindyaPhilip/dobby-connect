@@ -101,18 +101,18 @@ type EducationQualificationsRequest struct {
 }
 
 type DpoDetailsRequest struct {
-	TrackingNumber    string   `json:"trackingNumber"`
-	Email             string   `json:"email"`
-	Phone             string   `json:"phone"`
-	Type              string   `json:"type"`
-	FirstName         string   `json:"firstName"`
-	LastName          string   `json:"lastName"`
-	YearsOfExperience string   `json:"yearsOfExperience"`
-	OtherTitles       []string `json:"otherTitles"`
-	VillageID         string   `json:"villageId"`
-	CountryID         string   `json:"countryId" validate:"required"`
-	Address           string   `json:"address"`
-	TitleID           string   `json:"titleId"`
+	TrackingNumber     string   `json:"trackingNumber"`
+	Email              string   `json:"email"`
+	Phone              string   `json:"phone"`
+	Type               string   `json:"type"`
+	FirstName          string   `json:"firstName"`
+	LastName           string   `json:"lastName"`
+	YearsOfExperience  string   `json:"yearsOfExperience"`
+	OtherTitles        []string `json:"otherTitles"`
+	VillageID          string   `json:"villageId"`
+	CountryID          string   `json:"countryId" validate:"required"`
+	AddressDescription string   `json:"addressDescription"`
+	TitleID            string   `json:"titleId"`
 
 	// Relationships
 	Memberships    []string                         `json:"memberships"`

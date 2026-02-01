@@ -462,7 +462,7 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 		FirstName:         request.FirstName,
 		LastName:          request.LastName,
 		CountryID:         countryId,
-		Address:           utils.StringToNullString(request.Address),
+		Address:           utils.StringToNullString(request.AddressDescription),
 		YearsOfExperience: request.YearsOfExperience,
 		OtherTitles:       utils.StringSliceToJsonB(request.OtherTitles),
 		RegistrationID:    registration.ID,
