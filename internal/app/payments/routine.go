@@ -3,7 +3,6 @@ package payments
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -102,7 +101,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 		}
 	default:
 		_, uerr := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
-			Status: strings.ToUpper(resp.Data.Status),
+			Status: "PENDING",
 			Reason: utils.StringToNullString(resp.Data.Message),
 			ID:     payment.ID,
 		})
