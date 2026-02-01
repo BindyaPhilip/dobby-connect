@@ -138,7 +138,8 @@ func (q *Queries) CountComplaintsUnderInvestigation(ctx context.Context, arg Cou
 
 const createComplaintNature = `-- name: CreateComplaintNature :one
 INSERT INTO complaint_natures (complaint_id, nature_id, other_nature_description)
-VALUES ($1, $2, $3) returning id, complaint_id, nature_id, other_nature_description, created_at, updated_at
+VALUES ($1, $2, $3)
+returning id, complaint_id, nature_id, other_nature_description, created_at, updated_at
 `
 
 type CreateComplaintNatureParams struct {
@@ -163,12 +164,12 @@ func (q *Queries) CreateComplaintNature(ctx context.Context, arg CreateComplaint
 
 const createPersonalDataAffected = `-- name: CreatePersonalDataAffected :one
 INSERT INTO complaint_personal_data_affected (complaint_id,
-                                        data_collection_id,
-                                        name,
-                                        options,
+                                              data_collection_id,
+                                              name,
+                                              options,
                                               other_data_category,
-                                        created_at,
-                                        updated_at)
+                                              created_at,
+                                              updated_at)
 VALUES ($1, $2, $3, $4, $5, now(), now())
 RETURNING id, complaint_id, data_collection_id, name, options, created_at, updated_at
 `
@@ -213,7 +214,9 @@ func (q *Queries) CreatePersonalDataAffected(ctx context.Context, arg CreatePers
 }
 
 const deleteComplaintNaturesByComplaintId = `-- name: DeleteComplaintNaturesByComplaintId :exec
-DELETE FROM complaint_natures WHERE complaint_id =$1
+DELETE
+FROM complaint_natures
+WHERE complaint_id = $1
 `
 
 func (q *Queries) DeleteComplaintNaturesByComplaintId(ctx context.Context, complaintID uuid.UUID) error {
@@ -270,6 +273,7 @@ func (q *Queries) GetComplaintByApplicationID(ctx context.Context, applicationID
 
 const getComplaintByTrackingNumber = `-- name: GetComplaintByTrackingNumber :one
 SELECT c.id, c.complaint_type_id, c.application_id, c.organization_id, c.organization_name, c.organization_email, c.organization_address, c.organization_phone, c.is_customer, c.complained_before, c.previous_tracking_number, c.previous_communication_model, c.previous_contact_first_name, c.previous_contact_last_name, c.previous_contact_email, c.previous_contact_phone, c.file_name, c.decision_filename, c.decision, c.created_at, c.updated_at,
+       ct.name  AS complaint_type_name,
        a.tracking_number,
        a.status AS application_status,
        ig.dpp_report_filename,
@@ -277,6 +281,7 @@ SELECT c.id, c.complaint_type_id, c.application_id, c.organization_id, c.organiz
        ig.comment
 
 FROM complaints c
+         JOIN complaint_types ct ON c.complaint_type_id = ct.id
          JOIN applications a ON c.application_id = a.id
          LEFT JOIN investigations ig ON c.application_id = ig.application_id
 WHERE a.tracking_number = $1
@@ -304,6 +309,7 @@ type GetComplaintByTrackingNumberRow struct {
 	Decision                   pgtype.JSONB   `json:"decision"`
 	CreatedAt                  time.Time      `json:"createdAt"`
 	UpdatedAt                  time.Time      `json:"updatedAt"`
+	ComplaintTypeName          string         `json:"complaintTypeName"`
 	TrackingNumber             string         `json:"trackingNumber"`
 	ApplicationStatus          string         `json:"applicationStatus"`
 	DppReportFilename          sql.NullString `json:"dppReportFilename"`
@@ -336,6 +342,7 @@ func (q *Queries) GetComplaintByTrackingNumber(ctx context.Context, trackingNumb
 		&i.Decision,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ComplaintTypeName,
 		&i.TrackingNumber,
 		&i.ApplicationStatus,
 		&i.DppReportFilename,
@@ -625,8 +632,11 @@ func (q *Queries) GetPersonalDataAffectedByTrackingNumber(ctx context.Context, t
 }
 
 const listComplaintNaturesByComplaintId = `-- name: ListComplaintNaturesByComplaintId :many
-SELECT cn.id, cn.complaint_id, cn.nature_id, cn.other_nature_description, cn.created_at, cn.updated_at,nc.name FROM complaint_natures cn JOIN nature_of_complaints nc on cn.nature_id = nc.id
-         WHERE cn.complaint_id =$1 order by cn.created_at
+SELECT cn.id, cn.complaint_id, cn.nature_id, cn.other_nature_description, cn.created_at, cn.updated_at, nc.name
+FROM complaint_natures cn
+         JOIN nature_of_complaints nc on cn.nature_id = nc.id
+WHERE cn.complaint_id = $1
+order by cn.created_at
 `
 
 type ListComplaintNaturesByComplaintIdRow struct {
@@ -979,7 +989,7 @@ VALUES ($1, $2, $3, $4,
         $15,
         now(), now())
 ON CONFLICT (application_id)
-    DO UPDATE SET complaint_type_id               = EXCLUDED.complaint_type_id,
+    DO UPDATE SET complaint_type_id            = EXCLUDED.complaint_type_id,
                   organization_id              = EXCLUDED.organization_id,
                   organization_name            = EXCLUDED.organization_name,
                   organization_email           = EXCLUDED.organization_email,

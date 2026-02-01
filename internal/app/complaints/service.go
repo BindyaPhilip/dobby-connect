@@ -200,6 +200,7 @@ func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedReq
 		ApplicationID:              complaint.ApplicationID,
 		TrackingNumber:             complaint.TrackingNumber,
 		TypeId:                     complaint.ComplaintTypeID,
+		TypeName:                   complaint.ComplaintTypeName,
 		Natures:                    natures,
 		OrganizationID:             complaint.OrganizationID.UUID,
 		OrganizationName:           complaint.OrganizationName,
