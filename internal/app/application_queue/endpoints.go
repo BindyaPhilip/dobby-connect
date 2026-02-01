@@ -20,6 +20,7 @@ func InitializeRoutes(router *mux.Router, svc ApplicationQueueServiceImpl, _tran
 	_transport.Post(group, "/approve", authorize(httpEncoders.EndpointHandler(svc.ApproveTask)))
 	_transport.Post(group, "/query", authorize(httpEncoders.EndpointHandler(svc.QueryApplication)))
 	_transport.Post(group, "/respond-query", authorize(httpEncoders.EndpointHandler(svc.RespondQuery)))
+	_transport.Post(group, "/respond-query-anonymous", httpEncoders.EndpointHandler(svc.RespondQueryAnonymous))
 
 	return group
 }

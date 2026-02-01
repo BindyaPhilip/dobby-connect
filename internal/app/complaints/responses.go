@@ -18,6 +18,7 @@ type ComplaintResponse struct {
 	ApplicationID              uuid.UUID         `json:"applicationId"`
 	TrackingNumber             string            `json:"trackingNumber"`
 	TypeId                     uuid.UUID         `json:"typeId"`
+	TypeName                   string            `json:"typeName"`
 	Natures                    []NaturesResponse `json:"natures"`
 	Status                     string            `json:"status"`
 	OrganizationID             uuid.UUID         `json:"organizationId"`

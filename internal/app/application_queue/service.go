@@ -44,6 +44,7 @@ type ApplicationQueueServiceImpl interface {
 	GetQueryResponse(ctx context.Context, request httpRequests.PagedRequest) ([]QueryResponse, pkgError.Error)
 	GetLatestQueryResponse(ctx context.Context, request httpRequests.PagedRequest) (QueryResponse, pkgError.Error)
 	RespondQuery(ctx context.Context, request QueryResponseRequest) (string, pkgError.Error)
+	RespondQueryAnonymous(ctx context.Context, request QueryResponseRequest) (string, pkgError.Error)
 }
 
 func NewApplicationQueueServiceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) ApplicationQueueServiceImpl {
@@ -1569,6 +1570,93 @@ func (s service) RespondQuery(ctx context.Context, request QueryResponseRequest)
 
 	return request.TrackingNumber, nil
 
+}
+
+func (s service) RespondQueryAnonymous(ctx context.Context, request QueryResponseRequest) (string, pkgError.Error) {
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+
+	app, err := qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	if app.Status != utils.ApplicationStatusQueried {
+		return "", pkgError.ValidationError[any](fmt.Errorf("application is not in queried status"), request)
+	}
+
+	newApplicationStatus := utils.ApplicationStatusSubmitted
+
+	var data pgtype.JSONB
+	err = data.Set(nil)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	lastStatus, err := qtx.GetLastSubmittedApplicationStatusByApplicationId(ctx, app.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Failed to find last application status: "+err.Error()), request)
+	}
+	queriedTasks, err := qtx.FindQueriedTasksForApplication(ctx, db.FindQueriedTasksForApplicationParams{
+		ApplicationID: app.ID,
+		CreatedAt:     lastStatus.CreatedAt,
+	},
+	)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	for _, queried := range queriedTasks {
+		_, err = qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
+			ApplicationID: app.ID,
+			ApprovalLevel: queried.ApprovalLevel,
+			UserType:      string(queried.Type),
+		})
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New("Creating pending actions error: "+err.Error()), request)
+		}
+
+	}
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     app.ID,
+		Status: newApplicationStatus,
+	})
+
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Updating status error: "+err.Error()), request)
+	}
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: app.ID,
+		Status:        newApplicationStatus,
+		Type:          "USER",
+		Level:         1,
+		Data:          data,
+		Description:   utils.StringToNullString(request.Comment),
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Creating reg status error: "+err.Error()), request)
+	}
+
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+	}
+
+	return request.TrackingNumber, nil
 }
 
 func (s service) GetRecommendations(ctx context.Context, request httpRequests.PagedRequest) ([]Recommendation, pkgError.Error) {

@@ -23,7 +23,7 @@ VALUES ($1, $2, $3, $4,
         $15,
         now(), now())
 ON CONFLICT (application_id)
-    DO UPDATE SET complaint_type_id               = EXCLUDED.complaint_type_id,
+    DO UPDATE SET complaint_type_id            = EXCLUDED.complaint_type_id,
                   organization_id              = EXCLUDED.organization_id,
                   organization_name            = EXCLUDED.organization_name,
                   organization_email           = EXCLUDED.organization_email,
@@ -43,6 +43,7 @@ RETURNING *;
 
 -- name: GetComplaintByTrackingNumber :one
 SELECT c.*,
+       ct.name  AS complaint_type_name,
        a.tracking_number,
        a.status AS application_status,
        ig.dpp_report_filename,
@@ -50,6 +51,7 @@ SELECT c.*,
        ig.comment
 
 FROM complaints c
+         JOIN complaint_types ct ON c.complaint_type_id = ct.id
          JOIN applications a ON c.application_id = a.id
          LEFT JOIN investigations ig ON c.application_id = ig.application_id
 WHERE a.tracking_number = $1;
@@ -111,12 +113,12 @@ WHERE complaint_id = $1;
 
 -- name: CreatePersonalDataAffected :one
 INSERT INTO complaint_personal_data_affected (complaint_id,
-                                        data_collection_id,
-                                        name,
-                                        options,
+                                              data_collection_id,
+                                              name,
+                                              options,
                                               other_data_category,
-                                        created_at,
-                                        updated_at)
+                                              created_at,
+                                              updated_at)
 VALUES ($1, $2, $3, $4, $5, now(), now())
 RETURNING id, complaint_id, data_collection_id, name, options, created_at, updated_at;
 
@@ -304,11 +306,17 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
 
 -- name: CreateComplaintNature :one
 INSERT INTO complaint_natures (complaint_id, nature_id, other_nature_description)
-VALUES ($1, $2, $3) returning *;
+VALUES ($1, $2, $3)
+returning *;
 
 -- name: DeleteComplaintNaturesByComplaintId :exec
-DELETE FROM complaint_natures WHERE complaint_id =$1;
+DELETE
+FROM complaint_natures
+WHERE complaint_id = $1;
 
 -- name: ListComplaintNaturesByComplaintId :many
-SELECT cn.*,nc.name FROM complaint_natures cn JOIN nature_of_complaints nc on cn.nature_id = nc.id
-         WHERE cn.complaint_id =$1 order by cn.created_at;
+SELECT cn.*, nc.name
+FROM complaint_natures cn
+         JOIN nature_of_complaints nc on cn.nature_id = nc.id
+WHERE cn.complaint_id = $1
+order by cn.created_at;
