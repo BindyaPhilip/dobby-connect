@@ -569,7 +569,7 @@ type ApplicationStatus struct {
 	ID            uuid.UUID      `json:"id"`
 	ApplicationID uuid.UUID      `json:"applicationId"`
 	Status        string         `json:"status"`
-	UserID        uuid.UUID      `json:"userId"`
+	UserID        uuid.NullUUID  `json:"userId"`
 	Type          string         `json:"type"`
 	Data          pgtype.JSONB   `json:"data"`
 	Description   sql.NullString `json:"description"`

@@ -332,7 +332,7 @@ func (s *serviceImpl) HandleSuccessfulPayment(ctx context.Context, qtx *db.Queri
 		ApplicationID: app.ID,
 		Status:        utils.ApplicationStatusSubmitted,
 		Type:          "USER",
-		UserID:        app.UserID.UUID,
+		UserID:        app.UserID,
 		Data:          data,
 		Level:         1,
 	}); err != nil {

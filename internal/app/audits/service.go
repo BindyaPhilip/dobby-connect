@@ -368,7 +368,7 @@ func (s service) SubmitAudit(ctx context.Context, request SubmitAuditRequest) (s
 		Type:          "COMPLIANCE",
 		Level:         1,
 		Data:          data,
-		UserID:        user.ID(),
+		UserID:        utils.NullUUID(user.ID()),
 	})
 	if err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("failed to create status history"), request)

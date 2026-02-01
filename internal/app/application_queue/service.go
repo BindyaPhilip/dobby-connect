@@ -370,7 +370,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			Type:          string(task.Type),
 			Level:         task.ApprovalLevel,
 			Data:          data,
-			UserID:        user.ID(),
+			UserID:        utils.NullUUID(user.ID()),
 			Description:   utils.StringToNullString(request.Comment),
 		})
 		if err != nil {
@@ -540,7 +540,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		Status:        utils.ApplicationStatusQueried,
 		Type:          string(task.Type),
 		Data:          utils.ByteArrayToJsonB(data),
-		UserID:        task.ToUserID.UUID,
+		UserID:        task.ToUserID,
 		Level:         task.ApprovalLevel,
 		Description:   utils.StringToNullString(request.Comment),
 	})
@@ -1555,7 +1555,7 @@ func (s service) RespondQuery(ctx context.Context, request QueryResponseRequest)
 		Status:        newApplicationStatus,
 		Type:          "USER",
 		Level:         1,
-		UserID:        user.ID(),
+		UserID:        utils.NullUUID(user.ID()),
 		Data:          data,
 		Description:   utils.StringToNullString(request.Comment),
 	})

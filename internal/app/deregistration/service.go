@@ -292,7 +292,7 @@ func (s service) SubmitDeRegistration(ctx context.Context, request SubmitDeRegis
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: rap.ApplicationID,
 		Status:        utils.ApplicationStatusSubmitted,
-		UserID:        user.ID(),
+		UserID:        utils.NullUUID(user.ID()),
 		Data:          data,
 		Type:          "USER",
 		Level:         1,
