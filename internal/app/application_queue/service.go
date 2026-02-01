@@ -1347,7 +1347,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		UserID:        userID,
 		RegistryID:    registryID,
 		IssueDate:     startDate,
-		ExpiryDate:    startDate.AddDate(1, 0, 0),
+		ExpiryDate:    startDate.AddDate(1, 0, -1),
 	})
 
 	if err != nil {
