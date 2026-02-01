@@ -322,14 +322,6 @@ VALUES (gen_random_uuid(),
     "INVISIBLE_PROCESSING",
     "TRACKING"
   ]', 'ACTIVE', 'multiple', 'DPIA_PROCESSING_ACTIVITIES');
-
-INSERT INTO dpia_data_collection_procedures (name, description, status, created_at, updated_at)
-VALUES ('Directly from data subjects', 'Directly from data subjects', 'ACTIVE', now(), now()),
-       ('Indirectly through system access (e.g, Api)', 'Indirectly through system access (e.g, Api)', 'ACTIVE', now(),
-        now()),
-       ('From third party sources', 'From third party sources', 'ACTIVE', now(), now()),
-       ('From publicly available sources', 'From publicly available sources', 'ACTIVE', now(), now());
-
 -- +goose StatementEnd
 
 
