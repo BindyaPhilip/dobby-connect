@@ -106,6 +106,12 @@ type IdName struct {
 	Name string `json:"name"`
 }
 
+type EducationQualificationsResponse struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Course string `json:"course"`
+}
+
 type DpoDetailsResponse struct {
 	TrackingNumber     string                    `json:"trackingNumber"`
 	Email              string                    `json:"email"`
@@ -122,9 +128,9 @@ type DpoDetailsResponse struct {
 	TitleID            string                    `json:"titleId"`
 	TitleName          string                    `json:"titleName"`
 	// Relationships
-	Memberships    []IdName `json:"memberships"`
-	Certifications []IdName `json:"certifications"`
-	Qualifications []IdName `json:"qualifications"`
+	Memberships    []IdName                          `json:"memberships"`
+	Certifications []IdName                          `json:"certifications"`
+	Qualifications []EducationQualificationsResponse `json:"qualifications"`
 }
 
 type EntityRegistrationResponse struct {

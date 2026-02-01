@@ -30,6 +30,7 @@ WHERE dpo_detail_id = $1;
 -- name: ListDPOQualificationsByDPO :many
 SELECT ddq.dpo_detail_id,
        ddq.education_qualification_id,
+       ddq.course,
        pq.name        AS qualification_name,
        pq.description AS qualification_description,
        ddq.assigned_at

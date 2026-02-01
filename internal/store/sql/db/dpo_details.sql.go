@@ -477,6 +477,7 @@ func (q *Queries) ListDPOMembershipsByDPO(ctx context.Context, dpoDetailID uuid.
 const listDPOQualificationsByDPO = `-- name: ListDPOQualificationsByDPO :many
 SELECT ddq.dpo_detail_id,
        ddq.education_qualification_id,
+       ddq.course,
        pq.name        AS qualification_name,
        pq.description AS qualification_description,
        ddq.assigned_at
@@ -489,6 +490,7 @@ ORDER BY ddq.assigned_at DESC
 type ListDPOQualificationsByDPORow struct {
 	DpoDetailID              uuid.UUID      `json:"dpoDetailId"`
 	EducationQualificationID uuid.UUID      `json:"educationQualificationId"`
+	Course                   sql.NullString `json:"course"`
 	QualificationName        string         `json:"qualificationName"`
 	QualificationDescription sql.NullString `json:"qualificationDescription"`
 	AssignedAt               time.Time      `json:"assignedAt"`
@@ -506,6 +508,7 @@ func (q *Queries) ListDPOQualificationsByDPO(ctx context.Context, dpoDetailID uu
 		if err := rows.Scan(
 			&i.DpoDetailID,
 			&i.EducationQualificationID,
+			&i.Course,
 			&i.QualificationName,
 			&i.QualificationDescription,
 			&i.AssignedAt,
