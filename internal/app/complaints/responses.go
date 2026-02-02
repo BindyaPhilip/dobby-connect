@@ -9,6 +9,7 @@ import (
 
 type NaturesResponse struct {
 	NatureId         uuid.UUID `json:"natureId"`
+	TypeId           uuid.UUID `json:"typeId"`
 	NatureName       string    `json:"natureName"`
 	OtherDescription string    `json:"otherDescription"`
 }
@@ -17,8 +18,6 @@ type ComplaintResponse struct {
 	ID                         uuid.UUID         `json:"id"`
 	ApplicationID              uuid.UUID         `json:"applicationId"`
 	TrackingNumber             string            `json:"trackingNumber"`
-	TypeId                     uuid.UUID         `json:"typeId"`
-	TypeName                   string            `json:"typeName"`
 	Natures                    []NaturesResponse `json:"natures"`
 	Status                     string            `json:"status"`
 	OrganizationID             uuid.UUID         `json:"organizationId"`

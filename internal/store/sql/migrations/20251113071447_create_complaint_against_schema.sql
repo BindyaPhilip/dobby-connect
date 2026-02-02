@@ -21,7 +21,6 @@ CREATE TABLE nature_of_complaints
 CREATE TABLE complaints
 (
     id                           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    complaint_type_id            UUID                           NOT NULL REFERENCES complaint_types (id),
     application_id               UUID                           NOT NULL REFERENCES applications (id)
         ON DELETE CASCADE ON UPDATE CASCADE,
     organization_id              UUID REFERENCES registry (id)

@@ -15,7 +15,6 @@ type NaturesRequest struct {
 
 type CreateComplaintRequest struct {
 	TrackingNumber             string           `json:"trackingNumber"`
-	TypeId                     string           `json:"typeId"`
 	Natures                    []NaturesRequest `json:"natures"`
 	OrganizationID             string           `json:"organizationId"`
 	IsCustomer                 bool             `json:"isCustomer"`
@@ -33,9 +32,6 @@ type CreateComplaintRequest struct {
 }
 
 func (r CreateComplaintRequest) Validate() error {
-	if r.TypeId == "" {
-		return fmt.Errorf("complaint type is required")
-	}
 	if len(r.Natures) < 1 {
 		return fmt.Errorf("please select atleast on nature of complaint")
 	}
