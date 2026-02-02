@@ -621,9 +621,10 @@ func (q *Queries) GetPersonalDataAffectedByTrackingNumber(ctx context.Context, t
 }
 
 const listComplaintNaturesByComplaintId = `-- name: ListComplaintNaturesByComplaintId :many
-SELECT cn.id, cn.complaint_id, cn.nature_id, cn.other_nature_description, cn.created_at, cn.updated_at, nc.name
+SELECT cn.id, cn.complaint_id, cn.nature_id, cn.other_nature_description, cn.created_at, cn.updated_at, nc.name,ct.name as type_name, nc.complaint_type_id
 FROM complaint_natures cn
          JOIN nature_of_complaints nc on cn.nature_id = nc.id
+         JOIN complaint_types ct on ct.id = nc.complaint_type_id
 WHERE cn.complaint_id = $1
 order by cn.created_at
 `
@@ -636,6 +637,8 @@ type ListComplaintNaturesByComplaintIdRow struct {
 	CreatedAt              time.Time      `json:"createdAt"`
 	UpdatedAt              time.Time      `json:"updatedAt"`
 	Name                   string         `json:"name"`
+	TypeName               string         `json:"typeName"`
+	ComplaintTypeID        uuid.UUID      `json:"complaintTypeId"`
 }
 
 func (q *Queries) ListComplaintNaturesByComplaintId(ctx context.Context, complaintID uuid.UUID) ([]ListComplaintNaturesByComplaintIdRow, error) {
@@ -655,6 +658,8 @@ func (q *Queries) ListComplaintNaturesByComplaintId(ctx context.Context, complai
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Name,
+			&i.TypeName,
+			&i.ComplaintTypeID,
 		); err != nil {
 			return nil, err
 		}

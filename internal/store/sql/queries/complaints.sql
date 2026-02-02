@@ -311,8 +311,9 @@ FROM complaint_natures
 WHERE complaint_id = $1;
 
 -- name: ListComplaintNaturesByComplaintId :many
-SELECT cn.*, nc.name
+SELECT cn.*, nc.name,ct.name as type_name, nc.complaint_type_id
 FROM complaint_natures cn
          JOIN nature_of_complaints nc on cn.nature_id = nc.id
+         JOIN complaint_types ct on ct.id = nc.complaint_type_id
 WHERE cn.complaint_id = $1
 order by cn.created_at;
