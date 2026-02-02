@@ -10,6 +10,7 @@ import (
 type NaturesResponse struct {
 	NatureId         uuid.UUID `json:"natureId"`
 	TypeId           uuid.UUID `json:"typeId"`
+	TypeName         string    `json:"typeName"`
 	NatureName       string    `json:"natureName"`
 	OtherDescription string    `json:"otherDescription"`
 }

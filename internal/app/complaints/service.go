@@ -192,6 +192,8 @@ func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedReq
 		natures[index] = NaturesResponse{
 			NatureId:         nt.NatureID,
 			NatureName:       nt.Name,
+			TypeId:           nt.ComplaintTypeID,
+			TypeName:         nt.TypeName,
 			OtherDescription: utils.SQLNullStringToString(nt.OtherNatureDescription),
 		}
 	}
