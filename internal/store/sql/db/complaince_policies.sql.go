@@ -14,15 +14,15 @@ import (
 	"github.com/jackc/pgtype"
 )
 
-const addComplaincePolicyDetail = `-- name: AddComplaincePolicyDetail :one
-INSERT INTO complaince_policy_details
-(complaince_policy_id, policy_title, is_selected, approval_date, review_date, trainings_conducted,filename, attachments)
+const addCompliancePolicyDetail = `-- name: AddCompliancePolicyDetail :one
+INSERT INTO compliance_policy_details
+(compliance_policy_id, policy_title, is_selected, approval_date, review_date, trainings_conducted,filename, attachments)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, complaince_policy_id, policy_title, is_selected, approval_date, review_date, trainings_conducted, filename, attachments
+RETURNING id, compliance_policy_id, policy_title, is_selected, approval_date, review_date, trainings_conducted, filename, attachments
 `
 
-type AddComplaincePolicyDetailParams struct {
-	ComplaincePolicyID uuid.UUID      `json:"complaincePolicyId"`
+type AddCompliancePolicyDetailParams struct {
+	CompliancePolicyID uuid.UUID      `json:"compliancePolicyId"`
 	PolicyTitle        string         `json:"policyTitle"`
 	IsSelected         bool           `json:"isSelected"`
 	ApprovalDate       time.Time      `json:"approvalDate"`
@@ -32,9 +32,9 @@ type AddComplaincePolicyDetailParams struct {
 	Attachments        pgtype.JSONB   `json:"attachments"`
 }
 
-func (q *Queries) AddComplaincePolicyDetail(ctx context.Context, arg AddComplaincePolicyDetailParams) (ComplaincePolicyDetail, error) {
-	row := q.db.QueryRow(ctx, addComplaincePolicyDetail,
-		arg.ComplaincePolicyID,
+func (q *Queries) AddCompliancePolicyDetail(ctx context.Context, arg AddCompliancePolicyDetailParams) (CompliancePolicyDetail, error) {
+	row := q.db.QueryRow(ctx, addCompliancePolicyDetail,
+		arg.CompliancePolicyID,
 		arg.PolicyTitle,
 		arg.IsSelected,
 		arg.ApprovalDate,
@@ -43,10 +43,10 @@ func (q *Queries) AddComplaincePolicyDetail(ctx context.Context, arg AddComplain
 		arg.Filename,
 		arg.Attachments,
 	)
-	var i ComplaincePolicyDetail
+	var i CompliancePolicyDetail
 	err := row.Scan(
 		&i.ID,
-		&i.ComplaincePolicyID,
+		&i.CompliancePolicyID,
 		&i.PolicyTitle,
 		&i.IsSelected,
 		&i.ApprovalDate,
@@ -58,49 +58,49 @@ func (q *Queries) AddComplaincePolicyDetail(ctx context.Context, arg AddComplain
 	return i, err
 }
 
-const deleteComplaincePolicyDetails = `-- name: DeleteComplaincePolicyDetails :exec
+const deleteCompliancePolicyDetails = `-- name: DeleteCompliancePolicyDetails :exec
 DELETE
-FROM complaince_policy_details
-WHERE complaince_policy_id = $1
+FROM compliance_policy_details
+WHERE compliance_policy_id = $1
 `
 
-func (q *Queries) DeleteComplaincePolicyDetails(ctx context.Context, complaincePolicyID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, deleteComplaincePolicyDetails, complaincePolicyID)
+func (q *Queries) DeleteCompliancePolicyDetails(ctx context.Context, compliancePolicyID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteCompliancePolicyDetails, compliancePolicyID)
 	return err
 }
 
-const getComplaincePolicyByComplainceID = `-- name: GetComplaincePolicyByComplainceID :one
-    SELECT id, complaince_id, policies_available_to_staff, policy_communication_method FROM complaince_policies where complaince_id = $1
+const getCompliancePolicyByComplianceID = `-- name: GetCompliancePolicyByComplianceID :one
+    SELECT id, compliance_id, policies_available_to_staff, policy_communication_method FROM compliance_policies where compliance_id = $1
 `
 
-func (q *Queries) GetComplaincePolicyByComplainceID(ctx context.Context, complainceID uuid.UUID) (ComplaincePolicy, error) {
-	row := q.db.QueryRow(ctx, getComplaincePolicyByComplainceID, complainceID)
-	var i ComplaincePolicy
+func (q *Queries) GetCompliancePolicyByComplianceID(ctx context.Context, complianceID uuid.UUID) (CompliancePolicy, error) {
+	row := q.db.QueryRow(ctx, getCompliancePolicyByComplianceID, complianceID)
+	var i CompliancePolicy
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.PoliciesAvailableToStaff,
 		&i.PolicyCommunicationMethod,
 	)
 	return i, err
 }
 
-const getComplaincePolicyDetailsByPolicyID = `-- name: GetComplaincePolicyDetailsByPolicyID :many
-SELECT id, complaince_policy_id, policy_title, is_selected, approval_date, review_date, trainings_conducted, filename, attachments FROM complaince_policy_details where complaince_policy_id = $1
+const getCompliancePolicyDetailsByPolicyID = `-- name: GetCompliancePolicyDetailsByPolicyID :many
+SELECT id, compliance_policy_id, policy_title, is_selected, approval_date, review_date, trainings_conducted, filename, attachments FROM compliance_policy_details where compliance_policy_id = $1
 `
 
-func (q *Queries) GetComplaincePolicyDetailsByPolicyID(ctx context.Context, complaincePolicyID uuid.UUID) ([]ComplaincePolicyDetail, error) {
-	rows, err := q.db.Query(ctx, getComplaincePolicyDetailsByPolicyID, complaincePolicyID)
+func (q *Queries) GetCompliancePolicyDetailsByPolicyID(ctx context.Context, compliancePolicyID uuid.UUID) ([]CompliancePolicyDetail, error) {
+	rows, err := q.db.Query(ctx, getCompliancePolicyDetailsByPolicyID, compliancePolicyID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ComplaincePolicyDetail
+	var items []CompliancePolicyDetail
 	for rows.Next() {
-		var i ComplaincePolicyDetail
+		var i CompliancePolicyDetail
 		if err := rows.Scan(
 			&i.ID,
-			&i.ComplaincePolicyID,
+			&i.CompliancePolicyID,
 			&i.PolicyTitle,
 			&i.IsSelected,
 			&i.ApprovalDate,
@@ -119,28 +119,28 @@ func (q *Queries) GetComplaincePolicyDetailsByPolicyID(ctx context.Context, comp
 	return items, nil
 }
 
-const upsertComplaincePolicy = `-- name: UpsertComplaincePolicy :one
-INSERT INTO complaince_policies (complaince_id, policies_available_to_staff, policy_communication_method)
+const upsertCompliancePolicy = `-- name: UpsertCompliancePolicy :one
+INSERT INTO compliance_policies (compliance_id, policies_available_to_staff, policy_communication_method)
 VALUES ($1, $2, $3)
-ON CONFLICT (complaince_id) DO UPDATE
+ON CONFLICT (compliance_id) DO UPDATE
     SET policies_available_to_staff = EXCLUDED.policies_available_to_staff,
         policy_communication_method = EXCLUDED.policy_communication_method
 RETURNING
-    id, complaince_id, policies_available_to_staff, policy_communication_method
+    id, compliance_id, policies_available_to_staff, policy_communication_method
 `
 
-type UpsertComplaincePolicyParams struct {
-	ComplainceID              uuid.UUID      `json:"complainceId"`
+type UpsertCompliancePolicyParams struct {
+	ComplianceID              uuid.UUID      `json:"complianceId"`
 	PoliciesAvailableToStaff  bool           `json:"policiesAvailableToStaff"`
 	PolicyCommunicationMethod sql.NullString `json:"policyCommunicationMethod"`
 }
 
-func (q *Queries) UpsertComplaincePolicy(ctx context.Context, arg UpsertComplaincePolicyParams) (ComplaincePolicy, error) {
-	row := q.db.QueryRow(ctx, upsertComplaincePolicy, arg.ComplainceID, arg.PoliciesAvailableToStaff, arg.PolicyCommunicationMethod)
-	var i ComplaincePolicy
+func (q *Queries) UpsertCompliancePolicy(ctx context.Context, arg UpsertCompliancePolicyParams) (CompliancePolicy, error) {
+	row := q.db.QueryRow(ctx, upsertCompliancePolicy, arg.ComplianceID, arg.PoliciesAvailableToStaff, arg.PolicyCommunicationMethod)
+	var i CompliancePolicy
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.PoliciesAvailableToStaff,
 		&i.PolicyCommunicationMethod,
 	)

@@ -24,7 +24,7 @@ type BreachDetailsAndSubjectsRequest struct {
 	IndividualsComplained bool                              `json:"individualsComplained"`
 	ComplaintDetails      string                            `json:"complaintDetails"`
 	ReportedToAuthorities bool                              `json:"reportedToAuthorities"`
-	DataSubjects          []utils.SingleDataCategoryRequest `json:"dataSubjects"`
+	DataSubjects          []string                          `json:"dataSubjects"`
 	PersonalDataAffected  []utils.SingleDataCategoryRequest `json:"personalDataAffected"`
 }
 
@@ -130,12 +130,6 @@ func (r BreachPotentialHarmsRequest) Validate() error {
 		return fmt.Errorf("lastName is required")
 	}
 	return nil
-}
-
-type CreateBreachAttachmentRequest struct {
-	TrackingNumber string `json:"trackingNumber"`
-	Key            string `json:"key"`
-	FileName       string `json:"fileName"`
 }
 
 type SubmitBreachRequest struct {

@@ -1,29 +1,30 @@
--- name: CreateRegistrationDataCollectionPurpose :one
+-- name: UpsertRegistrationDataCollectionPurpose :one
 INSERT INTO registration_data_collection_purposes (
     registration_id,
     purpose,
-    law_for_data_collection_id,
-    total_records,
-    percentage_annual_growth,
     retention_period
 ) VALUES (
-             $1, $2, $3, $4, $5, $6
+             $1, $2, $3
          )
 ON CONFLICT (registration_id) DO UPDATE
     SET
         purpose = EXCLUDED.purpose,
-        law_for_data_collection_id = EXCLUDED.law_for_data_collection_id,
-        total_records = EXCLUDED.total_records,
-        percentage_annual_growth = EXCLUDED.percentage_annual_growth,
         retention_period = EXCLUDED.retention_period
 RETURNING *;
 
 -- name: GetRegistrationDataCollectionPurposeByRegistrationId :one
-SELECT *,l.name as law_name
-FROM registration_data_collection_purposes rdcp
-JOIN laws_for_data_collection l ON rdcp.law_for_data_collection_id = l.id
+SELECT * FROM registration_data_collection_purposes rdcp
 WHERE registration_id = $1;
 
--- name: DeleteRegistrationDataCollectionPurposeByRegistrationId :exec
-DELETE FROM registration_data_collection_purposes
+-- name: DeleteRegistrationDataCollectionLawByRegistrationId :exec
+DELETE FROM registration_data_collection_laws
 WHERE registration_id = $1;
+
+-- name: CreateRegistrationDataCollectionLaw :one
+INSERT INTO registration_data_collection_laws(registration_id, law_id) VALUES ($1, $2) RETURNING *;
+
+-- name: ListRegistrationDataCollectionLawsByRegistrationId :many
+SELECT rl.*,l.name as law_name  FROM registration_data_collection_laws rl
+              JOIN laws_for_data_collection l ON rl.law_id = l.id
+WHERE rl.registration_id = $1;
+

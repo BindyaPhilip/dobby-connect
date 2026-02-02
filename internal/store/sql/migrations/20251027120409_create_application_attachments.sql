@@ -20,18 +20,6 @@ CREATE TABLE application_attachments
 -- Indexes for better performance
 CREATE INDEX idx_application_attachments_application_id ON application_attachments USING btree (application_id);
 CREATE INDEX idx_application_attachments_key ON application_attachments USING btree (key);
-INSERT INTO application_attachments (application_id, key, file_name, mime_type, created_at, updated_at)
-SELECT
-    r.application_id,
-    ra.key,
-    ra.file_name,
-    'application_type',
-    ra.created_at,
-    ra.updated_at
-FROM registration_attachments ra
-         JOIN registrations r ON r.id = ra.registration_id;
-DROP TABLE registration_attachments CASCADE;
-DROP TABLE complaince_attachments CASCADE;
 -- +goose StatementEnd
 
 -- +goose Down

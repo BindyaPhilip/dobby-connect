@@ -9,7 +9,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 )
 
-type ComplainceInitRequest struct {
+type ComplianceInitRequest struct {
 	//For all
 	TrackingNumber string `json:"trackingNumber"`
 	ReportMonth    int64  `json:"reportMonth"`
@@ -17,7 +17,7 @@ type ComplainceInitRequest struct {
 	Overview       string `json:"overview"`
 }
 
-func (r *ComplainceInitRequest) Validate() error {
+func (r *ComplianceInitRequest) Validate() error {
 	if r.ReportMonth < 1 || r.ReportMonth > 12 {
 		return fmt.Errorf("reportMonth must be between 1 and 12")
 	}
@@ -27,19 +27,19 @@ func (r *ComplainceInitRequest) Validate() error {
 	return nil
 }
 
-type ComplaincePdpoRegistration struct {
+type CompliancePdpoRegistration struct {
 	TrackingNumber string         `json:"trackingNumber"`
 	StartDate      string         `json:"startDate"`
 	ExpiryDate     string         `json:"expiryDate"`
 	ChangesMade    map[string]any `json:"changesMade"`
 }
 
-type ComplainceDpoTeamMemberRequest struct {
+type ComplianceDpoTeamMemberRequest struct {
 	Name     string `json:"name"`
 	Position string `json:"position"`
 }
 
-type ComplainceLeadershipAndOversightRequest struct {
+type ComplianceLeadershipAndOversightRequest struct {
 	TrackingNumber                   string                           `json:"trackingNumber"`
 	ReportingLine                    string                           `json:"reportingLine"`
 	HasPerformanceAppraisal          bool                             `json:"hasPerformanceAppraisal"`
@@ -49,10 +49,10 @@ type ComplainceLeadershipAndOversightRequest struct {
 	HasSeniorManagementAccess        bool                             `json:"hasSeniorManagementAccess"`
 	SeniorManagementMeetingFrequency string                           `json:"seniorManagementMeetingFrequency"`
 	AllocatedResources               string                           `json:"allocatedResources"`
-	TeamMembers                      []ComplainceDpoTeamMemberRequest `json:"teamMembers"`
+	TeamMembers                      []ComplianceDpoTeamMemberRequest `json:"teamMembers"`
 }
 
-func (r *ComplainceLeadershipAndOversightRequest) Validate() error {
+func (r *ComplianceLeadershipAndOversightRequest) Validate() error {
 	if strings.TrimSpace(r.ReportingLine) == "" {
 		return fmt.Errorf("reportingLine must not be empty")
 	}
@@ -81,7 +81,7 @@ func (r *ComplainceLeadershipAndOversightRequest) Validate() error {
 	return nil
 }
 
-type ComplaincePolicy struct {
+type CompliancePolicy struct {
 	PolicyTitle        string   `json:"policyTitle"`
 	IsSelected         bool     `json:"isSelected"`
 	ApprovalDate       string   `json:"approvalDate"`
@@ -90,11 +90,11 @@ type ComplaincePolicy struct {
 	PolicyFileName     string   `json:"PolicyFileName"`
 	Attachments        []string `json:"attachments"`
 }
-type ComplainceNoticesPolicyProcedureRequest struct {
+type ComplianceNoticesPolicyProcedureRequest struct {
 	TrackingNumber            string             `json:"trackingNumber"`
 	PoliciesAvailableToStaff  bool               `json:"policiesAvailableToStaff"`
 	PolicyCommunicationMethod string             `json:"policyCommunicationMethod"`
-	Policies                  []ComplaincePolicy `json:"policies"`
+	Policies                  []CompliancePolicy `json:"policies"`
 }
 
 type DpoTrainingAttended struct {
@@ -118,7 +118,7 @@ type ThirdPartyTrainingConducted struct {
 	EvidencePath      string `json:"evidencePath"`
 }
 
-type ComplainceTrainingAwarenessRequest struct {
+type ComplianceTrainingAwarenessRequest struct {
 	TrackingNumber               string                        `json:"trackingNumber"`
 	PrivacyDayReport             string                        `json:"privacyDayReport"`
 	PrivacyDayReportFilename     string                        `json:"privacyDayReportFilename"`
@@ -148,7 +148,7 @@ type AttachmentRequest struct {
 	FileName string `json:"fileName"`
 }
 
-type ComplainceAttachmentsRequest struct {
+type ComplianceAttachmentsRequest struct {
 	TrackingNumber string              `json:"trackingNumber"`
 	Attachments    []AttachmentRequest `json:"attachments"`
 }

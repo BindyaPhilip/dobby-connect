@@ -1,41 +1,49 @@
 package complaints
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 )
 
+type NaturesRequest struct {
+	NatureId         string `json:"natureId"`
+	OtherDescription string `json:"otherDescription"`
+}
+
 type CreateComplaintRequest struct {
-	TrackingNumber             string `json:"trackingNumber"`
-	ComplaintTypeID            string `json:"complaintTypeId"`
-	OrganizationID             string `json:"organizationId"`
-	IsCustomer                 bool   `json:"isCustomer"`
-	ComplainedBefore           bool   `json:"complainedBefore"`
-	PreviousTrackingNumber     string `json:"PreviousTrackingNumber"`
-	PreviousCommunicationModel string `json:"PreviousCommunicationModel"`
-	PreviousContactFirstName   string `json:"previousContactFirstName"`
-	PreviousContactLastName    string `json:"PreviousContactLastName"`
-	PreviousContactEmail       string `json:"PreviousContactEmail"`
-	PreviousContactPhone       string `json:"previousContactPhone"`
-	OrganizationName           string `json:"organizationName"`
-	OrganizationEmail          string `json:"organizationEmail"`
-	OrganizationPhone          string `json:"organizationPhone"`
-	OrganizationAddress        string `json:"organizationAddress"`
+	TrackingNumber             string           `json:"trackingNumber"`
+	TypeId                     string           `json:"typeId"`
+	Natures                    []NaturesRequest `json:"natures"`
+	OrganizationID             string           `json:"organizationId"`
+	IsCustomer                 bool             `json:"isCustomer"`
+	ComplainedBefore           bool             `json:"complainedBefore"`
+	PreviousTrackingNumber     string           `json:"PreviousTrackingNumber"`
+	PreviousCommunicationModel string           `json:"PreviousCommunicationModel"`
+	PreviousContactFirstName   string           `json:"previousContactFirstName"`
+	PreviousContactLastName    string           `json:"PreviousContactLastName"`
+	PreviousContactEmail       string           `json:"PreviousContactEmail"`
+	PreviousContactPhone       string           `json:"previousContactPhone"`
+	OrganizationName           string           `json:"organizationName"`
+	OrganizationEmail          string           `json:"organizationEmail"`
+	OrganizationPhone          string           `json:"organizationPhone"`
+	OrganizationAddress        string           `json:"organizationAddress"`
 }
 
 func (r CreateComplaintRequest) Validate() error {
-	if r.ComplaintTypeID == "" {
-		return fmt.Errorf("complaint type id is required")
+	if r.TypeId == "" {
+		return fmt.Errorf("complaint type is required")
+	}
+	if len(r.Natures) < 1 {
+		return fmt.Errorf("please select atleast on nature of complaint")
 	}
 	if r.ComplainedBefore {
 		if r.PreviousCommunicationModel == "" {
 			return fmt.Errorf("previous_communication_model is required")
 		}
-		if r.PreviousContactFirstName == "" || r.PreviousContactLastName == "" {
-			return fmt.Errorf("previous contact first and last name are required")
-		}
+
 	}
 
 	if r.OrganizationID == "" {
@@ -56,18 +64,20 @@ func (r CreateComplaintRequest) Validate() error {
 }
 
 type PersonMakingComplaintRequest struct {
-	TrackingNumber string `json:"trackingNumber"`
-	FirstName      string `json:"firstName"`
-	LastName       string `json:"lastName"`
-	EmailAddress   string `json:"emailAddress"`
-	PhoneNumber    string `json:"phoneNumber"`
-	AgeBracket     string `json:"ageBracket"`
-	Gender         string `json:"gender"`
-	VillageID      string `json:"villageId"`
-	CountryID      string `json:"countryId" validate:"required"`
-	Address        string `json:"address"`
-	Street         string `json:"street"`
-	SubmissionType string `json:"submissionType"`
+	TrackingNumber      string `json:"trackingNumber"`
+	FirstName           string `json:"firstName"`
+	LastName            string `json:"lastName"`
+	EmailAddress        string `json:"emailAddress"`
+	PhoneNumber         string `json:"phoneNumber"`
+	AgeBracket          string `json:"ageBracket"`
+	Gender              string `json:"gender"`
+	VillageID           string `json:"villageId"`
+	CountryID           string `json:"countryId" validate:"required"`
+	Address             string `json:"address"`
+	Street              string `json:"street"`
+	IsIndividual        bool   `json:"isIndividual"`
+	RepresentativeName  string `json:"representativeName"`
+	LetterOfInstruction string `json:"letterOfInstruction"`
 }
 
 func (r PersonMakingComplaintRequest) Validate() error {
@@ -98,14 +108,13 @@ func (r PersonMakingComplaintRequest) Validate() error {
 	if r.Street == "" {
 		return fmt.Errorf("street is required")
 	}
-	validSubmissionTypes := map[string]bool{
-		"On my own behalf":    true,
-		"As an attorney":      true,
-		"As a guardian":       true,
-		"As a representative": true,
-	}
-	if !validSubmissionTypes[r.SubmissionType] {
-		return fmt.Errorf("invalid submissionType")
+	if !r.IsIndividual {
+		if r.RepresentativeName == "" {
+			return errors.New("representative name is required")
+		}
+		if r.LetterOfInstruction == "" {
+			return errors.New("please attach a letter of instruction")
+		}
 	}
 	return nil
 }
@@ -122,25 +131,6 @@ func (r PersonalDataAffectedRequest) Validate() error {
 
 	if len(r.DataCategories) < 1 {
 		return fmt.Errorf("dataCategories is required")
-	}
-	return nil
-}
-
-type ComplaintAttachmentRequest struct {
-	TrackingNumber string `json:"trackingNumber" validate:"required"`
-	Key            string `json:"key" validate:"required"`
-	FileName       string `json:"fileName" validate:"required"`
-}
-
-func (r ComplaintAttachmentRequest) Validate() error {
-	if r.TrackingNumber == "" {
-		return fmt.Errorf("trackingNumber is required")
-	}
-	if r.Key == "" {
-		return fmt.Errorf("key is required")
-	}
-	if r.FileName == "" {
-		return fmt.Errorf("fileName is required")
 	}
 	return nil
 }

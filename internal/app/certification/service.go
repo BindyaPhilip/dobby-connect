@@ -150,7 +150,7 @@ func (s service) GetCertification(ctx context.Context, request httpRequests.Page
 		ApplicantPlace:     item.ApplicantPlace,
 		CertificationType:  item.CertificationType,
 		RegistrationDate:   item.DateOfEffect.Format(time.DateOnly),
-		RegistrationNumber: item.PdpoRegistrationNumber,
+		RegistrationNumber: item.RegistrationNumber,
 		Sections:           sections,
 		Purpose:            item.Purpose,
 		FileName:           utils.SQLNullStringToString(item.FileName),
@@ -205,7 +205,7 @@ func (s service) FilterCertifications(ctx context.Context, userId string, reques
 		HasStatus: request.Status != "",
 		Status:    request.Status,
 		HasUserID: userId != "",
-		UserID:    utils.NullUUID(utils.StringToUUID(userId)),
+		UserID:    utils.StringToUUID(userId),
 		StartDate: startDate,
 		EndDate:   endDate,
 	})
@@ -219,7 +219,7 @@ func (s service) FilterCertifications(ctx context.Context, userId string, reques
 		HasStatus: request.Status != "",
 		Status:    request.Status,
 		HasUserID: userId != "",
-		UserID:    utils.NullUUID(utils.StringToUUID(userId)),
+		UserID:    utils.StringToUUID(userId),
 		StartDate: startDate,
 		EndDate:   endDate,
 		Limit:     limit,
@@ -302,6 +302,7 @@ func (s service) SubmitCertification(ctx context.Context, request SubmitCertific
 		Status:        utils.ApplicationStatusSubmitted,
 		Data:          data,
 		Type:          "USER",
+		UserID:        utils.NullUUID(uuid.Nil),
 		Level:         1,
 		Description:   utils.StringToNullString("Application submitted"),
 	})
@@ -343,6 +344,8 @@ func (s service) GetCertificationFees(ctx context.Context, request httpRequests.
 	if request.TrackingNumber == "" {
 		return FeesResponse{}, pkgError.ValidationError[any](fmt.Errorf("tracking number is required"), request)
 	}
+	pricing, err := s.db.GetApplicationPricingByApplicationType(ctx, db.ApplicationTypeDOCUMENTCERTIFICATION)
+	fees := utils.NumericToFloat(pricing)
 	item, err := s.db.GetCertificationByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -351,7 +354,7 @@ func (s service) GetCertificationFees(ctx context.Context, request httpRequests.
 	}
 	if item.CertificationType == db.CertificationTypeCERTIFICATEOFREGISTRATION {
 		return FeesResponse{
-			Amount: float64(25000),
+			Amount: fees,
 		}, nil
 	}
 
@@ -361,6 +364,6 @@ func (s service) GetCertificationFees(ctx context.Context, request httpRequests.
 	}
 	sectionNumbers := len(sections)
 	return FeesResponse{
-		Amount: float64(sectionNumbers * 25000),
+		Amount: float64(sectionNumbers) * fees,
 	}, nil
 }

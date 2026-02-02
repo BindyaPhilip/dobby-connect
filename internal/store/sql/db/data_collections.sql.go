@@ -33,7 +33,7 @@ VALUES (UPPER($1),
         $7,
         now(),
         now())
-RETURNING id, name, description, options, status, selection_type, created_at, updated_at, scope, position
+RETURNING id, name, description, position, scope, options, status, selection_type, created_at, updated_at
 `
 
 type CreateDataCollectionParams struct {
@@ -61,13 +61,13 @@ func (q *Queries) CreateDataCollection(ctx context.Context, arg CreateDataCollec
 		&i.ID,
 		&i.Name,
 		&i.Description,
+		&i.Position,
+		&i.Scope,
 		&i.Options,
 		&i.Status,
 		&i.SelectionType,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.Scope,
-		&i.Position,
 	)
 	return i, err
 }
@@ -84,7 +84,7 @@ func (q *Queries) DeleteDataCollectionById(ctx context.Context, id uuid.UUID) er
 }
 
 const getDataCollectionByID = `-- name: GetDataCollectionByID :one
-SELECT id, name, description, options, status, selection_type, created_at, updated_at, scope, position
+SELECT id, name, description, position, scope, options, status, selection_type, created_at, updated_at
 FROM data_collections
 WHERE id = $1::uuid
 `
@@ -96,19 +96,19 @@ func (q *Queries) GetDataCollectionByID(ctx context.Context, dollar_1 uuid.UUID)
 		&i.ID,
 		&i.Name,
 		&i.Description,
+		&i.Position,
+		&i.Scope,
 		&i.Options,
 		&i.Status,
 		&i.SelectionType,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.Scope,
-		&i.Position,
 	)
 	return i, err
 }
 
 const listDataCollections = `-- name: ListDataCollections :many
-SELECT id, name, description, options, status, selection_type, created_at, updated_at, scope, position
+SELECT id, name, description, position, scope, options, status, selection_type, created_at, updated_at
 FROM data_collections
 WHERE (NOT COALESCE($1::boolean, false)
     OR CONCAT_WS(
@@ -155,13 +155,13 @@ func (q *Queries) ListDataCollections(ctx context.Context, arg ListDataCollectio
 			&i.ID,
 			&i.Name,
 			&i.Description,
+			&i.Position,
+			&i.Scope,
 			&i.Options,
 			&i.Status,
 			&i.SelectionType,
 			&i.CreatedAt,
 			&i.UpdatedAt,
-			&i.Scope,
-			&i.Position,
 		); err != nil {
 			return nil, err
 		}
@@ -184,7 +184,7 @@ SET name          = UPPER($2),
     scope=$7,
     selection_type=$8
 WHERE id = $1
-RETURNING id, name, description, options, status, selection_type, created_at, updated_at, scope, position
+RETURNING id, name, description, position, scope, options, status, selection_type, created_at, updated_at
 `
 
 type UpdateDataCollectionParams struct {
@@ -214,13 +214,13 @@ func (q *Queries) UpdateDataCollection(ctx context.Context, arg UpdateDataCollec
 		&i.ID,
 		&i.Name,
 		&i.Description,
+		&i.Position,
+		&i.Scope,
 		&i.Options,
 		&i.Status,
 		&i.SelectionType,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.Scope,
-		&i.Position,
 	)
 	return i, err
 }
@@ -229,7 +229,7 @@ const updateDataCollectionStatusById = `-- name: UpdateDataCollectionStatusById 
 UPDATE data_collections
 SET status=$2
 WHERE id = $1
-RETURNING id, name, description, options, status, selection_type, created_at, updated_at, scope, position
+RETURNING id, name, description, position, scope, options, status, selection_type, created_at, updated_at
 `
 
 type UpdateDataCollectionStatusByIdParams struct {
@@ -244,13 +244,13 @@ func (q *Queries) UpdateDataCollectionStatusById(ctx context.Context, arg Update
 		&i.ID,
 		&i.Name,
 		&i.Description,
+		&i.Position,
+		&i.Scope,
 		&i.Options,
 		&i.Status,
 		&i.SelectionType,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.Scope,
-		&i.Position,
 	)
 	return i, err
 }

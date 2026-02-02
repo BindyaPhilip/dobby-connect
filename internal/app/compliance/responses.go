@@ -11,25 +11,25 @@ type ApiResponse struct {
 	Data    interface{} `json:"data"`
 }
 
-type ComplainceInitResponse struct {
+type ComplianceInitResponse struct {
 	ReportMonth int64  `json:"reportMonth"`
 	ReportYear  string `json:"reportYear"`
 	Overview    string `json:"overview"`
 }
 
-type ComplaincePdpoRegistrationResponse struct {
+type CompliancePdpoRegistrationResponse struct {
 	StartDate   string         `json:"startDate"`
 	ExpiryDate  string         `json:"endDate"`
 	ChangesMade map[string]any `json:"changesMade"`
 }
 
-type ComplainceDpoTeamMemberResponse struct {
+type ComplianceDpoTeamMemberResponse struct {
 	ID       uuid.UUID `json:"id"`
 	Name     string    `json:"name"`
 	Position string    `json:"position"`
 }
 
-type ComplainceLeadershipAndOversightResponse struct {
+type ComplianceLeadershipAndOversightResponse struct {
 	ReportingLine                    string                            `json:"reportingLine"`
 	HasSeniorManagementAccess        bool                              `json:"hasSeniorManagementAccess"`
 	HasPerformanceAppraisal          bool                              `json:"hasPerformanceAppraisal"`
@@ -38,16 +38,16 @@ type ComplainceLeadershipAndOversightResponse struct {
 	JobDescriptionFilename           string                            `json:"jobDescriptionFilename"`
 	SeniorManagementMeetingFrequency string                            `json:"seniorManagementMeetingFrequency"`
 	AllocatedResources               string                            `json:"allocatedResources"`
-	TeamMembers                      []ComplainceDpoTeamMemberResponse `json:"teamMembers"`
+	TeamMembers                      []ComplianceDpoTeamMemberResponse `json:"teamMembers"`
 }
 
-type ComplainceNoticesPolicyProcedureResponse struct {
+type ComplianceNoticesPolicyProcedureResponse struct {
 	PoliciesAvailableToStaff  bool               `json:"policiesAvailableToStaff"`
 	PolicyCommunicationMethod string             `json:"policyCommunicationMethod"`
-	Policies                  []ComplaincePolicy `json:"policies"`
+	Policies                  []CompliancePolicy `json:"policies"`
 }
 
-type ComplainceTrainingAwarenessResponse struct {
+type ComplianceTrainingAwarenessResponse struct {
 	PrivacyDayReport             string                        `json:"privacyDayReport"`
 	PrivacyDayReportFilename     string                        `json:"privacyDayReportFilename"`
 	TrainingsAttended            []DpoTrainingAttended         `json:"trainingsAttended"`
@@ -75,7 +75,7 @@ type AttachmentResponse struct {
 	FileName string `json:"fileName"`
 }
 
-type ComplainceAttachmentsResponse struct {
+type ComplianceAttachmentsResponse struct {
 	Attachments []AttachmentResponse `json:"attachments" validate:"required"`
 }
 

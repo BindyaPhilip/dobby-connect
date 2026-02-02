@@ -147,7 +147,7 @@ func (s service) SaveRequirements(ctx context.Context, request AssessmentRequire
 		if err != nil {
 			return "", pkgError.SQLError[any](err, nil)
 		}
-		registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+		registry, err := s.db.GetRegistryEntityByUserId(ctx, user.ID())
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
@@ -320,7 +320,7 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 		ApplicationID: app.ID,
 		Status:        utils.ApplicationStatusSubmitted,
 		Type:          "USER",
-		UserID:        app.UserID.UUID,
+		UserID:        app.UserID,
 		Data:          data,
 		Level:         1,
 	}); err != nil {

@@ -13,7 +13,7 @@ import (
 )
 
 const addAuditCategory = `-- name: AddAuditCategory :one
-INSERT INTO complaince_audit_categories (
+INSERT INTO compliance_audit_categories (
     audits_id, category_type, category_name, number_of_audits, implementation_percentage, audit_document_path
 ) VALUES (
              $1, $2, $3, $4, $5, $6
@@ -30,7 +30,7 @@ type AddAuditCategoryParams struct {
 }
 
 // Audit Categories
-func (q *Queries) AddAuditCategory(ctx context.Context, arg AddAuditCategoryParams) (ComplainceAuditCategory, error) {
+func (q *Queries) AddAuditCategory(ctx context.Context, arg AddAuditCategoryParams) (ComplianceAuditCategory, error) {
 	row := q.db.QueryRow(ctx, addAuditCategory,
 		arg.AuditsID,
 		arg.CategoryType,
@@ -39,7 +39,7 @@ func (q *Queries) AddAuditCategory(ctx context.Context, arg AddAuditCategoryPara
 		arg.ImplementationPercentage,
 		arg.AuditDocumentPath,
 	)
-	var i ComplainceAuditCategory
+	var i ComplianceAuditCategory
 	err := row.Scan(
 		&i.AuditsID,
 		&i.CategoryType,
@@ -52,7 +52,7 @@ func (q *Queries) AddAuditCategory(ctx context.Context, arg AddAuditCategoryPara
 }
 
 const deleteAllAuditCategories = `-- name: DeleteAllAuditCategories :exec
-DELETE FROM complaince_audit_categories
+DELETE FROM compliance_audit_categories
 WHERE audits_id = $1
 `
 
@@ -62,7 +62,7 @@ func (q *Queries) DeleteAllAuditCategories(ctx context.Context, auditsID uuid.UU
 }
 
 const deleteAuditCategory = `-- name: DeleteAuditCategory :exec
-DELETE FROM complaince_audit_categories
+DELETE FROM compliance_audit_categories
 WHERE audits_id = $1 AND category_type = $2 AND category_name = $3
 `
 
@@ -78,7 +78,7 @@ func (q *Queries) DeleteAuditCategory(ctx context.Context, arg DeleteAuditCatego
 }
 
 const deleteComplianceAudit = `-- name: DeleteComplianceAudit :exec
-DELETE FROM complaince_audits
+DELETE FROM compliance_audits
 WHERE id = $1
 `
 
@@ -88,19 +88,19 @@ func (q *Queries) DeleteComplianceAudit(ctx context.Context, id uuid.UUID) error
 }
 
 const getAuditCategoriesByAuditID = `-- name: GetAuditCategoriesByAuditID :many
-SELECT audits_id, category_type, category_name, number_of_audits, implementation_percentage, audit_document_path FROM complaince_audit_categories
+SELECT audits_id, category_type, category_name, number_of_audits, implementation_percentage, audit_document_path FROM compliance_audit_categories
 WHERE audits_id = $1
 `
 
-func (q *Queries) GetAuditCategoriesByAuditID(ctx context.Context, auditsID uuid.UUID) ([]ComplainceAuditCategory, error) {
+func (q *Queries) GetAuditCategoriesByAuditID(ctx context.Context, auditsID uuid.UUID) ([]ComplianceAuditCategory, error) {
 	rows, err := q.db.Query(ctx, getAuditCategoriesByAuditID, auditsID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ComplainceAuditCategory
+	var items []ComplianceAuditCategory
 	for rows.Next() {
-		var i ComplainceAuditCategory
+		var i ComplianceAuditCategory
 		if err := rows.Scan(
 			&i.AuditsID,
 			&i.CategoryType,
@@ -120,7 +120,7 @@ func (q *Queries) GetAuditCategoriesByAuditID(ctx context.Context, auditsID uuid
 }
 
 const getAuditCategoriesByType = `-- name: GetAuditCategoriesByType :many
-SELECT audits_id, category_type, category_name, number_of_audits, implementation_percentage, audit_document_path FROM complaince_audit_categories
+SELECT audits_id, category_type, category_name, number_of_audits, implementation_percentage, audit_document_path FROM compliance_audit_categories
 WHERE audits_id = $1 AND category_type = $2
 `
 
@@ -129,15 +129,15 @@ type GetAuditCategoriesByTypeParams struct {
 	CategoryType AuditCategoryTypeEnum `json:"categoryType"`
 }
 
-func (q *Queries) GetAuditCategoriesByType(ctx context.Context, arg GetAuditCategoriesByTypeParams) ([]ComplainceAuditCategory, error) {
+func (q *Queries) GetAuditCategoriesByType(ctx context.Context, arg GetAuditCategoriesByTypeParams) ([]ComplianceAuditCategory, error) {
 	rows, err := q.db.Query(ctx, getAuditCategoriesByType, arg.AuditsID, arg.CategoryType)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ComplainceAuditCategory
+	var items []ComplianceAuditCategory
 	for rows.Next() {
-		var i ComplainceAuditCategory
+		var i ComplianceAuditCategory
 		if err := rows.Scan(
 			&i.AuditsID,
 			&i.CategoryType,
@@ -157,16 +157,16 @@ func (q *Queries) GetAuditCategoriesByType(ctx context.Context, arg GetAuditCate
 }
 
 const getComplianceAuditByComplianceID = `-- name: GetComplianceAuditByComplianceID :one
-SELECT id, complaince_id, conducted_audits, key_findings_summary, implemented_measures FROM complaince_audits
-WHERE complaince_id = $1
+SELECT id, compliance_id, conducted_audits, key_findings_summary, implemented_measures FROM compliance_audits
+WHERE compliance_id = $1
 `
 
-func (q *Queries) GetComplianceAuditByComplianceID(ctx context.Context, complainceID uuid.UUID) (ComplainceAudit, error) {
-	row := q.db.QueryRow(ctx, getComplianceAuditByComplianceID, complainceID)
-	var i ComplainceAudit
+func (q *Queries) GetComplianceAuditByComplianceID(ctx context.Context, complianceID uuid.UUID) (ComplianceAudit, error) {
+	row := q.db.QueryRow(ctx, getComplianceAuditByComplianceID, complianceID)
+	var i ComplianceAudit
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.ConductedAudits,
 		&i.KeyFindingsSummary,
 		&i.ImplementedMeasures,
@@ -175,16 +175,16 @@ func (q *Queries) GetComplianceAuditByComplianceID(ctx context.Context, complain
 }
 
 const getComplianceAuditByID = `-- name: GetComplianceAuditByID :one
-SELECT id, complaince_id, conducted_audits, key_findings_summary, implemented_measures FROM complaince_audits
+SELECT id, compliance_id, conducted_audits, key_findings_summary, implemented_measures FROM compliance_audits
 WHERE id = $1
 `
 
-func (q *Queries) GetComplianceAuditByID(ctx context.Context, id uuid.UUID) (ComplainceAudit, error) {
+func (q *Queries) GetComplianceAuditByID(ctx context.Context, id uuid.UUID) (ComplianceAudit, error) {
 	row := q.db.QueryRow(ctx, getComplianceAuditByID, id)
-	var i ComplainceAudit
+	var i ComplianceAudit
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.ConductedAudits,
 		&i.KeyFindingsSummary,
 		&i.ImplementedMeasures,
@@ -193,38 +193,38 @@ func (q *Queries) GetComplianceAuditByID(ctx context.Context, id uuid.UUID) (Com
 }
 
 const upsertComplianceAudit = `-- name: UpsertComplianceAudit :one
-INSERT INTO complaince_audits (
-    complaince_id, conducted_audits, key_findings_summary, implemented_measures
+INSERT INTO compliance_audits (
+    compliance_id, conducted_audits, key_findings_summary, implemented_measures
 ) VALUES (
              $1, $2, $3, $4
          )
-ON CONFLICT (complaince_id)
+ON CONFLICT (compliance_id)
     DO UPDATE SET
                   conducted_audits = EXCLUDED.conducted_audits,
                   key_findings_summary = EXCLUDED.key_findings_summary,
                   implemented_measures = EXCLUDED.implemented_measures
-RETURNING id, complaince_id, conducted_audits, key_findings_summary, implemented_measures
+RETURNING id, compliance_id, conducted_audits, key_findings_summary, implemented_measures
 `
 
 type UpsertComplianceAuditParams struct {
-	ComplainceID        uuid.UUID      `json:"complainceId"`
+	ComplianceID        uuid.UUID      `json:"complianceId"`
 	ConductedAudits     bool           `json:"conductedAudits"`
 	KeyFindingsSummary  sql.NullString `json:"keyFindingsSummary"`
 	ImplementedMeasures sql.NullString `json:"implementedMeasures"`
 }
 
 // Compliance Audits
-func (q *Queries) UpsertComplianceAudit(ctx context.Context, arg UpsertComplianceAuditParams) (ComplainceAudit, error) {
+func (q *Queries) UpsertComplianceAudit(ctx context.Context, arg UpsertComplianceAuditParams) (ComplianceAudit, error) {
 	row := q.db.QueryRow(ctx, upsertComplianceAudit,
-		arg.ComplainceID,
+		arg.ComplianceID,
 		arg.ConductedAudits,
 		arg.KeyFindingsSummary,
 		arg.ImplementedMeasures,
 	)
-	var i ComplainceAudit
+	var i ComplianceAudit
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.ConductedAudits,
 		&i.KeyFindingsSummary,
 		&i.ImplementedMeasures,

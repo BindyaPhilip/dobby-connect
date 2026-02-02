@@ -16,16 +16,21 @@ SELECT b.id,
        a.status as application_status,
        b.application_id,
        b.registry_id,
+       b.gravity,
        r.name,
        r.email,
        r.street_address,
        r.phone,
        r.village_id,
+       ig.dpp_report_filename,
+       ig.dpp_comment,
+       ig.comment,
        b.created_at,
        b.updated_at
 FROM breaches b
          JOIN applications a ON b.application_id = a.id
          JOIN registry r ON b.registry_id = r.id
+         LEFT JOIN investigations ig ON b.application_id = ig.application_id
 WHERE a.tracking_number = $1;
 
 
@@ -35,6 +40,7 @@ SELECT b.id,
        a.status as application_status,
        b.application_id,
        b.registry_id,
+       b.gravity,
        r.name,
        r.email,
        r.street_address,
@@ -77,26 +83,10 @@ ON CONFLICT (breach_id)
                   updated_at                   = now();
 
 
--- name: DeleteBreachDataSubjectsByBreachID :exec
-DELETE
-FROM breach_data_subjects
-WHERE breach_id = $1;
-
 -- name: DeleteBreachDataCollectionsByBreachID :exec
 DELETE
 FROM breach_data_collections
 WHERE breach_id = $1;
-
-
--- name: CreateBreachDataSubject :exec
-INSERT INTO breach_data_subjects (breach_id,
-                                  data_collection_id,
-                                  name,
-                                  options,
-                                  created_at,
-                                  updated_at)
-VALUES ($1, $2, $3, $4, now(), now());
-
 
 -- name: CreateBreachDataCollection :exec
 INSERT INTO breach_data_collections (breach_id,
@@ -107,18 +97,6 @@ INSERT INTO breach_data_collections (breach_id,
                                      updated_at)
 VALUES ($1, $2, $3, $4, now(), now());
 
-
--- name: GetBreachDataSubjectsByBreachID :many
-SELECT id,
-       breach_id,
-       data_collection_id,
-       name,
-       options,
-       created_at,
-       updated_at
-FROM breach_data_subjects
-WHERE breach_id = $1
-ORDER BY created_at ASC;
 
 -- name: GetBreachDataCollectionsByBreachID :many
 SELECT id,
@@ -181,15 +159,6 @@ FROM containment_recovery cr
          JOIN applications a ON b.application_id = a.id
 WHERE a.tracking_number = $1;
 
--- name: GetConsequenceScales :many
-SELECT id,
-       value,
-       name,
-       description,
-       created_at
-FROM breach_consequence_scales
-ORDER BY value ASC;
-
 
 -- name: CreateBreachConsequence :one
 INSERT INTO breach_consequences (breach_id, consequence_type_id, notes)
@@ -206,8 +175,8 @@ WHERE breach_id = $1;
 SELECT bc.id,
        bc.breach_id,
        bc.consequence_type_id,
-       ctype.name        AS consequence_type_name,
        ctype.description AS consequence_type_description,
+       ctype.type AS consequence_type_type,
        bc.notes,
        bc.created_at,
        bc.updated_at
@@ -219,8 +188,8 @@ WHERE a.tracking_number = $1
 ORDER BY bc.created_at;
 
 -- name: CreateBreachPotentialHarm :one
-INSERT INTO breach_potential_harms (breach_id, harm_id, submitted_by_first_name, submitted_by_last_name, created_at)
-VALUES ($1, $2, $3, $4, now())
+INSERT INTO breach_potential_harms (breach_id, harm_id,scale, submitted_by_first_name, submitted_by_last_name, created_at)
+VALUES ($1, $2, $3, $4,$5, now())
 RETURNING *;
 
 
@@ -254,41 +223,39 @@ FROM breach_potential_harms bph
          JOIN applications a ON b.application_id = a.id
 WHERE a.tracking_number = $1;
 
-
--- name: UpsertBreachAttachment :exec
-INSERT INTO breach_attachments (breach_id, key, file_name)
-VALUES ($1, $2, $3)
-ON CONFLICT (breach_id, key) DO UPDATE
-    SET file_name  = EXCLUDED.file_name,
-        updated_at = NOW();
-
--- name: GetBreachAttachmentsByBreachID :many
-SELECT id,
-       breach_id,
-       key,
-       file_name,
-       created_at,
-       updated_at
-FROM breach_attachments
-WHERE breach_id = $1
-ORDER BY created_at ASC;
+-- name: UpdateBreachGravityById :one
+UPDATE breaches
+SET gravity =
+        $2
+            + COALESCE(
+                (SELECT AVG(bh.scale)
+                 FROM breach_potential_harms bh
+                 WHERE bh.breach_id = breaches.id),
+                0
+              )
+WHERE breaches.id = $1
+RETURNING *;
 
 -- name: GetPotentialHarms :many
-SELECT id,
-       name,
-       description,
-       created_at
+SELECT *
 FROM potential_harms
-ORDER BY created_at ASC;
+ORDER BY created_at;
+
+-- name: GetPotentialHarmById :one
+SELECT *
+FROM potential_harms
+WHERE id = $1;
 
 -- name: GetBreachConsequenceTypes :many
-SELECT id,
-       name,
-       description,
-       created_at
+SELECT *
 FROM breach_consequence_types
-ORDER BY created_at ASC;
+ORDER BY created_at;
 
+
+-- name: GetBreachConsequenceTypeById :one
+SELECT *
+FROM breach_consequence_types
+WHERE id= $1;
 
 -- name: ListBreaches :many
 SELECT b.*,
@@ -354,5 +321,67 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          a.user_id = @user_id
          ))
     )
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR b.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR b.created_at <= @end_date::timestamp);
+
+-- name: ListBreachesUnderInvestigation :many
+SELECT b.*,
+       r.name,
+       r.email,
+       r.street_address,
+       r.phone,
+       r.village_id,
+       a.id                           AS application_id,
+       get_application_handlers(a.id) AS handlers,
+       a.tracking_number,
+       ig.comment,
+       ig.dpp_comment,
+       ig.dpp_report_filename,
+       a.status                       AS application_status,
+       a.created_at                   AS application_created_at,
+       a.updated_at                   AS application_updated_at
+FROM breaches b
+         JOIN investigations ig ON ig.application_id = b.application_id
+         JOIN applications a ON a.id = b.application_id
+         JOIN registry r ON b.registry_id = r.id
+
+WHERE (NOT COALESCE(@has_search::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               r.name, r.email, r.street_address, r.phone
+       ) ILIKE '%' || @search::text || '%'
+    )
+  AND (
+    (NOT COALESCE(@has_status::boolean, false)
+        OR (
+         a.status = @status
+         ))
+    )
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR b.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR b.created_at <= @end_date::timestamp)
+ORDER BY a.created_at DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountBreachesUnderInvestigation :one
+SELECT COUNT(*) AS total
+FROM breaches b
+         JOIN investigations ig ON ig.application_id = b.application_id
+         JOIN applications a ON a.id = b.application_id
+         JOIN registry r ON b.registry_id = r.id
+WHERE (NOT COALESCE(@has_search::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               a.tracking_number,
+               r.name, r.email, r.street_address, r.phone
+       ) ILIKE '%' || @search::text || '%'
+    )
+  AND (
+    (NOT COALESCE(@has_status::boolean, false)
+        OR (
+         a.status = @status
+         ))
+    )
+
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR b.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR b.created_at <= @end_date::timestamp);

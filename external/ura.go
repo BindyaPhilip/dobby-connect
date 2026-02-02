@@ -2,316 +2,244 @@ package external
 
 import (
 	"bytes"
-	"encoding/xml"
+	"context"
+	"encoding/json"
 	"fmt"
-	"log"
+	"io"
 	"net/http"
+	"strings"
+	"time"
 
 	"github.com/govnet-pdpo/pdpo-core-api/config"
-	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpClient"
 	"go.uber.org/zap"
+	"golang.org/x/oauth2"
+	"golang.org/x/oauth2/clientcredentials"
 )
 
-type URA interface {
-	GetPRN(taxHead, amount, referenceNo, msisdn string) (*GetPRNResponse, error)
-	GetPRNStatus(prn string) (*PRNResponse, error)
-	GetTINDetails(tin string) (*TINResponse, error)
+// ─────────────────────────────────────────────────────────────────────────────
+// STRUCTS (unchanged)
+// ─────────────────────────────────────────────────────────────────────────────
+
+type TinRequest struct {
+	Tin string `json:"tin"`
 }
 
-type uraClient struct {
-	config *config.Config
+type PrnDetailsRequest struct {
+	Prn string `json:"prn"`
+}
+
+type PrnRequest struct {
+	AdditionalFees string `json:"additionalFees"`
+	Amount         string `json:"amount"`
+	AssessmentDate string `json:"assessmentDate"`
+	BuildingName   string `json:"buildingName"`
+	ContactNo      string `json:"contactNo"`
+	Email          string `json:"email"`
+	MobileNo       string `json:"mobileNo"`
+	GrossAmount    string `json:"grossAmount"`
+	NoOfForms      string `json:"noOfForms"`
+	PaymentMode    string `json:"paymentMode"`
+	PaymentType    string `json:"paymentType"`
+	ReferenceNo    string `json:"referenceNo"`
+	SRCSystem      string `json:"srcSystem"`
+	TIN            string `json:"tin"`
+	TaxHead        string `json:"taxHead"`
+	TaxPayerName   string `json:"taxPayerName"`
+	CustomerName   string `json:"customerName"`
+	District       string `json:"district"`
+	SubCounty      string `json:"subCounty"`
+	MDAName        string `json:"mdaName"`
+}
+
+type TinResponse struct {
+	TIN          string `json:"tin" xml:"TIN"`
+	TaxpayerName string `json:"taxpayerName" xml:"TaxpayerName"`
+	TaxpayerType string `json:"taxpayerType" xml:"TaxpayerType"`
+	StatusCode   string `json:"statusCode" xml:"StatusCode"`
+	StatusDesc   string `json:"statusDesc" xml:"StatusDesc"`
+	ErrorCode    string `json:"errorCode" xml:"ErrorCode"`
+	ErrorDesc    string `json:"errorDesc" xml:"ErrorDesc"`
+}
+
+type PrnResponse struct {
+	Prn               string `json:"prn"`
+	Amount            string `json:"amountPaid"`
+	PaymentBank       string `json:"paymentBank"`
+	Status            string `json:"statusCode"`
+	Error             string `json:"statusDesc"`
+	TaxHeadCode       string `json:"taxHeadCode"`
+	PaymentMode       string `json:"paymentMode"`
+	MobileNumber      string `json:"mobileNumber"`
+	TaxPayerName      string `json:"taxPayerName"`
+	TaxPayerEmail     string `json:"taxPayerEmail"`
+	ReferenceNumber   string `json:"referenceNo"`
+	TaxHeadName       string `json:"taxHeadName"`
+	Currency          string `json:"currency"`
+	DatePaid          string `json:"datePaid"`
+	PaymentExpiryDate string `json:"expiryDate"`
+	SearchCode        string `json:"searchCode"`
+	StationName       string `json:"stationName"`
+	MDAName           string `json:"mdaName"`
+	VillageName       string `json:"village"`
+}
+
+type URAService interface {
+	GetTinDetails(ctx context.Context, tin string) (TinResponse, error)
+	GetPrnDetails(ctx context.Context, prn string) (PrnResponse, error)
+	GeneratePRN(ctx context.Context, req PrnRequest) (PrnResponse, error)
+}
+
+type uraService struct {
+	httpClient  *http.Client
+	tokenSource oauth2.TokenSource
+	apiBase     string
+	logger      *zap.Logger
+}
+
+type customTokenSource struct {
+	ts     oauth2.TokenSource
+	client *http.Client
 	logger *zap.Logger
 }
 
-func NewURAClient(config *config.Config, logger *zap.Logger) URA {
-	return &uraClient{
-		config: config,
+func (s *customTokenSource) Token() (*oauth2.Token, error) {
+	tok, err := s.ts.Token()
+	if err != nil {
+		s.logger.Warn("failed to obtain URA access token", zap.Error(err))
+		return nil, fmt.Errorf("URA token request failed: %w", err)
+	}
+	return tok, nil
+}
+
+func NewURAClient(cfg *config.Config, logger *zap.Logger) URAService {
+	uraCfg := cfg.ExternalServices.URAConfig
+
+	consumerKey := uraCfg.ConsumerKey
+	consumerSecret := uraCfg.ConsumerSecret
+	authBase := uraCfg.AuthBaseUrl
+	scopesStr := uraCfg.Scopes
+	apiBase := uraCfg.ApiBaseUrl
+
+	authURL := strings.TrimRight(authBase, "/") + "/oauth2/token"
+	scopes := strings.Fields(scopesStr)
+
+	ccConfig := &clientcredentials.Config{
+		ClientID:     consumerKey,
+		ClientSecret: consumerSecret,
+		TokenURL:     authURL,
+		Scopes:       scopes,
+		AuthStyle:    oauth2.AuthStyleInHeader,
+	}
+
+	transport := &http.Transport{
+		MaxIdleConns:          100,
+		MaxIdleConnsPerHost:   20,
+		MaxConnsPerHost:       100,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
+	}
+
+	tokenClient := &http.Client{
+		Transport: transport.Clone(),
+		Timeout:   10 * time.Second,
+	}
+
+	apiClient := &http.Client{
+		Transport: transport,
+		Timeout:   30 * time.Second,
+	}
+
+	innerTS := ccConfig.TokenSource(context.Background())
+	tokenSrc := &customTokenSource{
+		ts:     innerTS,
+		client: tokenClient,
 		logger: logger,
 	}
+
+	cachedTS := oauth2.ReuseTokenSource(nil, tokenSrc)
+
+	return &uraService{
+		httpClient:  apiClient,
+		tokenSource: cachedTS,
+		apiBase:     strings.TrimRight(apiBase, "/"),
+		logger:      logger,
+	}
 }
 
-type GetPRNResponse struct {
-	XMLName xml.Name `xml:"Envelope"`
-	Text    string   `xml:",chardata"`
-	S       string   `xml:"s,attr"`
-	Body    struct {
-		Text           string `xml:",chardata"`
-		GetPRNResponse struct {
-			Text         string `xml:",chardata"`
-			Xmlns        string `xml:"xmlns,attr"`
-			GetPRNResult struct {
-				Text       string `xml:",chardata"`
-				A          string `xml:"a,attr"`
-				I          string `xml:"i,attr"`
-				ErrorCode  string `xml:"ErrorCode"`
-				ErrorDesc  string `xml:"ErrorDesc"`
-				ExpiryDate string `xml:"ExpiryDate"`
-				PRN        string `xml:"PRN"`
-				SearchCode string `xml:"SearchCode"`
-			} `xml:"GetPRNResult"`
-		} `xml:"GetPRNResponse"`
-	} `xml:"Body"`
-}
-
-type PRNResponse struct {
-	XMLName xml.Name `xml:"Envelope"`
-	Text    string   `xml:",chardata"`
-	S       string   `xml:"s,attr"`
-	Body    struct {
-		Text                   string `xml:",chardata"`
-		CheckPRNStatusResponse struct {
-			Text                 string `xml:",chardata"`
-			Xmlns                string `xml:"xmlns,attr"`
-			CheckPRNStatusResult struct {
-				Text       string `xml:",chardata"`
-				A          string `xml:"a,attr"`
-				I          string `xml:"i,attr"`
-				AmountPaid string `xml:"AmountPaid"`
-				CountyName string `xml:"CountyName"`
-				Currency   struct {
-					Text string `xml:",chardata"`
-					Nil  string `xml:"nil,attr"`
-				} `xml:"Currency"`
-				DatePaid struct {
-					Text string `xml:",chardata"`
-					Nil  string `xml:"nil,attr"`
-				} `xml:"DatePaid"`
-				DistrictName   string `xml:"DistrictName"`
-				ErrorCode      string `xml:"ErrorCode"`
-				ErrorDesc      string `xml:"ErrorDesc"`
-				FeesPerUnit    string `xml:"FeesPerUnit"`
-				InstrumentID   string `xml:"InstrumentID"`
-				LandlineNumber struct {
-					Text string `xml:",chardata"`
-					Nil  string `xml:"nil,attr"`
-				} `xml:"LandlineNumber"`
-				MDAName string `xml:"MDAName"`
-				MaxUnit struct {
-					Text string `xml:",chardata"`
-					Nil  string `xml:"nil,attr"`
-				} `xml:"MaxUnit"`
-				MinUnit      string `xml:"MinUnit"`
-				MobileNumber string `xml:"MobileNumber"`
-				NoOfUnits    string `xml:"NoOfUnits"`
-				PRN          string `xml:"PRN"`
-				PaymentBank  struct {
-					Text string `xml:",chardata"`
-					Nil  string `xml:"nil,attr"`
-				} `xml:"PaymentBank"`
-				PaymentExpiryDate string `xml:"PaymentExpiryDate"`
-				PaymentMode       struct {
-					Text string `xml:",chardata"`
-					Nil  string `xml:"nil,attr"`
-				} `xml:"PaymentMode"`
-				RealizationDate struct {
-					Text string `xml:",chardata"`
-					Nil  string `xml:"nil,attr"`
-				} `xml:"RealizationDate"`
-				ReferenceNumber string `xml:"ReferenceNumber"`
-				SearchCode      string `xml:"SearchCode"`
-				StationName     string `xml:"StationName"`
-				StatusCode      string `xml:"StatusCode"`
-				StatusDesc      string `xml:"StatusDesc"`
-				SubcountyName   struct {
-					Text string `xml:",chardata"`
-					Nil  string `xml:"nil,attr"`
-				} `xml:"SubcountyName"`
-				TIN struct {
-					Text string `xml:",chardata"`
-					Nil  string `xml:"nil,attr"`
-				} `xml:"TIN"`
-				TaxHeadCode   string `xml:"TaxHeadCode"`
-				TaxHeadName   string `xml:"TaxHeadName"`
-				TaxPayerEmail struct {
-					Text string `xml:",chardata"`
-					Nil  string `xml:"nil,attr"`
-				} `xml:"TaxPayerEmail"`
-				TaxPayerName string `xml:"TaxPayerName"`
-				VillageName  struct {
-					Text string `xml:",chardata"`
-					Nil  string `xml:"nil,attr"`
-				} `xml:"VillageName"`
-			} `xml:"CheckPRNStatusResult"`
-		} `xml:"CheckPRNStatusResponse"`
-	} `xml:"Body"`
-}
-
-type TINResponse struct {
-	XMLName xml.Name `xml:"Envelope"`
-	Text    string   `xml:",chardata"`
-	S       string   `xml:"s,attr"`
-	Body    struct {
-		Text                          string `xml:",chardata"`
-		GetClientRegistrationResponse struct {
-			Text                        string `xml:",chardata"`
-			Xmlns                       string `xml:"xmlns,attr"`
-			GetClientRegistrationResult struct {
-				Text           string `xml:",chardata"`
-				A              string `xml:"a,attr"`
-				I              string `xml:"i,attr"`
-				ContactNumber  string `xml:"ContactNumber"`
-				County         string `xml:"County"`
-				District       string `xml:"District"`
-				ErrorCode      string `xml:"ErrorCode"`
-				ErrorDesc      string `xml:"ErrorDesc"`
-				IsCustomsAgent string `xml:"IsCustomsAgent"`
-				IsLicenseValid struct {
-					Text string `xml:",chardata"`
-					Nil  string `xml:"nil,attr"`
-				} `xml:"IsLicenseValid"`
-				LicenseNumber struct {
-					Text string `xml:",chardata"`
-					Nil  string `xml:"nil,attr"`
-				} `xml:"LicenseNumber"`
-				MobileNumber       string `xml:"MobileNumber"`
-				PostalAddress      string `xml:"PostalAddress"`
-				RegistrationStatus string `xml:"RegistrationStatus"`
-				SubCounty          string `xml:"SubCounty"`
-				TIN                string `xml:"TIN"`
-				TaxPayerEmail      string `xml:"TaxPayerEmail"`
-				TaxPayerName       string `xml:"TaxPayerName"`
-				TelephoneNumber    string `xml:"TelephoneNumber"`
-				TypeofUser         string `xml:"TypeofUser"`
-				Village            string `xml:"Village"`
-			} `xml:"GetClientRegistrationResult"`
-		} `xml:"GetClientRegistrationResponse"`
-	} `xml:"Body"`
-}
-
-// GetPRN generates a new prn from URA.
-func (u *uraClient) GetPRN(taxHead, amount, referenceNo, msisdn string) (*GetPRNResponse, error) {
-	//	crypto := crypto.Crypto{}
-	//	encryptedCredentials, err := crypto.Encrypt(fmt.Sprintf("%s%s", u.config.URAUsername, u.config.URAPassword), u.config.URACertificate)
-	//	if err != nil {
-	//		return nil, fmt.Errorf("error encrypting credentials %v", err)
-	//	}
-	//	signedCredentials, err := crypto.SignData(encryptedCredentials, u.config.URAMDACertificate)
-	//	if err != nil {
-	//		return nil, fmt.Errorf("error signing encrypted credentials %v", err)
-	//	}
-	bt := []byte(fmt.Sprintf(`
-  <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tem="http://tempuri.org/" xmlns:urap="http://schemas.datacontract.org/2004/07/URAPaymentGateway.DataContracts">
-   <soapenv:Header/>
-   <soapenv:Body>
-      <tem:GetPRN>
-         <tem:PRNRequest>
-            <urap:Amount>%s</urap:Amount>
-            <urap:MobileNo>%s</urap:MobileNo>
-            <urap:PaymentBankCode>%s</urap:PaymentBankCode>
-            <urap:PaymentMode>%s</urap:PaymentMode>
-            <urap:PaymentType>%s</urap:PaymentType>
-            <urap:ReferenceNo>%s</urap:ReferenceNo>
-            <urap:SRCSystem>%s</urap:SRCSystem>
-            <urap:TaxHead>%s</urap:TaxHead>
-            <urap:TaxPayerBankCode>%s</urap:TaxPayerBankCode>
-            <urap:TaxPayerName>%s</urap:TaxPayerName>
-         </tem:PRNRequest>
-         <tem:concatenatedUsernamePasswordSignature>%s</tem:concatenatedUsernamePasswordSignature>
-         <tem:encryptedConcatenatedUsernamePassword>%s</tem:encryptedConcatenatedUsernamePassword>
-         <tem:userName>%s</tem:userName>
-      </tem:GetPRN>
-   </soapenv:Body>
-</soapenv:Envelope>
-    `, amount, msisdn, "HFB", "CASH", "DT", referenceNo, "ETAX", taxHead, "HFB", "NFA", u.config.ExternalServices.URAConfig.Signature, u.config.ExternalServices.URAConfig.Password, u.config.ExternalServices.URAConfig.Username))
-
-	httpClient := httpClient.NewHTTPClient(u.logger, "URA")
-	var headers []map[string]string
-	headers = append(headers, map[string]string{
-		"Content-Type": "text/xml",
-		"SOAPAction":   "http://tempuri.org/IPaymentService/GetPRN",
-	})
-	response, err := httpClient.SendRequest(http.MethodPost, headers, u.config.ExternalServices.URAConfig.BaseURL, bytes.NewBuffer(bt))
+// doJSONPost centralizes all POST + auth + JSON handling
+func (c *uraService) doJSONPost(ctx context.Context, path string, reqBody any, respBody any) error {
+	token, err := c.tokenSource.Token()
 	if err != nil {
-		return nil, err
+		return fmt.Errorf("get bearer token: %w", err)
 	}
-	var resp GetPRNResponse
-	if err := xml.Unmarshal(response, &resp); err != nil {
-		log.Print("error reading response", err.Error())
-		return nil, err
+
+	bodyBytes, err := json.Marshal(reqBody)
+	if err != nil {
+		return fmt.Errorf("marshal request body: %w", err)
 	}
-	return &resp, nil
+
+	urlStr := c.apiBase + path
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, urlStr, bytes.NewReader(bodyBytes))
+	if err != nil {
+		return fmt.Errorf("create http request: %w", err)
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token.AccessToken)
+
+	c.logger.Debug("URA API request",
+		zap.String("url", urlStr),
+		zap.String("method", req.Method),
+	)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("execute request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20)) // 1MB max
+	if err != nil {
+		return fmt.Errorf("read response body: %w", err)
+	}
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		c.logger.Warn("URA API error",
+			zap.Int("status", resp.StatusCode),
+			zap.String("body", string(body)),
+		)
+		return fmt.Errorf("URA API returned %d: %s", resp.StatusCode, string(body))
+	}
+
+	if err := json.Unmarshal(body, respBody); err != nil {
+		return fmt.Errorf("unmarshal response: %w - body: %s", err, string(body))
+	}
+
+	return nil
 }
 
-// GetPRNStatus generates a new prn from URA.
-func (u *uraClient) GetPRNStatus(prn string) (*PRNResponse, error) {
-	//	crypto := crypto.Crypto{}
-	//	encryptedCredentials, err := crypto.Encrypt(fmt.Sprintf("%s%s", u.config.URAUsername, u.config.URAPassword), u.config.URACertificate)
-	//	if err != nil {
-	//		return nil, fmt.Errorf("error encrypting credentials %v", err)
-	//	}
-	//	signedCredentials, err := crypto.SignData(encryptedCredentials, u.config.URAMDACertificate)
-	//	if err != nil {
-	//		return nil, fmt.Errorf("error signing encrypted credentials %v", err)
-	//	}
-	bt := []byte(fmt.Sprintf(`
-  <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tem="http://tempuri.org/" xmlns:urap="http://schemas.datacontract.org/2004/07/URAPaymentGateway.DataContracts">
-   <soapenv:Header/>
-   <soapenv:Body>
-      <tem:CheckPRNStatus>
-          <tem:strPRN>%s</tem:strPRN>
-         <tem:concatenatedUsernamePasswordSignature>%s</tem:concatenatedUsernamePasswordSignature>
-         <tem:encryptedConcatenatedUsernamePassword>%s</tem:encryptedConcatenatedUsernamePassword>
-         <tem:userName>%s</tem:userName>
-      </tem:CheckPRNStatus>
-   </soapenv:Body>
-</soapenv:Envelope>
-    `, prn, u.config.ExternalServices.URAConfig.Signature, u.config.ExternalServices.URAConfig.Password, u.config.ExternalServices.URAConfig.Username))
-	httpClient := httpClient.NewHTTPClient(u.logger, "URA")
-	var headers []map[string]string
-	headers = append(headers, map[string]string{
-		"Content-Type": "text/xml",
-		"SOAPAction":   "http://tempuri.org/IPaymentService/CheckPRNStatus",
-	})
-	response, err := httpClient.SendRequest(http.MethodPost, headers, u.config.ExternalServices.URAConfig.BaseURL, bytes.NewBuffer(bt))
-	if err != nil {
-		return nil, err
-	}
-	var resp PRNResponse
-	if err := xml.Unmarshal(response, &resp); err != nil {
-		log.Print("error reading response", err.Error())
-		return nil, err
-	}
-	return &resp, nil
+// ─────────────────────────────────────────────────────────────────────────────
+// PUBLIC METHODS
+// ─────────────────────────────────────────────────────────────────────────────
+
+func (c *uraService) GetTinDetails(ctx context.Context, tin string) (TinResponse, error) {
+	var resp TinResponse
+	req := TinRequest{Tin: tin}
+	err := c.doJSONPost(ctx, "/partner-service/2.0.0/mda-services/get-tin-details", req, &resp)
+	return resp, err
 }
 
-// GetPRNStatus generates a new prn from URA.
-func (u *uraClient) GetTINDetails(tin string) (*TINResponse, error) {
-	//	crypto := crypto.Crypto{}
-	//	encryptedCredentials, err := crypto.Encrypt(fmt.Sprintf("%s%s", u.config.URAUsername, u.config.URAPassword), u.config.URACertificate)
-	//	if err != nil {
-	//		return nil, fmt.Errorf("error encrypting credentials %v", err)
-	//	}
-	//	signedCredentials, err := crypto.SignData(encryptedCredentials, u.config.URAMDACertificate)
-	//	if err != nil {
-	//		return nil, fmt.Errorf("error signing encrypted credentials %v", err)
-	//	}
-	bt := []byte(fmt.Sprintf(`
-    <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tem="http://tempuri.org/" xmlns:urap="http://schemas.datacontract.org/2004/07/URAPaymentGateway.DataContracts">
-<soapenv:Header/>
-<soapenv:Body>
-     <tem:GetClientRegistration>
-        <tem:TIN>%s</tem:TIN>            
-        <tem:concatenatedUsernamePasswordSignature>%s</tem:concatenatedUsernamePasswordSignature>
-        <tem:encryptedConcatenatedUsernamePassword>%s</tem:encryptedConcatenatedUsernamePassword>
-        <tem:userName>%s</tem:userName>
-    </tem:GetClientRegistration>
-</soapenv:Body>
-</soapenv:Envelope>
-    `, tin, u.config.ExternalServices.URAConfig.Signature, u.config.ExternalServices.URAConfig.Password, u.config.ExternalServices.URAConfig.Username))
-	httpClient := httpClient.NewHTTPClient(u.logger, "URA")
-	var headers []map[string]string
-	headers = append(headers, map[string]string{
-		"Content-Type": "text/xml",
-		"SOAPAction":   "http://tempuri.org/IPaymentService/GetClientRegistration",
-	})
-	response, err := httpClient.SendRequest(http.MethodPost, headers, u.config.ExternalServices.URAConfig.BaseURL, bytes.NewBuffer(bt))
-	if err != nil {
-		return nil, err
-	}
-	var resp TINResponse
-	if err := xml.Unmarshal(response, &resp); err != nil {
-		log.Print("error reading response", err.Error())
-		return nil, err
-	}
-	return &resp, nil
+func (c *uraService) GetPrnDetails(ctx context.Context, prn string) (PrnResponse, error) {
+	var resp PrnResponse
+	req := PrnDetailsRequest{Prn: prn}
+	err := c.doJSONPost(ctx, "/partner-service/2.0.0/prn-services/get-prn-details", req, &resp)
+	return resp, err
+}
+
+func (c *uraService) GeneratePRN(ctx context.Context, req PrnRequest) (PrnResponse, error) {
+	var resp PrnResponse
+	err := c.doJSONPost(ctx, "/partner-service/2.0.0/prn-services/generate-prn", req, &resp)
+	return resp, err
 }

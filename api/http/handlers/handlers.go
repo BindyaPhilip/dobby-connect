@@ -11,6 +11,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 	applicationqueue "github.com/govnet-pdpo/pdpo-core-api/internal/app/application_queue"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
+	audit "github.com/govnet-pdpo/pdpo-core-api/internal/app/audits"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/breach"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/certification"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/complaints"
@@ -20,6 +21,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/deregistration"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/dpia"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/information_centers"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/investigations"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/news"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/payments"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/registration"
@@ -35,7 +37,7 @@ import (
 type Handler struct {
 	RegistrationService       registration.RegistrationServiceImpl
 	ConfigurationsService     configurations.ServiceImp
-	ComplainceService         compliance.ComplainceServiceImpl
+	ComplianceService         compliance.ComplianceServiceImpl
 	PaymentsService           payments.PaymentServiceImpl
 	RegistryService           registry.RegistryServiceImpl
 	InformationCenterService  information_centers.ServiceImp
@@ -53,6 +55,8 @@ type Handler struct {
 	DpiaService               dpia.DpiaServiceImpl
 	DashboardService          dashboard.DashboardServiceImp
 	AdequacyAssessmentService adequacy_assessment.AdequacyAssessmentServiceImpl
+	AuditService              audit.AuditServiceImpl
+	InvestigationService      investigations.InvestigationServiceImpl
 }
 
 func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
@@ -61,37 +65,40 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 	applicationService := application.NewApplicationServiceImpl(db, config)
 	addressService := addresses.NewAddressServiceImpl(db, config)
 	attachmentService := attachments.NewAttachmentServiceImpl(db, config)
+	uraService := external.NewURAClient(config, logger)
 
 	handler := &Handler{
 		ApplicationService:        applicationService,
 		RegistryService:           registry.NewRegistryServiceImpl(db, config, logger, applicationService),
-		ComplainceService:         compliance.NewComplainceServiceImpl(db, config, applicationService, docfy, notify),
+		ComplianceService:         compliance.NewComplianceServiceImpl(db, config, applicationService, docfy, notify),
 		RegistrationService:       registration.NewRegistrationServiceImpl(db, config, applicationService, addressService, attachmentService, docfy),
 		ConfigurationsService:     configurations.NewConfigurationsServiceImpl(db, config),
-		PaymentsService:           payments.NewPaymentServiceImpl(db, config, logger),
+		PaymentsService:           payments.NewPaymentServiceImpl(db, config, uraService, logger),
 		UserService:               user.NewUserServiceImpl(db, config),
 		InformationCenterService:  information_centers.NewInformationCentersServiceImpl(db, config),
 		NewsService:               news.NewNewsServiceImpl(db, config),
 		AccountService:            accounts.NewAccountServiceImpl(db, config),
 		TrackingService:           tracking.NewTrackingServiceImpl(db, config, logger),
 		ApplicationQueueService:   applicationqueue.NewApplicationQueueServiceServiceImpl(db, config, docfy, notify),
-		ComplaintService:          complaints.NewComplaintsServiceImpl(db, config, addressService, applicationService, docfy, notify),
-		BreachService:             breach.NewBreachServiceImpl(db, config, docfy, notify, applicationService),
+		ComplaintService:          complaints.NewComplaintsServiceImpl(db, config, addressService, applicationService, docfy, notify, attachmentService),
+		BreachService:             breach.NewBreachServiceImpl(db, config, docfy, notify, applicationService, attachmentService),
 		RemedialActionPlanService: remedial_action.NewRemedialActionPlanServiceImpl(db, config, applicationService, docfy, notify),
 		DeRegistrationService:     deregistration.NewDeRegistrationServiceImpl(db, config, applicationService, docfy, notify),
 		CertificationService:      certification.NewCertificationServiceImpl(db, config, applicationService, docfy, notify),
 		DpiaService:               dpia.NewDpiaServiceImpl(db, config, applicationService, attachmentService),
 		DashboardService:          dashboard.NewDashboardServiceImpl(db, config),
+		AuditService:              audit.NewAuditServiceImpl(db, config, applicationService, docfy, notify),
 		AdequacyAssessmentService: adequacy_assessment.NewAdequacyAssessmentServiceImpl(db, config, applicationService, attachmentService),
+		InvestigationService:      investigations.NewInvestigationServiceImpl(db, config),
 	}
-	handler._initRoutines(db, logger, config)
+	handler._initRoutines(db, logger, config, handler.PaymentsService)
 	handler._initRoutes(router, _transport, authorize)
 }
 
 func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
 	// init routes
 	application.InitializeRoutes(router, h.ApplicationService, _transport, authorize)
-	compliance.InitializeRoutes(router, h.ComplainceService, _transport, authorize)
+	compliance.InitializeRoutes(router, h.ComplianceService, _transport, authorize)
 	dashboard.InitializeRoutes(router, h.DashboardService, _transport, authorize)
 	registration.InitializeRoutes(router, h.RegistrationService, _transport, authorize)
 	configurations.InitializeRoutes(router, h.ConfigurationsService, _transport, authorize)
@@ -110,10 +117,11 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	certification.InitializeRoutes(router, h.CertificationService, _transport, authorize)
 	dpia.InitializeRoutes(router, h.DpiaService, _transport, authorize)
 	adequacy_assessment.InitializeRoutes(router, h.AdequacyAssessmentService, _transport, authorize)
-
+	audit.InitializeRoutes(router, h.AuditService, _transport, authorize)
+	investigations.InitializeRoutes(router, h.InvestigationService, _transport, authorize)
 }
 
-func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config) {
-	paymentsRoutine := payments.NewPaymentRoutine(db, config, logger)
+func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config, paymentService payments.PaymentServiceImpl) {
+	paymentsRoutine := payments.NewPaymentRoutine(db, config, logger, paymentService)
 	go paymentsRoutine.StartRoutines()
 }

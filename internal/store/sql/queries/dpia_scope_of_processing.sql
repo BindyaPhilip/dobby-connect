@@ -2,7 +2,7 @@
 INSERT INTO dpia_processing_scope (dpia_id,
                                    data_processing_justification,
                                    data_collection_frequency,
-                                   data_collection_procedure,
+                                   data_collection_procedures,
                                    retention_policy,
                                    retention_justification,
                                    geographical_scope_and_regulatory_impact,
@@ -14,7 +14,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now(), now())
 ON CONFLICT (dpia_id) DO UPDATE
     SET data_processing_justification           = excluded.data_processing_justification,
         data_collection_frequency               = excluded.data_collection_frequency,
-        data_collection_procedure               = excluded.data_collection_procedure,
+        data_collection_procedures               = excluded.data_collection_procedures,
         retention_policy=excluded.retention_policy,
         retention_justification=excluded.retention_justification,
         geographical_scope_and_regulatory_impact=excluded.geographical_scope_and_regulatory_impact,

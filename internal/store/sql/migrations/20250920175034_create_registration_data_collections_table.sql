@@ -6,6 +6,7 @@ CREATE TABLE registration_data_collections (
                                                data_collection_id UUID NOT NULL REFERENCES data_collections(id) ON DELETE RESTRICT ON UPDATE CASCADE,
                                                name VARCHAR(255) NOT NULL,
                                                options JSONB NOT NULL,
+                                               other_data_category TEXT,
                                                created_at TIMESTAMP NOT NULL DEFAULT now(),
                                                updated_at TIMESTAMP NOT NULL DEFAULT now(),
                                                UNIQUE (registration_id, data_collection_id)

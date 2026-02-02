@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v4"
+
 	"github.com/govnet-pdpo/pdpo-core-api/external"
 	"github.com/jackc/pgtype"
 
@@ -21,7 +23,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
-	"github.com/jackc/pgx/v4"
+
 	"github.com/pkg/errors"
 )
 
@@ -42,6 +44,7 @@ type ApplicationQueueServiceImpl interface {
 	GetQueryResponse(ctx context.Context, request httpRequests.PagedRequest) ([]QueryResponse, pkgError.Error)
 	GetLatestQueryResponse(ctx context.Context, request httpRequests.PagedRequest) (QueryResponse, pkgError.Error)
 	RespondQuery(ctx context.Context, request QueryResponseRequest) (string, pkgError.Error)
+	RespondQueryAnonymous(ctx context.Context, request QueryResponseRequest) (string, pkgError.Error)
 }
 
 func NewApplicationQueueServiceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) ApplicationQueueServiceImpl {
@@ -317,7 +320,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			return "", pkgError.ValidationError[any](errors.New("Recommendations are required while approving"), request)
 		}
 		if app.Type == db.ApplicationTypeCOMPLIANCE {
-			compliance, err := qtx.GetComplainceByTrackingNumber(ctx, app.TrackingNumber)
+			compliance, err := qtx.GetComplianceByTrackingNumber(ctx, app.TrackingNumber)
 			if err != nil {
 				if errors.Is(err, pgx.ErrNoRows) {
 					return "", pkgError.ValidationError[any](errors.New("application with tracking number not found"), app.TrackingNumber)
@@ -346,7 +349,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 				return "", pkgError.SQLError[any](fmt.Errorf("failed to create recommendation: %w", err), nil)
 			}
 		}
-	} else if app.Type == db.ApplicationTypeCOMPLAINT {
+	} else if app.Type == db.ApplicationTypeCOMPLAINT && !request.EscalateDpp {
 		complaint, err := qtx.GetComplaintByApplicationID(ctx, app.ID)
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.New("complaint not found"), request)
@@ -360,20 +363,20 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			return "", pkgError.ValidationError[ApprovalRequest](errors.New("Letter content is required for complaint approval"), request)
 		}
 	}
-
-	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-		ApplicationID: app.ID,
-		Status:        utils.ApplicationStatusApproved,
-		Type:          string(task.Type),
-		Level:         task.ApprovalLevel,
-		Data:          data,
-		UserID:        user.ID(),
-		Description:   utils.StringToNullString(request.Comment),
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to create status history"), request)
+	if !request.EscalateDpp {
+		_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+			ApplicationID: app.ID,
+			Status:        utils.ApplicationStatusApproved,
+			Type:          string(task.Type),
+			Level:         task.ApprovalLevel,
+			Data:          data,
+			UserID:        utils.NullUUID(user.ID()),
+			Description:   utils.StringToNullString(request.Comment),
+		})
+		if err != nil {
+			return "", pkgError.SQLError[any](fmt.Errorf("failed to create status history"), request)
+		}
 	}
-
 	if task.Type != db.ApplicationTaskQueueTypeDIRECTOR {
 		if task.ApprovalLevel == 1 {
 			_, err := qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
@@ -457,6 +460,11 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		if resultErr != nil {
 			return "", resultErr
 		}
+	} else if app.Type == db.ApplicationTypeAUDITS {
+		resultErr = s.approveAudit(ctx, qtx, user, app, request)
+		if resultErr != nil {
+			return "", resultErr
+		}
 	} else {
 		return "", pkgError.ValidationError[ApprovalRequest](fmt.Errorf("unknown application type %s", app.Type), request)
 	}
@@ -532,7 +540,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		Status:        utils.ApplicationStatusQueried,
 		Type:          string(task.Type),
 		Data:          utils.ByteArrayToJsonB(data),
-		UserID:        task.ToUserID.UUID,
+		UserID:        task.ToUserID,
 		Level:         task.ApprovalLevel,
 		Description:   utils.StringToNullString(request.Comment),
 	})
@@ -550,7 +558,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		phone = registration.Phone
 		notificationTemplate = external.TemplateRegistrationQueried
 	} else if app.Type == db.ApplicationTypeCOMPLIANCE {
-		compliance, err := qtx.GetComplainceByTrackingNumber(ctx, app.TrackingNumber)
+		compliance, err := qtx.GetComplianceByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
@@ -722,6 +730,9 @@ func (s service) GetLatestQueryResponse(ctx context.Context, request httpRequest
 }
 
 func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
+	if request.EscalateDpp {
+		return s.escalateToDpp(ctx, qtx, app, request)
+	}
 	signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
 	if err != nil {
 		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)
@@ -808,7 +819,7 @@ func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.U
 				"Type":               registry.Name,
 				"RegulatorName":      registry.RegulatorName,
 				"SectorOfBusiness":   registry.Classification,
-				"RegistrationNumber": registry.PdpoRegistrationNumber,
+				"RegistrationNumber": registry.RegistrationNumber,
 			},
 
 			"SignatorySignature": fmt.Sprintf(
@@ -850,8 +861,28 @@ func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.U
 	return nil
 }
 
+func (s service) escalateToDpp(ctx context.Context, qtx *db.Queries, app db.Application, request ApprovalRequest) pkgError.Error {
+	_, err := qtx.CreateInvestigation(ctx, db.CreateInvestigationParams{
+		ApplicationID: app.ID,
+		Comment:       utils.StringToNullString(request.Comment),
+	})
+	if err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("failed to create investigation"), request)
+	}
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     app.ID,
+		Status: utils.ApplicationStatusEscalatedToDpp,
+	})
+	if err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
+	}
+	return nil
+}
 func (s service) approveComplaint(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
 	// Load signature
+	if request.EscalateDpp {
+		return s.escalateToDpp(ctx, qtx, app, request)
+	}
 	signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
 	if err != nil {
 		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)
@@ -971,7 +1002,7 @@ func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user au
 	}
 
 	// Get compliance data
-	compliance, err := qtx.GetComplainceByTrackingNumber(ctx, app.TrackingNumber)
+	compliance, err := qtx.GetComplianceByTrackingNumber(ctx, app.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return pkgError.ValidationError[any](errors.New("compliance with tracking number not found"), app.TrackingNumber)
@@ -1002,7 +1033,7 @@ func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user au
 			"Address":     compliance.StreetAddress,
 			"CompanyName": compliance.Name,
 			"Date":        compliance.ApplicationCreatedAt.Format(time.DateOnly),
-			"Ref":         compliance.PdpoRegistrationNumber,
+			"Ref":         compliance.RegistrationNumber,
 		},
 		"FinancialYear":      compliance.ReportYear,
 		"OrganizationName":   compliance.Name,
@@ -1092,7 +1123,7 @@ func (s service) approveDpia(ctx context.Context, qtx *db.Queries, user auth.Use
 			"Address":     dpia.StreetAddress,
 			"CompanyName": dpia.Name,
 			"Date":        dpia.ApplicationCreatedAt.Format(time.DateOnly),
-			"Ref":         dpia.PdpoRegistrationNumber,
+			"Ref":         dpia.RegistrationNumber,
 		},
 		"OrganizationName":   dpia.Name,
 		"Sections":           recommendations,
@@ -1202,11 +1233,11 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 
 	var (
 		registryID         uuid.UUID
-		userID             uuid.NullUUID
+		userID             uuid.UUID
 		RegistrationNumber string
 	)
 	name := registration.Name.(string)
-	regNo := registration.RegistrationNumber.(string)
+
 	notificationTemplate := external.TemplateRegistrationApproved
 
 	if app.Type == db.ApplicationTypeREGISTRATION {
@@ -1215,28 +1246,28 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			return pkgError.SQLError[any](err, request) // ADD ERROR HANDLING
 		}
 		registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
-			ApplicationID:      registration.ApplicationID,
-			UserID:             utils.NullUUID(account.UserID),
-			RegistrationNumber: utils.StringToNullString(regNo),
-			Type:               registration.Type,
-			Status:             db.RegistryStatusREGISTERED,
-			Name:               name,
-			Email:              registration.Email,
-			Phone:              utils.FormatUgandanNumber(registration.Phone),
-			ClassificationID:   registration.ClassificationID.UUID,
-			PrimaryRegulatorID: registration.PrimaryRegulatorID,
-			NationalityID:      registration.NationalityID.UUID,
-			IsBanking:          registration.IsBanking,
-			VillageID:          registration.VillageID.UUID,
-			StreetAddress:      registration.StreetAddress,
-			Category:           registration.Category,
-			NatureOfBusinessID: registration.NatureOfBusinessID.UUID,
-			CommencementDate:   startDate,
-			DateOfEffect:       startDate,
+			ApplicationID:        registration.ApplicationID,
+			UserID:               account.UserID,
+			Type:                 registration.Type,
+			Status:               db.RegistryStatusREGISTERED,
+			Name:                 name,
+			Email:                registration.Email,
+			Phone:                utils.FormatUgandanNumber(registration.Phone),
+			ClassificationID:     registration.ClassificationID.UUID,
+			PrimaryRegulatorID:   registration.PrimaryRegulatorID.UUID,
+			SecondaryRegulatorID: registration.SecondaryRegulatorID,
+			NationalityID:        registration.NationalityID,
+			IsBanking:            registration.IsBanking,
+			VillageID:            registration.VillageID.UUID,
+			StreetAddress:        registration.StreetAddress,
+			Category:             registration.Category,
+			NatureOfBusinessID:   registration.NatureOfBusinessID.UUID,
+			CommencementDate:     startDate,
+			DateOfEffect:         startDate,
 		})
 		registryID = registry.ID
 		userID = registry.UserID
-		RegistrationNumber = registry.PdpoRegistrationNumber
+		RegistrationNumber = registry.RegistrationNumber
 
 		if err != nil {
 			return pkgError.SQLError[any](err, request)
@@ -1249,11 +1280,11 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		} else {
 			notificationTemplate = external.TemplateRenewalApproved
 		}
-		dbRegistry, err := qtx.GetRegistryEntityByUserId(ctx, app.UserID)
+		dbRegistry, err := qtx.GetRegistryEntityByUserId(ctx, app.UserID.UUID)
 		if err != nil {
 			return pkgError.SQLError[any](errors.New("Failed to find registry by user id"), request)
 		}
-		last, err := qtx.GetLastLicenseByRegistryID(ctx, dbRegistry.ID)
+		last, err := qtx.GetLastCertificateByRegistryID(ctx, dbRegistry.ID)
 		if err != nil {
 			return pkgError.SQLError[any](err, request)
 		}
@@ -1277,24 +1308,25 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		}
 
 		registry, err := qtx.UpdateRegistryByID(ctx, db.UpdateRegistryByIDParams{
-			ApplicationID:      app.ID,
-			Status:             db.RegistryStatusREGISTERED,
-			Name:               name,
-			Email:              registration.Email,
-			Phone:              utils.FormatUgandanNumber(registration.Phone),
-			ClassificationID:   registration.ClassificationID.UUID,
-			PrimaryRegulatorID: registration.PrimaryRegulatorID,
-			NationalityID:      registration.NationalityID.UUID,
-			IsBanking:          registration.IsBanking,
-			VillageID:          registration.VillageID.UUID,
-			StreetAddress:      registration.StreetAddress,
-			Category:           registration.Category,
-			NatureOfBusinessID: registration.NatureOfBusinessID.UUID,
-			ID:                 dbRegistry.ID,
+			ApplicationID:        app.ID,
+			Status:               db.RegistryStatusREGISTERED,
+			Name:                 name,
+			Email:                registration.Email,
+			Phone:                utils.FormatUgandanNumber(registration.Phone),
+			ClassificationID:     registration.ClassificationID.UUID,
+			PrimaryRegulatorID:   registration.PrimaryRegulatorID.UUID,
+			SecondaryRegulatorID: registration.SecondaryRegulatorID,
+			NationalityID:        registration.NationalityID,
+			IsBanking:            registration.IsBanking,
+			VillageID:            registration.VillageID.UUID,
+			StreetAddress:        registration.StreetAddress,
+			Category:             registration.Category,
+			NatureOfBusinessID:   registration.NatureOfBusinessID.UUID,
+			ID:                   dbRegistry.ID,
 		})
 		registryID = registry.ID
 		userID = registry.UserID
-		RegistrationNumber = registry.PdpoRegistrationNumber
+		RegistrationNumber = registry.RegistrationNumber
 
 		if err != nil {
 			return pkgError.SQLError[any](err, request)
@@ -1310,13 +1342,12 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		return pkgError.SQLError[any](err, request)
 	}
 	// Create license record
-	license, err := qtx.CreateLicense(ctx, db.CreateLicenseParams{
+	license, err := qtx.CreateCertificate(ctx, db.CreateCertificateParams{
 		ApplicationID: app.ID,
 		UserID:        userID,
-		LicenseNumber: utils.StringToNullString(RegistrationNumber),
 		RegistryID:    registryID,
 		IssueDate:     startDate,
-		ExpiryDate:    startDate.AddDate(1, 0, 0),
+		ExpiryDate:    startDate.AddDate(1, 0, -1),
 	})
 
 	if err != nil {
@@ -1328,7 +1359,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 	}
 
 	// Generate certificate with dynamic data
-	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "CERTIFICATE_OF_REGISTRATION", license.LicenseNumber.String, map[string]interface{}{
+	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "CERTIFICATE_OF_REGISTRATION", RegistrationNumber, map[string]interface{}{
 		"data": map[string]interface{}{
 			"img":         fmt.Sprintf("%s/storage/preview?fileName=%s", s.config.App.Docfy.BaseUrl, signature.FileName),
 			"actName":     "Data Protection and Privacy Act, 2019",
@@ -1368,14 +1399,14 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			{
 				Type:        "qr",
 				PropertyKey: fmt.Sprintf("%s/storage/preview/%s", s.config.App.Docfy.BaseUrl, newFileName),
-				Position:    "BottomCenter",
+				Position:    "TopRight",
 				Size:        5},
 		}})
 	if err != nil {
 		return pkgError.SQLError[any](err, request)
 	}
 
-	_, err = qtx.UpdateLicenseFileName(ctx, db.UpdateLicenseFileNameParams{
+	_, err = qtx.UpdateCertificateFileName(ctx, db.UpdateCertificateFileNameParams{
 		Filename: utils.StringToNullString(newFileName),
 		ID:       license.ID,
 	})
@@ -1421,7 +1452,7 @@ func (s service) approveRemedialActionPlan(ctx context.Context, qtx *db.Queries,
 		return pkgError.SQLError[any](fmt.Errorf("unable to update application status to reviewed: %w", err), request)
 	}
 
-	compliance, err := qtx.GetComplainceByID(ctx, rap.ComplianceID)
+	compliance, err := qtx.GetComplianceByID(ctx, rap.ComplianceID)
 	if err != nil {
 		return pkgError.SQLError[any](fmt.Errorf("failed to get compliance: %w", err), request)
 	}
@@ -1524,7 +1555,7 @@ func (s service) RespondQuery(ctx context.Context, request QueryResponseRequest)
 		Status:        newApplicationStatus,
 		Type:          "USER",
 		Level:         1,
-		UserID:        user.ID(),
+		UserID:        utils.NullUUID(user.ID()),
 		Data:          data,
 		Description:   utils.StringToNullString(request.Comment),
 	})
@@ -1541,9 +1572,96 @@ func (s service) RespondQuery(ctx context.Context, request QueryResponseRequest)
 
 }
 
+func (s service) RespondQueryAnonymous(ctx context.Context, request QueryResponseRequest) (string, pkgError.Error) {
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+
+	app, err := qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+	if app.Status != utils.ApplicationStatusQueried {
+		return "", pkgError.ValidationError[any](fmt.Errorf("application is not in queried status"), request)
+	}
+
+	newApplicationStatus := utils.ApplicationStatusSubmitted
+
+	var data pgtype.JSONB
+	err = data.Set(nil)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	lastStatus, err := qtx.GetLastSubmittedApplicationStatusByApplicationId(ctx, app.ID)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Failed to find last application status: "+err.Error()), request)
+	}
+	queriedTasks, err := qtx.FindQueriedTasksForApplication(ctx, db.FindQueriedTasksForApplicationParams{
+		ApplicationID: app.ID,
+		CreatedAt:     lastStatus.CreatedAt,
+	},
+	)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
+	}
+
+	for _, queried := range queriedTasks {
+		_, err = qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
+			ApplicationID: app.ID,
+			ApprovalLevel: queried.ApprovalLevel,
+			UserType:      string(queried.Type),
+		})
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New("Creating pending actions error: "+err.Error()), request)
+		}
+
+	}
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     app.ID,
+		Status: newApplicationStatus,
+	})
+
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Updating status error: "+err.Error()), request)
+	}
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: app.ID,
+		Status:        newApplicationStatus,
+		Type:          "USER",
+		Level:         1,
+		Data:          data,
+		Description:   utils.StringToNullString(request.Comment),
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Creating reg status error: "+err.Error()), request)
+	}
+
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+	}
+
+	return request.TrackingNumber, nil
+}
+
 func (s service) GetRecommendations(ctx context.Context, request httpRequests.PagedRequest) ([]Recommendation, pkgError.Error) {
 	// Get registration first and check for errors
-	compliance, err := s.db.GetComplainceByTrackingNumber(ctx, request.TrackingNumber)
+	compliance, err := s.db.GetComplianceByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return []Recommendation{}, pkgError.ValidationError[any](errors.New("application not found"), request.TrackingNumber)
@@ -1586,20 +1704,20 @@ func (s service) getRequiredManagerApprovalCount(applicationType db.ApplicationT
 		return 3
 	}
 
-	if applicationType == db.ApplicationTypeCOMPLAINT || applicationType == db.ApplicationTypeADEQUACYASSESSMENT {
+	if applicationType == db.ApplicationTypeCOMPLAINT || applicationType == db.ApplicationTypeADEQUACYASSESSMENT || applicationType == db.ApplicationTypeAUDITS {
 		return 1
 	}
 
 	return 0
 }
 
-func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicense db.GetLastLicenseByRegistryIDRow, registration db.GetRegistrationByApplicationIDRow) (utils.SectionsChangesMade, error) {
+func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastCertificate db.GetLastCertificateByRegistryIDRow, registration db.GetRegistrationByApplicationIDRow) (utils.SectionsChangesMade, error) {
 	introSection := utils.SectionChangeMade{
 		Section: "INTRODUCTION",
 		Changes: []utils.ChangeMade{},
 	}
 
-	oldRegistration, err := qtx.GetRegistrationByApplicationID(ctx, lastLicense.ApplicationID)
+	oldRegistration, err := qtx.GetRegistrationByApplicationID(ctx, lastCertificate.ApplicationID)
 	if err != nil {
 		return utils.SectionsChangesMade{}, errors.New("Failed to get registration by application id (changes)")
 	}
@@ -1952,7 +2070,10 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 		Changes: []utils.ChangeMade{},
 	}
 
-	oldDataCategories, err := qtx.GetRegistrationDataCollectionsByRegistrationID(ctx, oldRegistration.ID)
+	oldDataCategories, err := qtx.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{
+		RegistrationID: oldRegistration.ID,
+		Scope:          utils.DataCollectionScopePersonalData,
+	})
 	if err != nil {
 		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
 	}
@@ -1962,7 +2083,11 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 		oldDataCategoriesMap[oc.Name], _ = utils.JSONBToStringSlice(oc.Options)
 	}
 
-	newDataCategories, err := qtx.GetRegistrationDataCollectionsByRegistrationID(ctx, registration.ID)
+	newDataCategories, err := qtx.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{
+		RegistrationID: registration.ID,
+		Scope:          utils.DataCollectionScopePersonalData,
+	})
+
 	if err != nil {
 		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
 	}
@@ -2007,7 +2132,11 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 		Changes: []utils.ChangeMade{},
 	}
 
-	oldChildrenCategories, err := qtx.GetRegistrationChildrenDataByRegistrationID(ctx, oldRegistration.ID)
+	oldChildrenCategories, err := qtx.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{
+		RegistrationID: oldRegistration.ID,
+		Scope:          utils.DataCollectionScopeChildren,
+	})
+
 	if err != nil {
 		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
 	}
@@ -2017,7 +2146,10 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 		oldChildrenCategoriesMap[oc.Name], _ = utils.JSONBToStringSlice(oc.Options)
 	}
 
-	newChildrenCategories, err := qtx.GetRegistrationChildrenDataByRegistrationID(ctx, registration.ID)
+	newChildrenCategories, err := qtx.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{
+		RegistrationID: registration.ID,
+		Scope:          utils.DataCollectionScopeChildren,
+	})
 	if err != nil {
 		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
 	}
@@ -2055,7 +2187,10 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 		Changes: []utils.ChangeMade{},
 	}
 
-	oldSecurityMeasures, err := qtx.GetRegistrationSecurityMeasuresByRegistrationID(ctx, oldRegistration.ID)
+	oldSecurityMeasures, err := qtx.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{
+		RegistrationID: oldRegistration.ID,
+		Scope:          utils.DataCollectionScopeSecurityMeasures,
+	})
 	if err != nil {
 		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
 	}
@@ -2065,7 +2200,11 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 		oldSecurityMeasuresMap[oc.Name], _ = utils.JSONBToStringSlice(oc.Options)
 	}
 
-	newSecurityMeasures, err := qtx.GetRegistrationSecurityMeasuresByRegistrationID(ctx, registration.ID)
+	newSecurityMeasures, err := qtx.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{
+		RegistrationID: registration.ID,
+		Scope:          utils.DataCollectionScopeSecurityMeasures,
+	})
+
 	if err != nil {
 		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
 	}
@@ -2117,46 +2256,12 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 			NewValue:  newPurpose.Purpose,
 		})
 	}
-	if oldPurpose.Name != newPurpose.Name {
-		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
-			FieldName: "Name",
-			OldValue:  oldPurpose.Name,
-			NewValue:  newPurpose.Name,
-		})
-	}
-	if oldPurpose.LawForDataCollectionID != newPurpose.LawForDataCollectionID {
-		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
-			FieldName: "LawName",
-			OldValue:  oldPurpose.LawName,
-			NewValue:  newPurpose.LawName,
-		})
-	}
-	if oldPurpose.Description.String != newPurpose.Description.String {
-		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
-			FieldName: "Description",
-			OldValue:  oldPurpose.Description.String,
-			NewValue:  newPurpose.Description.String,
-		})
-	}
-	if oldPurpose.TotalRecords != newPurpose.TotalRecords {
-		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
-			FieldName: "TotalRecords",
-			OldValue:  oldPurpose.TotalRecords,
-			NewValue:  newPurpose.TotalRecords,
-		})
-	}
+
 	if oldPurpose.RetentionPeriod != newPurpose.RetentionPeriod {
 		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
 			FieldName: "RetentionPeriod",
 			OldValue:  oldPurpose.RetentionPeriod,
 			NewValue:  newPurpose.RetentionPeriod,
-		})
-	}
-	if oldPurpose.PercentageAnnualGrowth != newPurpose.PercentageAnnualGrowth {
-		dataCollectionPurposeSection.Changes = append(dataCollectionPurposeSection.Changes, utils.ChangeMade{
-			FieldName: "PercentageAnnualGrowth",
-			OldValue:  oldPurpose.PercentageAnnualGrowth,
-			NewValue:  newPurpose.PercentageAnnualGrowth,
 		})
 	}
 
@@ -2166,12 +2271,12 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastLicens
 		Changes: []utils.ChangeMade{},
 	}
 
-	oldBodies, err := qtx.ListDataDisclosureBodyAndPurposesByRegistrationID(ctx, oldRegistration.ID)
+	oldBodies, err := qtx.ListRegistrationDisclosuresByRegistrationID(ctx, oldRegistration.ID)
 	if err != nil && !strings.Contains(err.Error(), "no rows in result set") {
 		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
 	}
 
-	newBodies, err := qtx.ListDataDisclosureBodyAndPurposesByRegistrationID(ctx, registration.ID)
+	newBodies, err := qtx.ListRegistrationDisclosuresByRegistrationID(ctx, registration.ID)
 	if err != nil && !strings.Contains(err.Error(), "no rows in result set") {
 		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
 	}
@@ -2253,7 +2358,7 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 			"OrganizationName":   registry.Name,
 			"Reason":             utils.SQLNullStringToString(adq.Reason),
 			"RecipientTitle":     "UNKNOWN",
-			"ReferenceNumber":    registry.PdpoRegistrationNumber,
+			"ReferenceNumber":    registry.RegistrationNumber,
 			"RequestLetterDate":  adq.CreatedAt.Format(time.DateOnly),
 			"SignatoryName":      user.FirstName,
 			"SignatoryTitle":     "AG. NATIONAL PERSONAL DATA PROTECTION DIRECTOR",
@@ -2300,7 +2405,7 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 	}
 
 	fileKey := ""
-	license, err := s.db.GetActiveLicenseByRegistryID(ctx, certification.RegistryID)
+	license, err := s.db.GetActiveCertificateByRegistryID(ctx, certification.RegistryID)
 	if err != nil {
 		return pkgError.SQLError[any](errors.New("registry not found"), request)
 	}
@@ -2358,6 +2463,46 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 	})
 	if err != nil {
 		return pkgError.InternalError[any](err, request)
+	}
+
+	return nil
+}
+
+func (s service) approveAudit(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
+	au, err := s.db.GetAuditByTrackingNumber(ctx, app.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return pkgError.ValidationError[any](errors.New("remedial action plan not found"), app.TrackingNumber)
+
+		}
+		return pkgError.SQLError[any](fmt.Errorf("failed to get remedial action plan: %w", err), request)
+	}
+
+	// Update application status to reviewed (final approval)
+	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		ID:     app.ID,
+		Status: utils.ApplicationStatusReviewed,
+	})
+	if err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("unable to update application status to reviewed: %w", err), request)
+	}
+
+	// Send notification outside of transaction
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
+		Template: external.TemplateAuditReviewed,
+		Recipients: []external.Recipient{{
+			Name:  au.Name,
+			Email: au.Email,
+			Phone: utils.FormatUgandanNumber(au.Phone),
+		}},
+		Data: map[string]any{
+			"name":           au.Name,
+			"trackingNumber": app.TrackingNumber,
+		},
+	})
+	if err != nil {
+		// Log but don't fail the approval if notification fails
+		fmt.Printf("Failed to send notification: %v\n", err)
 	}
 
 	return nil

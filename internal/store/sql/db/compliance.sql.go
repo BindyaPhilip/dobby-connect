@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgtype"
 )
 
-const getComplainceByApplicationID = `-- name: GetComplainceByApplicationID :one
+const getComplianceByApplicationID = `-- name: GetComplianceByApplicationID :one
 SELECT c.id          AS id,
        a.id          AS application_id,
        c.registry_id AS registry_id,
@@ -23,7 +23,6 @@ SELECT c.id          AS id,
        c.overview,
        c.filename,
        c.conclusion_text,
-       r.pdpo_registration_number,
        r.registration_number,
        r.street_address,
        r.name,
@@ -32,35 +31,34 @@ SELECT c.id          AS id,
        a.status      AS application_status,
        a.created_at  AS application_created_at,
        a.updated_at  AS application_updated_at
-FROM complaince c
+FROM compliance c
          JOIN applications a ON a.id = c.application_id
          JOIN registry r ON r.id = c.registry_id
 WHERE a.id = $1::uuid
 `
 
-type GetComplainceByApplicationIDRow struct {
-	ID                     uuid.UUID       `json:"id"`
-	ApplicationID          uuid.UUID       `json:"applicationId"`
-	RegistryID             uuid.UUID       `json:"registryId"`
-	ReportMonth            int64           `json:"reportMonth"`
-	ReportYear             string          `json:"reportYear"`
-	Overview               string          `json:"overview"`
-	Filename               sql.NullString  `json:"filename"`
-	ConclusionText         sql.NullString  `json:"conclusionText"`
-	PdpoRegistrationNumber string          `json:"pdpoRegistrationNumber"`
-	RegistrationNumber     sql.NullString  `json:"registrationNumber"`
-	StreetAddress          string          `json:"streetAddress"`
-	Name                   string          `json:"name"`
-	TrackingNumber         string          `json:"trackingNumber"`
-	ApplicationType        ApplicationType `json:"applicationType"`
-	ApplicationStatus      string          `json:"applicationStatus"`
-	ApplicationCreatedAt   time.Time       `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt   time.Time       `json:"applicationUpdatedAt"`
+type GetComplianceByApplicationIDRow struct {
+	ID                   uuid.UUID       `json:"id"`
+	ApplicationID        uuid.UUID       `json:"applicationId"`
+	RegistryID           uuid.UUID       `json:"registryId"`
+	ReportMonth          int64           `json:"reportMonth"`
+	ReportYear           string          `json:"reportYear"`
+	Overview             string          `json:"overview"`
+	Filename             sql.NullString  `json:"filename"`
+	ConclusionText       sql.NullString  `json:"conclusionText"`
+	RegistrationNumber   string          `json:"registrationNumber"`
+	StreetAddress        string          `json:"streetAddress"`
+	Name                 string          `json:"name"`
+	TrackingNumber       string          `json:"trackingNumber"`
+	ApplicationType      ApplicationType `json:"applicationType"`
+	ApplicationStatus    string          `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time       `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time       `json:"applicationUpdatedAt"`
 }
 
-func (q *Queries) GetComplainceByApplicationID(ctx context.Context, dollar_1 uuid.UUID) (GetComplainceByApplicationIDRow, error) {
-	row := q.db.QueryRow(ctx, getComplainceByApplicationID, dollar_1)
-	var i GetComplainceByApplicationIDRow
+func (q *Queries) GetComplianceByApplicationID(ctx context.Context, dollar_1 uuid.UUID) (GetComplianceByApplicationIDRow, error) {
+	row := q.db.QueryRow(ctx, getComplianceByApplicationID, dollar_1)
+	var i GetComplianceByApplicationIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
@@ -70,7 +68,6 @@ func (q *Queries) GetComplainceByApplicationID(ctx context.Context, dollar_1 uui
 		&i.Overview,
 		&i.Filename,
 		&i.ConclusionText,
-		&i.PdpoRegistrationNumber,
 		&i.RegistrationNumber,
 		&i.StreetAddress,
 		&i.Name,
@@ -83,7 +80,7 @@ func (q *Queries) GetComplainceByApplicationID(ctx context.Context, dollar_1 uui
 	return i, err
 }
 
-const getComplainceByID = `-- name: GetComplainceByID :one
+const getComplianceByID = `-- name: GetComplianceByID :one
 SELECT c.id          AS id,
        a.id          AS application_id,
        c.registry_id AS registry_id,
@@ -94,7 +91,6 @@ SELECT c.id          AS id,
        r.name,
        c.conclusion_text,
        r.registration_number,
-       r.pdpo_registration_number,
        r.street_address,
        r.email,
        r.phone,
@@ -103,37 +99,36 @@ SELECT c.id          AS id,
        a.status      AS application_status,
        a.created_at  AS application_created_at,
        a.updated_at  AS application_updated_at
-FROM complaince c
+FROM compliance c
          JOIN applications a ON a.id = c.application_id
          JOIN registry r ON r.id = c.registry_id
 WHERE c.id = $1::uuid
 `
 
-type GetComplainceByIDRow struct {
-	ID                     uuid.UUID       `json:"id"`
-	ApplicationID          uuid.UUID       `json:"applicationId"`
-	RegistryID             uuid.UUID       `json:"registryId"`
-	ReportMonth            int64           `json:"reportMonth"`
-	ReportYear             string          `json:"reportYear"`
-	Overview               string          `json:"overview"`
-	Filename               sql.NullString  `json:"filename"`
-	Name                   string          `json:"name"`
-	ConclusionText         sql.NullString  `json:"conclusionText"`
-	RegistrationNumber     sql.NullString  `json:"registrationNumber"`
-	PdpoRegistrationNumber string          `json:"pdpoRegistrationNumber"`
-	StreetAddress          string          `json:"streetAddress"`
-	Email                  string          `json:"email"`
-	Phone                  string          `json:"phone"`
-	TrackingNumber         string          `json:"trackingNumber"`
-	ApplicationType        ApplicationType `json:"applicationType"`
-	ApplicationStatus      string          `json:"applicationStatus"`
-	ApplicationCreatedAt   time.Time       `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt   time.Time       `json:"applicationUpdatedAt"`
+type GetComplianceByIDRow struct {
+	ID                   uuid.UUID       `json:"id"`
+	ApplicationID        uuid.UUID       `json:"applicationId"`
+	RegistryID           uuid.UUID       `json:"registryId"`
+	ReportMonth          int64           `json:"reportMonth"`
+	ReportYear           string          `json:"reportYear"`
+	Overview             string          `json:"overview"`
+	Filename             sql.NullString  `json:"filename"`
+	Name                 string          `json:"name"`
+	ConclusionText       sql.NullString  `json:"conclusionText"`
+	RegistrationNumber   string          `json:"registrationNumber"`
+	StreetAddress        string          `json:"streetAddress"`
+	Email                string          `json:"email"`
+	Phone                string          `json:"phone"`
+	TrackingNumber       string          `json:"trackingNumber"`
+	ApplicationType      ApplicationType `json:"applicationType"`
+	ApplicationStatus    string          `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time       `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time       `json:"applicationUpdatedAt"`
 }
 
-func (q *Queries) GetComplainceByID(ctx context.Context, dollar_1 uuid.UUID) (GetComplainceByIDRow, error) {
-	row := q.db.QueryRow(ctx, getComplainceByID, dollar_1)
-	var i GetComplainceByIDRow
+func (q *Queries) GetComplianceByID(ctx context.Context, dollar_1 uuid.UUID) (GetComplianceByIDRow, error) {
+	row := q.db.QueryRow(ctx, getComplianceByID, dollar_1)
+	var i GetComplianceByIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
@@ -145,7 +140,6 @@ func (q *Queries) GetComplainceByID(ctx context.Context, dollar_1 uuid.UUID) (Ge
 		&i.Name,
 		&i.ConclusionText,
 		&i.RegistrationNumber,
-		&i.PdpoRegistrationNumber,
 		&i.StreetAddress,
 		&i.Email,
 		&i.Phone,
@@ -158,7 +152,7 @@ func (q *Queries) GetComplainceByID(ctx context.Context, dollar_1 uuid.UUID) (Ge
 	return i, err
 }
 
-const getComplainceByTrackingNumber = `-- name: GetComplainceByTrackingNumber :one
+const getComplianceByTrackingNumber = `-- name: GetComplianceByTrackingNumber :one
 SELECT c.id          AS id,
        a.id          AS application_id,
        c.registry_id AS registry_id,
@@ -169,7 +163,6 @@ SELECT c.id          AS id,
        r.name,
        c.conclusion_text,
        r.registration_number,
-       r.pdpo_registration_number,
        r.street_address,
        r.email,
        r.phone,
@@ -178,37 +171,36 @@ SELECT c.id          AS id,
        a.status      AS application_status,
        a.created_at  AS application_created_at,
        a.updated_at  AS application_updated_at
-FROM complaince c
+FROM compliance c
          JOIN applications a ON a.id = c.application_id
          JOIN registry r ON r.id = c.registry_id
 WHERE a.tracking_number = $1::text
 `
 
-type GetComplainceByTrackingNumberRow struct {
-	ID                     uuid.UUID       `json:"id"`
-	ApplicationID          uuid.UUID       `json:"applicationId"`
-	RegistryID             uuid.UUID       `json:"registryId"`
-	ReportMonth            int64           `json:"reportMonth"`
-	ReportYear             string          `json:"reportYear"`
-	Overview               string          `json:"overview"`
-	Filename               sql.NullString  `json:"filename"`
-	Name                   string          `json:"name"`
-	ConclusionText         sql.NullString  `json:"conclusionText"`
-	RegistrationNumber     sql.NullString  `json:"registrationNumber"`
-	PdpoRegistrationNumber string          `json:"pdpoRegistrationNumber"`
-	StreetAddress          string          `json:"streetAddress"`
-	Email                  string          `json:"email"`
-	Phone                  string          `json:"phone"`
-	TrackingNumber         string          `json:"trackingNumber"`
-	ApplicationType        ApplicationType `json:"applicationType"`
-	ApplicationStatus      string          `json:"applicationStatus"`
-	ApplicationCreatedAt   time.Time       `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt   time.Time       `json:"applicationUpdatedAt"`
+type GetComplianceByTrackingNumberRow struct {
+	ID                   uuid.UUID       `json:"id"`
+	ApplicationID        uuid.UUID       `json:"applicationId"`
+	RegistryID           uuid.UUID       `json:"registryId"`
+	ReportMonth          int64           `json:"reportMonth"`
+	ReportYear           string          `json:"reportYear"`
+	Overview             string          `json:"overview"`
+	Filename             sql.NullString  `json:"filename"`
+	Name                 string          `json:"name"`
+	ConclusionText       sql.NullString  `json:"conclusionText"`
+	RegistrationNumber   string          `json:"registrationNumber"`
+	StreetAddress        string          `json:"streetAddress"`
+	Email                string          `json:"email"`
+	Phone                string          `json:"phone"`
+	TrackingNumber       string          `json:"trackingNumber"`
+	ApplicationType      ApplicationType `json:"applicationType"`
+	ApplicationStatus    string          `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time       `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time       `json:"applicationUpdatedAt"`
 }
 
-func (q *Queries) GetComplainceByTrackingNumber(ctx context.Context, dollar_1 string) (GetComplainceByTrackingNumberRow, error) {
-	row := q.db.QueryRow(ctx, getComplainceByTrackingNumber, dollar_1)
-	var i GetComplainceByTrackingNumberRow
+func (q *Queries) GetComplianceByTrackingNumber(ctx context.Context, dollar_1 string) (GetComplianceByTrackingNumberRow, error) {
+	row := q.db.QueryRow(ctx, getComplianceByTrackingNumber, dollar_1)
+	var i GetComplianceByTrackingNumberRow
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
@@ -220,7 +212,6 @@ func (q *Queries) GetComplainceByTrackingNumber(ctx context.Context, dollar_1 st
 		&i.Name,
 		&i.ConclusionText,
 		&i.RegistrationNumber,
-		&i.PdpoRegistrationNumber,
 		&i.StreetAddress,
 		&i.Email,
 		&i.Phone,
@@ -250,9 +241,8 @@ SELECT c.id                              AS id,
        a.type                            AS application_type,
        a.status                          AS application_status,
        a.created_at                      AS application_created_at,
-       a.updated_at                      AS application_updated_at,
-       c.approved_at                     AS approved_at
-FROM complaince c
+       a.updated_at                      AS application_updated_at
+FROM compliance c
          JOIN applications a ON a.id = c.application_id
          JOIN registry r ON r.id = c.registry_id
 WHERE (NOT COALESCE($3::boolean, false)
@@ -315,7 +305,6 @@ type ListCompliancesRow struct {
 	ApplicationStatus    string          `json:"applicationStatus"`
 	ApplicationCreatedAt time.Time       `json:"applicationCreatedAt"`
 	ApplicationUpdatedAt time.Time       `json:"applicationUpdatedAt"`
-	ApprovedAt           sql.NullTime    `json:"approvedAt"`
 }
 
 func (q *Queries) ListCompliances(ctx context.Context, arg ListCompliancesParams) ([]ListCompliancesRow, error) {
@@ -356,7 +345,6 @@ func (q *Queries) ListCompliances(ctx context.Context, arg ListCompliancesParams
 			&i.ApplicationStatus,
 			&i.ApplicationCreatedAt,
 			&i.ApplicationUpdatedAt,
-			&i.ApprovedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -370,7 +358,7 @@ func (q *Queries) ListCompliances(ctx context.Context, arg ListCompliancesParams
 
 const listCompliancesCount = `-- name: ListCompliancesCount :one
 SELECT COUNT(*) AS total
-FROM complaince c
+FROM compliance c
          JOIN applications a ON a.id = c.application_id
          JOIN registry r ON r.id = c.registry_id
 WHERE (NOT COALESCE($1::boolean, false)
@@ -428,28 +416,28 @@ func (q *Queries) ListCompliancesCount(ctx context.Context, arg ListCompliancesC
 	return total, err
 }
 
-const updateComplainceConclusion = `-- name: UpdateComplainceConclusion :exec
-UPDATE complaince
+const updateComplianceConclusion = `-- name: UpdateComplianceConclusion :exec
+UPDATE compliance
 SET conclusion_text = $2
 WHERE id = $1
 `
 
-type UpdateComplainceConclusionParams struct {
+type UpdateComplianceConclusionParams struct {
 	ID             uuid.UUID      `json:"id"`
 	ConclusionText sql.NullString `json:"conclusionText"`
 }
 
-func (q *Queries) UpdateComplainceConclusion(ctx context.Context, arg UpdateComplainceConclusionParams) error {
-	_, err := q.db.Exec(ctx, updateComplainceConclusion, arg.ID, arg.ConclusionText)
+func (q *Queries) UpdateComplianceConclusion(ctx context.Context, arg UpdateComplianceConclusionParams) error {
+	_, err := q.db.Exec(ctx, updateComplianceConclusion, arg.ID, arg.ConclusionText)
 	return err
 }
 
 const updateComplianceFileName = `-- name: UpdateComplianceFileName :one
-UPDATE complaince
+UPDATE compliance
 SET filename   = $2,
     updated_at = now()
 WHERE id = $1
-RETURNING id, application_id, registry_id, report_month, report_year, overview, conclusion_text, created_at, updated_at, filename, approved_at
+RETURNING id, application_id, registry_id, report_month, report_year, overview, conclusion_text, created_at, updated_at, filename
 `
 
 type UpdateComplianceFileNameParams struct {
@@ -457,9 +445,9 @@ type UpdateComplianceFileNameParams struct {
 	Filename sql.NullString `json:"filename"`
 }
 
-func (q *Queries) UpdateComplianceFileName(ctx context.Context, arg UpdateComplianceFileNameParams) (Complaince, error) {
+func (q *Queries) UpdateComplianceFileName(ctx context.Context, arg UpdateComplianceFileNameParams) (Compliance, error) {
 	row := q.db.QueryRow(ctx, updateComplianceFileName, arg.ID, arg.Filename)
-	var i Complaince
+	var i Compliance
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
@@ -471,13 +459,12 @@ func (q *Queries) UpdateComplianceFileName(ctx context.Context, arg UpdateCompli
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Filename,
-		&i.ApprovedAt,
 	)
 	return i, err
 }
 
-const upsertComplaince = `-- name: UpsertComplaince :one
-INSERT INTO complaince (application_id, registry_id, report_month, report_year, overview)
+const upsertCompliance = `-- name: UpsertCompliance :one
+INSERT INTO compliance (application_id, registry_id, report_month, report_year, overview)
 VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (application_id) DO UPDATE
     SET report_month = EXCLUDED.report_month,
@@ -494,7 +481,7 @@ RETURNING
     updated_at
 `
 
-type UpsertComplainceParams struct {
+type UpsertComplianceParams struct {
 	ApplicationID uuid.UUID `json:"applicationId"`
 	RegistryID    uuid.UUID `json:"registryId"`
 	ReportMonth   int64     `json:"reportMonth"`
@@ -502,7 +489,7 @@ type UpsertComplainceParams struct {
 	Overview      string    `json:"overview"`
 }
 
-type UpsertComplainceRow struct {
+type UpsertComplianceRow struct {
 	ID            uuid.UUID `json:"id"`
 	ApplicationID uuid.UUID `json:"applicationId"`
 	ReportMonth   int64     `json:"reportMonth"`
@@ -512,15 +499,15 @@ type UpsertComplainceRow struct {
 	UpdatedAt     time.Time `json:"updatedAt"`
 }
 
-func (q *Queries) UpsertComplaince(ctx context.Context, arg UpsertComplainceParams) (UpsertComplainceRow, error) {
-	row := q.db.QueryRow(ctx, upsertComplaince,
+func (q *Queries) UpsertCompliance(ctx context.Context, arg UpsertComplianceParams) (UpsertComplianceRow, error) {
+	row := q.db.QueryRow(ctx, upsertCompliance,
 		arg.ApplicationID,
 		arg.RegistryID,
 		arg.ReportMonth,
 		arg.ReportYear,
 		arg.Overview,
 	)
-	var i UpsertComplainceRow
+	var i UpsertComplianceRow
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,

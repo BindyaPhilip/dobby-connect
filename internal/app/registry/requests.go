@@ -1,5 +1,5 @@
 package registry
 
-type RenewLicenseRequest struct {
-	LicenseID string `json:"licenseId" validate:"required"`
+type RenewCertificateRequest struct {
+	CertificateID string `json:"licenseId" validate:"required"`
 }

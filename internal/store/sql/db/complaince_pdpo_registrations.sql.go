@@ -13,16 +13,16 @@ import (
 	"github.com/jackc/pgtype"
 )
 
-const getComplaincePdpoRegistrationByComplainceID = `-- name: GetComplaincePdpoRegistrationByComplainceID :one
-SELECT id, complaince_id, start_date, expiry_date, changes_made FROM complaince_pdpo_registration WHERE complaince_id=$1
+const getCompliancePdpoRegistrationByComplianceID = `-- name: GetCompliancePdpoRegistrationByComplianceID :one
+SELECT id, compliance_id, start_date, expiry_date, changes_made FROM compliance_pdpo_registration WHERE compliance_id=$1
 `
 
-func (q *Queries) GetComplaincePdpoRegistrationByComplainceID(ctx context.Context, complainceID uuid.UUID) (ComplaincePdpoRegistration, error) {
-	row := q.db.QueryRow(ctx, getComplaincePdpoRegistrationByComplainceID, complainceID)
-	var i ComplaincePdpoRegistration
+func (q *Queries) GetCompliancePdpoRegistrationByComplianceID(ctx context.Context, complianceID uuid.UUID) (CompliancePdpoRegistration, error) {
+	row := q.db.QueryRow(ctx, getCompliancePdpoRegistrationByComplianceID, complianceID)
+	var i CompliancePdpoRegistration
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.StartDate,
 		&i.ExpiryDate,
 		&i.ChangesMade,
@@ -30,35 +30,35 @@ func (q *Queries) GetComplaincePdpoRegistrationByComplainceID(ctx context.Contex
 	return i, err
 }
 
-const upsertComplaincePdpoRegistration = `-- name: UpsertComplaincePdpoRegistration :one
-INSERT INTO complaince_pdpo_registration (complaince_id, start_date, expiry_date, changes_made)
+const upsertCompliancePdpoRegistration = `-- name: UpsertCompliancePdpoRegistration :one
+INSERT INTO compliance_pdpo_registration (compliance_id, start_date, expiry_date, changes_made)
 VALUES ($1, $2, $3, $4)
-ON CONFLICT (complaince_id) DO UPDATE
+ON CONFLICT (compliance_id) DO UPDATE
     SET start_date   = EXCLUDED.start_date,
         expiry_date  = EXCLUDED.expiry_date,
         changes_made = EXCLUDED.changes_made
 RETURNING
-    id, complaince_id, start_date, expiry_date, changes_made
+    id, compliance_id, start_date, expiry_date, changes_made
 `
 
-type UpsertComplaincePdpoRegistrationParams struct {
-	ComplainceID uuid.UUID    `json:"complainceId"`
+type UpsertCompliancePdpoRegistrationParams struct {
+	ComplianceID uuid.UUID    `json:"complianceId"`
 	StartDate    time.Time    `json:"startDate"`
 	ExpiryDate   time.Time    `json:"expiryDate"`
 	ChangesMade  pgtype.JSONB `json:"changesMade"`
 }
 
-func (q *Queries) UpsertComplaincePdpoRegistration(ctx context.Context, arg UpsertComplaincePdpoRegistrationParams) (ComplaincePdpoRegistration, error) {
-	row := q.db.QueryRow(ctx, upsertComplaincePdpoRegistration,
-		arg.ComplainceID,
+func (q *Queries) UpsertCompliancePdpoRegistration(ctx context.Context, arg UpsertCompliancePdpoRegistrationParams) (CompliancePdpoRegistration, error) {
+	row := q.db.QueryRow(ctx, upsertCompliancePdpoRegistration,
+		arg.ComplianceID,
 		arg.StartDate,
 		arg.ExpiryDate,
 		arg.ChangesMade,
 	)
-	var i ComplaincePdpoRegistration
+	var i CompliancePdpoRegistration
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.StartDate,
 		&i.ExpiryDate,
 		&i.ChangesMade,

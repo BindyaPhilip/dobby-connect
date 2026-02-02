@@ -24,9 +24,9 @@ import (
 
 type RegistryServiceImpl interface {
 	GetRegistry(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
-	GetLicenses(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
-	GetEntityLicenseByID(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error)
-	GetEntityCurrentLicense(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error)
+	GetCertificates(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	GetEntityCertificateByID(ctx context.Context, request httpRequests.PagedRequest) (CertificateResponse, pkgError.Error)
+	GetEntityCurrentCertificate(ctx context.Context, request httpRequests.PagedRequest) (CertificateResponse, pkgError.Error)
 	GetUserRegistry(ctx context.Context, request httpRequests.PagedRequest) (RegistryResponse, pkgError.Error)
 	GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) (utils.SectionsChangesMade, pkgError.Error)
 }
@@ -110,14 +110,13 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 
 		res = append(res, RegistryResponse{
 			ID:                 item.ID,
-			UserID:             item.UserID.UUID,
-			RegistrationNumber: utils.SQLNullStringToString(item.RegistrationNumber),
-			LicenseNumber:      item.PdpoRegistrationNumber,
+			UserID:             item.UserID,
+			RegistrationNumber: item.RegistrationNumber,
 			Name:               item.Name,
 			Email:              item.Email,
 			Phone:              item.Phone,
 			ClassificationID:   item.ClassificationID,
-			PrimaryRegulatorID: item.PrimaryRegulatorID.UUID,
+			PrimaryRegulatorID: item.PrimaryRegulatorID,
 			IsBanking:          item.IsBanking,
 			VillageID:          item.VillageID,
 			StreetAddress:      item.StreetAddress,
@@ -138,7 +137,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 	return pagination, nil
 }
 
-func (s service) GetLicenses(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+func (s service) GetCertificates(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 	pagination := httpRequests.Pagination{}
 	userID := utils.StringToUUID(request.UserId)
 	limit := request.Limit
@@ -166,23 +165,23 @@ func (s service) GetLicenses(ctx context.Context, request httpRequests.PagedRequ
 		endDate = utils.StringToTime(endDate_)
 	}
 
-	count, err := s.db.ListLicenseCount(ctx, db.ListLicenseCountParams{
+	count, err := s.db.ListCertificateCount(ctx, db.ListCertificateCountParams{
 		Search:    request.Search,
 		StartDate: startDate,
 		EndDate:   endDate,
 		HasUserID: userID != uuid.Nil,
-		UserID:    utils.NullUUID(userID),
+		UserID:    userID,
 	})
 
 	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
 	pagination.TotalRows = count
 
-	data, err := s.db.ListLicense(ctx, db.ListLicenseParams{
+	data, err := s.db.ListCertificate(ctx, db.ListCertificateParams{
 		Search:    request.Search,
 		StartDate: startDate,
 		EndDate:   endDate,
 		HasUserID: userID != uuid.Nil,
-		UserID:    utils.NullUUID(userID),
+		UserID:    userID,
 		Limit:     limit,
 		Offset:    (page - 1) * limit,
 	})
@@ -191,25 +190,24 @@ func (s service) GetLicenses(ctx context.Context, request httpRequests.PagedRequ
 		return pagination, pkgError.SQLError[any](err, nil)
 	}
 
-	res := make([]LicenseResponse, 0)
+	res := make([]CertificateResponse, 0)
 
 	for _, item := range data {
 
-		res = append(res, LicenseResponse{
+		res = append(res, CertificateResponse{
 			ID:                 item.ID,
 			Name:               item.Name,
 			RegistryID:         item.RegistryID,
 			ApplicationID:      item.ApplicationID,
-			UserID:             item.UserID.UUID,
+			UserID:             item.UserID,
 			IsBanking:          item.IsBanking,
 			IsActive:           item.ExpiryDate.After(time.Now()),
 			IssueDate:          item.IssueDate.Format(time.DateOnly),
 			ExpiryDate:         item.ExpiryDate.Format(time.DateOnly),
 			CreatedAt:          item.CreatedAt.Format(time.DateTime),
 			UpdatedAt:          item.UpdatedAt.Format(time.DateTime),
-			LicenseNumber:      item.LicenseNumber.String,
 			Filename:           item.Filename.String,
-			RegistrationNumber: utils.SQLNullStringToString(item.RegistrationNumber),
+			RegistrationNumber: item.RegistrationNumber,
 		})
 	}
 
@@ -218,65 +216,64 @@ func (s service) GetLicenses(ctx context.Context, request httpRequests.PagedRequ
 	return pagination, nil
 }
 
-func (s service) GetLicenseByID(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error) {
+func (s service) GetCertificateByID(ctx context.Context, request httpRequests.PagedRequest) (CertificateResponse, pkgError.Error) {
 	licenseID := utils.StringToUUID(request.Query.(string))
-	item, err := s.db.GetLicenseByID(ctx, licenseID)
+	item, err := s.db.GetCertificateByID(ctx, licenseID)
 	if err != nil {
-		return LicenseResponse{}, pkgError.NotFoundError[any](err, "License for this query not found")
+		return CertificateResponse{}, pkgError.NotFoundError[any](err, "Certificate for this query not found")
 	}
-	return LicenseResponse{
-		ID:            item.ID,
-		Name:          item.Name,
-		RegistryID:    item.RegistryID,
-		ApplicationID: item.ApplicationID,
-		IsActive:      item.ExpiryDate.After(time.Now()),
-		IssueDate:     item.IssueDate.Format(time.DateOnly),
-		ExpiryDate:    item.ExpiryDate.Format(time.DateOnly),
-		CreatedAt:     item.CreatedAt.Format(time.DateTime),
-		UpdatedAt:     item.UpdatedAt.Format(time.DateTime),
-		LicenseNumber: item.LicenseNumber.String,
-		Filename:      item.Filename.String,
-	}, nil
-}
-
-func (s service) GetEntityLicenseByID(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error) {
-	licenseID := utils.StringToUUID(request.Query.(string))
-	item, err := s.db.GetLicenseByID(ctx, licenseID)
-	if err != nil {
-		return LicenseResponse{}, pkgError.NotFoundError[any](err, "License for this query not found")
-	}
-	return LicenseResponse{
+	return CertificateResponse{
 		ID:                 item.ID,
 		Name:               item.Name,
 		RegistryID:         item.RegistryID,
 		ApplicationID:      item.ApplicationID,
-		UserID:             item.UserID.UUID,
 		IsActive:           item.ExpiryDate.After(time.Now()),
 		IssueDate:          item.IssueDate.Format(time.DateOnly),
 		ExpiryDate:         item.ExpiryDate.Format(time.DateOnly),
 		CreatedAt:          item.CreatedAt.Format(time.DateTime),
 		UpdatedAt:          item.UpdatedAt.Format(time.DateTime),
-		LicenseNumber:      item.LicenseNumber.String,
-		RegistrationNumber: utils.SQLNullStringToString(item.RegistrationNumber),
+		RegistrationNumber: item.RegistrationNumber,
 		Filename:           item.Filename.String,
 	}, nil
 }
 
-func (s service) GetEntityCurrentLicense(ctx context.Context, request httpRequests.PagedRequest) (LicenseResponse, pkgError.Error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil {
-		return LicenseResponse{}, pkgError.AuthError[any](fmt.Errorf("user not authorized"), "Unauthorized")
-	}
-	item, err := s.db.GetLastLicenseByUserID(ctx, utils.NullUUID(user.ID()))
+func (s service) GetEntityCertificateByID(ctx context.Context, request httpRequests.PagedRequest) (CertificateResponse, pkgError.Error) {
+	licenseID := utils.StringToUUID(request.Query.(string))
+	item, err := s.db.GetCertificateByID(ctx, licenseID)
 	if err != nil {
-		return LicenseResponse{}, pkgError.NotFoundError[any](err, fmt.Sprintf("License for this query not found %s", user.ID().String()))
+		return CertificateResponse{}, pkgError.NotFoundError[any](err, "Certificate for this query not found")
 	}
-	return LicenseResponse{
+	return CertificateResponse{
 		ID:                 item.ID,
 		Name:               item.Name,
 		RegistryID:         item.RegistryID,
 		ApplicationID:      item.ApplicationID,
-		UserID:             item.UserID.UUID,
+		UserID:             item.UserID,
+		IsActive:           item.ExpiryDate.After(time.Now()),
+		IssueDate:          item.IssueDate.Format(time.DateOnly),
+		ExpiryDate:         item.ExpiryDate.Format(time.DateOnly),
+		CreatedAt:          item.CreatedAt.Format(time.DateTime),
+		UpdatedAt:          item.UpdatedAt.Format(time.DateTime),
+		RegistrationNumber: item.RegistrationNumber,
+		Filename:           item.Filename.String,
+	}, nil
+}
+
+func (s service) GetEntityCurrentCertificate(ctx context.Context, request httpRequests.PagedRequest) (CertificateResponse, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return CertificateResponse{}, pkgError.AuthError[any](fmt.Errorf("user not authorized"), "Unauthorized")
+	}
+	item, err := s.db.GetLastCertificateByUserID(ctx, user.ID())
+	if err != nil {
+		return CertificateResponse{}, pkgError.NotFoundError[any](err, fmt.Sprintf("Certificate for this query not found %s", user.ID().String()))
+	}
+	return CertificateResponse{
+		ID:                 item.ID,
+		Name:               item.Name,
+		RegistryID:         item.RegistryID,
+		ApplicationID:      item.ApplicationID,
+		UserID:             item.UserID,
 		IsBanking:          item.IsBanking,
 		RegistrationDate:   item.RegistrationDate.Format(time.DateOnly),
 		IsActive:           item.ExpiryDate.After(time.Now()),
@@ -284,8 +281,7 @@ func (s service) GetEntityCurrentLicense(ctx context.Context, request httpReques
 		ExpiryDate:         item.ExpiryDate.Format(time.DateOnly),
 		CreatedAt:          item.CreatedAt.Format(time.DateTime),
 		UpdatedAt:          item.UpdatedAt.Format(time.DateTime),
-		LicenseNumber:      item.LicenseNumber.String,
-		RegistrationNumber: utils.SQLNullStringToString(item.RegistrationNumber),
+		RegistrationNumber: item.RegistrationNumber,
 		Filename:           item.Filename.String,
 	}, nil
 }
@@ -296,7 +292,7 @@ func (s service) GetUserRegistry(ctx context.Context, request httpRequests.Paged
 		return RegistryResponse{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
 
-	item, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+	item, err := s.db.GetRegistryEntityByUserId(ctx, user.ID())
 	if err != nil {
 		return RegistryResponse{}, pkgError.SQLError[any](err, request)
 	}
@@ -306,14 +302,13 @@ func (s service) GetUserRegistry(ctx context.Context, request httpRequests.Paged
 	}
 	return RegistryResponse{
 		ID:                 item.ID,
-		UserID:             item.UserID.UUID,
-		RegistrationNumber: utils.SQLNullStringToString(item.RegistrationNumber),
-		LicenseNumber:      item.PdpoRegistrationNumber,
+		UserID:             item.UserID,
+		RegistrationNumber: item.RegistrationNumber,
 		Name:               item.Name,
 		Email:              item.Email,
 		Phone:              item.Phone,
 		ClassificationID:   item.ClassificationID,
-		PrimaryRegulatorID: item.PrimaryRegulatorID.UUID,
+		PrimaryRegulatorID: item.PrimaryRegulatorID,
 		IsBanking:          item.IsBanking,
 		VillageID:          item.VillageID,
 		StreetAddress:      item.StreetAddress,
@@ -334,7 +329,7 @@ func (s service) GetChangesMade(ctx context.Context, request httpRequests.PagedR
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
 		return utils.SectionsChangesMade{}, pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
 	}
-	registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+	registry, err := s.db.GetRegistryEntityByUserId(ctx, user.ID())
 	if err != nil {
 		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
 	}

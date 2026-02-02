@@ -12,9 +12,37 @@ type RegulatorRequest struct {
 	Name string `json:"name"`
 }
 
+type ClassificationRegulatorRequest struct {
+	Id               string `json:"id"`
+	ClassificationId string `json:"classificationId"`
+	RegulatorId      string `json:"regulatorId"`
+}
+type NatureOfComplaintFilter struct {
+	ComplaintTypeId string `json:"complaintTypeId"`
+	Search          string `json:"search"`
+}
+
 type NatureOfBusinessRequest struct {
-	Name string `json:"name"`
-	Id   string `json:"id"`
+	Id               string `json:"id"`
+	ClassificationId string `json:"classificationId"`
+	Name             string `json:"name"`
+}
+type NatureOfBusinessFilter struct {
+	ClassificationId string `json:"classificationId"`
+	Search           string `json:"search"`
+}
+type ClassificationRegulatorFilter struct {
+	ClassificationId string `json:"classificationId"`
+}
+
+type DisclosureBodyPurposeFilter struct {
+	BodyId string `json:"bodyId"`
+}
+
+type BodyPurposeRequest struct {
+	Id        string `json:"Id"`
+	BodyId    string `json:"bodyId"`
+	PurposeId string `json:"purposeId"`
 }
 
 type DpoTitleRequest struct {
@@ -24,11 +52,12 @@ type DpoTitleRequest struct {
 	Status      string `json:"status"`
 }
 
-type ProfessionalQualificationRequest struct {
-	Id          string `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Status      string `json:"status"`
+type EducationQualificationRequest struct {
+	Id            string `json:"id"`
+	Name          string `json:"name"`
+	Description   string `json:"description"`
+	Status        string `json:"status"`
+	ProvideCourse bool   `json:"provideCourse"`
 }
 
 type ProfessionalCertificationRequest struct {
@@ -74,7 +103,7 @@ type DataDisclosurePersonBodyRequest struct {
 	Name string `json:"name"`
 }
 
-type DataDisclosurePurposeRequest struct {
+type DisclosurePurposeRequest struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
 }

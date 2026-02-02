@@ -5,8 +5,13 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/jackc/pgtype"
 	"math"
 	"time"
+
+	"github.com/govnet-pdpo/pdpo-core-api/auth"
+
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
 
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 
@@ -30,15 +35,18 @@ type ComplaintsServiceImpl interface {
 	GetPersonMakingComplaint(ctx context.Context, request httpRequests.PagedRequest) (PersonMakingComplaintResponse, pkgError.Error)
 	SavePersonalDataAffected(ctx context.Context, request PersonalDataAffectedRequest) (string, pkgError.Error)
 	GetPersonalDataAffected(ctx context.Context, request httpRequests.PagedRequest) ([]utils.SingleDataCategoryResponse, pkgError.Error)
-	CreateComplaintAttachment(ctx context.Context, req ComplaintAttachmentRequest) (string, pkgError.Error)
-	GetComplaintAttachments(ctx context.Context, request httpRequests.PagedRequest) (ComplaintAttachmentsResponse, pkgError.Error)
+
+	SaveAttachments(ctx context.Context, request attachments.AttachmentUploadRequest) (string, pkgError.Error)
+	GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (attachments.AttachmentUploadResponse, pkgError.Error)
 	GenerateComplaintLetter(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	Submit(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error)
+	ListUserComplaints(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	ListComplaints(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	ListComplaintsUnderInvestigation(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	EscalateComplaint(ctx context.Context, request SubmitComplaintRequest) (string, pkgError.Error)
 }
 
-func NewComplaintsServiceImpl(db *internalSql.SqlDB, config *config.Config, addressService addresses.AddressServiceImpl, applicationService application.ApplicationServiceImpl, docfyService external.DocfyService, notificationClient external.NotificationClient) ComplaintsServiceImpl {
+func NewComplaintsServiceImpl(db *internalSql.SqlDB, config *config.Config, addressService addresses.AddressServiceImpl, applicationService application.ApplicationServiceImpl, docfyService external.DocfyService, notificationClient external.NotificationClient, attachmentService attachments.AttachmentServiceImpl) ComplaintsServiceImpl {
 	return &service{
 		db:                 db,
 		config:             config,
@@ -46,6 +54,7 @@ func NewComplaintsServiceImpl(db *internalSql.SqlDB, config *config.Config, addr
 		notificationClient: notificationClient,
 		addressService:     addressService,
 		applicationService: applicationService,
+		attachmentService:  attachmentService,
 	}
 }
 
@@ -56,16 +65,13 @@ type service struct {
 	notificationClient external.NotificationClient
 	addressService     addresses.AddressServiceImpl
 	applicationService application.ApplicationServiceImpl
+	attachmentService  attachments.AttachmentServiceImpl
 }
 
 func (s service) CreateComplaint(ctx context.Context, request CreateComplaintRequest) (string, pkgError.Error) {
 	err := request.Validate()
 	if err != nil {
 		return "", pkgError.ValidationError[CreateComplaintRequest](err, request)
-	}
-	complaintTypeID := utils.StringToUUID(request.ComplaintTypeID)
-	if _, err := s.db.GetComplaintTypeByID(ctx, complaintTypeID); err != nil {
-		return "", pkgError.ValidationError[CreateComplaintRequest](fmt.Errorf("invalid complaint type"), request)
 	}
 
 	var orgID uuid.NullUUID
@@ -89,6 +95,10 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 	}
 
 	var app db.Application
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
+	}
 
 	if request.TrackingNumber != "" {
 		app, err = s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
@@ -102,11 +112,20 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 			return "", pkgError.SQLError[CreateComplaintRequest](err, request)
 		}
 	}
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback(ctx)
+			panic(r)
+		} else if err != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+	qtx := s.db.WithTx(tx)
 
 	// Upsert complaint
-	_, err = s.db.UpsertComplaint(ctx, db.UpsertComplaintParams{
+	cp, err := qtx.UpsertComplaint(ctx, db.UpsertComplaintParams{
 		ApplicationID:              app.ID,
-		ComplaintTypeID:            complaintTypeID,
+		ComplaintTypeID:            utils.StringToUUID(request.TypeId),
 		OrganizationID:             orgID,
 		OrganizationName:           utils.SQLNullStringToString(orgName),
 		OrganizationEmail:          orgEmail,
@@ -123,6 +142,29 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 	})
 	if err != nil {
 		return "", pkgError.SQLError[CreateComplaintRequest](err, request)
+	}
+	err = qtx.DeleteComplaintNaturesByComplaintId(ctx, cp.ID)
+	if err != nil {
+		return "", pkgError.SQLError[CreateComplaintRequest](err, request)
+	}
+
+	for position, nt := range request.Natures {
+		dbNature, err := qtx.GetNatureOfComplaintById(ctx, utils.StringToUUID(nt.NatureId))
+		if err != nil {
+			return "", pkgError.SQLError[CreateComplaintRequest](errors.New(fmt.Sprintf("Failed to find nature of complaint at position %d:%v", position, err)), request)
+		}
+		_, err = qtx.CreateComplaintNature(ctx, db.CreateComplaintNatureParams{
+			ComplaintID:            cp.ID,
+			NatureID:               dbNature.ID,
+			OtherNatureDescription: utils.StringToNullString(nt.OtherDescription),
+		})
+		if err != nil {
+			return "", pkgError.SQLError[CreateComplaintRequest](errors.New(fmt.Sprintf("Failed to save nature of complaint at position %d:%v", position, err)), request)
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to commit transaction: %w", err), request)
 	}
 
 	return app.TrackingNumber, nil
@@ -144,12 +186,23 @@ func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedReq
 		return ComplaintResponse{}, pkgError.SQLError[string](err, trackingNumber)
 	}
 
+	dbNatures, err := s.db.ListComplaintNaturesByComplaintId(ctx, complaint.ID)
+	natures := make([]NaturesResponse, len(dbNatures))
+	for index, nt := range dbNatures {
+		natures[index] = NaturesResponse{
+			NatureId:         nt.NatureID,
+			NatureName:       nt.Name,
+			OtherDescription: utils.SQLNullStringToString(nt.OtherNatureDescription),
+		}
+	}
+
 	return ComplaintResponse{
 		ID:                         complaint.ID,
 		ApplicationID:              complaint.ApplicationID,
 		TrackingNumber:             complaint.TrackingNumber,
-		ComplaintTypeID:            complaint.ComplaintTypeID,
-		ComplaintTypeName:          utils.SQLNullStringToString(complaint.ComplaintTypeName),
+		TypeId:                     complaint.ComplaintTypeID,
+		TypeName:                   complaint.ComplaintTypeName,
+		Natures:                    natures,
 		OrganizationID:             complaint.OrganizationID.UUID,
 		OrganizationName:           complaint.OrganizationName,
 		Status:                     complaint.ApplicationStatus,
@@ -164,6 +217,9 @@ func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedReq
 		PreviousContactLastName:    utils.SQLNullStringToString(complaint.PreviousContactLastName),
 		PreviousContactEmail:       utils.SQLNullStringToString(complaint.PreviousContactEmail),
 		PreviousContactPhone:       utils.SQLNullStringToString(complaint.PreviousContactPhone),
+		Comment:                    utils.SQLNullStringToString(complaint.Comment),
+		DppComment:                 utils.SQLNullStringToString(complaint.DppComment),
+		DppReportFilename:          utils.SQLNullStringToString(complaint.DppReportFilename),
 		CreatedAt:                  complaint.CreatedAt.Format(time.DateTime),
 		UpdatedAt:                  complaint.UpdatedAt.Format(time.DateTime),
 	}, nil
@@ -195,18 +251,20 @@ func (s service) CreatePersonMakingComplaint(ctx context.Context, req PersonMaki
 		}
 	}
 	_, err = s.db.UpsertPersonMakingComplaint(ctx, db.UpsertPersonMakingComplaintParams{
-		ComplaintID:    complaint.ID,
-		FirstName:      req.FirstName,
-		LastName:       req.LastName,
-		EmailAddress:   req.EmailAddress,
-		PhoneNumber:    req.PhoneNumber,
-		AgeBracket:     req.AgeBracket,
-		Gender:         req.Gender,
-		VillageID:      utils.NullUUID(villageId),
-		CountryID:      countryId,
-		Address:        utils.StringToNullString(req.Address),
-		Street:         req.Street,
-		SubmissionType: req.SubmissionType,
+		ComplaintID:         complaint.ID,
+		FirstName:           req.FirstName,
+		LastName:            req.LastName,
+		EmailAddress:        req.EmailAddress,
+		PhoneNumber:         req.PhoneNumber,
+		AgeBracket:          req.AgeBracket,
+		Gender:              req.Gender,
+		VillageID:           utils.NullUUID(villageId),
+		CountryID:           countryId,
+		Address:             utils.StringToNullString(req.Address),
+		Street:              req.Street,
+		IsIndividual:        req.IsIndividual,
+		RepresentativeName:  utils.StringToNullString(req.RepresentativeName),
+		LetterOfInstruction: utils.StringToNullString(req.LetterOfInstruction),
 	})
 	if err != nil {
 		return "", pkgError.SQLError[PersonMakingComplaintRequest](err, req)
@@ -258,21 +316,23 @@ func (s service) GetPersonMakingComplaint(ctx context.Context, request httpReque
 	}
 
 	return PersonMakingComplaintResponse{
-		ID:                 person.ID,
-		ComplaintID:        person.ComplaintID,
-		FirstName:          person.FirstName,
-		LastName:           person.LastName,
-		EmailAddress:       person.EmailAddress,
-		PhoneNumber:        person.PhoneNumber,
-		AgeBracket:         person.AgeBracket,
-		Gender:             person.Gender,
-		VillageID:          utils.NullUUIDToString(person.VillageID),
-		AddressDescription: utils.SQLNullStringToString(person.Address),
-		Address:            addr,
-		Street:             person.Street,
-		SubmissionType:     person.SubmissionType,
-		CreatedAt:          person.CreatedAt.Format(time.DateTime),
-		UpdatedAt:          person.UpdatedAt.Format(time.DateTime),
+		ID:                  person.ID,
+		ComplaintID:         person.ComplaintID,
+		FirstName:           person.FirstName,
+		LastName:            person.LastName,
+		EmailAddress:        person.EmailAddress,
+		PhoneNumber:         person.PhoneNumber,
+		AgeBracket:          person.AgeBracket,
+		Gender:              person.Gender,
+		VillageID:           utils.NullUUIDToString(person.VillageID),
+		AddressDescription:  utils.SQLNullStringToString(person.Address),
+		Address:             addr,
+		Street:              person.Street,
+		IsIndividual:        person.IsIndividual,
+		RepresentativeName:  utils.SQLNullStringToString(person.RepresentativeName),
+		LetterOfInstruction: utils.SQLNullStringToString(person.LetterOfInstruction),
+		CreatedAt:           person.CreatedAt.Format(time.DateTime),
+		UpdatedAt:           person.UpdatedAt.Format(time.DateTime),
 	}, nil
 }
 
@@ -331,11 +391,12 @@ func (s service) SavePersonalDataAffected(ctx context.Context, request PersonalD
 			return "", pkgError.ValidationError[any](fmt.Errorf("invalid data collection scope: %s", dataCollection.Scope), request)
 		}
 
-		_, err = qtx.CreateComplaintDataCollection(ctx, db.CreateComplaintDataCollectionParams{
-			ComplaintID:      complaint.ID,
-			DataCollectionID: dataCollection.ID,
-			Name:             dataCollection.Name,
-			Options:          utils.StringSliceToJsonB(item.Options),
+		_, err = qtx.CreatePersonalDataAffected(ctx, db.CreatePersonalDataAffectedParams{
+			ComplaintID:       complaint.ID,
+			DataCollectionID:  dataCollection.ID,
+			Name:              dataCollection.Name,
+			Options:           utils.StringSliceToJsonB(item.Options),
+			OtherDataCategory: utils.StringToNullString(item.OtherDataCategory),
 		})
 		if err != nil {
 			return "", pkgError.SQLError[any](fmt.Errorf("unable to save data collection point: %s", dataCollection.Name), request)
@@ -353,13 +414,13 @@ func (s service) GetPersonalDataAffected(ctx context.Context, request httpReques
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
 		return []utils.SingleDataCategoryResponse{}, pkgError.ValidationError[any](
-			errors.New("Tracking number is required!"), nil)
+			errors.New("tracking number is required"), nil)
 	}
 	dbDataCategories, err := s.db.GetPersonalDataAffectedByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return []utils.SingleDataCategoryResponse{}, pkgError.ValidationError[any](
-				errors.New("Data categories not submitted for this tracking number!"), request)
+				errors.New("data categories not submitted for this tracking number"), request)
 		}
 		return []utils.SingleDataCategoryResponse{}, pkgError.SQLError[any](
 			err, request)
@@ -370,87 +431,31 @@ func (s service) GetPersonalDataAffected(ctx context.Context, request httpReques
 		options, err := utils.JSONBToStringSlice(category.Options)
 		if err != nil {
 			return []utils.SingleDataCategoryResponse{}, pkgError.SQLError[any](
-				errors.New("Error parsing data category options"), trackingNumber)
+				errors.New("error parsing data category options"), trackingNumber)
 		}
 
 		dataCategories = append(dataCategories, utils.SingleDataCategoryResponse{
-			ItemId:   category.DataCollectionID,
-			ItemName: category.Name,
-			Options:  options,
+			ItemId:            category.DataCollectionID,
+			ItemName:          category.Name,
+			Options:           options,
+			OtherDataCategory: utils.SQLNullStringToString(category.OtherDataCategory),
 		})
 	}
 
 	return dataCategories, nil
 }
 
-func (s service) CreateComplaintAttachment(ctx context.Context, request ComplaintAttachmentRequest) (string, pkgError.Error) {
-	err := request.Validate()
+func (s service) SaveAttachments(ctx context.Context, request attachments.AttachmentUploadRequest) (string, pkgError.Error) {
+	_, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
-	complaint, err := s.canUpdate(ctx, request.TrackingNumber)
-	if err != nil {
-		return "", pkgError.SQLError[string](err, request.TrackingNumber)
-	}
-
-	// Insert or update attachment
-	_, err = s.db.UpsertComplaintAttachment(ctx, db.UpsertComplaintAttachmentParams{
-		ComplaintID: complaint.ID,
-		Key:         request.Key,
-		FileName:    request.FileName,
-	})
-	if err != nil {
-		return "", pkgError.SQLError[ComplaintAttachmentRequest](err, request)
-	}
-
-	return complaint.TrackingNumber, nil
+	return s.attachmentService.SaveAttachments(ctx, request)
 }
 
-func (s service) GetComplaintAttachments(ctx context.Context, request httpRequests.PagedRequest) (ComplaintAttachmentsResponse, pkgError.Error) {
-	trackingNumber := request.TrackingNumber
-	if trackingNumber == "" {
-		return ComplaintAttachmentsResponse{}, pkgError.ValidationError[string](
-			fmt.Errorf("trackingNumber is required"), trackingNumber)
-	}
-
-	complaint, err := s.db.GetComplaintByTrackingNumber(ctx, trackingNumber)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return ComplaintAttachmentsResponse{}, pkgError.NotFoundError[string](
-				fmt.Errorf("complaint not found"), trackingNumber)
-		}
-		return ComplaintAttachmentsResponse{}, pkgError.SQLError[string](err, trackingNumber)
-	}
-
-	// Get attachments for this complaint
-	attachments, err := s.db.GetComplaintAttachmentsByComplaintID(ctx, complaint.ID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return ComplaintAttachmentsResponse{
-				TrackingNumber: trackingNumber,
-				Attachments:    []ComplaintAttachmentResponse{},
-			}, nil
-		}
-		return ComplaintAttachmentsResponse{}, pkgError.SQLError[string](err, trackingNumber)
-	}
-
-	res := make([]ComplaintAttachmentResponse, 0, len(attachments))
-	for _, a := range attachments {
-		res = append(res, ComplaintAttachmentResponse{
-			ID:        a.ID,
-			Key:       a.Key,
-			FileName:  a.FileName,
-			CreatedAt: a.CreatedAt.Format(time.DateTime),
-			UpdatedAt: a.UpdatedAt.Format(time.DateTime),
-		})
-	}
-
-	return ComplaintAttachmentsResponse{
-		TrackingNumber: complaint.TrackingNumber,
-		Attachments:    res,
-	}, nil
+func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedRequest) (attachments.AttachmentUploadResponse, pkgError.Error) {
+	return s.attachmentService.GetAttachments(ctx, request)
 }
-
 func (s service) GenerateComplaintLetter(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error) {
 	trackingNumber := request.TrackingNumber
 	if trackingNumber == "" {
@@ -621,6 +626,17 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 }
 
 func (s service) ListComplaints(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	return s.filterComplaints(ctx, uuid.Nil, request)
+}
+func (s service) ListUserComplaints(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return httpRequests.Pagination{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+	return s.filterComplaints(ctx, user.ID(), request)
+}
+
+func (s service) filterComplaints(ctx context.Context, userId uuid.UUID, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 
 	pagination := httpRequests.Pagination{}
 
@@ -654,6 +670,8 @@ func (s service) ListComplaints(ctx context.Context, request httpRequests.PagedR
 		Search:    request.Search,
 		HasStatus: request.Status != "",
 		Status:    request.Status,
+		HasUserID: userId != uuid.Nil,
+		UserID:    userId,
 		StartDate: startDate,
 		EndDate:   endDate,
 	})
@@ -668,6 +686,8 @@ func (s service) ListComplaints(ctx context.Context, request httpRequests.PagedR
 		Status:    request.Status,
 		StartDate: startDate,
 		EndDate:   endDate,
+		HasUserID: userId != uuid.Nil,
+		UserID:    userId,
 		Limit:     limit,
 		Offset:    (page - 1) * limit,
 	})
@@ -680,22 +700,102 @@ func (s service) ListComplaints(ctx context.Context, request httpRequests.PagedR
 
 	for _, c := range data {
 		res = append(res, ListComplaintsResponse{
-			ID:                   c.ComplaintID,
-			ApplicationID:        c.ApplicationID,
-			TrackingNumber:       c.TrackingNumber,
-			ApplicationStatus:    c.ApplicationStatus,
-			ComplaintTypeCode:    c.ComplaintTypeCode,
-			ComplaintTypeLabel:   c.ComplaintTypeLabel,
-			OrganizationName:     c.OrganizationName,
-			OrganizationEmail:    utils.SQLNullStringToString(c.OrganizationEmail),
-			Handlers:             c.Handlers,
-			PersonFirstName:      c.FirstName,
-			PersonLastName:       c.LastName,
-			PersonEmail:          c.PersonEmail,
-			PersonPhone:          c.PersonPhone,
-			PersonSubmissionType: c.SubmissionType,
-			CreatedAt:            c.ComplaintCreatedAt.Format(time.DateTime),
-			UpdatedAt:            c.ComplaintUpdatedAt.Format(time.DateTime),
+			ID:                c.ComplaintID,
+			ApplicationID:     c.ApplicationID,
+			TrackingNumber:    c.TrackingNumber,
+			ApplicationStatus: c.ApplicationStatus,
+			OrganizationName:  c.OrganizationName,
+			OrganizationEmail: utils.SQLNullStringToString(c.OrganizationEmail),
+			Handlers:          c.Handlers,
+			PersonFirstName:   c.FirstName,
+			PersonLastName:    c.LastName,
+			PersonEmail:       c.PersonEmail,
+			PersonPhone:       c.PersonPhone,
+			CreatedAt:         c.ComplaintCreatedAt.Format(time.DateTime),
+			UpdatedAt:         c.ComplaintUpdatedAt.Format(time.DateTime),
+		})
+	}
+
+	pagination.Rows = res
+
+	return pagination, nil
+}
+func (s service) ListComplaintsUnderInvestigation(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+
+	pagination := httpRequests.Pagination{}
+
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
+	}
+
+	if limit < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
+	}
+
+	pagination.Page = int(page)
+	pagination.Limit = int(limit)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.CountComplaintsUnderInvestigation(ctx, db.CountComplaintsUnderInvestigationParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		StartDate: startDate,
+		EndDate:   endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListComplaintsUnderInvestigation(ctx, db.ListComplaintsUnderInvestigationParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		StartDate: startDate,
+		EndDate:   endDate,
+		Limit:     limit,
+		Offset:    (page - 1) * limit,
+	})
+
+	if err != nil {
+		return pagination, pkgError.SQLError[any](err, nil)
+	}
+
+	res := make([]ListComplaintsUnderInvestigationResponse, 0)
+
+	for _, c := range data {
+		res = append(res, ListComplaintsUnderInvestigationResponse{
+			ID:                c.ComplaintID,
+			ApplicationID:     c.ApplicationID,
+			TrackingNumber:    c.TrackingNumber,
+			ApplicationStatus: c.ApplicationStatus,
+			OrganizationName:  c.OrganizationName,
+			OrganizationEmail: utils.SQLNullStringToString(c.OrganizationEmail),
+			Handlers:          c.Handlers,
+			PersonFirstName:   c.FirstName,
+			PersonLastName:    c.LastName,
+			PersonEmail:       c.PersonEmail,
+			PersonPhone:       c.PersonPhone,
+			DppComment:        utils.SQLNullStringToString(c.DppComment),
+			Comment:           utils.SQLNullStringToString(c.Comment),
+			DppReportFilename: utils.SQLNullStringToString(c.DppReportFilename),
+			CreatedAt:         c.ComplaintCreatedAt.Format(time.DateTime),
+			UpdatedAt:         c.ComplaintUpdatedAt.Format(time.DateTime),
 		})
 	}
 
@@ -764,6 +864,21 @@ func (s service) EscalateComplaint(ctx context.Context, request SubmitComplaintR
 	if err != nil {
 		return "",
 			pkgError.SQLError[SubmitComplaintRequest](err, request)
+	}
+
+	var data pgtype.JSONB
+	data.Set(nil)
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: complaint.ApplicationID,
+		Status:        utils.ApplicationStatusSubmitted,
+		Data:          data,
+		Type:          "USER",
+		UserID:        utils.NullUUID(uuid.Nil),
+		Level:         1,
+		Description:   utils.StringToNullString("Application submitted"),
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
 	}
 
 	//create pending actions

@@ -128,15 +128,6 @@ func (q *Queries) ListClassifications(ctx context.Context, arg ListClassificatio
 	return items, nil
 }
 
-const truncateTableClassifications = `-- name: TruncateTableClassifications :exec
-TRUNCATE TABLE nitaupdpo.public.classifications CASCADE
-`
-
-func (q *Queries) TruncateTableClassifications(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, truncateTableClassifications)
-	return err
-}
-
 const updateClassification = `-- name: UpdateClassification :one
 UPDATE classifications
 SET description        = $2,

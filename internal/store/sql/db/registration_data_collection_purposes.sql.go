@@ -8,58 +8,54 @@ package db
 import (
 	"context"
 	"database/sql"
-	"time"
 
 	"github.com/google/uuid"
 )
 
-const createRegistrationDataCollectionPurpose = `-- name: CreateRegistrationDataCollectionPurpose :one
-INSERT INTO registration_data_collection_purposes (
-    registration_id,
-    purpose,
-    law_for_data_collection_id,
-    total_records,
-    percentage_annual_growth,
-    retention_period
-) VALUES (
-             $1, $2, $3, $4, $5, $6
-         )
-ON CONFLICT (registration_id) DO UPDATE
-    SET
-        purpose = EXCLUDED.purpose,
-        law_for_data_collection_id = EXCLUDED.law_for_data_collection_id,
-        total_records = EXCLUDED.total_records,
-        percentage_annual_growth = EXCLUDED.percentage_annual_growth,
-        retention_period = EXCLUDED.retention_period
-RETURNING id, registration_id, purpose, law_for_data_collection_id, total_records, percentage_annual_growth, retention_period, created_at, updated_at
+const createRegistrationDataCollectionLaw = `-- name: CreateRegistrationDataCollectionLaw :one
+INSERT INTO registration_data_collection_laws(registration_id, law_id) VALUES ($1, $2) RETURNING id, registration_id, law_id, created_at, updated_at
 `
 
-type CreateRegistrationDataCollectionPurposeParams struct {
-	RegistrationID         uuid.UUID `json:"registrationId"`
-	Purpose                string    `json:"purpose"`
-	LawForDataCollectionID uuid.UUID `json:"lawForDataCollectionId"`
-	TotalRecords           int64     `json:"totalRecords"`
-	PercentageAnnualGrowth float32   `json:"percentageAnnualGrowth"`
-	RetentionPeriod        int64     `json:"retentionPeriod"`
+type CreateRegistrationDataCollectionLawParams struct {
+	RegistrationID uuid.UUID `json:"registrationId"`
+	LawID          uuid.UUID `json:"lawId"`
 }
 
-func (q *Queries) CreateRegistrationDataCollectionPurpose(ctx context.Context, arg CreateRegistrationDataCollectionPurposeParams) (RegistrationDataCollectionPurpose, error) {
-	row := q.db.QueryRow(ctx, createRegistrationDataCollectionPurpose,
-		arg.RegistrationID,
-		arg.Purpose,
-		arg.LawForDataCollectionID,
-		arg.TotalRecords,
-		arg.PercentageAnnualGrowth,
-		arg.RetentionPeriod,
+func (q *Queries) CreateRegistrationDataCollectionLaw(ctx context.Context, arg CreateRegistrationDataCollectionLawParams) (RegistrationDataCollectionLaw, error) {
+	row := q.db.QueryRow(ctx, createRegistrationDataCollectionLaw, arg.RegistrationID, arg.LawID)
+	var i RegistrationDataCollectionLaw
+	err := row.Scan(
+		&i.ID,
+		&i.RegistrationID,
+		&i.LawID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
+	return i, err
+}
+
+const deleteRegistrationDataCollectionLawByRegistrationId = `-- name: DeleteRegistrationDataCollectionLawByRegistrationId :exec
+DELETE FROM registration_data_collection_laws
+WHERE registration_id = $1
+`
+
+func (q *Queries) DeleteRegistrationDataCollectionLawByRegistrationId(ctx context.Context, registrationID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteRegistrationDataCollectionLawByRegistrationId, registrationID)
+	return err
+}
+
+const getRegistrationDataCollectionPurposeByRegistrationId = `-- name: GetRegistrationDataCollectionPurposeByRegistrationId :one
+SELECT id, registration_id, purpose, retention_period, created_at, updated_at FROM registration_data_collection_purposes rdcp
+WHERE registration_id = $1
+`
+
+func (q *Queries) GetRegistrationDataCollectionPurposeByRegistrationId(ctx context.Context, registrationID uuid.UUID) (RegistrationDataCollectionPurpose, error) {
+	row := q.db.QueryRow(ctx, getRegistrationDataCollectionPurposeByRegistrationId, registrationID)
 	var i RegistrationDataCollectionPurpose
 	err := row.Scan(
 		&i.ID,
 		&i.RegistrationID,
 		&i.Purpose,
-		&i.LawForDataCollectionID,
-		&i.TotalRecords,
-		&i.PercentageAnnualGrowth,
 		&i.RetentionPeriod,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -67,62 +63,79 @@ func (q *Queries) CreateRegistrationDataCollectionPurpose(ctx context.Context, a
 	return i, err
 }
 
-const deleteRegistrationDataCollectionPurposeByRegistrationId = `-- name: DeleteRegistrationDataCollectionPurposeByRegistrationId :exec
-DELETE FROM registration_data_collection_purposes
-WHERE registration_id = $1
+const listRegistrationDataCollectionLawsByRegistrationId = `-- name: ListRegistrationDataCollectionLawsByRegistrationId :many
+SELECT rl.id, rl.registration_id, rl.law_id, rl.created_at, rl.updated_at,l.name as law_name  FROM registration_data_collection_laws rl
+              JOIN laws_for_data_collection l ON rl.law_id = l.id
+WHERE rl.registration_id = $1
 `
 
-func (q *Queries) DeleteRegistrationDataCollectionPurposeByRegistrationId(ctx context.Context, registrationID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, deleteRegistrationDataCollectionPurposeByRegistrationId, registrationID)
-	return err
+type ListRegistrationDataCollectionLawsByRegistrationIdRow struct {
+	ID             uuid.UUID    `json:"id"`
+	RegistrationID uuid.UUID    `json:"registrationId"`
+	LawID          uuid.UUID    `json:"lawId"`
+	CreatedAt      sql.NullTime `json:"createdAt"`
+	UpdatedAt      sql.NullTime `json:"updatedAt"`
+	LawName        string       `json:"lawName"`
 }
 
-const getRegistrationDataCollectionPurposeByRegistrationId = `-- name: GetRegistrationDataCollectionPurposeByRegistrationId :one
-SELECT rdcp.id, registration_id, purpose, law_for_data_collection_id, total_records, percentage_annual_growth, retention_period, rdcp.created_at, rdcp.updated_at, l.id, name, description, status, l.created_at, l.updated_at,l.name as law_name
-FROM registration_data_collection_purposes rdcp
-JOIN laws_for_data_collection l ON rdcp.law_for_data_collection_id = l.id
-WHERE registration_id = $1
+func (q *Queries) ListRegistrationDataCollectionLawsByRegistrationId(ctx context.Context, registrationID uuid.UUID) ([]ListRegistrationDataCollectionLawsByRegistrationIdRow, error) {
+	rows, err := q.db.Query(ctx, listRegistrationDataCollectionLawsByRegistrationId, registrationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRegistrationDataCollectionLawsByRegistrationIdRow
+	for rows.Next() {
+		var i ListRegistrationDataCollectionLawsByRegistrationIdRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.RegistrationID,
+			&i.LawID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.LawName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const upsertRegistrationDataCollectionPurpose = `-- name: UpsertRegistrationDataCollectionPurpose :one
+INSERT INTO registration_data_collection_purposes (
+    registration_id,
+    purpose,
+    retention_period
+) VALUES (
+             $1, $2, $3
+         )
+ON CONFLICT (registration_id) DO UPDATE
+    SET
+        purpose = EXCLUDED.purpose,
+        retention_period = EXCLUDED.retention_period
+RETURNING id, registration_id, purpose, retention_period, created_at, updated_at
 `
 
-type GetRegistrationDataCollectionPurposeByRegistrationIdRow struct {
-	ID                     uuid.UUID      `json:"id"`
-	RegistrationID         uuid.UUID      `json:"registrationId"`
-	Purpose                string         `json:"purpose"`
-	LawForDataCollectionID uuid.UUID      `json:"lawForDataCollectionId"`
-	TotalRecords           int64          `json:"totalRecords"`
-	PercentageAnnualGrowth float32        `json:"percentageAnnualGrowth"`
-	RetentionPeriod        int64          `json:"retentionPeriod"`
-	CreatedAt              sql.NullTime   `json:"createdAt"`
-	UpdatedAt              sql.NullTime   `json:"updatedAt"`
-	ID_2                   uuid.UUID      `json:"id2"`
-	Name                   string         `json:"name"`
-	Description            sql.NullString `json:"description"`
-	Status                 string         `json:"status"`
-	CreatedAt_2            time.Time      `json:"createdAt2"`
-	UpdatedAt_2            time.Time      `json:"updatedAt2"`
-	LawName                string         `json:"lawName"`
+type UpsertRegistrationDataCollectionPurposeParams struct {
+	RegistrationID  uuid.UUID `json:"registrationId"`
+	Purpose         string    `json:"purpose"`
+	RetentionPeriod string    `json:"retentionPeriod"`
 }
 
-func (q *Queries) GetRegistrationDataCollectionPurposeByRegistrationId(ctx context.Context, registrationID uuid.UUID) (GetRegistrationDataCollectionPurposeByRegistrationIdRow, error) {
-	row := q.db.QueryRow(ctx, getRegistrationDataCollectionPurposeByRegistrationId, registrationID)
-	var i GetRegistrationDataCollectionPurposeByRegistrationIdRow
+func (q *Queries) UpsertRegistrationDataCollectionPurpose(ctx context.Context, arg UpsertRegistrationDataCollectionPurposeParams) (RegistrationDataCollectionPurpose, error) {
+	row := q.db.QueryRow(ctx, upsertRegistrationDataCollectionPurpose, arg.RegistrationID, arg.Purpose, arg.RetentionPeriod)
+	var i RegistrationDataCollectionPurpose
 	err := row.Scan(
 		&i.ID,
 		&i.RegistrationID,
 		&i.Purpose,
-		&i.LawForDataCollectionID,
-		&i.TotalRecords,
-		&i.PercentageAnnualGrowth,
 		&i.RetentionPeriod,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.ID_2,
-		&i.Name,
-		&i.Description,
-		&i.Status,
-		&i.CreatedAt_2,
-		&i.UpdatedAt_2,
-		&i.LawName,
 	)
 	return i, err
 }

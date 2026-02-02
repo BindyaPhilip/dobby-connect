@@ -2,7 +2,7 @@
 -- +goose StatementBegin
 CREATE TABLE remedial_action_plan(
                              id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                             compliance_id UUID NOT NULL references complaince(id) ON DELETE CASCADE,
+                             compliance_id UUID NOT NULL references compliance(id) ON DELETE CASCADE,
                              application_id UUID NOT NULL,
                              description TEXT NOT NULL,
                              file_name VARCHAR(200) NOT NULL,

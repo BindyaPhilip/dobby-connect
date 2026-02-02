@@ -92,7 +92,7 @@ func (s service) SaveDeRegistration(ctx context.Context, request DeRegistrationR
 		return "", pkgError.SQLError[any](err, nil)
 	}
 
-	registry, err := s.db.GetRegistryEntityByUserId(ctx, utils.NullUUID(user.ID()))
+	registry, err := s.db.GetRegistryEntityByUserId(ctx, user.ID())
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
@@ -292,7 +292,7 @@ func (s service) SubmitDeRegistration(ctx context.Context, request SubmitDeRegis
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
 		ApplicationID: rap.ApplicationID,
 		Status:        utils.ApplicationStatusSubmitted,
-		UserID:        user.ID(),
+		UserID:        utils.NullUUID(user.ID()),
 		Data:          data,
 		Type:          "USER",
 		Level:         1,

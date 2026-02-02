@@ -12,82 +12,82 @@ import (
 	"github.com/google/uuid"
 )
 
-const addComplainceLeadershipTeamMember = `-- name: AddComplainceLeadershipTeamMember :one
-INSERT INTO complaince_leadership_and_oversight_team_members
-    (complaince_lao_id, name, position)
+const addComplianceLeadershipTeamMember = `-- name: AddComplianceLeadershipTeamMember :one
+INSERT INTO compliance_leadership_and_oversight_team_members
+    (compliance_lao_id, name, position)
 VALUES ($1, $2, $3)
-RETURNING id, complaince_lao_id, name, position
+RETURNING id, compliance_lao_id, name, position
 `
 
-type AddComplainceLeadershipTeamMemberParams struct {
-	ComplainceLaoID uuid.UUID `json:"complainceLaoId"`
+type AddComplianceLeadershipTeamMemberParams struct {
+	ComplianceLaoID uuid.UUID `json:"complianceLaoId"`
 	Name            string    `json:"name"`
 	Position        string    `json:"position"`
 }
 
-func (q *Queries) AddComplainceLeadershipTeamMember(ctx context.Context, arg AddComplainceLeadershipTeamMemberParams) (ComplainceLeadershipAndOversightTeamMember, error) {
-	row := q.db.QueryRow(ctx, addComplainceLeadershipTeamMember, arg.ComplainceLaoID, arg.Name, arg.Position)
-	var i ComplainceLeadershipAndOversightTeamMember
+func (q *Queries) AddComplianceLeadershipTeamMember(ctx context.Context, arg AddComplianceLeadershipTeamMemberParams) (ComplianceLeadershipAndOversightTeamMember, error) {
+	row := q.db.QueryRow(ctx, addComplianceLeadershipTeamMember, arg.ComplianceLaoID, arg.Name, arg.Position)
+	var i ComplianceLeadershipAndOversightTeamMember
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceLaoID,
+		&i.ComplianceLaoID,
 		&i.Name,
 		&i.Position,
 	)
 	return i, err
 }
 
-const deleteComplainceLeadershipTeamMembers = `-- name: DeleteComplainceLeadershipTeamMembers :exec
+const deleteComplianceLeadershipTeamMembers = `-- name: DeleteComplianceLeadershipTeamMembers :exec
 DELETE
-FROM complaince_leadership_and_oversight_team_members
-WHERE complaince_lao_id = $1
+FROM compliance_leadership_and_oversight_team_members
+WHERE compliance_lao_id = $1
 `
 
-func (q *Queries) DeleteComplainceLeadershipTeamMembers(ctx context.Context, complainceLaoID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, deleteComplainceLeadershipTeamMembers, complainceLaoID)
+func (q *Queries) DeleteComplianceLeadershipTeamMembers(ctx context.Context, complianceLaoID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteComplianceLeadershipTeamMembers, complianceLaoID)
 	return err
 }
 
-const getComplainceLeadershipAndOversightByComplainceID = `-- name: GetComplainceLeadershipAndOversightByComplainceID :one
-SELECT id, complaince_id, reporting_line, has_senior_management_access, senior_management_meeting_frequency, allocated_resources, has_performance_appraisal, has_job_description, performance_appraisal_filename, job_description_filename
-FROM complaince_leadership_and_oversight
-WHERE complaince_id = $1
+const getComplianceLeadershipAndOversightByComplianceID = `-- name: GetComplianceLeadershipAndOversightByComplianceID :one
+SELECT id, compliance_id, reporting_line, has_senior_management_access, senior_management_meeting_frequency, has_performance_appraisal, performance_appraisal_filename, has_job_description, job_description_filename, allocated_resources
+FROM compliance_leadership_and_oversight
+WHERE compliance_id = $1
 `
 
-func (q *Queries) GetComplainceLeadershipAndOversightByComplainceID(ctx context.Context, complainceID uuid.UUID) (ComplainceLeadershipAndOversight, error) {
-	row := q.db.QueryRow(ctx, getComplainceLeadershipAndOversightByComplainceID, complainceID)
-	var i ComplainceLeadershipAndOversight
+func (q *Queries) GetComplianceLeadershipAndOversightByComplianceID(ctx context.Context, complianceID uuid.UUID) (ComplianceLeadershipAndOversight, error) {
+	row := q.db.QueryRow(ctx, getComplianceLeadershipAndOversightByComplianceID, complianceID)
+	var i ComplianceLeadershipAndOversight
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.ReportingLine,
 		&i.HasSeniorManagementAccess,
 		&i.SeniorManagementMeetingFrequency,
-		&i.AllocatedResources,
 		&i.HasPerformanceAppraisal,
-		&i.HasJobDescription,
 		&i.PerformanceAppraisalFilename,
+		&i.HasJobDescription,
 		&i.JobDescriptionFilename,
+		&i.AllocatedResources,
 	)
 	return i, err
 }
 
-const getComplainceLeadershipTeamMembersByLeadershipID = `-- name: GetComplainceLeadershipTeamMembersByLeadershipID :many
-SELECT id, complaince_lao_id, name, position FROM complaince_leadership_and_oversight_team_members WHERE complaince_lao_id = $1
+const getComplianceLeadershipTeamMembersByLeadershipID = `-- name: GetComplianceLeadershipTeamMembersByLeadershipID :many
+SELECT id, compliance_lao_id, name, position FROM compliance_leadership_and_oversight_team_members WHERE compliance_lao_id = $1
 `
 
-func (q *Queries) GetComplainceLeadershipTeamMembersByLeadershipID(ctx context.Context, complainceLaoID uuid.UUID) ([]ComplainceLeadershipAndOversightTeamMember, error) {
-	rows, err := q.db.Query(ctx, getComplainceLeadershipTeamMembersByLeadershipID, complainceLaoID)
+func (q *Queries) GetComplianceLeadershipTeamMembersByLeadershipID(ctx context.Context, complianceLaoID uuid.UUID) ([]ComplianceLeadershipAndOversightTeamMember, error) {
+	rows, err := q.db.Query(ctx, getComplianceLeadershipTeamMembersByLeadershipID, complianceLaoID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ComplainceLeadershipAndOversightTeamMember
+	var items []ComplianceLeadershipAndOversightTeamMember
 	for rows.Next() {
-		var i ComplainceLeadershipAndOversightTeamMember
+		var i ComplianceLeadershipAndOversightTeamMember
 		if err := rows.Scan(
 			&i.ID,
-			&i.ComplainceLaoID,
+			&i.ComplianceLaoID,
 			&i.Name,
 			&i.Position,
 		); err != nil {
@@ -101,11 +101,11 @@ func (q *Queries) GetComplainceLeadershipTeamMembersByLeadershipID(ctx context.C
 	return items, nil
 }
 
-const upsertComplainceLeadershipAndOversight = `-- name: UpsertComplainceLeadershipAndOversight :one
-INSERT INTO complaince_leadership_and_oversight (complaince_id, reporting_line, has_senior_management_access,has_performance_appraisal,performance_appraisal_filename,has_job_description,
+const upsertComplianceLeadershipAndOversight = `-- name: UpsertComplianceLeadershipAndOversight :one
+INSERT INTO compliance_leadership_and_oversight (compliance_id, reporting_line, has_senior_management_access,has_performance_appraisal,performance_appraisal_filename,has_job_description,
                                                  job_description_filename,senior_management_meeting_frequency, allocated_resources)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-ON CONFLICT (complaince_id) DO UPDATE
+ON CONFLICT (compliance_id) DO UPDATE
     SET reporting_line                      = EXCLUDED.reporting_line,
         has_senior_management_access        = EXCLUDED.has_senior_management_access,
         has_performance_appraisal        = EXCLUDED.has_performance_appraisal,
@@ -115,11 +115,11 @@ ON CONFLICT (complaince_id) DO UPDATE
         senior_management_meeting_frequency = EXCLUDED.senior_management_meeting_frequency,
         allocated_resources                 = EXCLUDED.allocated_resources
 RETURNING
-    id, complaince_id, reporting_line, has_senior_management_access, senior_management_meeting_frequency, allocated_resources, has_performance_appraisal, has_job_description, performance_appraisal_filename, job_description_filename
+    id, compliance_id, reporting_line, has_senior_management_access, senior_management_meeting_frequency, has_performance_appraisal, performance_appraisal_filename, has_job_description, job_description_filename, allocated_resources
 `
 
-type UpsertComplainceLeadershipAndOversightParams struct {
-	ComplainceID                     uuid.UUID                            `json:"complainceId"`
+type UpsertComplianceLeadershipAndOversightParams struct {
+	ComplianceID                     uuid.UUID                            `json:"complianceId"`
 	ReportingLine                    string                               `json:"reportingLine"`
 	HasSeniorManagementAccess        bool                                 `json:"hasSeniorManagementAccess"`
 	HasPerformanceAppraisal          bool                                 `json:"hasPerformanceAppraisal"`
@@ -130,9 +130,9 @@ type UpsertComplainceLeadershipAndOversightParams struct {
 	AllocatedResources               sql.NullString                       `json:"allocatedResources"`
 }
 
-func (q *Queries) UpsertComplainceLeadershipAndOversight(ctx context.Context, arg UpsertComplainceLeadershipAndOversightParams) (ComplainceLeadershipAndOversight, error) {
-	row := q.db.QueryRow(ctx, upsertComplainceLeadershipAndOversight,
-		arg.ComplainceID,
+func (q *Queries) UpsertComplianceLeadershipAndOversight(ctx context.Context, arg UpsertComplianceLeadershipAndOversightParams) (ComplianceLeadershipAndOversight, error) {
+	row := q.db.QueryRow(ctx, upsertComplianceLeadershipAndOversight,
+		arg.ComplianceID,
 		arg.ReportingLine,
 		arg.HasSeniorManagementAccess,
 		arg.HasPerformanceAppraisal,
@@ -142,18 +142,18 @@ func (q *Queries) UpsertComplainceLeadershipAndOversight(ctx context.Context, ar
 		arg.SeniorManagementMeetingFrequency,
 		arg.AllocatedResources,
 	)
-	var i ComplainceLeadershipAndOversight
+	var i ComplianceLeadershipAndOversight
 	err := row.Scan(
 		&i.ID,
-		&i.ComplainceID,
+		&i.ComplianceID,
 		&i.ReportingLine,
 		&i.HasSeniorManagementAccess,
 		&i.SeniorManagementMeetingFrequency,
-		&i.AllocatedResources,
 		&i.HasPerformanceAppraisal,
-		&i.HasJobDescription,
 		&i.PerformanceAppraisalFilename,
+		&i.HasJobDescription,
 		&i.JobDescriptionFilename,
+		&i.AllocatedResources,
 	)
 	return i, err
 }

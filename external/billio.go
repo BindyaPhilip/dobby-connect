@@ -117,6 +117,7 @@ func (b *billioService) CheckTransactionStatus(ctx context.Context, requestId st
 	if err := json.Unmarshal(response, &transactionResp); err != nil {
 		return nil, err
 	}
+
 	return &transactionResp, nil
 }
 

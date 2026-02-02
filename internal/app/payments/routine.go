@@ -2,12 +2,8 @@ package payments
 
 import (
 	"context"
-	sqlx "database/sql"
 	"fmt"
-	"log"
 	"time"
-
-	"github.com/jackc/pgtype"
 
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/external"
@@ -22,102 +18,39 @@ type PaymentRoutine interface {
 }
 
 type paymentRoutine struct {
-	db     *sql.SqlDB
-	config *config.Config
-	logger *zap.Logger
+	db             *sql.SqlDB
+	config         *config.Config
+	logger         *zap.Logger
+	paymentService PaymentServiceImpl
 }
 
-func NewPaymentRoutine(db *sql.SqlDB, config *config.Config, logger *zap.Logger) PaymentRoutine {
+func NewPaymentRoutine(db *sql.SqlDB, config *config.Config, logger *zap.Logger, paymentService PaymentServiceImpl) PaymentRoutine {
 	return &paymentRoutine{
-		db:     db,
-		config: config,
-		logger: logger,
+		db:             db,
+		config:         config,
+		logger:         logger,
+		paymentService: paymentService,
 	}
 }
 
 func (p *paymentRoutine) StartRoutines() {
 	for {
 		time.Sleep(20 * time.Second)
-		p.processPayments()
 		p.checkPaymentStatus()
 	}
 }
 
-func (p *paymentRoutine) processPayments() {
-	ctx := context.Background()
-	payments, err := p.db.FindPaymentsByStatus(ctx, db.FindPaymentsByStatusParams{
-		Status: "PENDING",
-		Limit:  20,
-	})
-	if err != nil {
-		return
-	}
-	for _, payment := range payments {
-		if payment.PaymentMethod == "CARD" {
-			continue
-		}
-		billio := external.NewBillioService(p.config, p.logger)
-		amount, err := utils.NumericToFloat64(payment.Amount)
-		if err != nil {
-			if _, err := p.db.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
-				Status: "FAILED",
-				Reason: sqlx.NullString{
-					String: err.Error(),
-					Valid:  true,
-				},
-				ID: payment.ID,
-			}); err != nil {
-				log.Print(err.Error())
-				p.logger.Error("Error updating payment", zap.Any("Error", err))
-				continue
-			}
-			continue
-		}
-		_, err = billio.MakeTransactionRequest(ctx, external.TransactionRequuest{
-			Amount:         amount,
-			CustomerRef:    payment.Msisdn,
-			PaymentType:    payment.PaymentMethod,
-			TransactionRef: payment.TransactionID,
-			PaymentRef:     payment.Prn,
-		})
-		if err != nil {
-			if _, err := p.db.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
-				Status: "FAILED",
-				Reason: sqlx.NullString{
-					String: err.Error(),
-					Valid:  true,
-				},
-				ID: payment.ID,
-			}); err != nil {
-				p.logger.Error("Error updating payment", zap.Any("Error", err))
-				continue
-			}
-			continue
-		}
-		if _, err := p.db.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
-			Status: "SENT",
-			ID:     payment.ID,
-		}); err != nil {
-			p.logger.Error("Error updating booking invoice", zap.Any("Error", err))
-			continue
-		}
-		continue
-	}
-}
 func (p *paymentRoutine) checkPaymentStatus() {
 	ctx := context.Background()
 
-	payments, err := p.db.FindPaymentsByStatus(ctx, db.FindPaymentsByStatusParams{
-		Status: "SENT",
-		Limit:  20,
-	})
+	payments, err := p.db.FindPendingPayments(ctx, 20)
 	if err != nil {
 		p.logger.Error("Error fetching payments", zap.Error(err))
 		return
 	}
 
 	for _, payment := range payments {
-		// Process each payment in its own transaction
+
 		err := p.processSinglePayment(ctx, payment)
 		if err != nil {
 			p.logger.Error("Failed to process payment",
@@ -133,11 +66,12 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 	}
 
 	defer func() {
-		if err != nil {
+		if p := recover(); p != nil {
 			_ = tx.Rollback(ctx)
-			return
+			panic(p) // re-panic after rollback
+		} else if err != nil {
+			_ = tx.Rollback(ctx)
 		}
-		err = tx.Commit(ctx)
 	}()
 
 	qtx := p.db.WithTx(tx)
@@ -145,104 +79,39 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 
 	resp, err := billio.CheckTransactionStatus(ctx, payment.TransactionID)
 	if err != nil {
-		_, uerr := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
-			Status: "FAILED",
-			Reason: sqlx.NullString{String: err.Error(), Valid: true},
-			ID:     payment.ID,
-		})
-		if uerr != nil {
-			fmt.Println("FAILED TO UPDATE PAYMENT STATUS")
-			return fmt.Errorf("failed to update FAILED status: %w", uerr)
-		}
-		return nil // commit handled in defer
+		// Log the error but don't fail the payment - it will be retried
+		p.logger.Error("failed to check transaction status",
+			zap.Error(err),
+			zap.String("transaction_id", payment.TransactionID))
+		return nil // Return nil so transaction commits
 	}
 
 	switch resp.Data.Status {
 	case "SUCCESS":
-		// update payment status
-		if _, err = qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
-			Status: "SUCCESS",
-			ID:     payment.ID,
-		}); err != nil {
-			fmt.Println("Failed to update payment successful")
-			return fmt.Errorf("failed updating payment status: %w", err)
-		}
-
-		// update mno tx
-		if _, err = qtx.UpdatePaymentMnoTransaction(ctx, db.UpdatePaymentMnoTransactionParams{
-			MnoTransactionID: sqlx.NullString{
-				String: resp.Data.ThirdPartyTransactionID.String,
-				Valid:  true,
-			},
-			ID: payment.ID,
-		}); err != nil {
-			fmt.Println("FAILED TO UPDATE PAYMENT third party transaction id")
-			return fmt.Errorf("failed updating mno tx: %w", err)
-		}
-		app, err := qtx.FindApplicationByID(ctx, payment.ApplicationID)
+		err = p.paymentService.HandleSuccessfulPayment(ctx, qtx, payment, resp)
 		if err != nil {
-			return fmt.Errorf("failed updating app status: %w", err)
+			fmt.Println(err.Error())
+			return err
 		}
-		// update application
-		if _, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-			Status: "SUBMITTED",
-			ID:     app.ID,
-		}); err != nil {
-			fmt.Println("FAILED TO UPDATE PAYMENT SUBMITTED application id")
-			return fmt.Errorf("failed updating app status: %w", err)
-		}
-
-		var data pgtype.JSONB
-		data.Set(nil)
-
-		if _, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-			ApplicationID: app.ID,
-			Status:        utils.ApplicationStatusSubmitted,
-			Type:          "USER",
-			UserID:        app.UserID.UUID,
-			Data:          data,
-			Level:         1,
-		}); err != nil {
-			return fmt.Errorf("creating application status error: %w", err)
-		}
-
-		// batch
-		batch := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
-			{ApplicationID: app.ID, UserType: "TECHNICAL", ApprovalLevel: 1},
-			{ApplicationID: app.ID, UserType: "LEGAL", ApprovalLevel: 1},
-		})
-
-		errFound := false
-		batch.Query(func(i int, actions []db.PendingAction, berr error) {
-			if berr != nil {
-				errFound = true
-				p.logger.Error("failed batch", zap.Error(berr), zap.Int("batch_index", i))
-			}
-		})
-		if cerr := batch.Close(); cerr != nil {
-			return fmt.Errorf("failed to close batch: %w", cerr)
-		}
-		if errFound {
-			return fmt.Errorf("one or more batch operations failed")
-		}
-
 	case "FAILED":
-		if _, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-			Status: "FAILED",
-			ID:     payment.ApplicationID,
-		}); err != nil {
-			return fmt.Errorf("failed updating app status: %w", err)
+		err = p.paymentService.HandleFailedPayment(ctx, qtx, payment, resp)
+		if err != nil {
+			fmt.Println(err.Error())
+			return err
 		}
-
-		if _, err = qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
-			Status: "FAILED",
-			Reason: sqlx.NullString{String: resp.Data.Message, Valid: true},
+	default:
+		_, uerr := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+			Status: "PENDING",
+			Reason: utils.StringToNullString(resp.Data.Message),
 			ID:     payment.ID,
-		}); err != nil {
-			fmt.Println("FAILED TO UPDATE PAYMENT FAILED")
-			return fmt.Errorf("failed updating FAILED status: %w", err)
+		})
+		if uerr != nil {
+			return fmt.Errorf("failed to update payment with status %s: %w", resp.Data.Status, uerr)
 		}
 	}
-
-	return nil // commit handled in defer
+	err = tx.Commit(ctx)
+	if err != nil {
+		return err
+	}
+	return nil
 }

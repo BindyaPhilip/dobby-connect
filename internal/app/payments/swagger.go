@@ -1,16 +1,16 @@
 package payments
 
-// Payments API Swagger Documentation
+import _ "github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 
-// @Summary		Generate Payment PRN
-// @Description	Generate a Payment Reference Number (PRN) for URA payments
+// @Summary		Generate PRN
+// @Description	Generate a Payment Reference Number (PRN) for payment
 // @Tags			Payments
 // @Accept			json
 // @Produce		json
-// @Param			request	body		PRNRequest			true	"PRN generation request"
-// @Success		200		{object}	map[string]string	"PRN generated successfully"
-// @Failure		400		{object}	map[string]string	"Invalid request"
-// @Failure		500		{object}	map[string]string	"Internal server error"
+// @Param			request	body		PRNRequest				true	"PRN data"
+// @Success		200		{object}	external.PrnResponse	"PRN generated successfully"
+// @Failure		400		{object}	map[string]string		"Invalid request parameters"
+// @Failure		500		{object}	map[string]string		"Internal server error"
 // @Router			/payments/prn/generate [post]
 func _() {}
 
@@ -20,8 +20,8 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Param			request	body		PaymentRequest		true	"Payment request data"
-// @Success		200		{object}	map[string]string	"Payment initiated successfully"
-// @Failure		400		{object}	map[string]string	"Invalid request or missing redirect URL"
+// @Success		200		{object}	PaymentResponse		"Payment initiated successfully"
+// @Failure		400		{object}	map[string]string	"Invalid request or validation error"
 // @Failure		500		{object}	map[string]string	"Internal server error"
 // @Router			/payments/make [post]
 func _() {}
@@ -31,22 +31,22 @@ func _() {}
 // @Tags			Payments
 // @Accept			json
 // @Produce		json
-// @Param			query	path		string				true	"Transaction ID"
-// @Success		200		{object}	map[string]string	"Payment details"
-// @Failure		404		{object}	map[string]string	"Payment not found"
-// @Failure		500		{object}	map[string]string	"Internal server error"
+// @Param			query	path		string					true	"Transaction ID"
+// @Success		200		{object}	map[string]interface{}	"Payment details"
+// @Failure		404		{object}	map[string]string		"Payment not found"
+// @Failure		500		{object}	map[string]string		"Internal server error"
 // @Router			/payments/status/{query} [get]
 func _() {}
 
-// @Summary		Get Payment PRN Status
-// @Description	Check the status of a PRN
+// @Summary		Get Payment PRN Details
+// @Description	Check the status and details of a PRN
 // @Tags			Payments
 // @Accept			json
 // @Produce		json
-// @Param			query	path		string				true	"PRN number"
-// @Success		200		{object}	map[string]string	"PRN status details"
-// @Failure		404		{object}	map[string]string	"PRN not found"
-// @Failure		500		{object}	map[string]string	"Internal server error"
+// @Param			query	path		string					true	"PRN number"
+// @Success		200		{object}	external.PrnResponse	"PRN status details"
+// @Failure		404		{object}	map[string]string		"PRN not found"
+// @Failure		500		{object}	map[string]string		"Internal server error"
 // @Router			/payments/prn/check/{query} [get]
 func _() {}
 
@@ -55,21 +55,21 @@ func _() {}
 // @Tags			Payments
 // @Accept			json
 // @Produce		json
-// @Param			page	query		int					false	"Page number"		default(1)
-// @Param			limit	query		int					false	"Items per page"	default(15)
-// @Success		200		{object}	map[string]string	"Paginated payment list"
-// @Failure		500		{object}	map[string]string	"Internal server error"
+// @Param			page	query		int						false	"Page number"		default(1)
+// @Param			limit	query		int						false	"Items per page"	default(15)
+// @Success		200		{object}	httpRequests.Pagination	"Paginated payment list"
+// @Failure		500		{object}	map[string]string		"Internal server error"
 // @Router			/payments [get]
 func _() {}
 
 // @Summary		Get Payment by Application ID
-// @Description	Retrieve payment details by application ID
+// @Description	Retrieve payment details by application ID (UUID)
 // @Tags			Payments
 // @Accept			json
 // @Produce		json
-// @Param			query	path		string				true	"Application ID (UUID)"
-// @Success		200		{object}	map[string]string	"Payment details"
-// @Failure		404		{object}	map[string]string	"Payment not found"
-// @Failure		500		{object}	map[string]string	"Internal server error"
+// @Param			query	path		string					true	"Application ID (UUID)"
+// @Success		200		{object}	map[string]interface{}	"Payment details"
+// @Failure		404		{object}	map[string]string		"Payment not found"
+// @Failure		500		{object}	map[string]string		"Internal server error"
 // @Router			/payments/application/{query} [get]
 func _() {}

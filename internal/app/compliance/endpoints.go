@@ -8,9 +8,9 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpEncoders"
 )
 
-func InitializeRoutes(router *mux.Router, svc ComplainceServiceImpl, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) http.Handler {
+func InitializeRoutes(router *mux.Router, svc ComplianceServiceImpl, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) http.Handler {
 	group := router.PathPrefix("/compliance").Subrouter()
-	_transport.Post(group, "/init", authorize(httpEncoders.EndpointHandler(svc.SaveComplaince)))
+	_transport.Post(group, "/init", authorize(httpEncoders.EndpointHandler(svc.SaveCompliance)))
 	_transport.Post(group, "/pdpo-registration", authorize(httpEncoders.EndpointHandler(svc.SavePdpoRegistrationDetails)))
 	_transport.Post(group, "/leadership-and-oversight", authorize(httpEncoders.EndpointHandler(svc.SaveLeadershipAndOversight)))
 	_transport.Post(group, "/policies", authorize(httpEncoders.EndpointHandler(svc.SavePolicies)))
@@ -26,7 +26,7 @@ func InitializeRoutes(router *mux.Router, svc ComplainceServiceImpl, _transport 
 	_transport.GetWithQuery(group, "/preview", httpEncoders.EndpointHandler(svc.GetPreview))
 	_transport.GetWithQuery(group, "/list", authorize(httpEncoders.EndpointHandler(svc.GetCompliances)))
 	_transport.GetWithQuery(group, "/user", authorize(httpEncoders.EndpointHandler(svc.GetUserCompliances)))
-	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetComplaince)))
+	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetCompliance)))
 	_transport.GetWithQuery(group, "/pdpo-registration", authorize(httpEncoders.EndpointHandler(svc.GetPdpoRegistrationDetails)))
 	_transport.GetWithQuery(group, "/leadership-and-oversight", authorize(httpEncoders.EndpointHandler(svc.GetLeadershipAndOversight)))
 	_transport.GetWithQuery(group, "/policies", authorize(httpEncoders.EndpointHandler(svc.GetPolicies)))

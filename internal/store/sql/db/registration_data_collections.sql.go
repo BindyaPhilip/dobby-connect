@@ -7,105 +7,41 @@ package db
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
 )
 
-const createRegistrationChildrenData = `-- name: CreateRegistrationChildrenData :one
-INSERT INTO registration_children_data (
-    registration_id,
-    data_collection_id,
-    name,
-    options,
-    created_at,
-    updated_at
-) VALUES (
-             $1,
-             $2,
-             $3,
-             $4,
-             now(),
-             now()
-         )
-ON CONFLICT (registration_id, data_collection_id) DO UPDATE
-    SET
-        name = EXCLUDED.name,
-        options = EXCLUDED.options,
-        updated_at = now()
-RETURNING
-    id,
-    registration_id,
-    data_collection_id,
-    name,
-    options,
-    created_at,
-    updated_at
-`
-
-type CreateRegistrationChildrenDataParams struct {
-	RegistrationID   uuid.UUID    `json:"registrationId"`
-	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
-	Name             string       `json:"name"`
-	Options          pgtype.JSONB `json:"options"`
-}
-
-func (q *Queries) CreateRegistrationChildrenData(ctx context.Context, arg CreateRegistrationChildrenDataParams) (RegistrationChildrenDatum, error) {
-	row := q.db.QueryRow(ctx, createRegistrationChildrenData,
-		arg.RegistrationID,
-		arg.DataCollectionID,
-		arg.Name,
-		arg.Options,
-	)
-	var i RegistrationChildrenDatum
-	err := row.Scan(
-		&i.ID,
-		&i.RegistrationID,
-		&i.DataCollectionID,
-		&i.Name,
-		&i.Options,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
 const createRegistrationDataCollection = `-- name: CreateRegistrationDataCollection :one
-INSERT INTO registration_data_collections (
-    registration_id,
-    data_collection_id,
-    name,
-    options,
-    created_at,
-    updated_at
-) VALUES (
-             $1,
-             $2,
-             $3,
-             $4,
-             now(),
-             now()
-         )
+INSERT INTO registration_data_collections (registration_id,
+                                           data_collection_id,
+                                           name,
+                                           options,
+                                           other_data_category,
+                                           created_at,
+                                           updated_at)
+VALUES ($1,
+        $2,
+        $3,
+        $4,
+        $5,
+        now(),
+        now())
 ON CONFLICT (registration_id, data_collection_id) DO UPDATE
-    SET
-        name = EXCLUDED.name,
-        options = EXCLUDED.options,
+    SET name       = EXCLUDED.name,
+        options    = EXCLUDED.options,
+        other_data_category    = EXCLUDED.other_data_category,
         updated_at = now()
-RETURNING
-    id,
-    registration_id,
-    data_collection_id,
-    name,
-    options,
-    created_at,
-    updated_at
+RETURNING id, registration_id, data_collection_id, name, options, other_data_category, created_at, updated_at
 `
 
 type CreateRegistrationDataCollectionParams struct {
-	RegistrationID   uuid.UUID    `json:"registrationId"`
-	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
-	Name             string       `json:"name"`
-	Options          pgtype.JSONB `json:"options"`
+	RegistrationID    uuid.UUID      `json:"registrationId"`
+	DataCollectionID  uuid.UUID      `json:"dataCollectionId"`
+	Name              string         `json:"name"`
+	Options           pgtype.JSONB   `json:"options"`
+	OtherDataCategory sql.NullString `json:"otherDataCategory"`
 }
 
 func (q *Queries) CreateRegistrationDataCollection(ctx context.Context, arg CreateRegistrationDataCollectionParams) (RegistrationDataCollection, error) {
@@ -114,6 +50,7 @@ func (q *Queries) CreateRegistrationDataCollection(ctx context.Context, arg Crea
 		arg.DataCollectionID,
 		arg.Name,
 		arg.Options,
+		arg.OtherDataCategory,
 	)
 	var i RegistrationDataCollection
 	err := row.Scan(
@@ -122,122 +59,40 @@ func (q *Queries) CreateRegistrationDataCollection(ctx context.Context, arg Crea
 		&i.DataCollectionID,
 		&i.Name,
 		&i.Options,
+		&i.OtherDataCategory,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
 	return i, err
 }
 
-const deleteRegistrationChildrenDataByRegistrationID = `-- name: DeleteRegistrationChildrenDataByRegistrationID :exec
-DELETE FROM registration_children_data
-WHERE registration_id = $1
+const deleteRegistrationDataCollectionsByIdAndScope = `-- name: DeleteRegistrationDataCollectionsByIdAndScope :exec
+DELETE
+FROM registration_data_collections rdc
+    USING data_collections dc
+WHERE rdc.data_collection_id = dc.id
+  AND rdc.registration_id = $1
+  AND dc.scope = $2
 `
 
-func (q *Queries) DeleteRegistrationChildrenDataByRegistrationID(ctx context.Context, registrationID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, deleteRegistrationChildrenDataByRegistrationID, registrationID)
+type DeleteRegistrationDataCollectionsByIdAndScopeParams struct {
+	RegistrationID uuid.UUID `json:"registrationId"`
+	Scope          string    `json:"scope"`
+}
+
+func (q *Queries) DeleteRegistrationDataCollectionsByIdAndScope(ctx context.Context, arg DeleteRegistrationDataCollectionsByIdAndScopeParams) error {
+	_, err := q.db.Exec(ctx, deleteRegistrationDataCollectionsByIdAndScope, arg.RegistrationID, arg.Scope)
 	return err
 }
 
-const deleteRegistrationDataCollectionsByRegistrationID = `-- name: DeleteRegistrationDataCollectionsByRegistrationID :exec
-DELETE FROM registration_data_collections
-WHERE registration_id = $1
-`
-
-func (q *Queries) DeleteRegistrationDataCollectionsByRegistrationID(ctx context.Context, registrationID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, deleteRegistrationDataCollectionsByRegistrationID, registrationID)
-	return err
-}
-
-const getRegistrationChildrenDataByRegistrationID = `-- name: GetRegistrationChildrenDataByRegistrationID :many
-SELECT
-    id, registration_id, data_collection_id, name, options, created_at, updated_at
-FROM registration_children_data
-WHERE registration_id = $1
-ORDER BY created_at
-`
-
-func (q *Queries) GetRegistrationChildrenDataByRegistrationID(ctx context.Context, registrationID uuid.UUID) ([]RegistrationChildrenDatum, error) {
-	rows, err := q.db.Query(ctx, getRegistrationChildrenDataByRegistrationID, registrationID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []RegistrationChildrenDatum
-	for rows.Next() {
-		var i RegistrationChildrenDatum
-		if err := rows.Scan(
-			&i.ID,
-			&i.RegistrationID,
-			&i.DataCollectionID,
-			&i.Name,
-			&i.Options,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const getRegistrationChildrenDataByTrackingNumber = `-- name: GetRegistrationChildrenDataByTrackingNumber :many
-SELECT
-    rcd.id, rcd.registration_id, rcd.data_collection_id, rcd.name, rcd.options, rcd.created_at, rcd.updated_at
-FROM registration_children_data rcd
-         JOIN registrations r ON rcd.registration_id = r.id
-         JOIN applications a ON r.application_id = a.id
-WHERE a.tracking_number = $1
-ORDER BY rcd.created_at
-`
-
-func (q *Queries) GetRegistrationChildrenDataByTrackingNumber(ctx context.Context, trackingNumber string) ([]RegistrationChildrenDatum, error) {
-	rows, err := q.db.Query(ctx, getRegistrationChildrenDataByTrackingNumber, trackingNumber)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []RegistrationChildrenDatum
-	for rows.Next() {
-		var i RegistrationChildrenDatum
-		if err := rows.Scan(
-			&i.ID,
-			&i.RegistrationID,
-			&i.DataCollectionID,
-			&i.Name,
-			&i.Options,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const getRegistrationDataCollectionsByRegistrationID = `-- name: GetRegistrationDataCollectionsByRegistrationID :many
-SELECT
-    id,
-    registration_id,
-    data_collection_id,
-    name,
-    options,
-    created_at,
-    updated_at
+const getRegistrationDataCollectionsById = `-- name: GetRegistrationDataCollectionsById :many
+SELECT id, registration_id, data_collection_id, name, options, other_data_category, created_at, updated_at
 FROM registration_data_collections
 WHERE registration_id = $1
-ORDER BY created_at DESC
 `
 
-func (q *Queries) GetRegistrationDataCollectionsByRegistrationID(ctx context.Context, registrationID uuid.UUID) ([]RegistrationDataCollection, error) {
-	rows, err := q.db.Query(ctx, getRegistrationDataCollectionsByRegistrationID, registrationID)
+func (q *Queries) GetRegistrationDataCollectionsById(ctx context.Context, registrationID uuid.UUID) ([]RegistrationDataCollection, error) {
+	rows, err := q.db.Query(ctx, getRegistrationDataCollectionsById, registrationID)
 	if err != nil {
 		return nil, err
 	}
@@ -251,6 +106,95 @@ func (q *Queries) GetRegistrationDataCollectionsByRegistrationID(ctx context.Con
 			&i.DataCollectionID,
 			&i.Name,
 			&i.Options,
+			&i.OtherDataCategory,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getRegistrationDataCollectionsByIdAndScope = `-- name: GetRegistrationDataCollectionsByIdAndScope :many
+SELECT rdc.id, rdc.registration_id, rdc.data_collection_id, rdc.name, rdc.options, rdc.other_data_category, rdc.created_at, rdc.updated_at
+FROM registration_data_collections rdc
+         JOIN data_collections dc ON rdc.data_collection_id = dc.id
+WHERE rdc.registration_id = $1
+  AND dc.scope = $2
+ORDER BY rdc.created_at DESC
+`
+
+type GetRegistrationDataCollectionsByIdAndScopeParams struct {
+	RegistrationID uuid.UUID `json:"registrationId"`
+	Scope          string    `json:"scope"`
+}
+
+func (q *Queries) GetRegistrationDataCollectionsByIdAndScope(ctx context.Context, arg GetRegistrationDataCollectionsByIdAndScopeParams) ([]RegistrationDataCollection, error) {
+	rows, err := q.db.Query(ctx, getRegistrationDataCollectionsByIdAndScope, arg.RegistrationID, arg.Scope)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RegistrationDataCollection
+	for rows.Next() {
+		var i RegistrationDataCollection
+		if err := rows.Scan(
+			&i.ID,
+			&i.RegistrationID,
+			&i.DataCollectionID,
+			&i.Name,
+			&i.Options,
+			&i.OtherDataCategory,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getRegistrationDataCollectionsByTrackingNumberAndScope = `-- name: GetRegistrationDataCollectionsByTrackingNumberAndScope :many
+SELECT rdc.id, rdc.registration_id, rdc.data_collection_id, rdc.name, rdc.options, rdc.other_data_category, rdc.created_at, rdc.updated_at
+FROM registration_data_collections rdc
+         JOIN data_collections dc ON rdc.data_collection_id = dc.id
+         JOIN registrations r ON rdc.registration_id = r.id
+         JOIN applications a ON r.application_id = a.id
+WHERE a.tracking_number = $1
+  AND dc.scope = $2
+ORDER BY rdc.created_at DESC
+`
+
+type GetRegistrationDataCollectionsByTrackingNumberAndScopeParams struct {
+	TrackingNumber string `json:"trackingNumber"`
+	Scope          string `json:"scope"`
+}
+
+func (q *Queries) GetRegistrationDataCollectionsByTrackingNumberAndScope(ctx context.Context, arg GetRegistrationDataCollectionsByTrackingNumberAndScopeParams) ([]RegistrationDataCollection, error) {
+	rows, err := q.db.Query(ctx, getRegistrationDataCollectionsByTrackingNumberAndScope, arg.TrackingNumber, arg.Scope)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RegistrationDataCollection
+	for rows.Next() {
+		var i RegistrationDataCollection
+		if err := rows.Scan(
+			&i.ID,
+			&i.RegistrationID,
+			&i.DataCollectionID,
+			&i.Name,
+			&i.Options,
+			&i.OtherDataCategory,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {

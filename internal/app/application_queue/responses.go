@@ -39,12 +39,12 @@ type ApplicationTaskQueueResponse struct {
 }
 
 type QueryResponse struct {
-	ID            uuid.UUID `json:"id"`
-	ApplicationID uuid.UUID `json:"applicationId"`
-	Status        string    `json:"status"`
-	UserID        uuid.UUID `json:"userId"`
-	Type          string    `json:"type"`
-	Comment       string    `json:"comment"`
-	Sections      []Section `json:"sections"`
-	CreatedAt     string    `json:"createdAt"`
+	ID            uuid.UUID     `json:"id"`
+	ApplicationID uuid.UUID     `json:"applicationId"`
+	Status        string        `json:"status"`
+	UserID        uuid.NullUUID `json:"userId"`
+	Type          string        `json:"type"`
+	Comment       string        `json:"comment"`
+	Sections      []Section     `json:"sections"`
+	CreatedAt     string        `json:"createdAt"`
 }

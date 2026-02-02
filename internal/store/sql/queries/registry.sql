@@ -1,6 +1,5 @@
 -- name: CreateRegistry :one
-INSERT INTO registry (registration_number,
-                      pdpo_registration_number,
+INSERT INTO registry (
                       user_id,
                       type,
                       name,
@@ -9,6 +8,7 @@ INSERT INTO registry (registration_number,
                       nationality_id,
                       classification_id,
                       primary_regulator_id,
+                      secondary_regulator_id,
                       is_banking,
                       village_id,
                       street_address,
@@ -18,7 +18,7 @@ INSERT INTO registry (registration_number,
                       application_id,
                       status,
                       commencement_date)
-VALUES ($1, generate_license_number(), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+VALUES ($1,$2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
 RETURNING *;
 
 -- name: UpdateRegistryByID :one
@@ -36,6 +36,7 @@ SET name                  = $2,
     application_id        = $12,
     status                = $13,
     nationality_id                = $14,
+    secondary_regulator_id                = $15,
     updated_at            = CURRENT_TIMESTAMP
 WHERE id = $1
 RETURNING *;
@@ -54,7 +55,7 @@ WHERE (
             r.phone,
             r.street_address,
             r.category,
-            r.pdpo_registration_number,
+            r.registration_number,
             a.tracking_number
     ) ILIKE '%' || $1::text || '%'
     )
@@ -90,7 +91,7 @@ WHERE (
             r.street_address,
             r.category,
             a.tracking_number,
-            r.pdpo_registration_number
+            r.registration_number
     ) ILIKE '%' || $1::text || '%'
     )
   AND ($2::text = '' OR a.status = $2::text)
@@ -118,5 +119,5 @@ WHERE registration_number = $1;
 SELECT *
 FROM registry
 WHERE DATE(date_of_effect) = $1::DATE
-  AND pdpo_registration_number = TRIM($2);
+  AND registration_number = TRIM($2);
 

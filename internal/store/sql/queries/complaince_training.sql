@@ -1,12 +1,12 @@
 -- name: GetTrainingAwarenessByComplianceID :one
 SELECT *
-FROM complaince_training_awareness
-WHERE complaince_id = $1;
+FROM compliance_training_awareness
+WHERE compliance_id = $1;
 
 -- name: UpsertTrainingAwareness :one
-INSERT INTO complaince_training_awareness (complaince_id, privacy_day_report, privacy_day_report_filename)
+INSERT INTO compliance_training_awareness (compliance_id, privacy_day_report, privacy_day_report_filename)
 VALUES ($1, $2, $3)
-ON CONFLICT (complaince_id) DO UPDATE
+ON CONFLICT (compliance_id) DO UPDATE
     SET privacy_day_report          = EXCLUDED.privacy_day_report,
         privacy_day_report_filename = EXCLUDED.privacy_day_report_filename
 RETURNING

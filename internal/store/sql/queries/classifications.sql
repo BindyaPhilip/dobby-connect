@@ -33,6 +33,3 @@ LIMIT 1;
 DELETE
 FROM classifications
 WHERE id = $1;
-
--- name: TruncateTableClassifications :exec
-TRUNCATE TABLE nitaupdpo.public.classifications CASCADE;

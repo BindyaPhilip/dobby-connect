@@ -81,7 +81,7 @@ func (q *Queries) DeleteDpiaProcessingScopePersonDataByDpiaID(ctx context.Contex
 }
 
 const getDpiaProcessingScopeByTrackingNumber = `-- name: GetDpiaProcessingScopeByTrackingNumber :one
-SELECT dps.id, dps.dpia_id, dps.data_processing_justification, dps.data_collection_frequency, dps.data_collection_procedure, dps.retention_policy, dps.retention_justification, dps.geographical_scope_and_regulatory_impact, dps.storage_methods_and_security, dps.processing_intrusiveness_assessment, dps.created_at, dps.updated_at
+SELECT dps.id, dps.dpia_id, dps.data_processing_justification, dps.data_collection_frequency, dps.data_collection_procedures, dps.retention_policy, dps.retention_justification, dps.geographical_scope_and_regulatory_impact, dps.storage_methods_and_security, dps.processing_intrusiveness_assessment, dps.created_at, dps.updated_at
 FROM dpia_processing_scope dps
          JOIN data_protection_impact_assessment dpia ON dps.dpia_id = dpia.id
          JOIN applications a ON dpia.application_id = a.id
@@ -96,7 +96,7 @@ func (q *Queries) GetDpiaProcessingScopeByTrackingNumber(ctx context.Context, tr
 		&i.DpiaID,
 		&i.DataProcessingJustification,
 		&i.DataCollectionFrequency,
-		&i.DataCollectionProcedure,
+		&i.DataCollectionProcedures,
 		&i.RetentionPolicy,
 		&i.RetentionJustification,
 		&i.GeographicalScopeAndRegulatoryImpact,
@@ -154,7 +154,7 @@ const upsertDpiaProcessingScope = `-- name: UpsertDpiaProcessingScope :one
 INSERT INTO dpia_processing_scope (dpia_id,
                                    data_processing_justification,
                                    data_collection_frequency,
-                                   data_collection_procedure,
+                                   data_collection_procedures,
                                    retention_policy,
                                    retention_justification,
                                    geographical_scope_and_regulatory_impact,
@@ -166,21 +166,21 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now(), now())
 ON CONFLICT (dpia_id) DO UPDATE
     SET data_processing_justification           = excluded.data_processing_justification,
         data_collection_frequency               = excluded.data_collection_frequency,
-        data_collection_procedure               = excluded.data_collection_procedure,
+        data_collection_procedures               = excluded.data_collection_procedures,
         retention_policy=excluded.retention_policy,
         retention_justification=excluded.retention_justification,
         geographical_scope_and_regulatory_impact=excluded.geographical_scope_and_regulatory_impact,
         storage_methods_and_security=excluded.storage_methods_and_security,
         processing_intrusiveness_assessment=excluded.processing_intrusiveness_assessment,
         updated_at                              = now()
-RETURNING id, dpia_id, data_processing_justification, data_collection_frequency, data_collection_procedure, retention_policy, retention_justification, geographical_scope_and_regulatory_impact, storage_methods_and_security, processing_intrusiveness_assessment, created_at, updated_at
+RETURNING id, dpia_id, data_processing_justification, data_collection_frequency, data_collection_procedures, retention_policy, retention_justification, geographical_scope_and_regulatory_impact, storage_methods_and_security, processing_intrusiveness_assessment, created_at, updated_at
 `
 
 type UpsertDpiaProcessingScopeParams struct {
 	DpiaID                               uuid.UUID                   `json:"dpiaId"`
 	DataProcessingJustification          string                      `json:"dataProcessingJustification"`
 	DataCollectionFrequency              DpiaDataCollectionFrequency `json:"dataCollectionFrequency"`
-	DataCollectionProcedure              uuid.UUID                   `json:"dataCollectionProcedure"`
+	DataCollectionProcedures             pgtype.JSONB                `json:"dataCollectionProcedures"`
 	RetentionPolicy                      string                      `json:"retentionPolicy"`
 	RetentionJustification               string                      `json:"retentionJustification"`
 	GeographicalScopeAndRegulatoryImpact string                      `json:"geographicalScopeAndRegulatoryImpact"`
@@ -193,7 +193,7 @@ func (q *Queries) UpsertDpiaProcessingScope(ctx context.Context, arg UpsertDpiaP
 		arg.DpiaID,
 		arg.DataProcessingJustification,
 		arg.DataCollectionFrequency,
-		arg.DataCollectionProcedure,
+		arg.DataCollectionProcedures,
 		arg.RetentionPolicy,
 		arg.RetentionJustification,
 		arg.GeographicalScopeAndRegulatoryImpact,
@@ -206,7 +206,7 @@ func (q *Queries) UpsertDpiaProcessingScope(ctx context.Context, arg UpsertDpiaP
 		&i.DpiaID,
 		&i.DataProcessingJustification,
 		&i.DataCollectionFrequency,
-		&i.DataCollectionProcedure,
+		&i.DataCollectionProcedures,
 		&i.RetentionPolicy,
 		&i.RetentionJustification,
 		&i.GeographicalScopeAndRegulatoryImpact,

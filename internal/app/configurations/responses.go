@@ -11,10 +11,14 @@ type ClassificationResponse struct {
 }
 
 type ComplaintTypeResponse struct {
-	Id       uuid.UUID `json:"id"`
-	Code     string    `json:"code"`
-	Label    string    `json:"label"`
-	Editable bool      `json:"editable"`
+	Id   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+}
+
+type NatureOfComplaintResponse struct {
+	Id              uuid.UUID `json:"id"`
+	ComplaintTypeId uuid.UUID `json:"complaintTypeId"`
+	Name            string    `json:"name"`
 }
 
 type RegulatorResponse struct {
@@ -23,10 +27,20 @@ type RegulatorResponse struct {
 	Status string    `json:"status"`
 }
 
+type ClassificationRegulatorResponse struct {
+	Id                 uuid.UUID `json:"id"`
+	ClassificationId   uuid.UUID `json:"classificationId"`
+	RegulatorId        uuid.UUID `json:"regulatorId"`
+	RegulatorName      string    `json:"regulatorName"`
+	ClassificationName string    `json:"classificationName"`
+}
+
 type NatureOfBusinessResponse struct {
-	Name   string    `json:"name"`
-	Id     uuid.UUID `json:"id"`
-	Status string    `json:"status"`
+	Id               uuid.UUID `json:"id"`
+	ClassificationId uuid.UUID `json:"classificationId"`
+	Classification   string    `json:"classification"`
+	Name             string    `json:"name"`
+	Status           string    `json:"status"`
 }
 
 type DpoTitleResponse struct {
@@ -55,11 +69,11 @@ type AdequacyAssessmentSectionResponse struct {
 	Status      string    `json:"status"`
 }
 
-type ProfessionalQualificationResponse struct {
-	Id          uuid.UUID `json:"id"`
-	Name        string    `json:"name"`
-	Description string    `json:"description"`
-	Status      string    `json:"status"`
+type EducationQualificationResponse struct {
+	Id            uuid.UUID `json:"id"`
+	Name          string    `json:"name"`
+	Description   string    `json:"description"`
+	ProvideCourse bool      `json:"provideCourse"`
 }
 
 type ProfessionalCertificationResponse struct {
@@ -101,18 +115,25 @@ type BreachTypeResponse struct {
 	Status      string    `json:"status"`
 }
 
-type DataDisclosurePersonBodyResponse struct {
+type DisclosureBodyResponse struct {
 	Id     uuid.UUID `json:"id"`
 	Name   string    `json:"name"`
 	Status string    `json:"status"`
 }
 
-type DataDisclosurePurposeResponse struct {
+type DisclosurePurposeResponse struct {
 	Id     uuid.UUID `json:"id"`
 	Name   string    `json:"name"`
 	Status string    `json:"status"`
 }
 
+type BodyPurposeResponse struct {
+	Id          uuid.UUID `json:"id"`
+	BodyId      uuid.UUID `json:"bodyId"`
+	PurposeId   uuid.UUID `json:"purposeId"`
+	BodyName    string    `json:"bodyName"`
+	PurposeName string    `json:"purposeName"`
+}
 type CountryResponse struct {
 	Id   uuid.UUID `json:"id"`
 	Name string    `json:"name"`

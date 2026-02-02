@@ -33,6 +33,7 @@ const (
 	TemplateComplaintSubmittedCustomer     = "complaint.submitted.customer"
 	TemplateRemedialActionPlanQueried      = "remedial_action_plan.queried"
 	TemplateRemedialActionPlanReviewed     = "remedial_action_plan.reviewed"
+	TemplateAuditReviewed                  = "audit.reviewed"
 	TemplateOtp                            = "otp"
 	TemplatePasswordReset                  = "password-reset"
 	TemplateAccountActivated               = "account-activated"

@@ -7,7 +7,7 @@ package compliance
 // @Tags			Compliance
 // @Accept			json
 // @Produce		json
-// @Param			request	body		ComplainceInitRequest	true	"Compliance report data"
+// @Param			request	body		ComplianceInitRequest	true	"Compliance report data"
 // @Success		200		{object}	map[string]string		"Returns tracking number"
 // @Failure		400		{object}	map[string]string		"Invalid request"
 // @Failure		401		{object}	map[string]string		"Unauthorized"
@@ -32,7 +32,7 @@ func _() {}
 
 // @Summary		Save Declaration Details
 // @Description	Save or update declaration details
-// @Tags			Complaince
+// @Tags			Compliance
 // @Accept			json
 // @Produce		json
 // @Security		BearerAuth
@@ -49,7 +49,7 @@ func _() {}
 // @Tags			Compliance
 // @Accept			json
 // @Produce		json
-// @Param			request	body		ComplaincePdpoRegistration	true	"PDPO registration details"
+// @Param			request	body		CompliancePdpoRegistration	true	"PDPO registration details"
 // @Success		200		{object}	map[string]string			"Returns tracking number"
 // @Failure		400		{object}	map[string]string			"Invalid request or tracking number"
 // @Failure		401		{object}	map[string]string			"Unauthorized"
@@ -63,7 +63,7 @@ func _() {}
 // @Tags			Compliance
 // @Accept			json
 // @Produce		json
-// @Param			request	body		ComplainceLeadershipAndOversightRequest	true	"Leadership and oversight data"
+// @Param			request	body		ComplianceLeadershipAndOversightRequest	true	"Leadership and oversight data"
 // @Success		200		{object}	map[string]string						"Returns tracking number"
 // @Failure		400		{object}	map[string]string						"Invalid request or tracking number"
 // @Failure		401		{object}	map[string]string						"Unauthorized"
@@ -77,7 +77,7 @@ func _() {}
 // @Tags			Compliance
 // @Accept			json
 // @Produce		json
-// @Param			request	body		ComplainceNoticesPolicyProcedureRequest	true	"Policies and procedures data"
+// @Param			request	body		ComplianceNoticesPolicyProcedureRequest	true	"Policies and procedures data"
 // @Success		200		{object}	map[string]string						"Returns tracking number"
 // @Failure		400		{object}	map[string]string						"Invalid request or tracking number"
 // @Failure		401		{object}	map[string]string						"Unauthorized"
@@ -91,7 +91,7 @@ func _() {}
 // @Tags			Compliance
 // @Accept			json
 // @Produce		json
-// @Param			request	body		ComplainceTrainingAwarenessRequest	true	"Training and awareness data"
+// @Param			request	body		ComplianceTrainingAwarenessRequest	true	"Training and awareness data"
 // @Success		200		{object}	map[string]string					"Returns tracking number"
 // @Failure		400		{object}	map[string]string					"Invalid request or tracking number"
 // @Failure		401		{object}	map[string]string					"Unauthorized"
@@ -175,7 +175,7 @@ func _() {}
 // @Tags			Compliance
 // @Accept			json
 // @Produce		json
-// @Param			request	body		ComplainceAttachmentsRequest	true	"Attachments data"
+// @Param			request	body		ComplianceAttachmentsRequest	true	"Attachments data"
 // @Success		200		{object}	map[string]string				"Returns tracking number"
 // @Failure		400		{object}	map[string]string				"Invalid request or tracking number"
 // @Failure		401		{object}	map[string]string				"Unauthorized"
@@ -191,7 +191,7 @@ func _() {}
 // @Produce		json
 // @Security		BearerAuth
 // @Param			trackingNumber	query		string					true	"Tracking number"
-// @Success		200				{object}	ComplainceInitResponse	"Compliance report details"
+// @Success		200				{object}	ComplianceInitResponse	"Compliance report details"
 // @Failure		400				{object}	map[string]string		"Invalid tracking number"
 // @Failure		401				{object}	map[string]string		"Unauthorized"
 // @Failure		404				{object}	map[string]string		"Compliance report not found"
@@ -206,7 +206,7 @@ func _() {}
 // @Produce		json
 // @Security		BearerAuth
 // @Param			trackingNumber	query		string								true	"Tracking number"
-// @Success		200				{object}	ComplaincePdpoRegistrationResponse	"PDPO registration details"
+// @Success		200				{object}	CompliancePdpoRegistrationResponse	"PDPO registration details"
 // @Failure		400				{object}	map[string]string					"Invalid tracking number"
 // @Failure		401				{object}	map[string]string					"Unauthorized"
 // @Failure		404				{object}	map[string]string					"PDPO registration not found"
@@ -221,7 +221,7 @@ func _() {}
 // @Produce		json
 // @Security		BearerAuth
 // @Param			trackingNumber	query		string										true	"Tracking number"
-// @Success		200				{object}	ComplainceLeadershipAndOversightResponse	"Leadership and oversight details"
+// @Success		200				{object}	ComplianceLeadershipAndOversightResponse	"Leadership and oversight details"
 // @Failure		400				{object}	map[string]string							"Invalid tracking number"
 // @Failure		401				{object}	map[string]string							"Unauthorized"
 // @Failure		404				{object}	map[string]string							"Leadership details not found"
@@ -236,7 +236,7 @@ func _() {}
 // @Produce		json
 // @Security		BearerAuth
 // @Param			trackingNumber	query		string										true	"Tracking number"
-// @Success		200				{object}	ComplainceNoticesPolicyProcedureResponse	"Policies and procedures details"
+// @Success		200				{object}	ComplianceNoticesPolicyProcedureResponse	"Policies and procedures details"
 // @Failure		400				{object}	map[string]string							"Invalid tracking number"
 // @Failure		401				{object}	map[string]string							"Unauthorized"
 // @Failure		404				{object}	map[string]string							"Policies not found"
@@ -251,7 +251,7 @@ func _() {}
 // @Produce		json
 // @Security		BearerAuth
 // @Param			trackingNumber	query		string								true	"Tracking number"
-// @Success		200				{object}	ComplainceTrainingAwarenessResponse	"Training and awareness details"
+// @Success		200				{object}	ComplianceTrainingAwarenessResponse	"Training and awareness details"
 // @Failure		400				{object}	map[string]string					"Invalid tracking number"
 // @Failure		401				{object}	map[string]string					"Unauthorized"
 // @Failure		404				{object}	map[string]string					"Training details not found"
@@ -341,7 +341,7 @@ func _() {}
 // @Produce		json
 // @Security		BearerAuth
 // @Param			trackingNumber	query		string							true	"Tracking number"
-// @Success		200				{object}	ComplainceAttachmentsResponse	"Compliance attachments"
+// @Success		200				{object}	ComplianceAttachmentsResponse	"Compliance attachments"
 // @Failure		400				{object}	map[string]string				"Invalid tracking number"
 // @Failure		401				{object}	map[string]string				"Unauthorized"
 // @Failure		404				{object}	map[string]string				"Attachments not found"

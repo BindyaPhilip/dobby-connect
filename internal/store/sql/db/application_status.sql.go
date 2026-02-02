@@ -23,14 +23,14 @@ INSERT INTO application_statuses (application_id,
                                   status,
                                   description)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, application_id, status, user_id, type, description, created_at, data, level
+RETURNING id, application_id, status, user_id, type, data, description, created_at, level
 `
 
 type CreateApplicationStatusParams struct {
 	ApplicationID uuid.UUID      `json:"applicationId"`
 	Type          string         `json:"type"`
 	Level         int64          `json:"level"`
-	UserID        uuid.UUID      `json:"userId"`
+	UserID        uuid.NullUUID  `json:"userId"`
 	Data          pgtype.JSONB   `json:"data"`
 	Status        string         `json:"status"`
 	Description   sql.NullString `json:"description"`
@@ -53,9 +53,9 @@ func (q *Queries) CreateApplicationStatus(ctx context.Context, arg CreateApplica
 		&i.Status,
 		&i.UserID,
 		&i.Type,
+		&i.Data,
 		&i.Description,
 		&i.CreatedAt,
-		&i.Data,
 		&i.Level,
 	)
 	return i, err
@@ -78,7 +78,7 @@ func (q *Queries) ExistsApplicationStatusByTaskID(ctx context.Context, arg Exist
 }
 
 const getLastEntryByApplicationId = `-- name: GetLastEntryByApplicationId :one
-SELECT id, application_id, status, user_id, type, description, created_at, data, level
+SELECT id, application_id, status, user_id, type, data, description, created_at, level
 FROM application_statuses
 WHERE application_id = $1
 ORDER BY created_at DESC
@@ -94,16 +94,16 @@ func (q *Queries) GetLastEntryByApplicationId(ctx context.Context, applicationID
 		&i.Status,
 		&i.UserID,
 		&i.Type,
+		&i.Data,
 		&i.Description,
 		&i.CreatedAt,
-		&i.Data,
 		&i.Level,
 	)
 	return i, err
 }
 
 const getLastSubmittedApplicationStatusByApplicationId = `-- name: GetLastSubmittedApplicationStatusByApplicationId :one
-SELECT id, application_id, status, user_id, type, description, created_at, data, level
+SELECT id, application_id, status, user_id, type, data, description, created_at, level
 FROM application_statuses
 WHERE application_id = $1
   AND status = 'SUBMITTED'
@@ -121,16 +121,16 @@ func (q *Queries) GetLastSubmittedApplicationStatusByApplicationId(ctx context.C
 		&i.Status,
 		&i.UserID,
 		&i.Type,
+		&i.Data,
 		&i.Description,
 		&i.CreatedAt,
-		&i.Data,
 		&i.Level,
 	)
 	return i, err
 }
 
 const listApplicationStatusApplicationId = `-- name: ListApplicationStatusApplicationId :many
-SELECT id, application_id, status, user_id, type, description, created_at, data, level FROM application_statuses aps WHERE aps.application_id = $1::uuid ORDER BY aps.created_at DESC
+SELECT id, application_id, status, user_id, type, data, description, created_at, level FROM application_statuses aps WHERE aps.application_id = $1::uuid ORDER BY aps.created_at DESC
 `
 
 func (q *Queries) ListApplicationStatusApplicationId(ctx context.Context, dollar_1 uuid.UUID) ([]ApplicationStatus, error) {
@@ -148,9 +148,9 @@ func (q *Queries) ListApplicationStatusApplicationId(ctx context.Context, dollar
 			&i.Status,
 			&i.UserID,
 			&i.Type,
+			&i.Data,
 			&i.Description,
 			&i.CreatedAt,
-			&i.Data,
 			&i.Level,
 		); err != nil {
 			return nil, err
@@ -164,7 +164,7 @@ func (q *Queries) ListApplicationStatusApplicationId(ctx context.Context, dollar
 }
 
 const listApplicationStatusByIDAndStatus = `-- name: ListApplicationStatusByIDAndStatus :many
-SELECT id, application_id, status, user_id, type, description, created_at, data, level
+SELECT id, application_id, status, user_id, type, data, description, created_at, level
 FROM application_statuses
 WHERE application_id = $1 AND status = $2
 ORDER BY created_at DESC
@@ -190,9 +190,9 @@ func (q *Queries) ListApplicationStatusByIDAndStatus(ctx context.Context, arg Li
 			&i.Status,
 			&i.UserID,
 			&i.Type,
+			&i.Data,
 			&i.Description,
 			&i.CreatedAt,
-			&i.Data,
 			&i.Level,
 		); err != nil {
 			return nil, err
@@ -206,7 +206,7 @@ func (q *Queries) ListApplicationStatusByIDAndStatus(ctx context.Context, arg Li
 }
 
 const listApplicationStatusByIDAndStatusSince = `-- name: ListApplicationStatusByIDAndStatusSince :many
-SELECT id, application_id, status, user_id, type, description, created_at, data, level
+SELECT id, application_id, status, user_id, type, data, description, created_at, level
 FROM application_statuses
 WHERE application_id = $1 AND status = $2 AND created_at >= $3
 ORDER BY created_at DESC
@@ -233,9 +233,9 @@ func (q *Queries) ListApplicationStatusByIDAndStatusSince(ctx context.Context, a
 			&i.Status,
 			&i.UserID,
 			&i.Type,
+			&i.Data,
 			&i.Description,
 			&i.CreatedAt,
-			&i.Data,
 			&i.Level,
 		); err != nil {
 			return nil, err
@@ -249,7 +249,7 @@ func (q *Queries) ListApplicationStatusByIDAndStatusSince(ctx context.Context, a
 }
 
 const listApplicationStatusByTrackingNumber = `-- name: ListApplicationStatusByTrackingNumber :many
-SELECT aps.id, aps.application_id, aps.status, aps.user_id, aps.type, aps.description, aps.created_at, aps.data, aps.level
+SELECT aps.id, aps.application_id, aps.status, aps.user_id, aps.type, aps.data, aps.description, aps.created_at, aps.level
 FROM application_statuses aps
 JOIN applications a on a.id =aps.application_id
 WHERE a.tracking_number = $1
@@ -271,9 +271,9 @@ func (q *Queries) ListApplicationStatusByTrackingNumber(ctx context.Context, tra
 			&i.Status,
 			&i.UserID,
 			&i.Type,
+			&i.Data,
 			&i.Description,
 			&i.CreatedAt,
-			&i.Data,
 			&i.Level,
 		); err != nil {
 			return nil, err

@@ -35,7 +35,7 @@ type ScopeOfProcessingResponse struct {
 	DataProcessingJustification          string                             `json:"dataProcessingJustification"`
 	PersonalData                         []utils.SingleDataCategoryResponse `json:"personalData"`
 	DataCollectionFrequency              db.DpiaDataCollectionFrequency     `json:"dataCollectionFrequency"`
-	DataCollectionProcedure              uuid.UUID                          `json:"dataCollectionProcedure"`
+	DataCollectionProcedures             []string                           `json:"dataCollectionProcedure"`
 	RetentionPolicy                      string                             `json:"retentionPolicy"`
 	RetentionJustification               string                             `json:"retentionJustification"`
 	GeographicalScopeAndRegulatoryImpact string                             `json:"geographicalScopeAndRegulatoryImpact"`
