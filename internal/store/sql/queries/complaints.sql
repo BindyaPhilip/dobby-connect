@@ -1,6 +1,5 @@
 -- name: UpsertComplaint :one
 INSERT INTO complaints (application_id,
-                        complaint_type_id,
                         organization_id,
                         organization_name,
                         organization_email,
@@ -20,10 +19,9 @@ VALUES ($1, $2, $3, $4,
         $5, $6, $7, $8,
         $9, $10, $11,
         $12, $13, $14,
-        $15,
         now(), now())
 ON CONFLICT (application_id)
-    DO UPDATE SET complaint_type_id            = EXCLUDED.complaint_type_id,
+    DO UPDATE SET
                   organization_id              = EXCLUDED.organization_id,
                   organization_name            = EXCLUDED.organization_name,
                   organization_email           = EXCLUDED.organization_email,
@@ -43,7 +41,6 @@ RETURNING *;
 
 -- name: GetComplaintByTrackingNumber :one
 SELECT c.*,
-       ct.name  AS complaint_type_name,
        a.tracking_number,
        a.status AS application_status,
        ig.dpp_report_filename,
@@ -51,7 +48,6 @@ SELECT c.*,
        ig.comment
 
 FROM complaints c
-         JOIN complaint_types ct ON c.complaint_type_id = ct.id
          JOIN applications a ON c.application_id = a.id
          LEFT JOIN investigations ig ON c.application_id = ig.application_id
 WHERE a.tracking_number = $1;

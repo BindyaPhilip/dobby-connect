@@ -126,7 +126,6 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 	// Upsert complaint
 	cp, err := qtx.UpsertComplaint(ctx, db.UpsertComplaintParams{
 		ApplicationID:              app.ID,
-		ComplaintTypeID:            utils.StringToUUID(request.TypeId),
 		OrganizationID:             orgID,
 		OrganizationName:           utils.SQLNullStringToString(orgName),
 		OrganizationEmail:          orgEmail,
@@ -201,8 +200,6 @@ func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedReq
 		ID:                         complaint.ID,
 		ApplicationID:              complaint.ApplicationID,
 		TrackingNumber:             complaint.TrackingNumber,
-		TypeId:                     complaint.ComplaintTypeID,
-		TypeName:                   complaint.ComplaintTypeName,
 		Natures:                    natures,
 		OrganizationID:             complaint.OrganizationID.UUID,
 		OrganizationName:           complaint.OrganizationName,

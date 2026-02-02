@@ -865,7 +865,6 @@ type ClassificationRegulator struct {
 
 type Complaint struct {
 	ID                         uuid.UUID      `json:"id"`
-	ComplaintTypeID            uuid.UUID      `json:"complaintTypeId"`
 	ApplicationID              uuid.UUID      `json:"applicationId"`
 	OrganizationID             uuid.NullUUID  `json:"organizationId"`
 	OrganizationName           string         `json:"organizationName"`

@@ -236,7 +236,7 @@ func (q *Queries) DeletePersonalDataAffectedByComplaintID(ctx context.Context, c
 }
 
 const getComplaintByApplicationID = `-- name: GetComplaintByApplicationID :one
-SELECT id, complaint_type_id, application_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, created_at, updated_at
+SELECT id, application_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, created_at, updated_at
 FROM complaints
 WHERE application_id = $1
 LIMIT 1
@@ -247,7 +247,6 @@ func (q *Queries) GetComplaintByApplicationID(ctx context.Context, applicationID
 	var i Complaint
 	err := row.Scan(
 		&i.ID,
-		&i.ComplaintTypeID,
 		&i.ApplicationID,
 		&i.OrganizationID,
 		&i.OrganizationName,
@@ -272,8 +271,7 @@ func (q *Queries) GetComplaintByApplicationID(ctx context.Context, applicationID
 }
 
 const getComplaintByTrackingNumber = `-- name: GetComplaintByTrackingNumber :one
-SELECT c.id, c.complaint_type_id, c.application_id, c.organization_id, c.organization_name, c.organization_email, c.organization_address, c.organization_phone, c.is_customer, c.complained_before, c.previous_tracking_number, c.previous_communication_model, c.previous_contact_first_name, c.previous_contact_last_name, c.previous_contact_email, c.previous_contact_phone, c.file_name, c.decision_filename, c.decision, c.created_at, c.updated_at,
-       ct.name  AS complaint_type_name,
+SELECT c.id, c.application_id, c.organization_id, c.organization_name, c.organization_email, c.organization_address, c.organization_phone, c.is_customer, c.complained_before, c.previous_tracking_number, c.previous_communication_model, c.previous_contact_first_name, c.previous_contact_last_name, c.previous_contact_email, c.previous_contact_phone, c.file_name, c.decision_filename, c.decision, c.created_at, c.updated_at,
        a.tracking_number,
        a.status AS application_status,
        ig.dpp_report_filename,
@@ -281,7 +279,6 @@ SELECT c.id, c.complaint_type_id, c.application_id, c.organization_id, c.organiz
        ig.comment
 
 FROM complaints c
-         JOIN complaint_types ct ON c.complaint_type_id = ct.id
          JOIN applications a ON c.application_id = a.id
          LEFT JOIN investigations ig ON c.application_id = ig.application_id
 WHERE a.tracking_number = $1
@@ -289,7 +286,6 @@ WHERE a.tracking_number = $1
 
 type GetComplaintByTrackingNumberRow struct {
 	ID                         uuid.UUID      `json:"id"`
-	ComplaintTypeID            uuid.UUID      `json:"complaintTypeId"`
 	ApplicationID              uuid.UUID      `json:"applicationId"`
 	OrganizationID             uuid.NullUUID  `json:"organizationId"`
 	OrganizationName           string         `json:"organizationName"`
@@ -309,7 +305,6 @@ type GetComplaintByTrackingNumberRow struct {
 	Decision                   pgtype.JSONB   `json:"decision"`
 	CreatedAt                  time.Time      `json:"createdAt"`
 	UpdatedAt                  time.Time      `json:"updatedAt"`
-	ComplaintTypeName          string         `json:"complaintTypeName"`
 	TrackingNumber             string         `json:"trackingNumber"`
 	ApplicationStatus          string         `json:"applicationStatus"`
 	DppReportFilename          sql.NullString `json:"dppReportFilename"`
@@ -322,7 +317,6 @@ func (q *Queries) GetComplaintByTrackingNumber(ctx context.Context, trackingNumb
 	var i GetComplaintByTrackingNumberRow
 	err := row.Scan(
 		&i.ID,
-		&i.ComplaintTypeID,
 		&i.ApplicationID,
 		&i.OrganizationID,
 		&i.OrganizationName,
@@ -342,7 +336,6 @@ func (q *Queries) GetComplaintByTrackingNumber(ctx context.Context, trackingNumb
 		&i.Decision,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.ComplaintTypeName,
 		&i.TrackingNumber,
 		&i.ApplicationStatus,
 		&i.DppReportFilename,
@@ -384,7 +377,7 @@ func (q *Queries) GetPersonMakingComplaintByComplaintID(ctx context.Context, com
 }
 
 const getPersonMakingComplaintByTrackingNumber = `-- name: GetPersonMakingComplaintByTrackingNumber :one
-SELECT pmc.id, complaint_id, first_name, last_name, email_address, phone_number, age_bracket, gender, village_id, country_id, address, street, is_individual, representative_name, letter_of_instruction, pmc.created_at, pmc.updated_at, cp.id, complaint_type_id, application_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, cp.created_at, cp.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
+SELECT pmc.id, complaint_id, first_name, last_name, email_address, phone_number, age_bracket, gender, village_id, country_id, address, street, is_individual, representative_name, letter_of_instruction, pmc.created_at, pmc.updated_at, cp.id, application_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, cp.created_at, cp.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
 FROM person_making_complaint pmc
          JOIN complaints cp ON pmc.complaint_id = cp.id
          JOIN applications a ON a.id = cp.application_id
@@ -410,7 +403,6 @@ type GetPersonMakingComplaintByTrackingNumberRow struct {
 	CreatedAt                  time.Time       `json:"createdAt"`
 	UpdatedAt                  time.Time       `json:"updatedAt"`
 	ID_2                       uuid.UUID       `json:"id2"`
-	ComplaintTypeID            uuid.UUID       `json:"complaintTypeId"`
 	ApplicationID              uuid.UUID       `json:"applicationId"`
 	OrganizationID             uuid.NullUUID   `json:"organizationId"`
 	OrganizationName           string          `json:"organizationName"`
@@ -461,7 +453,6 @@ func (q *Queries) GetPersonMakingComplaintByTrackingNumber(ctx context.Context, 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ID_2,
-		&i.ComplaintTypeID,
 		&i.ApplicationID,
 		&i.OrganizationID,
 		&i.OrganizationName,
@@ -528,7 +519,7 @@ func (q *Queries) GetPersonalDataAffectedByComplaintID(ctx context.Context, comp
 }
 
 const getPersonalDataAffectedByTrackingNumber = `-- name: GetPersonalDataAffectedByTrackingNumber :many
-SELECT cdc.id, complaint_id, data_collection_id, name, options, other_data_category, cdc.created_at, cdc.updated_at, cp.id, complaint_type_id, application_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, cp.created_at, cp.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
+SELECT cdc.id, complaint_id, data_collection_id, name, options, other_data_category, cdc.created_at, cdc.updated_at, cp.id, application_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, cp.created_at, cp.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
 FROM complaint_personal_data_affected cdc
          JOIN complaints cp ON cdc.complaint_id = cp.id
          JOIN applications a ON a.id = cp.application_id
@@ -545,7 +536,6 @@ type GetPersonalDataAffectedByTrackingNumberRow struct {
 	CreatedAt                  time.Time       `json:"createdAt"`
 	UpdatedAt                  time.Time       `json:"updatedAt"`
 	ID_2                       uuid.UUID       `json:"id2"`
-	ComplaintTypeID            uuid.UUID       `json:"complaintTypeId"`
 	ApplicationID              uuid.UUID       `json:"applicationId"`
 	OrganizationID             uuid.NullUUID   `json:"organizationId"`
 	OrganizationName           string          `json:"organizationName"`
@@ -593,7 +583,6 @@ func (q *Queries) GetPersonalDataAffectedByTrackingNumber(ctx context.Context, t
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.ID_2,
-			&i.ComplaintTypeID,
 			&i.ApplicationID,
 			&i.OrganizationID,
 			&i.OrganizationName,
@@ -966,7 +955,6 @@ func (q *Queries) UpdateComplaintFileName(ctx context.Context, arg UpdateComplai
 
 const upsertComplaint = `-- name: UpsertComplaint :one
 INSERT INTO complaints (application_id,
-                        complaint_type_id,
                         organization_id,
                         organization_name,
                         organization_email,
@@ -986,10 +974,9 @@ VALUES ($1, $2, $3, $4,
         $5, $6, $7, $8,
         $9, $10, $11,
         $12, $13, $14,
-        $15,
         now(), now())
 ON CONFLICT (application_id)
-    DO UPDATE SET complaint_type_id            = EXCLUDED.complaint_type_id,
+    DO UPDATE SET
                   organization_id              = EXCLUDED.organization_id,
                   organization_name            = EXCLUDED.organization_name,
                   organization_email           = EXCLUDED.organization_email,
@@ -1004,12 +991,11 @@ ON CONFLICT (application_id)
                   previous_contact_email       = EXCLUDED.previous_contact_email,
                   previous_contact_phone       = EXCLUDED.previous_contact_phone,
                   updated_at                   = now()
-RETURNING id, complaint_type_id, application_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, created_at, updated_at
+RETURNING id, application_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, created_at, updated_at
 `
 
 type UpsertComplaintParams struct {
 	ApplicationID              uuid.UUID      `json:"applicationId"`
-	ComplaintTypeID            uuid.UUID      `json:"complaintTypeId"`
 	OrganizationID             uuid.NullUUID  `json:"organizationId"`
 	OrganizationName           string         `json:"organizationName"`
 	OrganizationEmail          sql.NullString `json:"organizationEmail"`
@@ -1028,7 +1014,6 @@ type UpsertComplaintParams struct {
 func (q *Queries) UpsertComplaint(ctx context.Context, arg UpsertComplaintParams) (Complaint, error) {
 	row := q.db.QueryRow(ctx, upsertComplaint,
 		arg.ApplicationID,
-		arg.ComplaintTypeID,
 		arg.OrganizationID,
 		arg.OrganizationName,
 		arg.OrganizationEmail,
@@ -1046,7 +1031,6 @@ func (q *Queries) UpsertComplaint(ctx context.Context, arg UpsertComplaintParams
 	var i Complaint
 	err := row.Scan(
 		&i.ID,
-		&i.ComplaintTypeID,
 		&i.ApplicationID,
 		&i.OrganizationID,
 		&i.OrganizationName,
