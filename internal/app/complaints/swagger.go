@@ -82,19 +82,6 @@ func _() {}
 //	@Router			/complaints/personal-data-affected [get]
 func _() {}
 
-// @Summary		Get Complaint Attachments
-// @Description	Retrieve all attachments for a complaint using the tracking number
-// @Tags			Complaints
-// @Accept			json
-// @Produce		json
-// @Param			trackingNumber	query		string	true	"Tracking Number of the complaint"
-// @Success		200				{object}	ComplaintAttachmentsResponse
-// @Failure		400				{object}	map[string]string	"Bad Request - Invalid tracking number"
-// @Failure		404				{object}	map[string]string	"Complaint not found"
-// @Failure		500				{object}	map[string]string	"Internal server error"
-// @Router			/complaints/attachments [get]
-func _() {}
-
 //	@Summary		Generate Complaint Letter
 //	@Description	Generate a complaint letter PDF for a given tracking number.
 //
