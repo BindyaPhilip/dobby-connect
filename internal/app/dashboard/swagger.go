@@ -60,7 +60,7 @@ func _() {}
 // @Accept			json
 // @Produce		json
 // @Success		200	{object}	db.GetCertificateStatsRow	"Certificate statistics"
-// @Failure		500	{object}	map[string]string		"Internal server error"
+// @Failure		500	{object}	map[string]string			"Internal server error"
 // @Router			/dashboard/certificate-stats [get]
 func _() {}
 

@@ -23,6 +23,7 @@ type PrivacyAssessmentRequest struct {
 	TrackingNumber   string   `json:"trackingNumber"`
 	DataCollectionID string   `json:"dataCollectionId"`
 	Options          []string `json:"options"`
+	OtherDescription string   `json:"otherDescription"`
 	DpiaPlace        string   `json:"dpiaPlace"`
 }
 

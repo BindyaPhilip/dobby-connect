@@ -11,27 +11,27 @@ type ApiResponse struct {
 }
 
 type RegistryResponse struct {
-	ID                 uuid.UUID `json:"id"`
-	UserID             uuid.UUID `json:"userId"`
-	RegistrationNumber string    `json:"registrationNumber"`
-	Name               string    `json:"name"`
-	Email              string    `json:"email"`
-	Phone              string    `json:"phone"`
-	ClassificationID   uuid.UUID `json:"classificationId"`
-	PrimaryRegulatorID uuid.UUID `json:"primaryRegulatorId"`
-	IsBanking          bool      `json:"isBanking"`
-	VillageID          uuid.UUID `json:"villageId"`
-	StreetAddress      string    `json:"streetAddress"`
-	Category           []string  `json:"category"`
-	NatureOfBusinessID uuid.UUID `json:"natureOfBusinessId"`
-	DateOfEffect       string    `json:"dateOfEffect"`
-	ApplicationID      uuid.UUID `json:"applicationId"`
-	Status             string    `json:"status"`
-	CertificateStatus  string    `json:"cert"`
-	CommencementDate   string    `json:"commencementDate"`
-	CreatedAt          string    `json:"createdAt"`
-	UpdatedAt          string    `json:"updatedAt"`
-	Type               string    `json:"type"`
+	ID                 uuid.UUID     `json:"id"`
+	UserID             uuid.UUID     `json:"userId"`
+	RegistrationNumber string        `json:"registrationNumber"`
+	Name               string        `json:"name"`
+	Email              string        `json:"email"`
+	Phone              string        `json:"phone"`
+	ClassificationID   uuid.UUID     `json:"classificationId"`
+	PrimaryRegulatorID uuid.UUID     `json:"primaryRegulatorId"`
+	IsBanking          bool          `json:"isBanking"`
+	VillageID          uuid.UUID     `json:"villageId"`
+	StreetAddress      string        `json:"streetAddress"`
+	Category           []string      `json:"category"`
+	NatureOfBusinessID uuid.NullUUID `json:"natureOfBusinessId"`
+	DateOfEffect       string        `json:"dateOfEffect"`
+	ApplicationID      uuid.UUID     `json:"applicationId"`
+	Status             string        `json:"status"`
+	CertificateStatus  string        `json:"cert"`
+	CommencementDate   string        `json:"commencementDate"`
+	CreatedAt          string        `json:"createdAt"`
+	UpdatedAt          string        `json:"updatedAt"`
+	Type               string        `json:"type"`
 }
 
 type CertificateResponse struct {

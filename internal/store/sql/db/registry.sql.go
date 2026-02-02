@@ -52,7 +52,7 @@ type CreateRegistryParams struct {
 	VillageID            uuid.UUID        `json:"villageId"`
 	StreetAddress        string           `json:"streetAddress"`
 	Category             pgtype.JSONB     `json:"category"`
-	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
+	NatureOfBusinessID   uuid.NullUUID    `json:"natureOfBusinessId"`
 	DateOfEffect         time.Time        `json:"dateOfEffect"`
 	ApplicationID        uuid.UUID        `json:"applicationId"`
 	Status               RegistryStatus   `json:"status"`
@@ -213,7 +213,7 @@ type GetRegistryEntityByIdRow struct {
 	VillageID            uuid.UUID        `json:"villageId"`
 	StreetAddress        string           `json:"streetAddress"`
 	Category             pgtype.JSONB     `json:"category"`
-	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
+	NatureOfBusinessID   uuid.NullUUID    `json:"natureOfBusinessId"`
 	DateOfEffect         time.Time        `json:"dateOfEffect"`
 	NationalityID        uuid.NullUUID    `json:"nationalityId"`
 	ApplicationID        uuid.UUID        `json:"applicationId"`
@@ -345,7 +345,7 @@ type ListRegistryRow struct {
 	VillageID            uuid.UUID        `json:"villageId"`
 	StreetAddress        string           `json:"streetAddress"`
 	Category             pgtype.JSONB     `json:"category"`
-	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
+	NatureOfBusinessID   uuid.NullUUID    `json:"natureOfBusinessId"`
 	DateOfEffect         time.Time        `json:"dateOfEffect"`
 	NationalityID        uuid.NullUUID    `json:"nationalityId"`
 	ApplicationID        uuid.UUID        `json:"applicationId"`
@@ -481,7 +481,7 @@ type UpdateRegistryByIDParams struct {
 	VillageID            uuid.UUID      `json:"villageId"`
 	StreetAddress        string         `json:"streetAddress"`
 	Category             pgtype.JSONB   `json:"category"`
-	NatureOfBusinessID   uuid.UUID      `json:"natureOfBusinessId"`
+	NatureOfBusinessID   uuid.NullUUID  `json:"natureOfBusinessId"`
 	ApplicationID        uuid.UUID      `json:"applicationId"`
 	Status               RegistryStatus `json:"status"`
 	NationalityID        uuid.NullUUID  `json:"nationalityId"`

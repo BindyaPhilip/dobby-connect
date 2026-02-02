@@ -1198,6 +1198,7 @@ type DpiaPrivacyAssessment struct {
 	DataCollectionID uuid.UUID      `json:"dataCollectionId"`
 	Name             string         `json:"name"`
 	Options          pgtype.JSONB   `json:"options"`
+	OtherDescription sql.NullString `json:"otherDescription"`
 	DpiaPlace        sql.NullString `json:"dpiaPlace"`
 	CreatedAt        time.Time      `json:"createdAt"`
 	UpdatedAt        time.Time      `json:"updatedAt"`
@@ -1626,7 +1627,7 @@ type Registry struct {
 	VillageID            uuid.UUID        `json:"villageId"`
 	StreetAddress        string           `json:"streetAddress"`
 	Category             pgtype.JSONB     `json:"category"`
-	NatureOfBusinessID   uuid.UUID        `json:"natureOfBusinessId"`
+	NatureOfBusinessID   uuid.NullUUID    `json:"natureOfBusinessId"`
 	DateOfEffect         time.Time        `json:"dateOfEffect"`
 	NationalityID        uuid.NullUUID    `json:"nationalityId"`
 	ApplicationID        uuid.UUID        `json:"applicationId"`

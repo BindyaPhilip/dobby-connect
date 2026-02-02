@@ -1261,7 +1261,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			VillageID:            registration.VillageID.UUID,
 			StreetAddress:        registration.StreetAddress,
 			Category:             registration.Category,
-			NatureOfBusinessID:   registration.NatureOfBusinessID.UUID,
+			NatureOfBusinessID:   registration.NatureOfBusinessID,
 			CommencementDate:     startDate,
 			DateOfEffect:         startDate,
 		})
@@ -1321,7 +1321,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			VillageID:            registration.VillageID.UUID,
 			StreetAddress:        registration.StreetAddress,
 			Category:             registration.Category,
-			NatureOfBusinessID:   registration.NatureOfBusinessID.UUID,
+			NatureOfBusinessID:   registration.NatureOfBusinessID,
 			ID:                   dbRegistry.ID,
 		})
 		registryID = registry.ID

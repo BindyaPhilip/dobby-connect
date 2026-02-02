@@ -26,6 +26,7 @@ type PrivacyAssessmentResponse struct {
 	Name             string    `json:"name"`
 	Options          []string  `json:"options"`
 	DpiaPlace        string    `json:"dpiaPlace"`
+	OtherDescription string    `json:"otherDescription"`
 	CreatedAt        string    `json:"createdAt"`
 	UpdatedAt        string    `json:"updatedAt"`
 }
