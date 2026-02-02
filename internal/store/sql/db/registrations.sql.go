@@ -138,7 +138,7 @@ FROM registrations r
          JOIN applications a ON a.id = r.application_id
          JOIN regulators rg ON rg.id = r.primary_regulator_id
          JOIN classifications cl ON cl.id = r.classification_id
-         JOIN nature_of_businesses nob ON nob.id = r.nature_of_business_id
+         LEFT JOIN nature_of_businesses nob ON nob.id = r.nature_of_business_id
          LEFT JOIN entity_basic_details e ON e.registration_id = r.id AND r.type = 'ENTITY'
          LEFT JOIN individual_basic_details i ON i.registration_id = r.id AND r.type = 'INDIVIDUAL'
 WHERE a.id = $1
@@ -168,7 +168,7 @@ type GetRegistrationByApplicationIDRow struct {
 	Category              pgtype.JSONB     `json:"category"`
 	NatureOfBusinessID    uuid.NullUUID    `json:"natureOfBusinessId"`
 	OtherNatureOfBusiness sql.NullString   `json:"otherNatureOfBusiness"`
-	NatureOfBusiness      string           `json:"natureOfBusiness"`
+	NatureOfBusiness      sql.NullString   `json:"natureOfBusiness"`
 	BusinessUpdatedAt     time.Time        `json:"businessUpdatedAt"`
 	TrackingNumber        string           `json:"trackingNumber"`
 	ApplicationType       ApplicationType  `json:"applicationType"`
