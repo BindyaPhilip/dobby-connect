@@ -128,6 +128,7 @@ func (s service) GetPrivacyAssessment(ctx context.Context, request httpRequests.
 		Name:             privacyAssessment.Name,
 		Options:          options,
 		DpiaPlace:        utils.SQLNullStringToString(privacyAssessment.DpiaPlace),
+		OtherDescription: utils.SQLNullStringToString(privacyAssessment.OtherDescription),
 		CreatedAt:        privacyAssessment.CreatedAt.Format(time.DateTime),
 		UpdatedAt:        privacyAssessment.UpdatedAt.Format(time.DateTime),
 	}, nil
@@ -464,6 +465,7 @@ func (s service) SavePrivacyAssessment(ctx context.Context, request PrivacyAsses
 		DataCollectionID: collection.ID,
 		Name:             collection.Name,
 		Options:          utils.StringSliceToJsonB(request.Options),
+		OtherDescription: utils.StringToNullString(request.OtherDescription),
 		DpiaPlace:        utils.StringToNullString(request.DpiaPlace),
 	})
 	if err != nil {

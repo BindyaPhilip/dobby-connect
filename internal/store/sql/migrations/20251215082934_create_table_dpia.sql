@@ -38,6 +38,7 @@ CREATE TABLE dpia_privacy_assessment
             ON UPDATE CASCADE,
     name               VARCHAR(255) NOT NULL,
     options            JSONB        NOT NULL,
+    other_description TEXT,
     dpia_place         TEXT,
     created_at         TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     updated_at         TIMESTAMPTZ  NOT NULL DEFAULT NOW(),

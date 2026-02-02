@@ -14,7 +14,7 @@ import (
 )
 
 const getDpiaPrivacyAssessmentByTrackingNumber = `-- name: GetDpiaPrivacyAssessmentByTrackingNumber :one
-SELECT dpa.id, dpa.dpia_id, dpa.data_collection_id, dpa.name, dpa.options, dpa.dpia_place, dpa.created_at, dpa.updated_at
+SELECT dpa.id, dpa.dpia_id, dpa.data_collection_id, dpa.name, dpa.options, dpa.other_description, dpa.dpia_place, dpa.created_at, dpa.updated_at
 FROM dpia_privacy_assessment dpa
          JOIN data_protection_impact_assessment dpia ON dpa.dpia_id = dpia.id
          JOIN applications a ON dpia.application_id = a.id
@@ -30,6 +30,7 @@ func (q *Queries) GetDpiaPrivacyAssessmentByTrackingNumber(ctx context.Context, 
 		&i.DataCollectionID,
 		&i.Name,
 		&i.Options,
+		&i.OtherDescription,
 		&i.DpiaPlace,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -42,17 +43,19 @@ INSERT INTO dpia_privacy_assessment (dpia_id,
                                      data_collection_id,
                                      name,
                                      options,
+                                     other_description,
                                      dpia_place,
                                      created_at,
                                      updated_at)
-VALUES ($1, $2, $3, $4, $5, now(), now())
+VALUES ($1, $2, $3, $4, $5,$6, now(), now())
 ON CONFLICT (dpia_id) DO UPDATE
     SET data_collection_id = EXCLUDED.data_collection_id,
         name               = EXCLUDED.name,
         options            = EXCLUDED.options,
         dpia_place         = EXCLUDED.dpia_place,
+        other_description         = EXCLUDED.other_description,
         updated_at         = now()
-RETURNING id, dpia_id, data_collection_id, name, options, dpia_place, created_at, updated_at
+RETURNING id, dpia_id, data_collection_id, name, options, other_description, dpia_place, created_at, updated_at
 `
 
 type UpsertDpiaPrivacyAssessmentParams struct {
@@ -60,6 +63,7 @@ type UpsertDpiaPrivacyAssessmentParams struct {
 	DataCollectionID uuid.UUID      `json:"dataCollectionId"`
 	Name             string         `json:"name"`
 	Options          pgtype.JSONB   `json:"options"`
+	OtherDescription sql.NullString `json:"otherDescription"`
 	DpiaPlace        sql.NullString `json:"dpiaPlace"`
 }
 
@@ -69,6 +73,7 @@ func (q *Queries) UpsertDpiaPrivacyAssessment(ctx context.Context, arg UpsertDpi
 		arg.DataCollectionID,
 		arg.Name,
 		arg.Options,
+		arg.OtherDescription,
 		arg.DpiaPlace,
 	)
 	var i DpiaPrivacyAssessment
@@ -78,6 +83,7 @@ func (q *Queries) UpsertDpiaPrivacyAssessment(ctx context.Context, arg UpsertDpi
 		&i.DataCollectionID,
 		&i.Name,
 		&i.Options,
+		&i.OtherDescription,
 		&i.DpiaPlace,
 		&i.CreatedAt,
 		&i.UpdatedAt,

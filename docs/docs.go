@@ -4806,65 +4806,6 @@ const docTemplate = `{
                         }
                     }
                 }
-            },
-            "post": {
-                "description": "Adds a file attachment to a complaint using its tracking number",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Complaints"
-                ],
-                "summary": "Add an attachment to a complaint",
-                "parameters": [
-                    {
-                        "description": "Attachment request",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_complaints.ComplaintAttachmentRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Attachment created",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request - validation error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "Complaint not found",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
             }
         },
         "/complaints/list": {
@@ -5331,7 +5272,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Compliance report details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.ComplainceInitResponse"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceInitResponse"
                         }
                     },
                     "400": {
@@ -5404,7 +5345,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Compliance attachments",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.ComplainceAttachmentsResponse"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceAttachmentsResponse"
                         }
                     },
                     "400": {
@@ -5464,7 +5405,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.ComplainceAttachmentsRequest"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceAttachmentsRequest"
                         }
                     }
                 ],
@@ -6257,7 +6198,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.ComplainceInitRequest"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceInitRequest"
                         }
                     }
                 ],
@@ -6332,7 +6273,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Leadership and oversight details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.ComplainceLeadershipAndOversightResponse"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceLeadershipAndOversightResponse"
                         }
                     },
                     "400": {
@@ -6392,7 +6333,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.ComplainceLeadershipAndOversightRequest"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceLeadershipAndOversightRequest"
                         }
                     }
                 ],
@@ -6556,7 +6497,7 @@ const docTemplate = `{
                     "200": {
                         "description": "PDPO registration details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.ComplaincePdpoRegistrationResponse"
+                            "$ref": "#/definitions/internal_app_compliance.CompliancePdpoRegistrationResponse"
                         }
                     },
                     "400": {
@@ -6616,7 +6557,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.ComplaincePdpoRegistration"
+                            "$ref": "#/definitions/internal_app_compliance.CompliancePdpoRegistration"
                         }
                     }
                 ],
@@ -6700,7 +6641,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Policies and procedures details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.ComplainceNoticesPolicyProcedureResponse"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceNoticesPolicyProcedureResponse"
                         }
                     },
                     "400": {
@@ -6760,7 +6701,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.ComplainceNoticesPolicyProcedureRequest"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceNoticesPolicyProcedureRequest"
                         }
                     }
                 ],
@@ -6844,7 +6785,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Training and awareness details",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.ComplainceTrainingAwarenessResponse"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceTrainingAwarenessResponse"
                         }
                     },
                     "400": {
@@ -6904,7 +6845,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_compliance.ComplainceTrainingAwarenessRequest"
+                            "$ref": "#/definitions/internal_app_compliance.ComplianceTrainingAwarenessRequest"
                         }
                     }
                 ],
@@ -7926,7 +7867,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_app_configurations.ProfessionalQualificationResponse"
+                                "$ref": "#/definitions/internal_app_configurations.EducationQualificationResponse"
                             }
                         }
                     },
@@ -7960,7 +7901,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_app_configurations.ProfessionalQualificationRequest"
+                            "$ref": "#/definitions/internal_app_configurations.EducationQualificationRequest"
                         }
                     }
                 ],
@@ -7968,7 +7909,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Created/updated professional qualification",
                         "schema": {
-                            "$ref": "#/definitions/internal_app_configurations.ProfessionalQualificationResponse"
+                            "$ref": "#/definitions/internal_app_configurations.EducationQualificationResponse"
                         }
                     },
                     "500": {
@@ -8195,7 +8136,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Certificate statistics",
                         "schema": {
-                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetLicenseStatsRow"
+                            "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetCertificateStatsRow"
                         }
                     },
                     "500": {
@@ -13427,8 +13368,7 @@ const docTemplate = `{
                 "DOCUMENT_CERTIFICATION",
                 "DATA_PROTECTION_AND_IMPACT_ASSESSMENT",
                 "ADEQUACY_ASSESSMENT",
-                "AUDITS",
-                "INSPECTIONS"
+                "AUDITS"
             ],
             "x-enum-varnames": [
                 "ApplicationTypeREGISTRATION",
@@ -13442,8 +13382,7 @@ const docTemplate = `{
                 "ApplicationTypeDOCUMENTCERTIFICATION",
                 "ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT",
                 "ApplicationTypeADEQUACYASSESSMENT",
-                "ApplicationTypeAUDITS",
-                "ApplicationTypeINSPECTIONS"
+                "ApplicationTypeAUDITS"
             ]
         },
         "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.AuditCategoryTypeEnum": {
@@ -13471,17 +13410,24 @@ const docTemplate = `{
             ]
         },
         "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ComplaintType": {
-            "type": "string",
-            "enum": [
-                "INAPPROPRIATE_SECURITY_MEASURES",
-                "INACCURATE_PERSONAL_DATA",
-                "INFRINGEMENT"
-            ],
-            "x-enum-varnames": [
-                "ComplaintTypeINAPPROPRIATESECURITYMEASURES",
-                "ComplaintTypeINACCURATEPERSONALDATA",
-                "ComplaintTypeINFRINGEMENT"
-            ]
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "position": {
+                    "type": "integer"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
         },
         "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.DpiaDataCollectionFrequency": {
             "type": "string",
@@ -13533,18 +13479,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetCertificatesExpiringSoonRow": {
-            "type": "object",
-            "properties": {
-                "bucket": {
-                    "type": "string"
-                },
-                "cnt": {
-                    "type": "integer"
-                }
-            }
-        },
-        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetLicenseStatsRow": {
+        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetCertificateStatsRow": {
             "type": "object",
             "properties": {
                 "active": {
@@ -13554,6 +13489,17 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetCertificatesExpiringSoonRow": {
+            "type": "object",
+            "properties": {
+                "bucket": {
+                    "type": "string"
+                },
+                "cnt": {
                     "type": "integer"
                 }
             }
@@ -13671,6 +13617,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "otherDataCategory": {
+                    "type": "string"
                 }
             }
         },
@@ -13691,6 +13640,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "otherDataCategory": {
+                    "type": "string"
                 }
             }
         },
@@ -14038,7 +13990,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "userId": {
-                    "type": "string"
+                    "$ref": "#/definitions/uuid.NullUUID"
                 }
             }
         },
@@ -14722,7 +14674,16 @@ const docTemplate = `{
                 "applicationStatus": {
                     "type": "string"
                 },
+                "comment": {
+                    "type": "string"
+                },
                 "createdAt": {
+                    "type": "string"
+                },
+                "dppComment": {
+                    "type": "string"
+                },
+                "dppReportFilename": {
                     "type": "string"
                 },
                 "email": {
@@ -15044,25 +15005,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaints.ComplaintAttachmentRequest": {
-            "type": "object",
-            "required": [
-                "fileName",
-                "key",
-                "trackingNumber"
-            ],
-            "properties": {
-                "fileName": {
-                    "type": "string"
-                },
-                "key": {
-                    "type": "string"
-                },
-                "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
         "internal_app_complaints.ComplaintAttachmentResponse": {
             "type": "object",
             "properties": {
@@ -15103,19 +15045,19 @@ const docTemplate = `{
                 "applicationId": {
                     "type": "string"
                 },
+                "comment": {
+                    "type": "string"
+                },
                 "complainedBefore": {
                     "type": "boolean"
-                },
-                "complaintType": {
-                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ComplaintType"
                 },
                 "createdAt": {
                     "type": "string"
                 },
-                "dataCollectionID": {
-                    "$ref": "#/definitions/uuid.NullUUID"
+                "dppComment": {
+                    "type": "string"
                 },
-                "details": {
+                "dppReportFilename": {
                     "type": "string"
                 },
                 "id": {
@@ -15124,10 +15066,10 @@ const docTemplate = `{
                 "isCustomer": {
                     "type": "boolean"
                 },
-                "options": {
+                "natures": {
                     "type": "array",
                     "items": {
-                        "type": "string"
+                        "$ref": "#/definitions/internal_app_complaints.NaturesResponse"
                     }
                 },
                 "organizationAddress": {
@@ -15169,6 +15111,12 @@ const docTemplate = `{
                 "trackingNumber": {
                     "type": "string"
                 },
+                "typeId": {
+                    "type": "string"
+                },
+                "typeName": {
+                    "type": "string"
+                },
                 "updatedAt": {
                     "type": "string"
                 }
@@ -15192,22 +15140,13 @@ const docTemplate = `{
                 "complainedBefore": {
                     "type": "boolean"
                 },
-                "complaintType": {
-                    "$ref": "#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ComplaintType"
-                },
-                "dataCollectionId": {
-                    "type": "string"
-                },
-                "details": {
-                    "type": "string"
-                },
                 "isCustomer": {
                     "type": "boolean"
                 },
-                "options": {
+                "natures": {
                     "type": "array",
                     "items": {
-                        "type": "string"
+                        "$ref": "#/definitions/internal_app_complaints.NaturesRequest"
                     }
                 },
                 "organizationAddress": {
@@ -15232,6 +15171,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "trackingNumber": {
+                    "type": "string"
+                },
+                "typeId": {
                     "type": "string"
                 }
             }
@@ -15280,6 +15222,31 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.NaturesRequest": {
+            "type": "object",
+            "properties": {
+                "natureId": {
+                    "type": "string"
+                },
+                "otherDescription": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_complaints.NaturesResponse": {
+            "type": "object",
+            "properties": {
+                "natureId": {
+                    "type": "string"
+                },
+                "natureName": {
+                    "type": "string"
+                },
+                "otherDescription": {
                     "type": "string"
                 }
             }
@@ -15514,324 +15481,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_compliance.ComplainceAttachmentsRequest": {
-            "type": "object",
-            "properties": {
-                "attachments": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_compliance.AttachmentRequest"
-                    }
-                },
-                "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_compliance.ComplainceAttachmentsResponse": {
-            "type": "object",
-            "required": [
-                "attachments"
-            ],
-            "properties": {
-                "attachments": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_compliance.AttachmentResponse"
-                    }
-                }
-            }
-        },
-        "internal_app_compliance.ComplainceDpoTeamMemberRequest": {
-            "type": "object",
-            "properties": {
-                "name": {
-                    "type": "string"
-                },
-                "position": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_compliance.ComplainceDpoTeamMemberResponse": {
-            "type": "object",
-            "properties": {
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "position": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_compliance.ComplainceInitRequest": {
-            "type": "object",
-            "properties": {
-                "overview": {
-                    "type": "string"
-                },
-                "reportMonth": {
-                    "type": "integer"
-                },
-                "reportYear": {
-                    "type": "string"
-                },
-                "trackingNumber": {
-                    "description": "For all",
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_compliance.ComplainceInitResponse": {
-            "type": "object",
-            "properties": {
-                "overview": {
-                    "type": "string"
-                },
-                "reportMonth": {
-                    "type": "integer"
-                },
-                "reportYear": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_compliance.ComplainceLeadershipAndOversightRequest": {
-            "type": "object",
-            "properties": {
-                "allocatedResources": {
-                    "type": "string"
-                },
-                "hasJobDescription": {
-                    "type": "boolean"
-                },
-                "hasPerformanceAppraisal": {
-                    "type": "boolean"
-                },
-                "hasSeniorManagementAccess": {
-                    "type": "boolean"
-                },
-                "jobDescriptionFilename": {
-                    "type": "string"
-                },
-                "performanceAppraisalFilename": {
-                    "type": "string"
-                },
-                "reportingLine": {
-                    "type": "string"
-                },
-                "seniorManagementMeetingFrequency": {
-                    "type": "string"
-                },
-                "teamMembers": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_compliance.ComplainceDpoTeamMemberRequest"
-                    }
-                },
-                "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_compliance.ComplainceLeadershipAndOversightResponse": {
-            "type": "object",
-            "properties": {
-                "allocatedResources": {
-                    "type": "string"
-                },
-                "hasJobDescription": {
-                    "type": "boolean"
-                },
-                "hasPerformanceAppraisal": {
-                    "type": "boolean"
-                },
-                "hasSeniorManagementAccess": {
-                    "type": "boolean"
-                },
-                "jobDescriptionFilename": {
-                    "type": "string"
-                },
-                "performanceAppraisalFilename": {
-                    "type": "string"
-                },
-                "reportingLine": {
-                    "type": "string"
-                },
-                "seniorManagementMeetingFrequency": {
-                    "type": "string"
-                },
-                "teamMembers": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_compliance.ComplainceDpoTeamMemberResponse"
-                    }
-                }
-            }
-        },
-        "internal_app_compliance.ComplainceNoticesPolicyProcedureRequest": {
-            "type": "object",
-            "properties": {
-                "policies": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_compliance.ComplaincePolicy"
-                    }
-                },
-                "policiesAvailableToStaff": {
-                    "type": "boolean"
-                },
-                "policyCommunicationMethod": {
-                    "type": "string"
-                },
-                "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_compliance.ComplainceNoticesPolicyProcedureResponse": {
-            "type": "object",
-            "properties": {
-                "policies": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_compliance.ComplaincePolicy"
-                    }
-                },
-                "policiesAvailableToStaff": {
-                    "type": "boolean"
-                },
-                "policyCommunicationMethod": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_compliance.ComplaincePdpoRegistration": {
-            "type": "object",
-            "properties": {
-                "changesMade": {
-                    "type": "object",
-                    "additionalProperties": {}
-                },
-                "expiryDate": {
-                    "type": "string"
-                },
-                "startDate": {
-                    "type": "string"
-                },
-                "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_compliance.ComplaincePdpoRegistrationResponse": {
-            "type": "object",
-            "properties": {
-                "changesMade": {
-                    "type": "object",
-                    "additionalProperties": {}
-                },
-                "endDate": {
-                    "type": "string"
-                },
-                "startDate": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_compliance.ComplaincePolicy": {
-            "type": "object",
-            "properties": {
-                "PolicyFileName": {
-                    "type": "string"
-                },
-                "approvalDate": {
-                    "type": "string"
-                },
-                "attachments": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "isSelected": {
-                    "type": "boolean"
-                },
-                "policyTitle": {
-                    "type": "string"
-                },
-                "reviewDate": {
-                    "type": "string"
-                },
-                "trainingsConducted": {
-                    "type": "integer"
-                }
-            }
-        },
-        "internal_app_compliance.ComplainceTrainingAwarenessRequest": {
-            "type": "object",
-            "properties": {
-                "privacyDayReport": {
-                    "type": "string"
-                },
-                "privacyDayReportFilename": {
-                    "type": "string"
-                },
-                "staffTrainingsConducted": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_compliance.DpoStaffTrainingConducted"
-                    }
-                },
-                "thirdPartyTrainingsConducted": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_compliance.ThirdPartyTrainingConducted"
-                    }
-                },
-                "trackingNumber": {
-                    "type": "string"
-                },
-                "trainingsAttended": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_compliance.DpoTrainingAttended"
-                    }
-                }
-            }
-        },
-        "internal_app_compliance.ComplainceTrainingAwarenessResponse": {
-            "type": "object",
-            "properties": {
-                "privacyDayReport": {
-                    "type": "string"
-                },
-                "privacyDayReportFilename": {
-                    "type": "string"
-                },
-                "staffTrainingsConducted": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_compliance.DpoStaffTrainingConducted"
-                    }
-                },
-                "thirdPartyTrainingsConducted": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_compliance.ThirdPartyTrainingConducted"
-                    }
-                },
-                "trainingsAttended": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_compliance.DpoTrainingAttended"
-                    }
-                }
-            }
-        },
         "internal_app_compliance.ComplaintDetailRequest": {
             "type": "object",
             "properties": {
@@ -15866,6 +15515,34 @@ const docTemplate = `{
                 },
                 "totalComplaints": {
                     "type": "integer"
+                }
+            }
+        },
+        "internal_app_compliance.ComplianceAttachmentsRequest": {
+            "type": "object",
+            "properties": {
+                "attachments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_compliance.AttachmentRequest"
+                    }
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_compliance.ComplianceAttachmentsResponse": {
+            "type": "object",
+            "required": [
+                "attachments"
+            ],
+            "properties": {
+                "attachments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_compliance.AttachmentResponse"
+                    }
                 }
             }
         },
@@ -16044,6 +15721,31 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_app_compliance.ComplianceDpoTeamMemberRequest": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "position": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_compliance.ComplianceDpoTeamMemberResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "position": {
+                    "type": "string"
+                }
+            }
+        },
         "internal_app_compliance.ComplianceImpactAssessmentRequest": {
             "type": "object",
             "properties": {
@@ -16084,6 +15786,271 @@ const docTemplate = `{
                 },
                 "keyFindingsRecommendations": {
                     "type": "string"
+                }
+            }
+        },
+        "internal_app_compliance.ComplianceInitRequest": {
+            "type": "object",
+            "properties": {
+                "overview": {
+                    "type": "string"
+                },
+                "reportMonth": {
+                    "type": "integer"
+                },
+                "reportYear": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "description": "For all",
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_compliance.ComplianceInitResponse": {
+            "type": "object",
+            "properties": {
+                "overview": {
+                    "type": "string"
+                },
+                "reportMonth": {
+                    "type": "integer"
+                },
+                "reportYear": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_compliance.ComplianceLeadershipAndOversightRequest": {
+            "type": "object",
+            "properties": {
+                "allocatedResources": {
+                    "type": "string"
+                },
+                "hasJobDescription": {
+                    "type": "boolean"
+                },
+                "hasPerformanceAppraisal": {
+                    "type": "boolean"
+                },
+                "hasSeniorManagementAccess": {
+                    "type": "boolean"
+                },
+                "jobDescriptionFilename": {
+                    "type": "string"
+                },
+                "performanceAppraisalFilename": {
+                    "type": "string"
+                },
+                "reportingLine": {
+                    "type": "string"
+                },
+                "seniorManagementMeetingFrequency": {
+                    "type": "string"
+                },
+                "teamMembers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_compliance.ComplianceDpoTeamMemberRequest"
+                    }
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_compliance.ComplianceLeadershipAndOversightResponse": {
+            "type": "object",
+            "properties": {
+                "allocatedResources": {
+                    "type": "string"
+                },
+                "hasJobDescription": {
+                    "type": "boolean"
+                },
+                "hasPerformanceAppraisal": {
+                    "type": "boolean"
+                },
+                "hasSeniorManagementAccess": {
+                    "type": "boolean"
+                },
+                "jobDescriptionFilename": {
+                    "type": "string"
+                },
+                "performanceAppraisalFilename": {
+                    "type": "string"
+                },
+                "reportingLine": {
+                    "type": "string"
+                },
+                "seniorManagementMeetingFrequency": {
+                    "type": "string"
+                },
+                "teamMembers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_compliance.ComplianceDpoTeamMemberResponse"
+                    }
+                }
+            }
+        },
+        "internal_app_compliance.ComplianceNoticesPolicyProcedureRequest": {
+            "type": "object",
+            "properties": {
+                "policies": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_compliance.CompliancePolicy"
+                    }
+                },
+                "policiesAvailableToStaff": {
+                    "type": "boolean"
+                },
+                "policyCommunicationMethod": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_compliance.ComplianceNoticesPolicyProcedureResponse": {
+            "type": "object",
+            "properties": {
+                "policies": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_compliance.CompliancePolicy"
+                    }
+                },
+                "policiesAvailableToStaff": {
+                    "type": "boolean"
+                },
+                "policyCommunicationMethod": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_compliance.CompliancePdpoRegistration": {
+            "type": "object",
+            "properties": {
+                "changesMade": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "expiryDate": {
+                    "type": "string"
+                },
+                "startDate": {
+                    "type": "string"
+                },
+                "trackingNumber": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_compliance.CompliancePdpoRegistrationResponse": {
+            "type": "object",
+            "properties": {
+                "changesMade": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "endDate": {
+                    "type": "string"
+                },
+                "startDate": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_compliance.CompliancePolicy": {
+            "type": "object",
+            "properties": {
+                "PolicyFileName": {
+                    "type": "string"
+                },
+                "approvalDate": {
+                    "type": "string"
+                },
+                "attachments": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "isSelected": {
+                    "type": "boolean"
+                },
+                "policyTitle": {
+                    "type": "string"
+                },
+                "reviewDate": {
+                    "type": "string"
+                },
+                "trainingsConducted": {
+                    "type": "integer"
+                }
+            }
+        },
+        "internal_app_compliance.ComplianceTrainingAwarenessRequest": {
+            "type": "object",
+            "properties": {
+                "privacyDayReport": {
+                    "type": "string"
+                },
+                "privacyDayReportFilename": {
+                    "type": "string"
+                },
+                "staffTrainingsConducted": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_compliance.DpoStaffTrainingConducted"
+                    }
+                },
+                "thirdPartyTrainingsConducted": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_compliance.ThirdPartyTrainingConducted"
+                    }
+                },
+                "trackingNumber": {
+                    "type": "string"
+                },
+                "trainingsAttended": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_compliance.DpoTrainingAttended"
+                    }
+                }
+            }
+        },
+        "internal_app_compliance.ComplianceTrainingAwarenessResponse": {
+            "type": "object",
+            "properties": {
+                "privacyDayReport": {
+                    "type": "string"
+                },
+                "privacyDayReportFilename": {
+                    "type": "string"
+                },
+                "staffTrainingsConducted": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_compliance.DpoStaffTrainingConducted"
+                    }
+                },
+                "thirdPartyTrainingsConducted": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_compliance.ThirdPartyTrainingConducted"
+                    }
+                },
+                "trainingsAttended": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_compliance.DpoTrainingAttended"
+                    }
                 }
             }
         },
@@ -16427,6 +16394,43 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_app_configurations.EducationQualificationRequest": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "provideCourse": {
+                    "type": "boolean"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_configurations.EducationQualificationResponse": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "provideCourse": {
+                    "type": "boolean"
+                }
+            }
+        },
         "internal_app_configurations.LawsForDataCollectionRequest": {
             "type": "object",
             "properties": {
@@ -16547,40 +16551,6 @@ const docTemplate = `{
             }
         },
         "internal_app_configurations.ProfessionalMembershipResponse": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_configurations.ProfessionalQualificationRequest": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_configurations.ProfessionalQualificationResponse": {
             "type": "object",
             "properties": {
                 "description": {
@@ -17056,6 +17026,9 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "otherDescription": {
+                    "type": "string"
+                },
                 "trackingNumber": {
                     "type": "string"
                 }
@@ -17084,6 +17057,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "otherDescription": {
+                    "type": "string"
                 },
                 "updatedAt": {
                     "type": "string"
@@ -17682,8 +17658,11 @@ const docTemplate = `{
         "internal_app_registration.DataCollectionPurposeRequest": {
             "type": "object",
             "properties": {
-                "lawForDataCollectionId": {
-                    "type": "string"
+                "lawsForDataCollection": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "purpose": {
                     "type": "string"
@@ -17699,11 +17678,11 @@ const docTemplate = `{
         "internal_app_registration.DataCollectionPurposeResponse": {
             "type": "object",
             "properties": {
-                "lawForDataCollection": {
-                    "type": "string"
-                },
-                "lawForDataCollectionId": {
-                    "type": "string"
+                "lawsForDataCollection": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_app_registration.LawForDataCollectionResponse"
+                    }
                 },
                 "purpose": {
                     "type": "string"
@@ -17836,7 +17815,7 @@ const docTemplate = `{
                 "countryId"
             ],
             "properties": {
-                "address": {
+                "addressDescription": {
                     "type": "string"
                 },
                 "certifications": {
@@ -17876,7 +17855,7 @@ const docTemplate = `{
                 "qualifications": {
                     "type": "array",
                     "items": {
-                        "type": "string"
+                        "$ref": "#/definitions/internal_app_registration.EducationQualificationsRequest"
                     }
                 },
                 "titleId": {
@@ -17942,7 +17921,7 @@ const docTemplate = `{
                 "qualifications": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_app_registration.IdName"
+                        "$ref": "#/definitions/internal_app_registration.EducationQualificationsResponse"
                     }
                 },
                 "titleId": {
@@ -17965,13 +17944,38 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_app_registration.EducationQualificationsRequest": {
+            "type": "object",
+            "properties": {
+                "course": {
+                    "type": "string"
+                },
+                "educationQualificationId": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_app_registration.EducationQualificationsResponse": {
+            "type": "object",
+            "properties": {
+                "course": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
         "internal_app_registration.EntityRegistrationRequest": {
             "type": "object",
             "required": [
                 "countryId"
             ],
             "properties": {
-                "address": {
+                "addressDescription": {
                     "type": "string"
                 },
                 "category": {
@@ -18077,7 +18081,7 @@ const docTemplate = `{
         "internal_app_registration.IndividualRegistrationRequest": {
             "type": "object",
             "properties": {
-                "address": {
+                "addressDescription": {
                     "type": "string"
                 },
                 "category": {
@@ -18166,6 +18170,20 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_app_registration.LawForDataCollectionResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "lawId": {
+                    "type": "string"
+                },
+                "lawName": {
+                    "type": "string"
+                }
+            }
+        },
         "internal_app_registration.RegistrationResponse": {
             "type": "object",
             "properties": {
@@ -18248,10 +18266,16 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "primaryRegulatorId": {
-                    "type": "string"
+                    "$ref": "#/definitions/uuid.NullUUID"
                 },
                 "registrationNumber": {
                     "type": "string"
+                },
+                "secondaryRegulator": {
+                    "type": "string"
+                },
+                "secondaryRegulatorId": {
+                    "$ref": "#/definitions/uuid.NullUUID"
                 },
                 "status": {
                     "type": "string"
@@ -18398,7 +18422,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "userId": {
-                    "type": "string"
+                    "$ref": "#/definitions/uuid.NullUUID"
                 }
             }
         },

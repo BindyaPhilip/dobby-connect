@@ -5,9 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"github.com/jackc/pgtype"
 	"math"
 	"time"
+
+	"github.com/jackc/pgtype"
 
 	"github.com/govnet-pdpo/pdpo-core-api/auth"
 

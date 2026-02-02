@@ -82,21 +82,6 @@ func _() {}
 //	@Router			/complaints/personal-data-affected [get]
 func _() {}
 
-// CreateComplaintAttachment godoc
-//
-//	@Summary		Add an attachment to a complaint
-//	@Description	Adds a file attachment to a complaint using its tracking number
-//	@Tags			Complaints
-//	@Accept			json
-//	@Produce		json
-//	@Param			request	body		ComplaintAttachmentRequest	true	"Attachment request"
-//	@Success		200		{object}	string						"Attachment created"
-//	@Failure		400		{object}	map[string]string			"Bad Request - validation error"
-//	@Failure		404		{object}	map[string]string			"Complaint not found"
-//	@Failure		500		{object}	map[string]string			"Internal server error"
-//	@Router			/complaints/attachments [post]
-func _() {}
-
 // @Summary		Get Complaint Attachments
 // @Description	Retrieve all attachments for a complaint using the tracking number
 // @Tags			Complaints

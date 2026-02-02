@@ -144,7 +144,6 @@ definitions:
     - DATA_PROTECTION_AND_IMPACT_ASSESSMENT
     - ADEQUACY_ASSESSMENT
     - AUDITS
-    - INSPECTIONS
     type: string
     x-enum-varnames:
     - ApplicationTypeREGISTRATION
@@ -159,7 +158,6 @@ definitions:
     - ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT
     - ApplicationTypeADEQUACYASSESSMENT
     - ApplicationTypeAUDITS
-    - ApplicationTypeINSPECTIONS
   github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.AuditCategoryTypeEnum:
     enum:
     - 1st_party
@@ -179,15 +177,18 @@ definitions:
     - CertificationTypeEXTRACTFROMREGISTRY
     - CertificationTypeCERTIFICATEOFREGISTRATION
   github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ComplaintType:
-    enum:
-    - INAPPROPRIATE_SECURITY_MEASURES
-    - INACCURATE_PERSONAL_DATA
-    - INFRINGEMENT
-    type: string
-    x-enum-varnames:
-    - ComplaintTypeINAPPROPRIATESECURITYMEASURES
-    - ComplaintTypeINACCURATEPERSONALDATA
-    - ComplaintTypeINFRINGEMENT
+    properties:
+      createdAt:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      position:
+        type: integer
+      updatedAt:
+        type: string
+    type: object
   github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.DpiaDataCollectionFrequency:
     enum:
     - once
@@ -223,20 +224,20 @@ definitions:
       type:
         $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ApplicationType'
     type: object
-  github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetCertificatesExpiringSoonRow:
-    properties:
-      bucket:
-        type: string
-      cnt:
-        type: integer
-    type: object
-  github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetLicenseStatsRow:
+  github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetCertificateStatsRow:
     properties:
       active:
         type: integer
       expired:
         type: integer
       total:
+        type: integer
+    type: object
+  github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetCertificatesExpiringSoonRow:
+    properties:
+      bucket:
+        type: string
+      cnt:
         type: integer
     type: object
   github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetQueriedApplicationsByTypeRow:
@@ -315,6 +316,8 @@ definitions:
         items:
           type: string
         type: array
+      otherDataCategory:
+        type: string
     required:
     - itemId
     - options
@@ -329,6 +332,8 @@ definitions:
         items:
           type: string
         type: array
+      otherDataCategory:
+        type: string
     required:
     - options
     type: object
@@ -557,7 +562,7 @@ definitions:
       type:
         type: string
       userId:
-        type: string
+        $ref: '#/definitions/uuid.NullUUID'
     type: object
   internal_app_application_queue.QueryResponseRequest:
     properties:
@@ -1002,7 +1007,13 @@ definitions:
         type: string
       applicationStatus:
         type: string
+      comment:
+        type: string
       createdAt:
+        type: string
+      dppComment:
+        type: string
+      dppReportFilename:
         type: string
       email:
         type: string
@@ -1214,19 +1225,6 @@ definitions:
       trackingNumber:
         type: string
     type: object
-  internal_app_complaints.ComplaintAttachmentRequest:
-    properties:
-      fileName:
-        type: string
-      key:
-        type: string
-      trackingNumber:
-        type: string
-    required:
-    - fileName
-    - key
-    - trackingNumber
-    type: object
   internal_app_complaints.ComplaintAttachmentResponse:
     properties:
       createdAt:
@@ -1253,23 +1251,23 @@ definitions:
     properties:
       applicationId:
         type: string
+      comment:
+        type: string
       complainedBefore:
         type: boolean
-      complaintType:
-        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ComplaintType'
       createdAt:
         type: string
-      dataCollectionID:
-        $ref: '#/definitions/uuid.NullUUID'
-      details:
+      dppComment:
+        type: string
+      dppReportFilename:
         type: string
       id:
         type: string
       isCustomer:
         type: boolean
-      options:
+      natures:
         items:
-          type: string
+          $ref: '#/definitions/internal_app_complaints.NaturesResponse'
         type: array
       organizationAddress:
         type: string
@@ -1297,6 +1295,10 @@ definitions:
         type: string
       trackingNumber:
         type: string
+      typeId:
+        type: string
+      typeName:
+        type: string
       updatedAt:
         type: string
     type: object
@@ -1312,17 +1314,11 @@ definitions:
         type: string
       complainedBefore:
         type: boolean
-      complaintType:
-        $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.ComplaintType'
-      dataCollectionId:
-        type: string
-      details:
-        type: string
       isCustomer:
         type: boolean
-      options:
+      natures:
         items:
-          type: string
+          $ref: '#/definitions/internal_app_complaints.NaturesRequest'
         type: array
       organizationAddress:
         type: string
@@ -1339,6 +1335,8 @@ definitions:
       previousContactPhone:
         type: string
       trackingNumber:
+        type: string
+      typeId:
         type: string
     type: object
   internal_app_complaints.ListComplaintsResponse:
@@ -1371,6 +1369,22 @@ definitions:
       trackingNumber:
         type: string
       updatedAt:
+        type: string
+    type: object
+  internal_app_complaints.NaturesRequest:
+    properties:
+      natureId:
+        type: string
+      otherDescription:
+        type: string
+    type: object
+  internal_app_complaints.NaturesResponse:
+    properties:
+      natureId:
+        type: string
+      natureName:
+        type: string
+      otherDescription:
         type: string
     type: object
   internal_app_complaints.PersonMakingComplaintRequest:
@@ -1528,214 +1542,6 @@ definitions:
     - breachTypeName
     - breachYear
     type: object
-  internal_app_compliance.ComplainceAttachmentsRequest:
-    properties:
-      attachments:
-        items:
-          $ref: '#/definitions/internal_app_compliance.AttachmentRequest'
-        type: array
-      trackingNumber:
-        type: string
-    type: object
-  internal_app_compliance.ComplainceAttachmentsResponse:
-    properties:
-      attachments:
-        items:
-          $ref: '#/definitions/internal_app_compliance.AttachmentResponse'
-        type: array
-    required:
-    - attachments
-    type: object
-  internal_app_compliance.ComplainceDpoTeamMemberRequest:
-    properties:
-      name:
-        type: string
-      position:
-        type: string
-    type: object
-  internal_app_compliance.ComplainceDpoTeamMemberResponse:
-    properties:
-      id:
-        type: string
-      name:
-        type: string
-      position:
-        type: string
-    type: object
-  internal_app_compliance.ComplainceInitRequest:
-    properties:
-      overview:
-        type: string
-      reportMonth:
-        type: integer
-      reportYear:
-        type: string
-      trackingNumber:
-        description: For all
-        type: string
-    type: object
-  internal_app_compliance.ComplainceInitResponse:
-    properties:
-      overview:
-        type: string
-      reportMonth:
-        type: integer
-      reportYear:
-        type: string
-    type: object
-  internal_app_compliance.ComplainceLeadershipAndOversightRequest:
-    properties:
-      allocatedResources:
-        type: string
-      hasJobDescription:
-        type: boolean
-      hasPerformanceAppraisal:
-        type: boolean
-      hasSeniorManagementAccess:
-        type: boolean
-      jobDescriptionFilename:
-        type: string
-      performanceAppraisalFilename:
-        type: string
-      reportingLine:
-        type: string
-      seniorManagementMeetingFrequency:
-        type: string
-      teamMembers:
-        items:
-          $ref: '#/definitions/internal_app_compliance.ComplainceDpoTeamMemberRequest'
-        type: array
-      trackingNumber:
-        type: string
-    type: object
-  internal_app_compliance.ComplainceLeadershipAndOversightResponse:
-    properties:
-      allocatedResources:
-        type: string
-      hasJobDescription:
-        type: boolean
-      hasPerformanceAppraisal:
-        type: boolean
-      hasSeniorManagementAccess:
-        type: boolean
-      jobDescriptionFilename:
-        type: string
-      performanceAppraisalFilename:
-        type: string
-      reportingLine:
-        type: string
-      seniorManagementMeetingFrequency:
-        type: string
-      teamMembers:
-        items:
-          $ref: '#/definitions/internal_app_compliance.ComplainceDpoTeamMemberResponse'
-        type: array
-    type: object
-  internal_app_compliance.ComplainceNoticesPolicyProcedureRequest:
-    properties:
-      policies:
-        items:
-          $ref: '#/definitions/internal_app_compliance.ComplaincePolicy'
-        type: array
-      policiesAvailableToStaff:
-        type: boolean
-      policyCommunicationMethod:
-        type: string
-      trackingNumber:
-        type: string
-    type: object
-  internal_app_compliance.ComplainceNoticesPolicyProcedureResponse:
-    properties:
-      policies:
-        items:
-          $ref: '#/definitions/internal_app_compliance.ComplaincePolicy'
-        type: array
-      policiesAvailableToStaff:
-        type: boolean
-      policyCommunicationMethod:
-        type: string
-    type: object
-  internal_app_compliance.ComplaincePdpoRegistration:
-    properties:
-      changesMade:
-        additionalProperties: {}
-        type: object
-      expiryDate:
-        type: string
-      startDate:
-        type: string
-      trackingNumber:
-        type: string
-    type: object
-  internal_app_compliance.ComplaincePdpoRegistrationResponse:
-    properties:
-      changesMade:
-        additionalProperties: {}
-        type: object
-      endDate:
-        type: string
-      startDate:
-        type: string
-    type: object
-  internal_app_compliance.ComplaincePolicy:
-    properties:
-      PolicyFileName:
-        type: string
-      approvalDate:
-        type: string
-      attachments:
-        items:
-          type: string
-        type: array
-      isSelected:
-        type: boolean
-      policyTitle:
-        type: string
-      reviewDate:
-        type: string
-      trainingsConducted:
-        type: integer
-    type: object
-  internal_app_compliance.ComplainceTrainingAwarenessRequest:
-    properties:
-      privacyDayReport:
-        type: string
-      privacyDayReportFilename:
-        type: string
-      staffTrainingsConducted:
-        items:
-          $ref: '#/definitions/internal_app_compliance.DpoStaffTrainingConducted'
-        type: array
-      thirdPartyTrainingsConducted:
-        items:
-          $ref: '#/definitions/internal_app_compliance.ThirdPartyTrainingConducted'
-        type: array
-      trackingNumber:
-        type: string
-      trainingsAttended:
-        items:
-          $ref: '#/definitions/internal_app_compliance.DpoTrainingAttended'
-        type: array
-    type: object
-  internal_app_compliance.ComplainceTrainingAwarenessResponse:
-    properties:
-      privacyDayReport:
-        type: string
-      privacyDayReportFilename:
-        type: string
-      staffTrainingsConducted:
-        items:
-          $ref: '#/definitions/internal_app_compliance.DpoStaffTrainingConducted'
-        type: array
-      thirdPartyTrainingsConducted:
-        items:
-          $ref: '#/definitions/internal_app_compliance.ThirdPartyTrainingConducted'
-        type: array
-      trainingsAttended:
-        items:
-          $ref: '#/definitions/internal_app_compliance.DpoTrainingAttended'
-        type: array
-    type: object
   internal_app_compliance.ComplaintDetailRequest:
     properties:
       natureOfComplaint:
@@ -1759,6 +1565,24 @@ definitions:
         type: integer
     required:
     - natureOfComplaint
+    type: object
+  internal_app_compliance.ComplianceAttachmentsRequest:
+    properties:
+      attachments:
+        items:
+          $ref: '#/definitions/internal_app_compliance.AttachmentRequest'
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_compliance.ComplianceAttachmentsResponse:
+    properties:
+      attachments:
+        items:
+          $ref: '#/definitions/internal_app_compliance.AttachmentResponse'
+        type: array
+    required:
+    - attachments
     type: object
   internal_app_compliance.ComplianceAuditDetailRequest:
     properties:
@@ -1874,6 +1698,22 @@ definitions:
       receivedComplaints:
         type: boolean
     type: object
+  internal_app_compliance.ComplianceDpoTeamMemberRequest:
+    properties:
+      name:
+        type: string
+      position:
+        type: string
+    type: object
+  internal_app_compliance.ComplianceDpoTeamMemberResponse:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      position:
+        type: string
+    type: object
   internal_app_compliance.ComplianceImpactAssessmentRequest:
     properties:
       assessmentDetails:
@@ -1901,6 +1741,180 @@ definitions:
         type: string
       keyFindingsRecommendations:
         type: string
+    type: object
+  internal_app_compliance.ComplianceInitRequest:
+    properties:
+      overview:
+        type: string
+      reportMonth:
+        type: integer
+      reportYear:
+        type: string
+      trackingNumber:
+        description: For all
+        type: string
+    type: object
+  internal_app_compliance.ComplianceInitResponse:
+    properties:
+      overview:
+        type: string
+      reportMonth:
+        type: integer
+      reportYear:
+        type: string
+    type: object
+  internal_app_compliance.ComplianceLeadershipAndOversightRequest:
+    properties:
+      allocatedResources:
+        type: string
+      hasJobDescription:
+        type: boolean
+      hasPerformanceAppraisal:
+        type: boolean
+      hasSeniorManagementAccess:
+        type: boolean
+      jobDescriptionFilename:
+        type: string
+      performanceAppraisalFilename:
+        type: string
+      reportingLine:
+        type: string
+      seniorManagementMeetingFrequency:
+        type: string
+      teamMembers:
+        items:
+          $ref: '#/definitions/internal_app_compliance.ComplianceDpoTeamMemberRequest'
+        type: array
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_compliance.ComplianceLeadershipAndOversightResponse:
+    properties:
+      allocatedResources:
+        type: string
+      hasJobDescription:
+        type: boolean
+      hasPerformanceAppraisal:
+        type: boolean
+      hasSeniorManagementAccess:
+        type: boolean
+      jobDescriptionFilename:
+        type: string
+      performanceAppraisalFilename:
+        type: string
+      reportingLine:
+        type: string
+      seniorManagementMeetingFrequency:
+        type: string
+      teamMembers:
+        items:
+          $ref: '#/definitions/internal_app_compliance.ComplianceDpoTeamMemberResponse'
+        type: array
+    type: object
+  internal_app_compliance.ComplianceNoticesPolicyProcedureRequest:
+    properties:
+      policies:
+        items:
+          $ref: '#/definitions/internal_app_compliance.CompliancePolicy'
+        type: array
+      policiesAvailableToStaff:
+        type: boolean
+      policyCommunicationMethod:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_compliance.ComplianceNoticesPolicyProcedureResponse:
+    properties:
+      policies:
+        items:
+          $ref: '#/definitions/internal_app_compliance.CompliancePolicy'
+        type: array
+      policiesAvailableToStaff:
+        type: boolean
+      policyCommunicationMethod:
+        type: string
+    type: object
+  internal_app_compliance.CompliancePdpoRegistration:
+    properties:
+      changesMade:
+        additionalProperties: {}
+        type: object
+      expiryDate:
+        type: string
+      startDate:
+        type: string
+      trackingNumber:
+        type: string
+    type: object
+  internal_app_compliance.CompliancePdpoRegistrationResponse:
+    properties:
+      changesMade:
+        additionalProperties: {}
+        type: object
+      endDate:
+        type: string
+      startDate:
+        type: string
+    type: object
+  internal_app_compliance.CompliancePolicy:
+    properties:
+      PolicyFileName:
+        type: string
+      approvalDate:
+        type: string
+      attachments:
+        items:
+          type: string
+        type: array
+      isSelected:
+        type: boolean
+      policyTitle:
+        type: string
+      reviewDate:
+        type: string
+      trainingsConducted:
+        type: integer
+    type: object
+  internal_app_compliance.ComplianceTrainingAwarenessRequest:
+    properties:
+      privacyDayReport:
+        type: string
+      privacyDayReportFilename:
+        type: string
+      staffTrainingsConducted:
+        items:
+          $ref: '#/definitions/internal_app_compliance.DpoStaffTrainingConducted'
+        type: array
+      thirdPartyTrainingsConducted:
+        items:
+          $ref: '#/definitions/internal_app_compliance.ThirdPartyTrainingConducted'
+        type: array
+      trackingNumber:
+        type: string
+      trainingsAttended:
+        items:
+          $ref: '#/definitions/internal_app_compliance.DpoTrainingAttended'
+        type: array
+    type: object
+  internal_app_compliance.ComplianceTrainingAwarenessResponse:
+    properties:
+      privacyDayReport:
+        type: string
+      privacyDayReportFilename:
+        type: string
+      staffTrainingsConducted:
+        items:
+          $ref: '#/definitions/internal_app_compliance.DpoStaffTrainingConducted'
+        type: array
+      thirdPartyTrainingsConducted:
+        items:
+          $ref: '#/definitions/internal_app_compliance.ThirdPartyTrainingConducted'
+        type: array
+      trainingsAttended:
+        items:
+          $ref: '#/definitions/internal_app_compliance.DpoTrainingAttended'
+        type: array
     type: object
   internal_app_compliance.DeclarationRequest:
     properties:
@@ -2123,6 +2137,30 @@ definitions:
       status:
         type: string
     type: object
+  internal_app_configurations.EducationQualificationRequest:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      provideCourse:
+        type: boolean
+      status:
+        type: string
+    type: object
+  internal_app_configurations.EducationQualificationResponse:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      provideCourse:
+        type: boolean
+    type: object
   internal_app_configurations.LawsForDataCollectionRequest:
     properties:
       description:
@@ -2201,28 +2239,6 @@ definitions:
         type: string
     type: object
   internal_app_configurations.ProfessionalMembershipResponse:
-    properties:
-      description:
-        type: string
-      id:
-        type: string
-      name:
-        type: string
-      status:
-        type: string
-    type: object
-  internal_app_configurations.ProfessionalQualificationRequest:
-    properties:
-      description:
-        type: string
-      id:
-        type: string
-      name:
-        type: string
-      status:
-        type: string
-    type: object
-  internal_app_configurations.ProfessionalQualificationResponse:
     properties:
       description:
         type: string
@@ -2535,6 +2551,8 @@ definitions:
         items:
           type: string
         type: array
+      otherDescription:
+        type: string
       trackingNumber:
         type: string
     type: object
@@ -2554,6 +2572,8 @@ definitions:
         items:
           type: string
         type: array
+      otherDescription:
+        type: string
       updatedAt:
         type: string
     type: object
@@ -2946,8 +2966,10 @@ definitions:
     type: object
   internal_app_registration.DataCollectionPurposeRequest:
     properties:
-      lawForDataCollectionId:
-        type: string
+      lawsForDataCollection:
+        items:
+          type: string
+        type: array
       purpose:
         type: string
       retentionPeriod:
@@ -2957,10 +2979,10 @@ definitions:
     type: object
   internal_app_registration.DataCollectionPurposeResponse:
     properties:
-      lawForDataCollection:
-        type: string
-      lawForDataCollectionId:
-        type: string
+      lawsForDataCollection:
+        items:
+          $ref: '#/definitions/internal_app_registration.LawForDataCollectionResponse'
+        type: array
       purpose:
         type: string
       retentionPeriod:
@@ -3044,7 +3066,7 @@ definitions:
     type: object
   internal_app_registration.DpoDetailsRequest:
     properties:
-      address:
+      addressDescription:
         type: string
       certifications:
         items:
@@ -3071,7 +3093,7 @@ definitions:
         type: string
       qualifications:
         items:
-          type: string
+          $ref: '#/definitions/internal_app_registration.EducationQualificationsRequest'
         type: array
       titleId:
         type: string
@@ -3117,7 +3139,7 @@ definitions:
         type: string
       qualifications:
         items:
-          $ref: '#/definitions/internal_app_registration.IdName'
+          $ref: '#/definitions/internal_app_registration.EducationQualificationsResponse'
         type: array
       titleId:
         type: string
@@ -3132,9 +3154,25 @@ definitions:
       yearsOfExperience:
         type: string
     type: object
+  internal_app_registration.EducationQualificationsRequest:
+    properties:
+      course:
+        type: string
+      educationQualificationId:
+        type: string
+    type: object
+  internal_app_registration.EducationQualificationsResponse:
+    properties:
+      course:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
   internal_app_registration.EntityRegistrationRequest:
     properties:
-      address:
+      addressDescription:
         type: string
       category:
         items:
@@ -3206,7 +3244,7 @@ definitions:
     type: object
   internal_app_registration.IndividualRegistrationRequest:
     properties:
-      address:
+      addressDescription:
         type: string
       category:
         items:
@@ -3266,6 +3304,15 @@ definitions:
     - idType
     - lastName
     type: object
+  internal_app_registration.LawForDataCollectionResponse:
+    properties:
+      id:
+        type: string
+      lawId:
+        type: string
+      lawName:
+        type: string
+    type: object
   internal_app_registration.RegistrationResponse:
     properties:
       address:
@@ -3321,9 +3368,13 @@ definitions:
       primaryRegulator:
         type: string
       primaryRegulatorId:
-        type: string
+        $ref: '#/definitions/uuid.NullUUID'
       registrationNumber:
         type: string
+      secondaryRegulator:
+        type: string
+      secondaryRegulatorId:
+        $ref: '#/definitions/uuid.NullUUID'
       status:
         type: string
       streetAddress:
@@ -3419,7 +3470,7 @@ definitions:
       type:
         type: string
       userId:
-        type: string
+        $ref: '#/definitions/uuid.NullUUID'
     type: object
   uuid.NullUUID:
     properties:
@@ -6591,45 +6642,6 @@ paths:
       summary: Get Complaint Attachments
       tags:
       - Complaints
-    post:
-      consumes:
-      - application/json
-      description: Adds a file attachment to a complaint using its tracking number
-      parameters:
-      - description: Attachment request
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_app_complaints.ComplaintAttachmentRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Attachment created
-          schema:
-            type: string
-        "400":
-          description: Bad Request - validation error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "404":
-          description: Complaint not found
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Add an attachment to a complaint
-      tags:
-      - Complaints
   /complaints/list:
     get:
       consumes:
@@ -6940,7 +6952,7 @@ paths:
         "200":
           description: Compliance report details
           schema:
-            $ref: '#/definitions/internal_app_compliance.ComplainceInitResponse'
+            $ref: '#/definitions/internal_app_compliance.ComplianceInitResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -6987,7 +6999,7 @@ paths:
         "200":
           description: Compliance attachments
           schema:
-            $ref: '#/definitions/internal_app_compliance.ComplainceAttachmentsResponse'
+            $ref: '#/definitions/internal_app_compliance.ComplianceAttachmentsResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -7027,7 +7039,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_compliance.ComplainceAttachmentsRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplianceAttachmentsRequest'
       produces:
       - application/json
       responses:
@@ -7545,7 +7557,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_compliance.ComplainceInitRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplianceInitRequest'
       produces:
       - application/json
       responses:
@@ -7593,7 +7605,7 @@ paths:
         "200":
           description: Leadership and oversight details
           schema:
-            $ref: '#/definitions/internal_app_compliance.ComplainceLeadershipAndOversightResponse'
+            $ref: '#/definitions/internal_app_compliance.ComplianceLeadershipAndOversightResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -7633,7 +7645,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_compliance.ComplainceLeadershipAndOversightRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplianceLeadershipAndOversightRequest'
       produces:
       - application/json
       responses:
@@ -7739,7 +7751,7 @@ paths:
         "200":
           description: PDPO registration details
           schema:
-            $ref: '#/definitions/internal_app_compliance.ComplaincePdpoRegistrationResponse'
+            $ref: '#/definitions/internal_app_compliance.CompliancePdpoRegistrationResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -7779,7 +7791,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_compliance.ComplaincePdpoRegistration'
+          $ref: '#/definitions/internal_app_compliance.CompliancePdpoRegistration'
       produces:
       - application/json
       responses:
@@ -7833,7 +7845,7 @@ paths:
         "200":
           description: Policies and procedures details
           schema:
-            $ref: '#/definitions/internal_app_compliance.ComplainceNoticesPolicyProcedureResponse'
+            $ref: '#/definitions/internal_app_compliance.ComplianceNoticesPolicyProcedureResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -7873,7 +7885,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_compliance.ComplainceNoticesPolicyProcedureRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplianceNoticesPolicyProcedureRequest'
       produces:
       - application/json
       responses:
@@ -7927,7 +7939,7 @@ paths:
         "200":
           description: Training and awareness details
           schema:
-            $ref: '#/definitions/internal_app_compliance.ComplainceTrainingAwarenessResponse'
+            $ref: '#/definitions/internal_app_compliance.ComplianceTrainingAwarenessResponse'
         "400":
           description: Invalid tracking number
           schema:
@@ -7967,7 +7979,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_compliance.ComplainceTrainingAwarenessRequest'
+          $ref: '#/definitions/internal_app_compliance.ComplianceTrainingAwarenessRequest'
       produces:
       - application/json
       responses:
@@ -8639,7 +8651,7 @@ paths:
           description: List of professional qualifications
           schema:
             items:
-              $ref: '#/definitions/internal_app_configurations.ProfessionalQualificationResponse'
+              $ref: '#/definitions/internal_app_configurations.EducationQualificationResponse'
             type: array
         "500":
           description: Internal server error
@@ -8660,14 +8672,14 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_app_configurations.ProfessionalQualificationRequest'
+          $ref: '#/definitions/internal_app_configurations.EducationQualificationRequest'
       produces:
       - application/json
       responses:
         "200":
           description: Created/updated professional qualification
           schema:
-            $ref: '#/definitions/internal_app_configurations.ProfessionalQualificationResponse'
+            $ref: '#/definitions/internal_app_configurations.EducationQualificationResponse'
         "500":
           description: Internal server error
           schema:
@@ -8816,7 +8828,7 @@ paths:
         "200":
           description: Certificate statistics
           schema:
-            $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetLicenseStatsRow'
+            $ref: '#/definitions/github_com_govnet-pdpo_pdpo-core-api_internal_store_sql_db.GetCertificateStatsRow'
         "500":
           description: Internal server error
           schema:

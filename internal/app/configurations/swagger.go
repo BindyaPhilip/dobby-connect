@@ -102,10 +102,10 @@ func _() {}
 // @Tags			Configurations
 // @Accept			json
 // @Produce		json
-// @Param			search	query		string								false	"Search term"
-// @Param			status	query		string								false	"Status filter"
+// @Param			search	query		string							false	"Search term"
+// @Param			status	query		string							false	"Status filter"
 // @Success		200		{array}		EducationQualificationResponse	"List of professional qualifications"
-// @Failure		500		{object}	map[string]string					"Internal server error"
+// @Failure		500		{object}	map[string]string				"Internal server error"
 // @Router			/configurations/professional-qualifications [get]
 func _() {}
 
@@ -116,7 +116,7 @@ func _() {}
 // @Produce		json
 // @Param			request	body		EducationQualificationRequest	true	"Professional qualification data"
 // @Success		200		{object}	EducationQualificationResponse	"Created/updated professional qualification"
-// @Failure		500		{object}	map[string]string					"Internal server error"
+// @Failure		500		{object}	map[string]string				"Internal server error"
 // @Router			/configurations/professional-qualifications [post]
 func _() {}
 
