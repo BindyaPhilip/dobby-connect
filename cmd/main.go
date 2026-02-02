@@ -63,10 +63,10 @@ func main() {
 		errorType <- fmt.Errorf("%s", <-c)
 	}()
 
-	err = runMigration(cfg.Storage.DSN)
-	if err != nil {
-		//log.Fatal(err, "error running migrations: "+err.Error())
-	}
+	//err = runMigration(cfg.Storage.DSN)
+	//if err != nil {
+	//	//log.Fatal(err, "error running migrations: "+err.Error())
+	//}
 
 	go func() {
 		log.Printf("Http Server Started at %s:%s", cfg.Server.Host, cfg.Server.Port)
