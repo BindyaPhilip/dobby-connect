@@ -1225,28 +1225,6 @@ definitions:
       trackingNumber:
         type: string
     type: object
-  internal_app_complaints.ComplaintAttachmentResponse:
-    properties:
-      createdAt:
-        type: string
-      fileName:
-        type: string
-      id:
-        type: string
-      key:
-        type: string
-      updatedAt:
-        type: string
-    type: object
-  internal_app_complaints.ComplaintAttachmentsResponse:
-    properties:
-      attachments:
-        items:
-          $ref: '#/definitions/internal_app_complaints.ComplaintAttachmentResponse'
-        type: array
-      trackingNumber:
-        type: string
-    type: object
   internal_app_complaints.ComplaintResponse:
     properties:
       applicationId:
@@ -1295,10 +1273,6 @@ definitions:
         type: string
       trackingNumber:
         type: string
-      typeId:
-        type: string
-      typeName:
-        type: string
       updatedAt:
         type: string
     type: object
@@ -1335,8 +1309,6 @@ definitions:
       previousContactPhone:
         type: string
       trackingNumber:
-        type: string
-      typeId:
         type: string
     type: object
   internal_app_complaints.ListComplaintsResponse:
@@ -1385,6 +1357,10 @@ definitions:
       natureName:
         type: string
       otherDescription:
+        type: string
+      typeId:
+        type: string
+      typeName:
         type: string
     type: object
   internal_app_complaints.PersonMakingComplaintRequest:
@@ -2913,8 +2889,10 @@ definitions:
         type: string
       paymentMethod:
         type: string
-      prn:
-        type: string
+      prns:
+        items:
+          type: string
+        type: array
       redirectURL:
         type: string
       trackingNumber:
@@ -6601,45 +6579,6 @@ paths:
               type: string
             type: object
       summary: Create a Complaint
-      tags:
-      - Complaints
-  /complaints/attachments:
-    get:
-      consumes:
-      - application/json
-      description: Retrieve all attachments for a complaint using the tracking number
-      parameters:
-      - description: Tracking Number of the complaint
-        in: query
-        name: trackingNumber
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/internal_app_complaints.ComplaintAttachmentsResponse'
-        "400":
-          description: Bad Request - Invalid tracking number
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "404":
-          description: Complaint not found
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Get Complaint Attachments
       tags:
       - Complaints
   /complaints/list:

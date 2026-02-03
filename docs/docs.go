@@ -4749,65 +4749,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/complaints/attachments": {
-            "get": {
-                "description": "Retrieve all attachments for a complaint using the tracking number",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Complaints"
-                ],
-                "summary": "Get Complaint Attachments",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Tracking Number of the complaint",
-                        "name": "trackingNumber",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/internal_app_complaints.ComplaintAttachmentsResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request - Invalid tracking number",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "Complaint not found",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/complaints/list": {
             "get": {
                 "description": "Retrieve a paginated list of complaints with optional filters such as tracking number, complaint name, application status, and organization name.",
@@ -15005,40 +14946,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_app_complaints.ComplaintAttachmentResponse": {
-            "type": "object",
-            "properties": {
-                "createdAt": {
-                    "type": "string"
-                },
-                "fileName": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "key": {
-                    "type": "string"
-                },
-                "updatedAt": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_app_complaints.ComplaintAttachmentsResponse": {
-            "type": "object",
-            "properties": {
-                "attachments": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_app_complaints.ComplaintAttachmentResponse"
-                    }
-                },
-                "trackingNumber": {
-                    "type": "string"
-                }
-            }
-        },
         "internal_app_complaints.ComplaintResponse": {
             "type": "object",
             "properties": {
@@ -15111,12 +15018,6 @@ const docTemplate = `{
                 "trackingNumber": {
                     "type": "string"
                 },
-                "typeId": {
-                    "type": "string"
-                },
-                "typeName": {
-                    "type": "string"
-                },
                 "updatedAt": {
                     "type": "string"
                 }
@@ -15171,9 +15072,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "trackingNumber": {
-                    "type": "string"
-                },
-                "typeId": {
                     "type": "string"
                 }
             }
@@ -15247,6 +15145,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "otherDescription": {
+                    "type": "string"
+                },
+                "typeId": {
+                    "type": "string"
+                },
+                "typeName": {
                     "type": "string"
                 }
             }
@@ -17580,8 +17484,11 @@ const docTemplate = `{
                 "paymentMethod": {
                     "type": "string"
                 },
-                "prn": {
-                    "type": "string"
+                "prns": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "redirectURL": {
                     "type": "string"

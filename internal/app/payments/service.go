@@ -82,7 +82,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 	if err != nil {
 		return PaymentResponse{}, pkgErrors.ValidationError[any](err, request)
 	}
-	exists, err := s.db.ExistsPaymentByPrn(ctx, request.Prn)
+	exists, err := s.db.ExistsPaymentByPrn(ctx, request.Prns[0])
 	if err != nil {
 		return PaymentResponse{}, pkgErrors.SQLError[any](err, request)
 	}
@@ -100,7 +100,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
 	if request.PaymentMethod == "ALREADY_PAID_PRN" {
 
-		details, err := s.uraService.GetPrnDetails(ctx, request.Prn)
+		details, err := s.uraService.GetPrnDetails(ctx, request.Prns[0])
 		if err != nil {
 			return PaymentResponse{}, pkgErrors.ValidationError[any](err, request)
 		}
@@ -111,7 +111,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 		paymentRecord := db.CreatePaymentParams{
 			ApplicationID:  app.ID,
 			Msisdn:         request.Msisdn,
-			Prn:            request.Prn,
+			Prn:            request.Prns[0],
 			Amount:         amount,
 			TransactionID:  transactionId,
 			PaymentMethod:  request.PaymentMethod,
@@ -137,7 +137,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 	payment, err := s.db.CreatePayment(ctx, db.CreatePaymentParams{
 		ApplicationID:  app.ID,
 		Msisdn:         request.Msisdn,
-		Prn:            request.Prn,
+		Prn:            request.Prns[0],
 		Amount:         amount,
 		TransactionID:  transactionId,
 		PaymentMethod:  request.PaymentMethod,
@@ -151,7 +151,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 		billio := external.NewBillioService(s.config, s.logger)
 		resp, err := billio.MakeTransactionRequest(ctx, external.TransactionRequuest{
 			CustomerRef:    request.Msisdn,
-			PaymentRef:     request.Prn,
+			PaymentRef:     request.Prns[0],
 			Amount:         request.Amount,
 			TransactionRef: transactionId,
 			PaymentType:    request.PaymentMethod,
@@ -174,13 +174,13 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 			return PaymentResponse{}, pkgErrors.SQLError[PaymentRequest](err, request)
 		}
 		return PaymentResponse{
-			Prn:           request.Prn,
+			Prn:           request.Prns[0],
 			PaymentUrl:    resp.Data.URL,
 			TransactionId: transactionId,
 		}, nil
 	}
 	return PaymentResponse{
-		Prn:           request.Prn,
+		Prn:           request.Prns[0],
 		TransactionId: transactionId,
 	}, nil
 

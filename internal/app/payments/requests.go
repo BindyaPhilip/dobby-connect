@@ -3,17 +3,17 @@ package payments
 import "errors"
 
 type PaymentRequest struct {
-	TrackingNumber string  `json:"trackingNumber" validate:"required"`
-	Msisdn         string  `json:"msisdn"`
-	Prn            string  `json:"prn"`
-	Amount         float64 `json:"amount"`
-	RedirectURL    string  `json:"redirectURL"`
-	PaymentMethod  string  `json:"paymentMethod"`
+	TrackingNumber string   `json:"trackingNumber" validate:"required"`
+	Msisdn         string   `json:"msisdn"`
+	Prns           []string `json:"prns"`
+	Amount         float64  `json:"amount"`
+	RedirectURL    string   `json:"redirectURL"`
+	PaymentMethod  string   `json:"paymentMethod"`
 }
 
 func (r PaymentRequest) Validate() error {
-	if r.Prn == "" {
-		return errors.New("PRN is required")
+	if len(r.Prns) == 0 {
+		return errors.New("PRN list is empty")
 	}
 	if r.Amount < 500 || r.Amount > 5000000 {
 		return errors.New("amount must be between 500 and 5,000,000")
