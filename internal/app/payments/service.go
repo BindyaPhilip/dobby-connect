@@ -2,7 +2,6 @@ package payments
 
 import (
 	"context"
-	sqlx "database/sql"
 	"fmt"
 	"math"
 	"strconv"
@@ -25,13 +24,14 @@ import (
 
 type PaymentServiceImpl interface {
 	GeneratePRN(ctx context.Context, request PRNRequest) (external.PrnResponse, pkgErrors.Error)
+	AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrnRequest) (AlreadyPaidPaymentResponse, pkgErrors.Error)
 	MakePayment(ctx context.Context, request PaymentRequest) (PaymentResponse, pkgErrors.Error)
 	GetPaymentByTransactionID(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
 	GetPaymentPRNDetails(ctx context.Context, request httpRequests.PagedRequest) (external.PrnResponse, pkgErrors.Error)
 	ListPayments(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgErrors.Error)
 	GetPaymentByApplicationId(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
-	HandleFailedPayment(ctx context.Context, qtx *db.Queries, payment db.Payment, resp *external.CheckStatusResponse) error
-	HandleSuccessfulPayment(ctx context.Context, qtx *db.Queries, payment db.Payment, resp *external.CheckStatusResponse) error
+	HandleSuccessfulPayment(ctx context.Context, qtx *db.Queries, app db.Application) error
+	HandleFailedPayment(ctx context.Context, qtx *db.Queries, app db.Application) error
 }
 
 type serviceImpl struct {
@@ -77,67 +77,123 @@ func (s *serviceImpl) GeneratePRN(ctx context.Context, request PRNRequest) (exte
 	return prnResponse, nil
 }
 
+func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrnRequest) (AlreadyPaidPaymentResponse, pkgErrors.Error) {
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return AlreadyPaidPaymentResponse{}, pkgErrors.SQLError[any](fmt.Errorf("failed to begin tx: %w", err), request)
+	}
+
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback(ctx)
+			return
+		}
+		err = tx.Commit(ctx)
+	}()
+
+	qtx := s.db.WithTx(tx)
+	app, err := qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return AlreadyPaidPaymentResponse{}, pkgErrors.SQLError[any](errors.New("Failed to find application"), request)
+	}
+	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
+
+	successful := make([]PrnPaymentResponse, 0)
+	failed := make([]PrnPaymentResponse, 0)
+	for _, prn := range request.Prns {
+		exists, err := qtx.ExistsPaymentByPrn(ctx, prn)
+		if err != nil {
+			failed = append(failed, PrnPaymentResponse{
+				Prn:     prn,
+				Message: "Prn already used",
+			})
+		}
+		if exists {
+			failed = append(failed, PrnPaymentResponse{
+				Prn:     prn,
+				Message: "Prn already used",
+			})
+		}
+		details, err := s.uraService.GetPrnDetails(ctx, prn)
+		if err != nil {
+			failed = append(failed, PrnPaymentResponse{
+				Prn:     prn,
+				Message: "Failed to validate PRN from URA",
+			})
+		}
+		if details.Status != "T" {
+			failed = append(failed, PrnPaymentResponse{
+				Prn:     prn,
+				Message: "Prn is invalid",
+			})
+		}
+		amount, err := strconv.ParseFloat(details.Amount, 64)
+
+		_, err = qtx.CreatePayment(ctx, db.CreatePaymentParams{
+			ApplicationID:  app.ID,
+			Msisdn:         prn,
+			Prn:            prn,
+			Amount:         utils.FloatToNumeric(amount),
+			TransactionID:  transactionId,
+			PaymentMethod:  "ALREADY_PAID_PRN",
+			Status:         "SUCCESS",
+			TrackingNumber: request.TrackingNumber,
+		})
+		if err != nil {
+			failed = append(failed, PrnPaymentResponse{
+				Prn:     prn,
+				Message: "Error creating payment",
+			})
+		}
+		successful = append(successful, PrnPaymentResponse{
+			Prn:     prn,
+			Message: "Prn successful",
+		})
+
+	}
+	err = s.HandleSuccessfulPayment(ctx, qtx, app)
+	if err != nil {
+		return AlreadyPaidPaymentResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+
+	return AlreadyPaidPaymentResponse{
+		Successful:    successful,
+		Failed:        failed,
+		TransactionId: transactionId,
+	}, nil
+}
+
 func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (PaymentResponse, pkgErrors.Error) {
 	err := request.Validate()
 	if err != nil {
 		return PaymentResponse{}, pkgErrors.ValidationError[any](err, request)
 	}
-	exists, err := s.db.ExistsPaymentByPrn(ctx, request.Prns[0])
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
-		return PaymentResponse{}, pkgErrors.SQLError[any](err, request)
+		return PaymentResponse{}, pkgErrors.SQLError[any](fmt.Errorf("failed to begin tx: %w", err), request)
 	}
-	if exists {
-		return PaymentResponse{}, pkgErrors.ValidationError[any](errors.New("PRN is already applied"), request)
-	}
-	if err != nil {
-		return PaymentResponse{}, pkgErrors.ValidationError[any](err, request)
-	}
+
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback(ctx)
+			return
+		}
+		err = tx.Commit(ctx)
+	}()
+
+	qtx := s.db.WithTx(tx)
 	amount := utils.FloatToNumeric(request.Amount)
-	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	app, err := qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
 		return PaymentResponse{}, pkgErrors.SQLError[any](errors.New("Failed to find application"), request)
 	}
 	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
-	if request.PaymentMethod == "ALREADY_PAID_PRN" {
 
-		details, err := s.uraService.GetPrnDetails(ctx, request.Prns[0])
-		if err != nil {
-			return PaymentResponse{}, pkgErrors.ValidationError[any](err, request)
-		}
-		if details.Status != "T" {
-			return PaymentResponse{}, pkgErrors.ValidationError[any](errors.New("PRN NOT PAID"), request)
-		}
-
-		paymentRecord := db.CreatePaymentParams{
-			ApplicationID:  app.ID,
-			Msisdn:         request.Msisdn,
-			Prn:            request.Prns[0],
-			Amount:         amount,
-			TransactionID:  transactionId,
-			PaymentMethod:  request.PaymentMethod,
-			Status:         "SUCCESS",
-			TrackingNumber: request.TrackingNumber,
-		}
-		payment, err := s.db.CreatePayment(ctx, paymentRecord)
-		if err != nil {
-			return PaymentResponse{
-				Prn: payment.Prn,
-			}, pkgErrors.SQLError[PaymentRequest](err, request)
-		}
-		return PaymentResponse{
-			Prn:           payment.Prn,
-			TransactionId: transactionId,
-		}, nil
-	}
-
-	if err != nil {
-		return PaymentResponse{}, pkgErrors.ValidationError[any](errors.Errorf("Failed to generate PRN %w", err), request)
-	}
-
-	payment, err := s.db.CreatePayment(ctx, db.CreatePaymentParams{
+	payment, err := qtx.CreatePayment(ctx, db.CreatePaymentParams{
 		ApplicationID:  app.ID,
 		Msisdn:         request.Msisdn,
-		Prn:            request.Prns[0],
+		Prn:            request.Prn,
 		Amount:         amount,
 		TransactionID:  transactionId,
 		PaymentMethod:  request.PaymentMethod,
@@ -151,36 +207,37 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 		billio := external.NewBillioService(s.config, s.logger)
 		resp, err := billio.MakeTransactionRequest(ctx, external.TransactionRequuest{
 			CustomerRef:    request.Msisdn,
-			PaymentRef:     request.Prns[0],
+			PaymentRef:     request.Prn,
 			Amount:         request.Amount,
 			TransactionRef: transactionId,
 			PaymentType:    request.PaymentMethod,
 			RedirectURL:    request.RedirectURL,
 		})
 		if err != nil {
-			if _, err := s.db.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+			if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 				Status: "FAILED",
 				Reason: utils.StringToNullString(err.Error()),
 				ID:     payment.ID,
 			}); err != nil {
 				return PaymentResponse{}, pkgErrors.SQLError[PaymentRequest](err, request)
 			}
-			return PaymentResponse{}, pkgErrors.InternalError[PaymentRequest](fmt.Errorf("failed to create payment link, please try again later:%w", err), request)
+			return PaymentResponse{}, pkgErrors.InternalError[PaymentRequest](fmt.Errorf("failed to create payment, please try again later:%w", err), request)
 		}
-		if _, err := s.db.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+		if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "SENT",
 			ID:     payment.ID,
 		}); err != nil {
 			return PaymentResponse{}, pkgErrors.SQLError[PaymentRequest](err, request)
 		}
+
 		return PaymentResponse{
-			Prn:           request.Prns[0],
+			Prn:           request.Prn,
 			PaymentUrl:    resp.Data.URL,
 			TransactionId: transactionId,
 		}, nil
 	}
 	return PaymentResponse{
-		Prn:           request.Prns[0],
+		Prn:           request.Prn,
 		TransactionId: transactionId,
 	}, nil
 
@@ -295,25 +352,7 @@ func (s *serviceImpl) ListPayments(ctx context.Context, request httpRequests.Pag
 	return pagination, nil
 }
 
-func (s *serviceImpl) HandleSuccessfulPayment(ctx context.Context, qtx *db.Queries, payment db.Payment, resp *external.CheckStatusResponse) error {
-	// Update payment status in a single transaction
-	if _, err := qtx.UpdatePaymentStatusAndMnoTx(ctx, db.UpdatePaymentStatusAndMnoTxParams{
-		Status: "SUCCESS",
-		MnoTransactionID: sqlx.NullString{
-			String: resp.Data.ThirdPartyTransactionID.String,
-			Valid:  resp.Data.ThirdPartyTransactionID.Valid,
-		},
-		ID: payment.ID,
-	}); err != nil {
-		return fmt.Errorf("failed updating payment to SUCCESS: %w", err)
-	}
-
-	// Get application
-	app, err := qtx.FindApplicationByID(ctx, payment.ApplicationID)
-	if err != nil {
-		return fmt.Errorf("failed to find application: %w", err)
-	}
-
+func (s *serviceImpl) HandleSuccessfulPayment(ctx context.Context, qtx *db.Queries, app db.Application) error {
 	// Update application status
 	if _, err := qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		Status: "SUBMITTED",
@@ -347,15 +386,13 @@ func (s *serviceImpl) HandleSuccessfulPayment(ctx context.Context, qtx *db.Queri
 	return nil
 }
 
-func (s *serviceImpl) HandleFailedPayment(ctx context.Context, qtx *db.Queries, payment db.Payment, resp *external.CheckStatusResponse) error {
-	if _, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
-		Status: "FAILED",
-		Reason: utils.StringToNullString(resp.Data.Message),
-		ID:     payment.ID,
+func (s *serviceImpl) HandleFailedPayment(ctx context.Context, qtx *db.Queries, app db.Application) error {
+	if _, err := qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+		Status: "PAYMENT_FAILED",
+		ID:     app.ID,
 	}); err != nil {
-		return fmt.Errorf("failed updating payment to FAILED: %w", err)
+		return fmt.Errorf("failed updating application status: %w", err)
 	}
-
 	return nil
 }
 
