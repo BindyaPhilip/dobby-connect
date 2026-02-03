@@ -2,6 +2,11 @@ package payments
 
 import "errors"
 
+type AlreadyPaidPrnRequest struct {
+	TrackingNumber string   `json:"trackingNumber" validate:"required"`
+	Prns           []string `json:"prns"`
+}
+
 type PaymentRequest struct {
 	TrackingNumber string  `json:"trackingNumber" validate:"required"`
 	Msisdn         string  `json:"msisdn"`

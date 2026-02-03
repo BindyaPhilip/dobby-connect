@@ -470,7 +470,7 @@ func (s service) SavePrivacyAssessment(ctx context.Context, request PrivacyAsses
 	})
 	if err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf(
-			"unable to save containment/recovery info: %w", err), request)
+			"unable to privacy assessment: %w", err), request)
 	}
 
 	return request.TrackingNumber, nil

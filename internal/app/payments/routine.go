@@ -85,16 +85,17 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 			zap.String("transaction_id", payment.TransactionID))
 		return nil // Return nil so transaction commits
 	}
+	app, err := qtx.FindApplicationByID(ctx, payment.ApplicationID)
 
 	switch resp.Data.Status {
 	case "SUCCESS":
-		err = p.paymentService.HandleSuccessfulPayment(ctx, qtx, payment, resp)
+		err = p.paymentService.HandleSuccessfulPayment(ctx, qtx, app)
 		if err != nil {
 			fmt.Println(err.Error())
 			return err
 		}
 	case "FAILED":
-		err = p.paymentService.HandleFailedPayment(ctx, qtx, payment, resp)
+		err = p.paymentService.HandleFailedPayment(ctx, qtx, app)
 		if err != nil {
 			fmt.Println(err.Error())
 			return err
