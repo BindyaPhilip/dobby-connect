@@ -573,7 +573,7 @@ func (s service) DeleteDataDisclosurePersonBodies(ctx context.Context, request h
 	}
 
 	id := utils.StringToUUID(idString)
-	data, err := s.db.GetDataDisclosurePersonBody(ctx, id)
+	data, err := s.db.GetDisclosureBody(ctx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist "), idString)
@@ -581,12 +581,12 @@ func (s service) DeleteDataDisclosurePersonBodies(ctx context.Context, request h
 		return "", pkgErrors.ValidationError[any](err, idString)
 	}
 
-	err = s.db.DeleteDataDisclosurePersonBody(ctx, id)
+	err = s.db.DeleteDisclosureBody(ctx, id)
 	if err == nil {
 		return "Deleted successfully", nil
 	}
 
-	_, err = s.db.UpdateDataDisclosurePersonBody(ctx, db.UpdateDataDisclosurePersonBodyParams{
+	_, err = s.db.UpdateDisclosureBody(ctx, db.UpdateDisclosureBodyParams{
 		Status: utils.StatusInActive,
 		ID:     id,
 		Name:   data.Name,

@@ -1104,17 +1104,17 @@ func (s service) GetLeadershipAndOversight(ctx context.Context, request httpRequ
 	compliance, err := s.db.GetComplianceByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return ComplianceLeadershipAndOversightResponse{}, pkgError.ValidationError[any](errors.New("Invalid tracking number"), request.TrackingNumber)
+			return ComplianceLeadershipAndOversightResponse{}, nil
 		}
-		return ComplianceLeadershipAndOversightResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return ComplianceLeadershipAndOversightResponse{}, pkgError.SQLError[any](errors.New("Failed to get compliance by tracking number "+err.Error()), request)
 	}
 	lao, err := s.db.GetComplianceLeadershipAndOversightByComplianceID(ctx, compliance.ID)
 	if err != nil {
-		return ComplianceLeadershipAndOversightResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return ComplianceLeadershipAndOversightResponse{}, pkgError.SQLError[any](errors.New("Failed to get leadership and oversight "+err.Error()), request)
 	}
 	members, err := s.db.GetComplianceLeadershipTeamMembersByLeadershipID(ctx, lao.ID)
 	if err != nil {
-		return ComplianceLeadershipAndOversightResponse{}, pkgError.SQLError[any](errors.New(err.Error()), request)
+		return ComplianceLeadershipAndOversightResponse{}, pkgError.SQLError[any](errors.New("Failed to get team members "+err.Error()), request)
 	}
 
 	teamMembers := make([]ComplianceDpoTeamMemberResponse, 0)
