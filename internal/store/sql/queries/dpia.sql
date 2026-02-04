@@ -42,6 +42,11 @@ FROM data_protection_impact_assessment b
          JOIN registry r ON b.registry_id = r.id
 WHERE a.tracking_number = $1;
 
+-- name: GetDpiaByID :one
+SELECT *
+FROM data_protection_impact_assessment
+WHERE id = $1;
+
 -- name: GetDpiaByTrackingNumber :one
 SELECT dpia.*,
        a.tracking_number,

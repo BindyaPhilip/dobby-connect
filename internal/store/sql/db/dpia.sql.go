@@ -95,6 +95,33 @@ func (q *Queries) GetDpiaByApplicationID(ctx context.Context, applicationID uuid
 	return i, err
 }
 
+const getDpiaByID = `-- name: GetDpiaByID :one
+SELECT id, application_id, registry_id, processing_activity_description, processing_activity_purpose, processing_activity_legal_basis, data_collected_secondary_purpose, secondary_processing_legal_basis, function_creep_prevention, individual_processing_benefits, company_processing_benefits, created_at, updated_at
+FROM data_protection_impact_assessment
+WHERE id = $1
+`
+
+func (q *Queries) GetDpiaByID(ctx context.Context, id uuid.UUID) (DataProtectionImpactAssessment, error) {
+	row := q.db.QueryRow(ctx, getDpiaByID, id)
+	var i DataProtectionImpactAssessment
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.RegistryID,
+		&i.ProcessingActivityDescription,
+		&i.ProcessingActivityPurpose,
+		&i.ProcessingActivityLegalBasis,
+		&i.DataCollectedSecondaryPurpose,
+		&i.SecondaryProcessingLegalBasis,
+		&i.FunctionCreepPrevention,
+		&i.IndividualProcessingBenefits,
+		&i.CompanyProcessingBenefits,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getDpiaByTrackingNumber = `-- name: GetDpiaByTrackingNumber :one
 SELECT dpia.id, dpia.application_id, dpia.registry_id, dpia.processing_activity_description, dpia.processing_activity_purpose, dpia.processing_activity_legal_basis, dpia.data_collected_secondary_purpose, dpia.secondary_processing_legal_basis, dpia.function_creep_prevention, dpia.individual_processing_benefits, dpia.company_processing_benefits, dpia.created_at, dpia.updated_at,
        a.tracking_number,

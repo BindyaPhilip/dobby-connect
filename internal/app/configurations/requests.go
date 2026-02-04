@@ -113,6 +113,19 @@ type CountryRequest struct {
 	Name string `json:"name"`
 }
 
+type TaxHeadRequest struct {
+	Name      string `json:"name"`
+	TaxHead   string `json:"taxHead"`
+	BaseValue int64  `json:"baseValue"`
+}
+type ServiceRequest struct {
+	Name      string `json:"name"`
+	Code      string `json:"code"`
+	Cost      string `json:"cost"`
+	TaxHeadId string `json:"taxHeadId"`
+	Currency  string `json:"currency"`
+}
+
 type DataCollectionFilter struct {
 	Search string `json:"search"`
 	Scope  string `json:"scope"`

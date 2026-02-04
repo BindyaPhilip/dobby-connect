@@ -27,9 +27,12 @@ import (
 
 type RemedialActionPlanServiceImpl interface {
 	SubmitRemedialActionPlan(ctx context.Context, request SubmitRemedialActionPlanRequest) (string, pkgError.Error)
-	SaveRemedialActionPlan(ctx context.Context, request RemedialActionPlanRequest) (string, pkgError.Error)
-	GetUserRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
-	GetRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	SaveComplianceRemedialActionPlan(ctx context.Context, request ComplianceRemedialActionPlanRequest) (string, pkgError.Error)
+	SaveDpiaRemedialActionPlan(ctx context.Context, request DpiaRemedialActionPlanRequest) (string, pkgError.Error)
+	GetUserComplianceRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	GetComplianceRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	GetUserDpiaRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	GetDpiaRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetRemedialActionPlan(ctx context.Context, request httpRequests.PagedRequest) (RemedialActionPlanResponse, pkgError.Error)
 }
 
@@ -51,7 +54,7 @@ type service struct {
 	applicationService application.ApplicationServiceImpl
 }
 
-func (s service) SaveRemedialActionPlan(ctx context.Context, request RemedialActionPlanRequest) (string, pkgError.Error) {
+func (s service) SaveComplianceRemedialActionPlan(ctx context.Context, request ComplianceRemedialActionPlanRequest) (string, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
@@ -96,12 +99,90 @@ func (s service) SaveRemedialActionPlan(ctx context.Context, request RemedialAct
 		return "", pkgError.SQLError[any](err, nil)
 	}
 	// Upsert main trainingAwareness record
-	_, txErr = qtx.UpsertRemedialActionPlan(ctx, db.UpsertRemedialActionPlanParams{
-		ComplianceID:  compliance.ID,
-		RegistryID:    utils.NullUUID(compliance.RegistryID),
-		ApplicationID: app.ID,
-		Description:   request.Description,
-		FileName:      request.Filename,
+	rap, txErr := qtx.UpsertRemedialActionPlan(ctx, db.UpsertRemedialActionPlanParams{
+		ApplicationID:   app.ID,
+		ApplicationType: db.ApplicationTypeCOMPLIANCE,
+		Description:     request.Description,
+		RegistryID:      compliance.RegistryID,
+		FileName:        request.Filename,
+	})
+	if txErr != nil {
+		return "", pkgError.SQLError[any](txErr, request)
+	}
+
+	_, txErr = qtx.UpsertComplianceRemedialActionPlan(ctx, db.UpsertComplianceRemedialActionPlanParams{
+		RemedialActionPlanID: rap.ID,
+		ComplianceID:         compliance.ID,
+	})
+	if txErr != nil {
+		return "", pkgError.SQLError[any](txErr, request)
+	}
+
+	err = tx.Commit(ctx)
+	if err != nil {
+		return "", pkgError.SQLError[any](err, nil)
+	}
+	return app.TrackingNumber, nil
+}
+func (s service) SaveDpiaRemedialActionPlan(ctx context.Context, request DpiaRemedialActionPlanRequest) (string, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New("unable to start transaction"), request)
+	}
+
+	// Use a separate variable for transaction operations
+	var txErr error
+	defer func() {
+		if p := recover(); p != nil {
+			_ = tx.Rollback(ctx)
+			panic(p) // re-throw panic after rollback
+		} else if txErr != nil {
+			fmt.Println("Rolling back transaction due to error:", txErr)
+			_ = tx.Rollback(ctx)
+		} else {
+			// No error, commit
+			if commitErr := tx.Commit(ctx); commitErr != nil {
+				fmt.Println("Failed to commit transaction:", commitErr)
+				_ = tx.Rollback(ctx)
+			}
+		}
+	}()
+
+	var app db.Application
+	qtx := s.db.WithTx(tx)
+
+	if request.TrackingNumber == "" {
+		app, err = s.applicationService.CreateApplication(ctx, utils.NullUUID(user.ID()), db.ApplicationTypeREMEDIALACTIONPLAN, "RAP")
+
+	} else {
+		app, err = qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	}
+	if err != nil {
+		return "", pkgError.SQLError[any](err, nil)
+	}
+	dpia, err := qtx.GetDpiaByID(ctx, utils.StringToUUID(request.DpiaId))
+	if err != nil {
+		return "", pkgError.SQLError[any](err, nil)
+	}
+	// Upsert main trainingAwareness record
+	rap, txErr := qtx.UpsertRemedialActionPlan(ctx, db.UpsertRemedialActionPlanParams{
+		ApplicationID:   app.ID,
+		ApplicationType: db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT,
+		RegistryID:      dpia.RegistryID,
+		Description:     request.Description,
+		FileName:        request.Filename,
+	})
+	if txErr != nil {
+		return "", pkgError.SQLError[any](txErr, request)
+	}
+
+	_, txErr = qtx.UpsertDpiaRemedialActionPlan(ctx, db.UpsertDpiaRemedialActionPlanParams{
+		RemedialActionPlanID: rap.ID,
+		DpiaID:               dpia.ID,
 	})
 	if txErr != nil {
 		return "", pkgError.SQLError[any](txErr, request)
@@ -126,31 +207,30 @@ func (s service) GetRemedialActionPlan(ctx context.Context, request httpRequests
 	}
 
 	return RemedialActionPlanResponse{
-		ID:                       item.ID,
-		TrackingNumber:           item.TrackingNumber,
-		ComplianceTrackingNumber: item.ComplianceTrackingNumber,
-		ApplicationId:            item.ApplicationID,
-		ComplianceId:             item.ComplianceID,
-		Description:              item.Description,
-		Status:                   item.ApplicationStatus,
-		Filename:                 item.FileName,
-		CreatedAt:                item.ApplicationCreatedAt.Format(time.DateOnly),
-		UpdatedAt:                item.ApplicationUpdatedAt.Format(time.DateOnly),
+		ID:                item.ID,
+		ApplicationID:     item.ApplicationID,
+		ApplicationType:   item.ApplicationType,
+		FileName:          item.FileName,
+		Description:       item.Description,
+		TrackingNumber:    item.TrackingNumber,
+		ApplicationStatus: item.ApplicationStatus,
+		CreatedAt:         item.ApplicationCreatedAt.Format(time.DateTime),
+		UpdatedAt:         item.ApplicationUpdatedAt.Format(time.DateTime),
 	}, nil
 }
 
-func (s service) GetUserRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+func (s service) GetUserComplianceRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil {
 		return httpRequests.Pagination{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
-	return s.FilterRemedialAction(ctx, user.ID().String(), request)
+	return s.FilterComplianceRemedialAction(ctx, user.ID().String(), request)
 }
 
-func (s service) GetRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
-	return s.FilterRemedialAction(ctx, "", request)
+func (s service) GetComplianceRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	return s.FilterComplianceRemedialAction(ctx, "", request)
 }
-func (s service) FilterRemedialAction(ctx context.Context, userId string, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+func (s service) FilterComplianceRemedialAction(ctx context.Context, userId string, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 
 	pagination := httpRequests.Pagination{}
 
@@ -179,7 +259,7 @@ func (s service) FilterRemedialAction(ctx context.Context, userId string, reques
 		endDate = utils.StringToTime(endDate_)
 	}
 
-	count, err := s.db.ListRemedialActionPlansCount(ctx, db.ListRemedialActionPlansCountParams{
+	count, err := s.db.ListComplianceRemedialActionPlansCount(ctx, db.ListComplianceRemedialActionPlansCountParams{
 		HasSearch: request.Search != "",
 		Search:    request.Search,
 		HasStatus: request.Status != "",
@@ -193,7 +273,7 @@ func (s service) FilterRemedialAction(ctx context.Context, userId string, reques
 	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
 	pagination.TotalRows = count
 
-	data, err := s.db.ListRemedialActionPlans(ctx, db.ListRemedialActionPlansParams{
+	data, err := s.db.ListComplianceRemedialActionPlans(ctx, db.ListComplianceRemedialActionPlansParams{
 		HasSearch: request.Search != "",
 		Search:    request.Search,
 		HasStatus: request.Status != "",
@@ -210,23 +290,121 @@ func (s service) FilterRemedialAction(ctx context.Context, userId string, reques
 		return pagination, pkgError.SQLError[any](err, nil)
 	}
 
-	res := make([]RemedialActionPlanResponse, 0)
+	res := make([]ComplianceRemedialPlanRowResponse, 0)
 
 	for _, item := range data {
-		res = append(res, RemedialActionPlanResponse{
+		res = append(res, ComplianceRemedialPlanRowResponse{
 			ID:             item.ID,
-			ApplicationId:  item.ApplicationID,
-			ComplianceId:   item.ComplianceID,
 			TrackingNumber: item.TrackingNumber,
+			ApplicationID:  item.ApplicationID,
 			Name:           item.Name,
-			Description:    item.Description,
 			Email:          item.Email,
 			Phone:          item.Phone,
-			Filename:       item.FileName,
-			Status:         item.ApplicationStatus,
+			FileName:       item.FileName,
+			Description:    item.Description,
+			ComplianceID:   item.ComplianceID,
+			Overview:       item.Overview,
+			ReportMonth:    item.ReportMonth,
+			ReportYear:     item.ReportYear,
 			Handlers:       item.Handlers,
-			CreatedAt:      item.ApplicationCreatedAt.Format(time.DateTime),
-			UpdatedAt:      item.ApplicationUpdatedAt.Format(time.DateTime),
+		})
+	}
+
+	pagination.Rows = res
+
+	return pagination, nil
+}
+
+func (s service) GetUserDpiaRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return httpRequests.Pagination{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+	return s.FilterDpiaRemedialAction(ctx, user.ID().String(), request)
+}
+
+func (s service) GetDpiaRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	return s.FilterDpiaRemedialAction(ctx, "", request)
+}
+func (s service) FilterDpiaRemedialAction(ctx context.Context, userId string, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+
+	pagination := httpRequests.Pagination{}
+
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
+	}
+
+	if limit < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
+	}
+
+	pagination.Page = int(page)
+	pagination.Limit = int(limit)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.ListDpiaRemedialActionPlansCount(ctx, db.ListDpiaRemedialActionPlansCountParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		HasUserID: userId != "",
+		UserID:    utils.NullUUID(utils.StringToUUID(userId)),
+		StartDate: startDate,
+		EndDate:   endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListDpiaRemedialActionPlans(ctx, db.ListDpiaRemedialActionPlansParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		StartDate: startDate,
+		HasUserID: userId != "",
+		UserID:    utils.NullUUID(utils.StringToUUID(userId)),
+		EndDate:   endDate,
+		Limit:     limit,
+		Offset:    (page - 1) * limit,
+	})
+
+	if err != nil {
+		return pagination, pkgError.SQLError[any](err, nil)
+	}
+
+	res := make([]DpiaRemedialPlanRowResponse, 0)
+
+	for _, item := range data {
+		res = append(res, DpiaRemedialPlanRowResponse{
+			ID:                            item.ID,
+			TrackingNumber:                item.TrackingNumber,
+			ApplicationID:                 item.ApplicationID,
+			Name:                          item.Name,
+			Email:                         item.Email,
+			Phone:                         item.Phone,
+			FileName:                      item.FileName,
+			Description:                   item.Description,
+			CompanyProcessingBenefits:     item.CompanyProcessingBenefits,
+			DataCollectedSecondaryPurpose: item.DataCollectedSecondaryPurpose,
+			FunctionCreepPrevention:       item.FunctionCreepPrevention,
+			ProcessingActivityDescription: item.ProcessingActivityDescription,
+			ProcessingActivityLegalBasis:  item.ProcessingActivityLegalBasis,
+			SecondaryProcessingLegalBasis: item.SecondaryProcessingLegalBasis,
+			Handlers:                      item.Handlers,
 		})
 	}
 
@@ -283,11 +461,16 @@ func (s service) SubmitRemedialActionPlan(ctx context.Context, request SubmitRem
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
-	batchResults := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
+	pendingActions := []db.CreatePendingActionsBatchParams{
 		{ApplicationID: rap.ApplicationID, UserType: "COMPLIANCE", ApprovalLevel: 1},
 		{ApplicationID: rap.ApplicationID, UserType: "TECHNICAL", ApprovalLevel: 1},
-		{ApplicationID: rap.ApplicationID, UserType: "LEGAL", ApprovalLevel: 1},
-	})
+	}
+
+	if rap.ApplicationType == db.ApplicationTypeCOMPLIANCE {
+		pendingActions = append(pendingActions, db.CreatePendingActionsBatchParams{ApplicationID: rap.ApplicationID, UserType: "LEGAL", ApprovalLevel: 1})
+	}
+
+	batchResults := qtx.CreatePendingActionsBatch(ctx, pendingActions)
 
 	// Check for errors during batch execution
 	var hasError bool
