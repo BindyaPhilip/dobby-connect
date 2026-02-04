@@ -297,8 +297,6 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 			"ThirdPartyTrainings": thirdParty,
 		},
 	}
-	bt, _ := json.Marshal(body)
-	fmt.Println(string(bt))
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "ANNUAL_COMPLIANCE_REPORT", request.TrackingNumber, body)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
@@ -326,8 +324,8 @@ func (s service) canUpdate(ctx context.Context, trackingNumber string) (Complian
 		ReportMonth:    item.ReportMonth,
 		ReportYear:     item.ReportYear,
 		Overview:       item.Overview,
-		Filename:       item.Filename.String,
-		ConclusionText: item.ConclusionText.String,
+		Filename:       utils.SQLNullStringToString(item.Filename),
+		ConclusionText: utils.SQLNullStringToString(item.ConclusionText),
 		Phone:          item.Phone,
 		CreatedAt:      item.ApplicationCreatedAt.Format(time.DateOnly),
 		UpdatedAt:      item.ApplicationUpdatedAt.Format(time.DateOnly),
@@ -1056,12 +1054,12 @@ func (s service) GetCompliance(ctx context.Context, request httpRequests.PagedRe
 		ReportMonth:    item.ReportMonth,
 		ReportYear:     item.ReportYear,
 		Overview:       item.Overview,
-		ConclusionText: item.ConclusionText.String,
+		ConclusionText: utils.SQLNullStringToString(item.ConclusionText),
 		Phone:          item.Phone,
 		CreatedAt:      item.ApplicationCreatedAt.Format(time.DateOnly),
 		UpdatedAt:      item.ApplicationUpdatedAt.Format(time.DateOnly),
 		Status:         item.ApplicationStatus,
-		Filename:       item.Filename.String,
+		Filename:       utils.SQLNullStringToString(item.Filename),
 		TrackingNumber: item.TrackingNumber,
 		ApplicationId:  item.ApplicationID,
 	}, nil
@@ -1134,7 +1132,7 @@ func (s service) GetLeadershipAndOversight(ctx context.Context, request httpRequ
 		HasJobDescription:                lao.HasJobDescription,
 		JobDescriptionFilename:           utils.SQLNullStringToString(lao.JobDescriptionFilename),
 		SeniorManagementMeetingFrequency: string(lao.SeniorManagementMeetingFrequency),
-		AllocatedResources:               lao.AllocatedResources.String,
+		AllocatedResources:               utils.SQLNullStringToString(lao.AllocatedResources),
 		TeamMembers:                      teamMembers,
 	}, nil
 }
@@ -1170,8 +1168,8 @@ func (s service) GetPolicies(ctx context.Context, request httpRequests.PagedRequ
 		policies = append(policies, CompliancePolicy{
 			PolicyTitle:        policyDetail.PolicyTitle,
 			IsSelected:         policyDetail.IsSelected,
-			ApprovalDate:       policyDetail.ApprovalDate.Format("2006-01-02"),
-			ReviewDate:         policyDetail.ReviewDate.Format("2006-01-02"),
+			ApprovalDate:       policyDetail.ApprovalDate.Format(time.DateOnly),
+			ReviewDate:         policyDetail.ReviewDate.Format(time.DateOnly),
 			TrainingsConducted: policyDetail.TrainingsConducted,
 			PolicyFileName:     utils.SQLNullStringToString(policyDetail.Filename),
 			Attachments:        attachments,
@@ -1180,7 +1178,7 @@ func (s service) GetPolicies(ctx context.Context, request httpRequests.PagedRequ
 
 	return ComplianceNoticesPolicyProcedureResponse{
 		PoliciesAvailableToStaff:  policy.PoliciesAvailableToStaff,
-		PolicyCommunicationMethod: policy.PolicyCommunicationMethod.String,
+		PolicyCommunicationMethod: utils.SQLNullStringToString(policy.PolicyCommunicationMethod),
 		Policies:                  policies,
 	}, nil
 }
@@ -1208,8 +1206,8 @@ func (s service) GetTrainingAwareness(ctx context.Context, request httpRequests.
 		trainingsAttended = append(trainingsAttended, DpoTrainingAttended{
 			TrainingTitle: dpoTraining.TrainingTitle,
 			ConductedBy:   dpoTraining.ConductedBy,
-			TrainingDate:  dpoTraining.TrainingDate.Format("2006-01-02"),
-			EvidencePath:  dpoTraining.EvidencePath.String,
+			TrainingDate:  dpoTraining.TrainingDate.Format(time.DateOnly),
+			EvidencePath:  utils.SQLNullStringToString(dpoTraining.EvidencePath),
 		})
 	}
 
@@ -1220,7 +1218,7 @@ func (s service) GetTrainingAwareness(ctx context.Context, request httpRequests.
 			Department:             staffTraining.Department,
 			TotalStaffToTrain:      staffTraining.TotalStaffToTrain,
 			StaffCompletedTraining: staffTraining.StaffCompletedTraining,
-			EvidencePath:           staffTraining.EvidencePath.String,
+			EvidencePath:           utils.SQLNullStringToString(staffTraining.EvidencePath),
 		})
 	}
 
@@ -1231,7 +1229,7 @@ func (s service) GetTrainingAwareness(ctx context.Context, request httpRequests.
 			ThirdPartyName:    tp.ThirdPartyName,
 			TotalToTrain:      tp.TotalToTrain,
 			CompletedTraining: tp.CompletedTraining,
-			EvidencePath:      tp.EvidencePath.String,
+			EvidencePath:      utils.SQLNullStringToString(tp.EvidencePath),
 		})
 	}
 
@@ -1278,8 +1276,8 @@ func (s service) GetComplaints(ctx context.Context, request httpRequests.PagedRe
 
 	return ComplianceComplaintResponse{
 		ReceivedComplaints:         complaint.ReceivedComplaints,
-		CommonComplaintDescription: complaint.CommonComplaintDescription.String,
-		PreventiveMeasures:         complaint.PreventiveMeasures.String,
+		CommonComplaintDescription: utils.SQLNullStringToString(complaint.CommonComplaintDescription),
+		PreventiveMeasures:         utils.SQLNullStringToString(complaint.PreventiveMeasures),
 		ComplaintDetails:           details,
 	}, nil
 }
@@ -1311,7 +1309,7 @@ func (s service) GetBreaches(ctx context.Context, request httpRequests.PagedRequ
 		details = append(details, BreachDetailResponse{
 			BreachTypeId:     detail.BreachTypeID.UUID,
 			BreachTypeName:   detail.BreachTypeName,
-			BreachTypeOther:  detail.BreachTypeOther.String,
+			BreachTypeOther:  utils.SQLNullStringToString(detail.BreachTypeOther),
 			NumberOfBreaches: detail.NumberOfBreaches,
 			BreachYear:       detail.BreachYear,
 			ResolvedCount:    detail.ResolvedCount,
@@ -1321,8 +1319,8 @@ func (s service) GetBreaches(ctx context.Context, request httpRequests.PagedRequ
 
 	return ComplianceBreachResponse{
 		SufferedBreaches:              breach.SufferedBreaches,
-		FrequentCauseDescription:      breach.FrequentCauseDescription.String,
-		PreventiveMeasuresImplemented: breach.PreventiveMeasuresImplemented.String,
+		FrequentCauseDescription:      utils.SQLNullStringToString(breach.FrequentCauseDescription),
+		PreventiveMeasuresImplemented: utils.SQLNullStringToString(breach.PreventiveMeasuresImplemented),
 		BreachDetails:                 details,
 	}, nil
 }
@@ -1353,15 +1351,15 @@ func (s service) GetImpactAssessment(ctx context.Context, request httpRequests.P
 	for _, assessmentDetail := range details {
 		detailResponses = append(detailResponses, ImpactAssessmentDetailResponse{
 			DataActivity:             assessmentDetail.DataActivity,
-			AssessmentConclusionDate: assessmentDetail.AssessmentConclusionDate.Format("2006-01-02"),
+			AssessmentConclusionDate: assessmentDetail.AssessmentConclusionDate.Format(time.DateOnly),
 			AssessmentDocumentPath:   assessmentDetail.AssessmentDocumentPath,
 		})
 	}
 
 	return ComplianceImpactAssessmentResponse{
 		ConductedAssessments:       assessment.ConductedAssessments,
-		KeyFindingsRecommendations: assessment.KeyFindingsRecommendations.String,
-		ImplementedMeasures:        assessment.ImplementedMeasures.String,
+		KeyFindingsRecommendations: utils.SQLNullStringToString(assessment.KeyFindingsRecommendations),
+		ImplementedMeasures:        utils.SQLNullStringToString(assessment.ImplementedMeasures),
 		AssessmentDetails:          detailResponses,
 	}, nil
 }
@@ -1401,8 +1399,8 @@ func (s service) GetAudit(ctx context.Context, request httpRequests.PagedRequest
 
 	return ComplianceAuditResponse{
 		ConductedAudits:     dbAudit.ConductedAudits,
-		KeyFindingsSummary:  dbAudit.KeyFindingsSummary.String,
-		ImplementedMeasures: dbAudit.ImplementedMeasures.String,
+		KeyFindingsSummary:  utils.SQLNullStringToString(dbAudit.KeyFindingsSummary),
+		ImplementedMeasures: utils.SQLNullStringToString(dbAudit.ImplementedMeasures),
 		AuditDetails:        detailResponses,
 	}, nil
 }
@@ -1428,7 +1426,7 @@ func (s service) GetDeclaration(ctx context.Context, request httpRequests.PagedR
 		PersonSubmittingName:  declaration.PersonSubmittingName,
 		PersonSubmittingTitle: declaration.PersonSubmittingTitle,
 		DateSubmitted:         declaration.DateSubmitted.Format(time.DateTime),
-		ConclusionText:        compliance.ConclusionText.String,
+		ConclusionText:        utils.SQLNullStringToString(compliance.ConclusionText),
 	}, nil
 }
 
@@ -1455,7 +1453,7 @@ func (s service) GetAttachments(ctx context.Context, request httpRequests.PagedR
 	for _, attachment := range dbAttachments {
 		detailResponses = append(detailResponses, AttachmentResponse{
 			Key:      attachment.Key,
-			Section:  attachment.Section.String,
+			Section:  utils.SQLNullStringToString(attachment.Section),
 			FileName: attachment.FileName,
 		})
 	}
@@ -1469,11 +1467,13 @@ func (s service) GetUserCompliances(ctx context.Context, request httpRequests.Pa
 	if err := user.ContextLoad(ctx); err != nil {
 		return httpRequests.Pagination{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
-	request.UserId = user.ID().String()
-	return s.GetCompliances(ctx, request)
+	return s.FilterCompliances(ctx, user.ID(), request)
 }
 
 func (s service) GetCompliances(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	return s.FilterCompliances(ctx, uuid.Nil, request)
+}
+func (s service) FilterCompliances(ctx context.Context, userId uuid.UUID, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 
 	pagination := httpRequests.Pagination{}
 
@@ -1507,8 +1507,8 @@ func (s service) GetCompliances(ctx context.Context, request httpRequests.PagedR
 		Search:    request.Search,
 		HasStatus: request.Status != "",
 		Status:    request.Status,
-		HasUserID: request.UserId != "",
-		UserID:    utils.NullUUID(utils.StringToUUID(request.UserId)),
+		HasUserID: userId != uuid.Nil,
+		UserID:    utils.NullUUID(userId),
 		StartDate: startDate,
 		EndDate:   endDate,
 	})
@@ -1521,8 +1521,8 @@ func (s service) GetCompliances(ctx context.Context, request httpRequests.PagedR
 		Search:    request.Search,
 		HasStatus: request.Status != "",
 		Status:    request.Status,
-		HasUserID: request.UserId != "",
-		UserID:    utils.NullUUID(utils.StringToUUID(request.UserId)),
+		HasUserID: userId != uuid.Nil,
+		UserID:    utils.NullUUID(userId),
 		StartDate: startDate,
 		EndDate:   endDate,
 		Limit:     limit,
@@ -1543,8 +1543,8 @@ func (s service) GetCompliances(ctx context.Context, request httpRequests.PagedR
 			ReportMonth:    item.ReportMonth,
 			ReportYear:     item.ReportYear,
 			Overview:       item.Overview,
-			Filename:       item.Filename.String,
-			ConclusionText: item.ConclusionText.String,
+			Filename:       utils.SQLNullStringToString(item.Filename),
+			ConclusionText: utils.SQLNullStringToString(item.ConclusionText),
 			Phone:          item.Phone,
 			Handlers:       item.Handlers,
 			CreatedAt:      item.ApplicationCreatedAt.Format(time.DateTime),
