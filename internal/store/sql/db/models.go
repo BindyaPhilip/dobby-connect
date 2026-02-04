@@ -1052,6 +1052,14 @@ type CompliancePolicyDetail struct {
 	Attachments        pgtype.JSONB   `json:"attachments"`
 }
 
+type ComplianceRemedialActionPlan struct {
+	ID                   uuid.UUID `json:"id"`
+	RemedialActionPlanID uuid.UUID `json:"remedialActionPlanId"`
+	ComplianceID         uuid.UUID `json:"complianceId"`
+	CreatedAt            time.Time `json:"createdAt"`
+	UpdatedAt            time.Time `json:"updatedAt"`
+}
+
 type ComplianceTrainingAwareness struct {
 	ID                       uuid.UUID `json:"id"`
 	ComplianceID             uuid.UUID `json:"complianceId"`
@@ -1226,6 +1234,14 @@ type DpiaProcessingScopePersonDatum struct {
 	Options          pgtype.JSONB `json:"options"`
 	CreatedAt        time.Time    `json:"createdAt"`
 	UpdatedAt        time.Time    `json:"updatedAt"`
+}
+
+type DpiaRemedialActionPlan struct {
+	ID                   uuid.UUID `json:"id"`
+	RemedialActionPlanID uuid.UUID `json:"remedialActionPlanId"`
+	DpiaID               uuid.UUID `json:"dpiaId"`
+	CreatedAt            time.Time `json:"createdAt"`
+	UpdatedAt            time.Time `json:"updatedAt"`
 }
 
 type DpiaRisk struct {
@@ -1658,14 +1674,23 @@ type Regulator struct {
 }
 
 type RemedialActionPlan struct {
-	ID            uuid.UUID     `json:"id"`
-	ComplianceID  uuid.UUID     `json:"complianceId"`
-	ApplicationID uuid.UUID     `json:"applicationId"`
-	Description   string        `json:"description"`
-	FileName      string        `json:"fileName"`
-	CreatedAt     time.Time     `json:"createdAt"`
-	UpdatedAt     time.Time     `json:"updatedAt"`
-	RegistryID    uuid.NullUUID `json:"registryId"`
+	ID              uuid.UUID       `json:"id"`
+	ApplicationID   uuid.UUID       `json:"applicationId"`
+	RegistryID      uuid.UUID       `json:"registryId"`
+	ApplicationType ApplicationType `json:"applicationType"`
+	Description     string          `json:"description"`
+	FileName        string          `json:"fileName"`
+	CreatedAt       time.Time       `json:"createdAt"`
+	UpdatedAt       time.Time       `json:"updatedAt"`
+}
+
+type Setting struct {
+	ID        uuid.UUID `json:"id"`
+	Key       string    `json:"key"`
+	Type      string    `json:"type"`
+	Value     string    `json:"value"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 type StaffTrainingsConducted struct {

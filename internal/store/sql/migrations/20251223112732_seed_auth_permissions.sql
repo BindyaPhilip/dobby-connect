@@ -42,17 +42,18 @@ INSERT INTO auth.permissions (id, name) VALUES ('ec2e2c0e-d100-4521-b768-a7b56d3
 ('7df31583-4a7b-496a-af11-1aea2917064b', 'investigations.breaches.view'),
 ('ce79c8c4-2ec4-4ffb-859e-03b1fd33ca24', 'audits.approve'),
 ('fcac7d52-7abd-461d-887e-8abcaca7c0a1', 'inspections.approve'),
-('9f9ac4e7-1c4f-4945-ac1c-ca4abc1afff3', 'admin.inspections.view');
+('9f9ac4e7-1c4f-4945-ac1c-ca4abc1afff3', 'admin.inspections.view'),
+('1403c604-0cd6-4431-a814-3737401b38a8', 'investigations.approve');
 
 
 INSERT INTO auth.roles (id, name)
 VALUES ('0b35070d-be85-4a6b-89d2-9a1a3f881f5d', 'technical.officer'),
+       ('11ff1762-7da9-4c20-8b11-361348099e51', 'technical.manager'),
        ('55f8635f-2eb5-4e38-8133-af564e6c46d4', 'legal.officer'),
-       ('3c0d9e03-cfb8-4099-b220-f88a1e5c1633', 'director'),
+       ('d04cf92e-3a76-423f-9abd-d51b18e589e8', 'legal.manager'),
        ('e0d99b7f-3d0f-4892-9154-1dbbcb243349', 'compliance.officer'),
        ('c1baa94b-0a29-4e8a-ba75-9b499848c4af', 'compliance.manager'),
-       ('d04cf92e-3a76-423f-9abd-d51b18e589e8', 'legal.manager'),
-       ('11ff1762-7da9-4c20-8b11-361348099e51', 'technical.manager'),
+       ('3c0d9e03-cfb8-4099-b220-f88a1e5c1633', 'director'),
        ('8b86d4cd-8204-4a57-b3a7-5876e9722d23', 'dpp');
 
 
@@ -188,7 +189,9 @@ INSERT INTO auth.role_permissions (role_id, permission_id) VALUES
 ('11ff1762-7da9-4c20-8b11-361348099e51', '7fc31c34-2eb3-4699-9867-0f0968dc884d'),
 ('11ff1762-7da9-4c20-8b11-361348099e51', 'b8d4bb27-999f-41a4-99d0-e5cb89ba8fb0'),
 ('8b86d4cd-8204-4a57-b3a7-5876e9722d23', '3b78d68e-b699-4d83-96a8-2cfc5531b49d'),
-('8b86d4cd-8204-4a57-b3a7-5876e9722d23', '7df31583-4a7b-496a-af11-1aea2917064b');
+('8b86d4cd-8204-4a57-b3a7-5876e9722d23', '7df31583-4a7b-496a-af11-1aea2917064b'),
+('3c0d9e03-cfb8-4099-b220-f88a1e5c1633', '1403c604-0cd6-4431-a814-3737401b38a8'),
+('3c0d9e03-cfb8-4099-b220-f88a1e5c1633', '1403c604-0cd6-4431-a814-3737401b38a8');
 -- +goose StatementEnd
 
 -- +goose Down

@@ -1151,7 +1151,8 @@ func (s service) approveDpia(ctx context.Context, qtx *db.Queries, user auth.Use
 			Phone: utils.FormatUgandanNumber(dpia.Phone),
 		}},
 		Data: map[string]any{
-			"name": dpia.Name,
+			"name":       dpia.Name,
+			"trackingNo": dpia.TrackingNumber,
 		},
 		Attachments: []string{fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName)},
 	})
@@ -1452,21 +1453,16 @@ func (s service) approveRemedialActionPlan(ctx context.Context, qtx *db.Queries,
 		return pkgError.SQLError[any](fmt.Errorf("unable to update application status to reviewed: %w", err), request)
 	}
 
-	compliance, err := qtx.GetComplianceByID(ctx, rap.ComplianceID)
-	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("failed to get compliance: %w", err), request)
-	}
-
 	// Send notification outside of transaction
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateRemedialActionPlanReviewed,
 		Recipients: []external.Recipient{{
-			Name:  compliance.Name,
-			Email: compliance.Email,
-			Phone: utils.FormatUgandanNumber(compliance.Phone),
+			Name:  rap.Name,
+			Email: rap.Email,
+			Phone: utils.FormatUgandanNumber(rap.Phone),
 		}},
 		Data: map[string]any{
-			"name":           compliance.Name,
+			"name":           rap.Name,
 			"trackingNumber": app.TrackingNumber,
 		},
 	})
@@ -1661,7 +1657,7 @@ func (s service) RespondQueryAnonymous(ctx context.Context, request QueryRespons
 
 func (s service) GetRecommendations(ctx context.Context, request httpRequests.PagedRequest) ([]Recommendation, pkgError.Error) {
 	// Get registration first and check for errors
-	compliance, err := s.db.GetComplianceByTrackingNumber(ctx, request.TrackingNumber)
+	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return []Recommendation{}, pkgError.ValidationError[any](errors.New("application not found"), request.TrackingNumber)
@@ -1669,11 +1665,15 @@ func (s service) GetRecommendations(ctx context.Context, request httpRequests.Pa
 		return []Recommendation{}, pkgError.SQLError[any](err, request)
 	}
 
-	dbRecommendations, err := s.db.ListRecommendations(ctx, compliance.ApplicationID)
-	if err != nil {
-		return []Recommendation{}, pkgError.SQLError[any](err, request)
-	}
+	dbRecommendations, err := s.db.ListRecommendations(ctx, app.ID)
 	recommendations := make([]Recommendation, 0)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return recommendations, nil
+		}
+		return []Recommendation{}, pkgError.SQLError[any](err, request)
+
+	}
 	for _, recommendation := range dbRecommendations {
 		recommendations = append(recommendations, Recommendation{
 			ID:             recommendation.ID.String(),
@@ -2325,10 +2325,10 @@ func (s service) GetChangesMade(ctx context.Context, qtx *db.Queries, lastCertif
 }
 
 func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
-	//signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
-	//if err != nil {
-	//	return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)
-	//}
+	signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
+	if err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)
+	}
 
 	// Fetch complaint
 	adq, err := s.db.GetAdequacyAssessmentByTrackingNumber(ctx, app.TrackingNumber)
@@ -2357,11 +2357,16 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 			"ForeignLawName":     utils.SQLNullStringToString(adq.ForeignLawName),
 			"OrganizationName":   registry.Name,
 			"Reason":             utils.SQLNullStringToString(adq.Reason),
-			"RecipientTitle":     "UNKNOWN",
+			"RecipientTitle":     "Director",
 			"ReferenceNumber":    registry.RegistrationNumber,
 			"RequestLetterDate":  adq.CreatedAt.Format(time.DateOnly),
 			"SignatoryName":      user.FirstName,
 			"SignatoryTitle":     "AG. NATIONAL PERSONAL DATA PROTECTION DIRECTOR",
+			"SignatorySignature": fmt.Sprintf(
+				"%s/storage/preview?fileName=%s",
+				s.config.App.Docfy.BaseUrl,
+				signature.FileName,
+			),
 		},
 	)
 	if err != nil {
