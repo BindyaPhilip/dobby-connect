@@ -34,6 +34,7 @@ const (
 	ApplicationStatusEscalatedToDpp     string = "ESCALATED_TO_DPP"
 	ApplicationStatusEscalatedToCID     string = "ESCALATED_TO_CID"
 	ApplicationStatusQueried            string = "QUERIED"
+	ApplicationStatusPaymentFailed      string = "PAYMENT_FAILED"
 )
 
 func NumericToFloat(num pgtype.Numeric) float64 {

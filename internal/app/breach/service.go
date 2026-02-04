@@ -83,7 +83,7 @@ func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetBr
 		}
 	}
 
-	if breach.ApplicationStatus != utils.ApplicationStatusDraft && breach.ApplicationStatus != utils.ApplicationStatusQueried {
+	if breach.ApplicationStatus != utils.ApplicationStatusDraft && breach.ApplicationStatus != utils.ApplicationStatusQueried && breach.ApplicationStatus != utils.ApplicationStatusPaymentFailed {
 		return db.GetBreachByTrackingNumberRow{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update while the status is: %s", breach.ApplicationStatus)), nil)
 	}
 

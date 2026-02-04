@@ -268,7 +268,7 @@ func (s service) canUpdate(ctx context.Context, trackingNumber string) (db.GetAd
 		}
 	}
 
-	if dpiaByTrackingNumberRow.ApplicationStatus != utils.ApplicationStatusDraft && dpiaByTrackingNumberRow.ApplicationStatus != utils.ApplicationStatusQueried {
+	if dpiaByTrackingNumberRow.ApplicationStatus != utils.ApplicationStatusDraft && dpiaByTrackingNumberRow.ApplicationStatus != utils.ApplicationStatusQueried && dpiaByTrackingNumberRow.ApplicationStatus != utils.ApplicationStatusPaymentFailed {
 		return db.GetAdequacyAssessmentByTrackingNumberRow{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update while the dpiaByTrackingNumberRow status is: %s", dpiaByTrackingNumberRow.ApplicationStatus)), nil)
 	}
 
