@@ -316,9 +316,6 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 	_ = data.Set(nil)
 	if app.Type == db.ApplicationTypeCOMPLIANCE || app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT {
 		var applicationId uuid.UUID
-		if len(request.Recommendations) < 1 {
-			return "", pkgError.ValidationError[any](errors.New("Recommendations are required while approving"), request)
-		}
 		if app.Type == db.ApplicationTypeCOMPLIANCE {
 			compliance, err := qtx.GetComplianceByTrackingNumber(ctx, app.TrackingNumber)
 			if err != nil {
