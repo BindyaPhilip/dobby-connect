@@ -230,7 +230,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		"Overview":    compliance.Overview,
 		"ReportYear":  compliance.ReportYear,
 		"ReportMonth": compliance.ReportMonth,
-		"Conclusion":  compliance.ConclusionText,
+		"Conclusion":  utils.SQLNullStringToString(compliance.ConclusionText),
 		"Audits": map[string]interface{}{
 			"List":                auditDetails,
 			"ConductedAudits":     audit.ConductedAudits,
@@ -297,7 +297,8 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 			"ThirdPartyTrainings": thirdParty,
 		},
 	}
-
+	bt, _ := json.Marshal(body)
+	fmt.Println(string(bt))
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "ANNUAL_COMPLIANCE_REPORT", request.TrackingNumber, body)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
@@ -1088,8 +1089,8 @@ func (s service) GetPdpoRegistrationDetails(ctx context.Context, request httpReq
 		return CompliancePdpoRegistration{}, pkgError.ValidationError[any](err, "Failed to convert data")
 	}
 	return CompliancePdpoRegistration{
-		StartDate:   pr.StartDate.Format("2006-01-02"),
-		ExpiryDate:  pr.ExpiryDate.Format("2006-01-02"),
+		StartDate:   pr.StartDate.Format(time.DateOnly),
+		ExpiryDate:  pr.ExpiryDate.Format(time.DateOnly),
 		ChangesMade: data,
 	}, nil
 }
