@@ -1,20 +1,21 @@
 package httpRequests
 
 type PagedRequest struct {
-	Limit          int32       `json:"limit"`
-	Page           int32       `json:"page"`
-	StartDate      string      `json:"startDate"`
-	EndDate        string      `json:"endDate"`
-	Status         string      `json:"status"`
-	TrackingNumber string      `json:"trackingNumber"`
-	Search         string      `json:"search"`
-	Type           string      `json:"type"`
-	RegistryID     interface{} `json:"registryID"`
-	Query          interface{} `json:"query"`
-	ParentId       string      `json:"parentId"`
-	CategoryId     string      `json:"categoryId"`
-	UserId         string      `json:"userId"`
-	ApplicationID  string      `json:"applicationID"`
+	Limit           int32       `json:"limit"`
+	Page            int32       `json:"page"`
+	StartDate       string      `json:"startDate"`
+	EndDate         string      `json:"endDate"`
+	Status          string      `json:"status"`
+	ApplicationType string      `json:"applicationType"`
+	TrackingNumber  string      `json:"trackingNumber"`
+	Search          string      `json:"search"`
+	Type            string      `json:"type"`
+	RegistryID      interface{} `json:"registryID"`
+	Query           interface{} `json:"query"`
+	ParentId        string      `json:"parentId"`
+	CategoryId      string      `json:"categoryId"`
+	UserId          string      `json:"userId"`
+	ApplicationID   string      `json:"applicationID"`
 }
 
 type Pagination struct {

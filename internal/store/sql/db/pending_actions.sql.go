@@ -12,6 +12,57 @@ import (
 	"github.com/google/uuid"
 )
 
+const countPendingActions = `-- name: CountPendingActions :one
+SELECT COUNT(*) AS total
+FROM pending_actions pa
+         JOIN applications a ON pa.application_id = a.id
+
+WHERE (NOT COALESCE($1::boolean, false)
+    OR a.tracking_number ILIKE '%' || $2::text || '%'
+    )
+  AND (
+    (NOT COALESCE($3::boolean, false)
+        OR (
+         a.status = $4
+         ))
+    )
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         a.type = $6
+         ))
+    )
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $8::timestamp)
+`
+
+type CountPendingActionsParams struct {
+	HasSearch          bool            `json:"hasSearch"`
+	Search             string          `json:"search"`
+	HasStatus          bool            `json:"hasStatus"`
+	Status             string          `json:"status"`
+	HasApplicationType bool            `json:"hasApplicationType"`
+	ApplicationType    ApplicationType `json:"applicationType"`
+	StartDate          time.Time       `json:"startDate"`
+	EndDate            time.Time       `json:"endDate"`
+}
+
+func (q *Queries) CountPendingActions(ctx context.Context, arg CountPendingActionsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countPendingActions,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.HasApplicationType,
+		arg.ApplicationType,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
+}
+
 const createPendingActions = `-- name: CreatePendingActions :one
 INSERT INTO pending_actions (application_id, approval_level, user_type)
 VALUES ($1, $2, $3)
@@ -112,32 +163,89 @@ func (q *Queries) GetPendingActionsByApplicationID(ctx context.Context, applicat
 	return i, err
 }
 
-const listPendingActions = `-- name: ListPendingActions :one
-SELECT pa.id, pa.application_id, pa.approval_level, pa.user_type, pa.created_at, a.tracking_number
+const listPendingActions = `-- name: ListPendingActions :many
+SELECT pa.id, pa.application_id, pa.approval_level, pa.user_type, pa.created_at,a.status as application_status, a.tracking_number
 FROM pending_actions pa
          JOIN applications a ON pa.application_id = a.id
-ORDER BY pa.created_at DESC
+WHERE (NOT COALESCE($3::boolean, false)
+    OR a.tracking_number ILIKE '%' || $4::text || '%'
+    )
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         a.status = $6
+         ))
+    )
+  AND (
+    (NOT COALESCE($7::boolean, false)
+        OR (
+         a.type = $8
+         ))
+    )
+  AND ($9::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $9::timestamp)
+  AND ($10::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $10::timestamp)
+ORDER BY a.created_at DESC
+LIMIT $1 OFFSET $2
 `
 
-type ListPendingActionsRow struct {
-	ID             uuid.UUID `json:"id"`
-	ApplicationID  uuid.UUID `json:"applicationId"`
-	ApprovalLevel  int64     `json:"approvalLevel"`
-	UserType       string    `json:"userType"`
-	CreatedAt      time.Time `json:"createdAt"`
-	TrackingNumber string    `json:"trackingNumber"`
+type ListPendingActionsParams struct {
+	Limit              int32           `json:"limit"`
+	Offset             int32           `json:"offset"`
+	HasSearch          bool            `json:"hasSearch"`
+	Search             string          `json:"search"`
+	HasStatus          bool            `json:"hasStatus"`
+	Status             string          `json:"status"`
+	HasApplicationType bool            `json:"hasApplicationType"`
+	ApplicationType    ApplicationType `json:"applicationType"`
+	StartDate          time.Time       `json:"startDate"`
+	EndDate            time.Time       `json:"endDate"`
 }
 
-func (q *Queries) ListPendingActions(ctx context.Context) (ListPendingActionsRow, error) {
-	row := q.db.QueryRow(ctx, listPendingActions)
-	var i ListPendingActionsRow
-	err := row.Scan(
-		&i.ID,
-		&i.ApplicationID,
-		&i.ApprovalLevel,
-		&i.UserType,
-		&i.CreatedAt,
-		&i.TrackingNumber,
+type ListPendingActionsRow struct {
+	ID                uuid.UUID `json:"id"`
+	ApplicationID     uuid.UUID `json:"applicationId"`
+	ApprovalLevel     int64     `json:"approvalLevel"`
+	UserType          string    `json:"userType"`
+	CreatedAt         time.Time `json:"createdAt"`
+	ApplicationStatus string    `json:"applicationStatus"`
+	TrackingNumber    string    `json:"trackingNumber"`
+}
+
+func (q *Queries) ListPendingActions(ctx context.Context, arg ListPendingActionsParams) ([]ListPendingActionsRow, error) {
+	rows, err := q.db.Query(ctx, listPendingActions,
+		arg.Limit,
+		arg.Offset,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.HasApplicationType,
+		arg.ApplicationType,
+		arg.StartDate,
+		arg.EndDate,
 	)
-	return i, err
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPendingActionsRow
+	for rows.Next() {
+		var i ListPendingActionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.ApprovalLevel,
+			&i.UserType,
+			&i.CreatedAt,
+			&i.ApplicationStatus,
+			&i.TrackingNumber,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

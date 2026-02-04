@@ -20,11 +20,12 @@ type TaskResponse struct {
 }
 
 type PendingActionResponse struct {
-	ID             uuid.UUID `json:"id"`
-	ApplicationID  uuid.UUID `json:"applicationId"`
-	TrackingNumber string    `json:"trackingNumber"`
-	ApprovalLevel  int64     `json:"approvalLevel"`
-	UserType       string    `json:"userType"`
+	ID                uuid.UUID `json:"id"`
+	ApplicationID     uuid.UUID `json:"applicationId"`
+	ApplicationStatus string    `json:"applicationStatus"`
+	TrackingNumber    string    `json:"trackingNumber"`
+	ApprovalLevel     int64     `json:"approvalLevel"`
+	UserType          string    `json:"userType"`
 }
 
 type ApplicationTaskQueueResponse struct {

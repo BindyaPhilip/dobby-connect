@@ -38,8 +38,49 @@ SELECT EXISTS(SELECT 1
               WHERE application_id = $1) AS exists;
 
 
--- name: ListPendingActions :one
-SELECT pa.*, a.tracking_number
+-- name: ListPendingActions :many
+SELECT pa.*,a.status as application_status, a.tracking_number
 FROM pending_actions pa
          JOIN applications a ON pa.application_id = a.id
-ORDER BY pa.created_at DESC;
+WHERE (NOT COALESCE(@has_search::boolean, false)
+    OR a.tracking_number ILIKE '%' || @search::text || '%'
+    )
+  AND (
+    (NOT COALESCE(@has_status::boolean, false)
+        OR (
+         a.status = @status
+         ))
+    )
+  AND (
+    (NOT COALESCE(@has_application_type::boolean, false)
+        OR (
+         a.type = @application_type
+         ))
+    )
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR a.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR a.created_at <= @end_date::timestamp)
+ORDER BY a.created_at DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountPendingActions :one
+SELECT COUNT(*) AS total
+FROM pending_actions pa
+         JOIN applications a ON pa.application_id = a.id
+
+WHERE (NOT COALESCE(@has_search::boolean, false)
+    OR a.tracking_number ILIKE '%' || @search::text || '%'
+    )
+  AND (
+    (NOT COALESCE(@has_status::boolean, false)
+        OR (
+         a.status = @status
+         ))
+    )
+  AND (
+    (NOT COALESCE(@has_application_type::boolean, false)
+        OR (
+         a.type = @application_type
+         ))
+    )
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR a.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR a.created_at <= @end_date::timestamp);
