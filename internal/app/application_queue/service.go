@@ -469,6 +469,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		return "", pkgError.ValidationError[ApprovalRequest](fmt.Errorf("unknown application type %s", app.Type), request)
 	}
 	err = tx.Commit(ctx)
+	fmt.Println("COMMITTING TRANSACTION")
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
@@ -2331,12 +2332,12 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 	}
 
 	// Fetch complaint
-	adq, err := s.db.GetAdequacyAssessmentByTrackingNumber(ctx, app.TrackingNumber)
+	adq, err := qtx.GetAdequacyAssessmentByTrackingNumber(ctx, app.TrackingNumber)
 	if err != nil {
 		return pkgError.SQLError[any](errors.New("adequacy assessment not found"), request)
 	}
 
-	registry, err := s.db.GetRegistryEntityById(ctx, adq.RegistryID)
+	registry, err := qtx.GetRegistryEntityById(ctx, adq.RegistryID)
 	if err != nil {
 		return pkgError.SQLError[any](errors.New("registry not found"), request)
 	}
@@ -2347,6 +2348,7 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 	}
 
 	approvedAt := time.Now()
+	fmt.Println("GENERATING LETTER OF OBJECTION")
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx,
 		"LETTER_OF_NO_OBJECTION",
 		app.TrackingNumber,
@@ -2372,6 +2374,7 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 	if err != nil {
 		return pkgError.ValidationError[any](err, request)
 	}
+	fmt.Println("CHANGING APPLICATION STATUS TO REVIEWED")
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     app.ID,
@@ -2381,6 +2384,7 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
 	}
 
+	fmt.Println("SENDING MESSAGE TO TEMPLATE ADEQUACY ASSESSMENT")
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateAdequacyAssessmentReviewed,
 		Recipients: []external.Recipient{{
