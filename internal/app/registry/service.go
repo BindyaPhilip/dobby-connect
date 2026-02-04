@@ -335,6 +335,7 @@ func (s service) GetChangesMade(ctx context.Context, request httpRequests.PagedR
 	}
 	dbChanges, err := s.db.GetChangesMadeByRegistryID(ctx, registry.ID)
 	if err != nil {
+
 		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
 	}
 	var sections utils.SectionsChangesMade
