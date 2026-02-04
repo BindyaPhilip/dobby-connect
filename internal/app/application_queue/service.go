@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -45,6 +46,8 @@ type ApplicationQueueServiceImpl interface {
 	GetLatestQueryResponse(ctx context.Context, request httpRequests.PagedRequest) (QueryResponse, pkgError.Error)
 	RespondQuery(ctx context.Context, request QueryResponseRequest) (string, pkgError.Error)
 	RespondQueryAnonymous(ctx context.Context, request QueryResponseRequest) (string, pkgError.Error)
+
+	GetPendingTasks(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 }
 
 func NewApplicationQueueServiceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) ApplicationQueueServiceImpl {
@@ -61,6 +64,83 @@ type service struct {
 	config             *config.Config
 	docfyService       external.DocfyService
 	notificationClient external.NotificationClient
+}
+
+func (s service) GetPendingTasks(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	pagination := httpRequests.Pagination{}
+
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
+	}
+
+	if limit < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
+	}
+
+	pagination.Page = int(page)
+	pagination.Limit = int(limit)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.CountPendingActions(ctx, db.CountPendingActionsParams{
+		HasSearch:          request.Search != "",
+		Search:             request.Search,
+		HasStatus:          request.Status != "",
+		Status:             request.Status,
+		HasApplicationType: request.ApplicationType != "",
+		ApplicationType:    db.ApplicationType(request.ApplicationType),
+		StartDate:          startDate,
+		EndDate:            endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListPendingActions(ctx, db.ListPendingActionsParams{
+		HasSearch:          request.Search != "",
+		Search:             request.Search,
+		HasStatus:          request.Status != "",
+		Status:             request.Status,
+		HasApplicationType: request.ApplicationType != "",
+		ApplicationType:    db.ApplicationType(request.ApplicationType),
+		StartDate:          startDate,
+		EndDate:            endDate,
+		Limit:              limit,
+		Offset:             (page - 1) * limit,
+	})
+
+	if err != nil {
+		return pagination, pkgError.SQLError[any](err, nil)
+	}
+
+	res := make([]PendingActionResponse, 0)
+
+	for _, c := range data {
+		res = append(res, PendingActionResponse{
+			ID:                c.ID,
+			ApplicationID:     c.ApplicationID,
+			ApplicationStatus: c.ApplicationStatus,
+			TrackingNumber:    c.TrackingNumber,
+			ApprovalLevel:     c.ApprovalLevel,
+			UserType:          c.UserType,
+		})
+	}
+
+	pagination.Rows = res
+
+	return pagination, nil
 }
 
 func (s service) GetDecision(ctx context.Context, request httpRequests.PagedRequest) (Decision, pkgError.Error) {
