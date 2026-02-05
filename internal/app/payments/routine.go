@@ -79,8 +79,6 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 
 	resp, err := billio.CheckTransactionStatus(ctx, payment.TransactionID)
 
-	fmt.Println("Payment response")
-	fmt.Println(resp)
 	if err != nil {
 		// Log the error but don't fail the payment - it will be retried
 		p.logger.Error("failed to check transaction status",
@@ -92,12 +90,22 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 
 	switch resp.Data.Status {
 	case "SUCCESS":
+		_, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+			Status: "SUCCESS",
+			Reason: utils.StringToNullString(resp.Data.Message),
+			ID:     payment.ID,
+		})
 		err = p.paymentService.HandleSuccessfulPayment(ctx, qtx, app)
 		if err != nil {
 			fmt.Println(err.Error())
 			return err
 		}
 	case "FAILED":
+		_, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+			Status: "FAILED",
+			Reason: utils.StringToNullString(resp.Data.Message),
+			ID:     payment.ID,
+		})
 		err = p.paymentService.HandleFailedPayment(ctx, qtx, app)
 		if err != nil {
 			fmt.Println(err.Error())

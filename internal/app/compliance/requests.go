@@ -28,10 +28,9 @@ func (r *ComplianceInitRequest) Validate() error {
 }
 
 type CompliancePdpoRegistration struct {
-	TrackingNumber string         `json:"trackingNumber"`
-	StartDate      string         `json:"startDate"`
-	ExpiryDate     string         `json:"expiryDate"`
-	ChangesMade    map[string]any `json:"changesMade"`
+	TrackingNumber string `json:"trackingNumber"`
+	StartDate      string `json:"startDate"`
+	ExpiryDate     string `json:"expiryDate"`
 }
 
 type ComplianceDpoTeamMemberRequest struct {

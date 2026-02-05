@@ -18,9 +18,8 @@ type ComplianceInitResponse struct {
 }
 
 type CompliancePdpoRegistrationResponse struct {
-	StartDate   string         `json:"startDate"`
-	ExpiryDate  string         `json:"endDate"`
-	ChangesMade map[string]any `json:"changesMade"`
+	StartDate  string `json:"startDate"`
+	ExpiryDate string `json:"endDate"`
 }
 
 type ComplianceDpoTeamMemberResponse struct {

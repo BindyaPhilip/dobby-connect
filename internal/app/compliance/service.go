@@ -2,7 +2,6 @@ package compliance
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"math"
 	"strconv"
@@ -382,7 +381,7 @@ func (s service) SavePdpoRegistrationDetails(ctx context.Context, request Compli
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
-	changes, err := json.Marshal(request.ChangesMade)
+
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
@@ -391,7 +390,6 @@ func (s service) SavePdpoRegistrationDetails(ctx context.Context, request Compli
 		ComplianceID: compliance.ID,
 		StartDate:    utils.StringToTime(request.StartDate),
 		ExpiryDate:   utils.StringToTime(request.ExpiryDate),
-		ChangesMade:  utils.ByteArrayToJsonB(changes),
 	})
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
@@ -1082,14 +1080,10 @@ func (s service) GetPdpoRegistrationDetails(ctx context.Context, request httpReq
 	if err != nil {
 		return CompliancePdpoRegistration{}, pkgError.SQLError[any](errors.New(err.Error()), request)
 	}
-	var data map[string]any
-	if err := json.Unmarshal(pr.ChangesMade.Bytes, &data); err != nil {
-		return CompliancePdpoRegistration{}, pkgError.ValidationError[any](err, "Failed to convert data")
-	}
+
 	return CompliancePdpoRegistration{
-		StartDate:   pr.StartDate.Format(time.DateOnly),
-		ExpiryDate:  pr.ExpiryDate.Format(time.DateOnly),
-		ChangesMade: data,
+		StartDate:  pr.StartDate.Format(time.DateOnly),
+		ExpiryDate: pr.ExpiryDate.Format(time.DateOnly),
 	}, nil
 }
 
