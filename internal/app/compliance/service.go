@@ -229,7 +229,7 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		"Overview":    compliance.Overview,
 		"ReportYear":  compliance.ReportYear,
 		"ReportMonth": compliance.ReportMonth,
-		"Conclusion":  utils.SQLNullStringToString(compliance.ConclusionText),
+		"Conclusion":  map[string]interface{}{"Text": utils.SQLNullStringToString(compliance.ConclusionText)},
 		"Audits": map[string]interface{}{
 			"List":                auditDetails,
 			"ConductedAudits":     audit.ConductedAudits,
@@ -1419,7 +1419,7 @@ func (s service) GetDeclaration(ctx context.Context, request httpRequests.PagedR
 		DeclarantName:         declaration.DeclarantName,
 		PersonSubmittingName:  declaration.PersonSubmittingName,
 		PersonSubmittingTitle: declaration.PersonSubmittingTitle,
-		DateSubmitted:         declaration.DateSubmitted.Format(time.DateTime),
+		DateSubmitted:         declaration.DateSubmitted.Format(time.DateOnly),
 		ConclusionText:        utils.SQLNullStringToString(compliance.ConclusionText),
 	}, nil
 }
