@@ -36,7 +36,7 @@ const (
 
 type ApplicationQueueServiceImpl interface {
 	AutoAssignApplication(ctx context.Context, request AutoAssignmentRequest) (*TaskResponse, pkgError.Error)
-	ManualAssignApplication(ctx context.Context, request ManualAssignmentRequest) (TaskResponse, pkgError.Error)
+	ManualAssignApplication(ctx context.Context, request ManualAssignmentRequest) (*TaskResponse, pkgError.Error)
 	QueryApplication(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error)
 	GetAllTasks(ctx context.Context, request httpRequests.PagedRequest) ([]TaskResponse, pkgError.Error)
 	ApproveTask(ctx context.Context, request ApprovalRequest) (string, pkgError.Error)
@@ -461,9 +461,67 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 		UpdatedAt:      newTask.UpdatedAt.Format(time.DateTime),
 	}, nil
 }
-func (s service) ManualAssignApplication(ctx context.Context, request ManualAssignmentRequest) (TaskResponse, pkgError.Error) {
-	//TODO implement me
-	panic("implement me")
+func (s service) ManualAssignApplication(ctx context.Context, request ManualAssignmentRequest) (*TaskResponse, pkgError.Error) {
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return nil, pkgError.InternalError[any](fmt.Errorf("failed to start transaction"), request)
+	}
+
+	qtx := s.db.WithTx(tx)
+
+	// rollback on error
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+	actionId := utils.StringToUUID(request.ActionId)
+
+	pendingAction, err := qtx.GetPendingActionByID(ctx, actionId)
+	if err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+
+	userId := utils.StringToUUID(request.UserId)
+	newTask, err := qtx.CreateApplicationTaskQueue(ctx, db.CreateApplicationTaskQueueParams{
+		ToUserID:      utils.NullUUID(userId),
+		Type:          db.ApplicationTaskQueueType(pendingAction.UserType),
+		ApprovalLevel: pendingAction.ApprovalLevel,
+		Status:        db.ApplicationTaskQueueStatusASSIGNED,
+		ApplicationID: pendingAction.ApplicationID,
+	})
+	if err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+
+	// --- delete pending action ---
+	if err = qtx.DeletePendingActionsById(ctx, pendingAction.ID); err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+
+	// --- load application ---
+	app, err := qtx.FindApplicationByID(ctx, newTask.ApplicationID)
+	if err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+
+	// COMMIT HERE
+	if err = tx.Commit(ctx); err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+	return &TaskResponse{
+		ID:             newTask.ID,
+		TaskID:         newTask.ID,
+		ApplicationID:  newTask.ApplicationID,
+		TrackingNumber: app.TrackingNumber,
+		Type:           string(newTask.Type),
+		ApprovalLevel:  newTask.ApprovalLevel,
+		Status:         string(newTask.Status),
+		UserID:         newTask.ToUserID.UUID,
+		FromUserID:     newTask.FromUserID.UUID,
+		CreatedAt:      newTask.CreatedAt.Format(time.DateTime),
+		UpdatedAt:      newTask.UpdatedAt.Format(time.DateTime),
+	}, nil
 }
 
 func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (string, pkgError.Error) {
