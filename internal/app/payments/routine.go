@@ -78,6 +78,9 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 	billio := external.NewBillioService(p.config, p.logger)
 
 	resp, err := billio.CheckTransactionStatus(ctx, payment.TransactionID)
+
+	fmt.Println("Payment response")
+	fmt.Println(resp)
 	if err != nil {
 		// Log the error but don't fail the payment - it will be retried
 		p.logger.Error("failed to check transaction status",
