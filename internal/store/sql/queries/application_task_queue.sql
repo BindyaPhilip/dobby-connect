@@ -71,10 +71,15 @@ WHERE status = 'QUERIED'
 
 
 -- name: ListTasks :many
-SELECT atq.*, a.status as application_status,ac.name as user_name, a.tracking_number
+SELECT atq.*,
+       a.status as application_status,
+       tc.name as to_user,
+       fc.name as from_user,
+       a.tracking_number
 FROM application_task_queue atq
          JOIN applications a ON atq.application_id = a.id
-         JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
+         JOIN auth.user_profiles tc ON tc.user_id = atq.to_user_id
+         LEFT JOIN auth.user_profiles fc ON fc.user_id = atq.to_user_id
 WHERE (NOT COALESCE(@has_search::boolean, false)
     OR a.tracking_number ILIKE '%' || @search::text || '%'
     )

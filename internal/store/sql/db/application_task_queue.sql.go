@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -320,10 +321,15 @@ func (q *Queries) ListApplicationTaskQueueByTrackingNumber(ctx context.Context, 
 }
 
 const listTasks = `-- name: ListTasks :many
-SELECT atq.id, atq.application_id, atq.from_user_id, atq.type, atq.status, atq.created_at, atq.updated_at, atq.to_user_id, atq.approval_level, a.status as application_status,ac.name as user_name, a.tracking_number
+SELECT atq.id, atq.application_id, atq.from_user_id, atq.type, atq.status, atq.created_at, atq.updated_at, atq.to_user_id, atq.approval_level,
+       a.status as application_status,
+       tc.name as to_user,
+       fc.name as from_user,
+       a.tracking_number
 FROM application_task_queue atq
          JOIN applications a ON atq.application_id = a.id
-         JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
+         JOIN auth.user_profiles tc ON tc.user_id = atq.to_user_id
+         LEFT JOIN auth.user_profiles fc ON fc.user_id = atq.to_user_id
 WHERE (NOT COALESCE($3::boolean, false)
     OR a.tracking_number ILIKE '%' || $4::text || '%'
     )
@@ -369,7 +375,8 @@ type ListTasksRow struct {
 	ToUserID          uuid.NullUUID              `json:"toUserId"`
 	ApprovalLevel     int64                      `json:"approvalLevel"`
 	ApplicationStatus string                     `json:"applicationStatus"`
-	UserName          string                     `json:"userName"`
+	ToUser            string                     `json:"toUser"`
+	FromUser          sql.NullString             `json:"fromUser"`
 	TrackingNumber    string                     `json:"trackingNumber"`
 }
 
@@ -404,7 +411,8 @@ func (q *Queries) ListTasks(ctx context.Context, arg ListTasksParams) ([]ListTas
 			&i.ToUserID,
 			&i.ApprovalLevel,
 			&i.ApplicationStatus,
-			&i.UserName,
+			&i.ToUser,
+			&i.FromUser,
 			&i.TrackingNumber,
 		); err != nil {
 			return nil, err
