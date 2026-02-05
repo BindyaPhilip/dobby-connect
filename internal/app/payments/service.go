@@ -297,57 +297,81 @@ func (s *serviceImpl) GetPaymentByApplicationId(ctx context.Context, request htt
 }
 
 func (s *serviceImpl) ListPayments(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgErrors.Error) {
-	var totalRows int64
-	//var nextPage int32
-	var limit int32
-	var offset int32
-	var pagination httpRequests.Pagination
+	pagination := httpRequests.Pagination{}
 
-	if request.Limit <= 0 {
-		limit = 15
-	} else {
-		limit = request.Limit
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, pkgErrors.ValidationError[any](errors.New("Page should be 1 and above "), request)
 	}
-	offset = (request.Page - 1) * limit
-	payments, err := s.db.ListPayments(ctx, db.ListPaymentsParams{
-		Limit:  limit,
-		Offset: offset,
-	})
-	if err != nil {
-		return pagination, pkgErrors.SQLError[httpRequests.PagedRequest](err, request)
-	}
-	totalRows = int64(len(payments))
 
-	totalPages := int(math.Ceil(float64(totalRows) / float64(limit)))
-	//if totalPages > int(request.Page) {
-	//	nextPage = request.Page + 1
-	//}
-	var results []map[string]interface{}
-	for _, payment := range payments {
-		amount := utils.NumericToFloat(payment.Amount)
-		reason := payment.Reason.String
-		mnoTransactionId := payment.MnoTransactionID.String
-		results = append(results, map[string]interface{}{
-			"id":               payment.ID,
-			"applicationId":    payment.ApplicationID,
-			"msisdn":           payment.Msisdn,
-			"prn":              payment.Prn,
-			"amount":           amount,
-			"transactionId":    payment.TransactionID,
-			"mnoTransactionId": mnoTransactionId,
-			"status":           payment.Status,
-			"createdAt":        payment.CreatedAt,
-			"updatedAt":        payment.UpdatedAt,
-			"trackingNumber":   payment.TrackingNumber,
-			"paymentMethod":    payment.PaymentMethod,
-			"reason":           reason,
-		})
+	if limit < 1 {
+		return pagination, pkgErrors.ValidationError[any](errors.New("Limit should be 1 and above "), request)
 	}
-	pagination.Rows = results
+
+	pagination.Page = int(page)
 	pagination.Limit = int(limit)
-	pagination.TotalRows = totalRows
-	pagination.TotalPages = totalPages
-	pagination.Page = int(request.Page)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.CountPayments(ctx, db.CountPaymentsParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		StartDate: startDate,
+		EndDate:   endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListPayments(ctx, db.ListPaymentsParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		StartDate: startDate,
+		EndDate:   endDate,
+		Limit:     limit,
+		Offset:    (page - 1) * limit,
+	})
+
+	if err != nil {
+		return pagination, pkgErrors.SQLError[any](err, nil)
+	}
+
+	res := make([]PaymentRowResponse, len(data))
+
+	for i, item := range data {
+		res[i] = PaymentRowResponse{
+			Id:               item.ID,
+			TrackingNumber:   item.TrackingNumber,
+			ApplicationId:    item.ApplicationID,
+			Msisdn:           item.Msisdn,
+			Prn:              item.Prn,
+			Amount:           utils.NumericToFloat(item.Amount),
+			TransactionId:    item.TransactionID,
+			MnoTransactionId: utils.SQLNullStringToString(item.MnoTransactionID),
+			Status:           item.Status,
+			PaymentMethod:    item.PaymentMethod,
+			Reason:           utils.SQLNullStringToString(item.Reason),
+			CreatedAt:        item.CreatedAt.Format(time.DateTime),
+			UpdatedAt:        item.UpdatedAt.Format(time.DateTime),
+		}
+	}
+
+	pagination.Rows = res
 
 	return pagination, nil
 }

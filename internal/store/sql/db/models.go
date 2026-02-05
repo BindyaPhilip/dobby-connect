@@ -1026,11 +1026,10 @@ type ComplianceLeadershipAndOversightTeamMember struct {
 }
 
 type CompliancePdpoRegistration struct {
-	ID           uuid.UUID    `json:"id"`
-	ComplianceID uuid.UUID    `json:"complianceId"`
-	StartDate    time.Time    `json:"startDate"`
-	ExpiryDate   time.Time    `json:"expiryDate"`
-	ChangesMade  pgtype.JSONB `json:"changesMade"`
+	ID           uuid.UUID `json:"id"`
+	ComplianceID uuid.UUID `json:"complianceId"`
+	StartDate    time.Time `json:"startDate"`
+	ExpiryDate   time.Time `json:"expiryDate"`
 }
 
 type CompliancePolicy struct {

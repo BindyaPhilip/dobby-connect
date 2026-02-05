@@ -8,10 +8,54 @@ package db
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
 )
+
+const countPayments = `-- name: CountPayments :one
+SELECT COUNT(*) AS total
+FROM payments
+WHERE (NOT COALESCE($1::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               tracking_number,msisdn,prn
+       ) ILIKE '%' || $2::text || '%'
+    )
+  AND (
+    (NOT COALESCE($3::boolean, false)
+        OR (
+         status = $4
+         ))
+    )
+
+  AND ($5::timestamp = '0001-01-01 00:00:00' OR created_at >= $5::timestamp)
+  AND ($6::timestamp = '0001-01-01 00:00:00' OR created_at <= $6::timestamp)
+`
+
+type CountPaymentsParams struct {
+	HasSearch bool      `json:"hasSearch"`
+	Search    string    `json:"search"`
+	HasStatus bool      `json:"hasStatus"`
+	Status    string    `json:"status"`
+	StartDate time.Time `json:"startDate"`
+	EndDate   time.Time `json:"endDate"`
+}
+
+func (q *Queries) CountPayments(ctx context.Context, arg CountPaymentsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countPayments,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
+}
 
 const createPayment = `-- name: CreatePayment :one
 INSERT INTO payments (application_id, msisdn, prn, amount, transaction_id, payment_method, status, tracking_number) VALUES (
@@ -204,16 +248,49 @@ func (q *Queries) FindPendingPayments(ctx context.Context, limit int32) ([]Payme
 }
 
 const listPayments = `-- name: ListPayments :many
-SELECT id, application_id, tracking_number, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at FROM payments ORDER BY created_at DESC LIMIT $1 OFFSET $2
+SELECT id, application_id, tracking_number, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at
+FROM payments
+WHERE (NOT COALESCE($3::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               tracking_number,msisdn,prn
+       ) ILIKE '%' || $4::text || '%'
+    )
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         status = $6
+         ))
+    )
+
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR created_at <= $8::timestamp)
+ORDER BY created_at DESC
+LIMIT $1 OFFSET $2
 `
 
 type ListPaymentsParams struct {
-	Limit  int32 `json:"limit"`
-	Offset int32 `json:"offset"`
+	Limit     int32     `json:"limit"`
+	Offset    int32     `json:"offset"`
+	HasSearch bool      `json:"hasSearch"`
+	Search    string    `json:"search"`
+	HasStatus bool      `json:"hasStatus"`
+	Status    string    `json:"status"`
+	StartDate time.Time `json:"startDate"`
+	EndDate   time.Time `json:"endDate"`
 }
 
 func (q *Queries) ListPayments(ctx context.Context, arg ListPaymentsParams) ([]Payment, error) {
-	rows, err := q.db.Query(ctx, listPayments, arg.Limit, arg.Offset)
+	rows, err := q.db.Query(ctx, listPayments,
+		arg.Limit,
+		arg.Offset,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.StartDate,
+		arg.EndDate,
+	)
 	if err != nil {
 		return nil, err
 	}

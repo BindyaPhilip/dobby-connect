@@ -27,9 +27,47 @@ RETURNING *;
 UPDATE payments SET status= $2, mno_transaction_id = $3 WHERE id = $1
 RETURNING *;
 
--- name: ListPayments :many
-SELECT * FROM payments ORDER BY created_at DESC LIMIT $1 OFFSET $2;
-
 -- name: FindPaymentByApplicationId :one
 SELECT * FROM payments WHERE application_id = $1 ORDER BY created_at DESC
 LIMIT 1;
+
+
+-- name: ListPayments :many
+SELECT *
+FROM payments
+WHERE (NOT COALESCE(@has_search::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               tracking_number,msisdn,prn
+       ) ILIKE '%' || @search::text || '%'
+    )
+  AND (
+    (NOT COALESCE(@has_status::boolean, false)
+        OR (
+         status = @status
+         ))
+    )
+
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR created_at <= @end_date::timestamp)
+ORDER BY created_at DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountPayments :one
+SELECT COUNT(*) AS total
+FROM payments
+WHERE (NOT COALESCE(@has_search::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               tracking_number,msisdn,prn
+       ) ILIKE '%' || @search::text || '%'
+    )
+  AND (
+    (NOT COALESCE(@has_status::boolean, false)
+        OR (
+         status = @status
+         ))
+    )
+
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR created_at <= @end_date::timestamp);
