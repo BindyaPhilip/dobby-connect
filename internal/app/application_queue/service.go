@@ -121,6 +121,25 @@ func (s service) GetTasks(ctx context.Context, request httpRequests.PagedRequest
 		Limit:              limit,
 		Offset:             (page - 1) * limit,
 	})
+	tasks := make([]ApplicationTaskRow, len(data))
+
+	for i, task := range data {
+		tasks[i] = ApplicationTaskRow{
+			ID:                task.ID,
+			ApplicationID:     task.ApplicationID,
+			FromUserID:        task.FromUserID,
+			Type:              task.Type,
+			Status:            task.Status,
+			ToUserID:          task.ToUserID,
+			ApprovalLevel:     task.ApprovalLevel,
+			ApplicationStatus: task.ApplicationStatus,
+			ToUser:            task.ToUser,
+			FromUser:          utils.SQLNullStringToString(task.FromUser),
+			TrackingNumber:    task.TrackingNumber,
+			CreatedAt:         task.CreatedAt.Format(time.DateTime),
+			UpdatedAt:         task.UpdatedAt.Format(time.DateTime),
+		}
+	}
 
 	if err != nil {
 		return pagination, pkgError.SQLError[any](err, nil)
