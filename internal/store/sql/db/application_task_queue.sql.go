@@ -63,7 +63,7 @@ func (q *Queries) CountTasks(ctx context.Context, arg CountTasksParams) (int64, 
 }
 
 const countTasksApprovedAtLevel = `-- name: CountTasksApprovedAtLevel :one
-SELECT COUNT(DISTINCT(type))
+SELECT COUNT(DISTINCT (type))
 FROM application_task_queue
 WHERE application_id = $1
   AND approval_level = $2
@@ -127,7 +127,7 @@ func (q *Queries) CreateApplicationTaskQueue(ctx context.Context, arg CreateAppl
 }
 
 const existsApplicationTaskQueueByTaskID = `-- name: ExistsApplicationTaskQueueByTaskID :one
-    SELECT EXISTS(SELECT 1 FROM application_task_queue WHERE id = $1 AND status = $2)
+SELECT EXISTS(SELECT 1 FROM application_task_queue WHERE id = $1 AND status = $2)
 `
 
 type ExistsApplicationTaskQueueByTaskIDParams struct {
@@ -168,10 +168,12 @@ func (q *Queries) FindApplicationTaskQueueByID(ctx context.Context, id uuid.UUID
 const findApplicationTaskQueueByUserTypeAndStatus = `-- name: FindApplicationTaskQueueByUserTypeAndStatus :one
 SELECT atq.id, atq.application_id, atq.from_user_id, atq.type, atq.status, atq.created_at, atq.updated_at, atq.to_user_id, atq.approval_level
 FROM application_task_queue atq
-JOIN applications a ON atq.application_id = a.id
+         JOIN applications a ON atq.application_id = a.id
 WHERE atq.to_user_id = $1
   AND atq.status = $2
-  AND atq.type = $3 AND a.type = $4 ORDER BY atq.created_at
+  AND atq.type = $3
+  AND a.type = $4
+ORDER BY atq.created_at
 `
 
 type FindApplicationTaskQueueByUserTypeAndStatusParams struct {
@@ -204,7 +206,11 @@ func (q *Queries) FindApplicationTaskQueueByUserTypeAndStatus(ctx context.Contex
 }
 
 const findQueriedTasksForApplication = `-- name: FindQueriedTasksForApplication :many
-SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level FROM application_task_queue WHERE status = 'QUERIED' AND application_id = $1 AND created_at > $2
+SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level
+FROM application_task_queue
+WHERE status = 'QUERIED'
+  AND application_id = $1
+  AND created_at > $2
 `
 
 type FindQueriedTasksForApplicationParams struct {
@@ -279,7 +285,7 @@ func (q *Queries) GetUserAssignedApplicationById(ctx context.Context, arg GetUse
 const listApplicationTaskQueueByTrackingNumber = `-- name: ListApplicationTaskQueueByTrackingNumber :many
 SELECT atq.id, atq.application_id, atq.from_user_id, atq.type, atq.status, atq.created_at, atq.updated_at, atq.to_user_id, atq.approval_level
 FROM application_task_queue atq
-JOIN applications a ON atq.application_id = a.id
+         JOIN applications a ON atq.application_id = a.id
 WHERE a.tracking_number = $1
 `
 
@@ -314,9 +320,10 @@ func (q *Queries) ListApplicationTaskQueueByTrackingNumber(ctx context.Context, 
 }
 
 const listTasks = `-- name: ListTasks :many
-SELECT atq.id, atq.application_id, atq.from_user_id, atq.type, atq.status, atq.created_at, atq.updated_at, atq.to_user_id, atq.approval_level,a.status as application_status, a.tracking_number
+SELECT atq.id, atq.application_id, atq.from_user_id, atq.type, atq.status, atq.created_at, atq.updated_at, atq.to_user_id, atq.approval_level, a.status as application_status,ac.name as user_name, a.tracking_number
 FROM application_task_queue atq
          JOIN applications a ON atq.application_id = a.id
+         JOIN auth.user_profiles ac ON ac.user_id = atq.to_user_id
 WHERE (NOT COALESCE($3::boolean, false)
     OR a.tracking_number ILIKE '%' || $4::text || '%'
     )
@@ -362,6 +369,7 @@ type ListTasksRow struct {
 	ToUserID          uuid.NullUUID              `json:"toUserId"`
 	ApprovalLevel     int64                      `json:"approvalLevel"`
 	ApplicationStatus string                     `json:"applicationStatus"`
+	UserName          string                     `json:"userName"`
 	TrackingNumber    string                     `json:"trackingNumber"`
 }
 
@@ -396,6 +404,7 @@ func (q *Queries) ListTasks(ctx context.Context, arg ListTasksParams) ([]ListTas
 			&i.ToUserID,
 			&i.ApprovalLevel,
 			&i.ApplicationStatus,
+			&i.UserName,
 			&i.TrackingNumber,
 		); err != nil {
 			return nil, err

@@ -144,6 +144,25 @@ func (q *Queries) GetEarliestPendingActions(ctx context.Context, arg GetEarliest
 	return i, err
 }
 
+const getPendingActionByID = `-- name: GetPendingActionByID :one
+SELECT id, application_id, approval_level, user_type, created_at
+FROM pending_actions
+WHERE id = $1
+`
+
+func (q *Queries) GetPendingActionByID(ctx context.Context, id uuid.UUID) (PendingAction, error) {
+	row := q.db.QueryRow(ctx, getPendingActionByID, id)
+	var i PendingAction
+	err := row.Scan(
+		&i.ID,
+		&i.ApplicationID,
+		&i.ApprovalLevel,
+		&i.UserType,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getPendingActionsByApplicationID = `-- name: GetPendingActionsByApplicationID :one
 SELECT id, application_id, approval_level, user_type, created_at
 FROM pending_actions
