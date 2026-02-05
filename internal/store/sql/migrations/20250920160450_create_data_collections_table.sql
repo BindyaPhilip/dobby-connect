@@ -122,12 +122,6 @@ VALUES (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
          "Access logging and monitoring",
          "Other"
        ]', 'ACTIVE', 'multiple', 3, 'SECURITY_MEASURES'),
-       (gen_random_uuid(), 'Lawful basis on which data is collected', NULL, '[
-         "Carried out with prior consent of parent, guardian or any other person having authority to make decisions for the child",
-         "Necessary to comply with the law",
-         "For research or statistical purposes",
-         "Other"
-       ]', 'ACTIVE', 'multiple', 1, 'CHILDREN'),
        (gen_random_uuid(), 'Reason/Purpose for collecting the Data', NULL, '[
          "Consent",
          "Public Task",
@@ -138,7 +132,7 @@ VALUES (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
          "Parental Consent",
          "Necessary to comply with the law",
          "Other"
-       ]', 'ACTIVE', 'multiple', 2, 'CHILDREN');
+       ]', 'ACTIVE', 'multiple', 1  , 'CHILDREN');
 
 -- +goose StatementEnd
 
