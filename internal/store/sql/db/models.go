@@ -717,6 +717,54 @@ type AuthAccount struct {
 	DisabledMessage sql.NullString `json:"disabledMessage"`
 }
 
+type AuthPermission struct {
+	ID        uuid.UUID      `json:"id"`
+	Name      string         `json:"name"`
+	Alias     sql.NullString `json:"alias"`
+	CreatedAt time.Time      `json:"createdAt"`
+	UpdatedAt time.Time      `json:"updatedAt"`
+}
+
+type AuthRole struct {
+	ID        uuid.UUID      `json:"id"`
+	Name      string         `json:"name"`
+	Alias     sql.NullString `json:"alias"`
+	CreatedAt time.Time      `json:"createdAt"`
+	UpdatedAt time.Time      `json:"updatedAt"`
+}
+
+type AuthRolePermission struct {
+	RoleID       uuid.UUID `json:"roleId"`
+	PermissionID uuid.UUID `json:"permissionId"`
+	CreatedAt    time.Time `json:"createdAt"`
+	UpdatedAt    time.Time `json:"updatedAt"`
+}
+
+type AuthUser struct {
+	ID             uuid.UUID      `json:"id"`
+	CountryID      uuid.NullUUID  `json:"countryId"`
+	AccountID      uuid.UUID      `json:"accountId"`
+	Realm          string         `json:"realm"`
+	Username       string         `json:"username"`
+	Phone          sql.NullString `json:"phone"`
+	Timezone       string         `json:"timezone"`
+	Actions        pgtype.JSONB   `json:"actions"`
+	EmailVerifyID  uuid.NullUUID  `json:"emailVerifyId"`
+	PhoneVerifyID  uuid.NullUUID  `json:"phoneVerifyId"`
+	PersonID       uuid.NullUUID  `json:"personId"`
+	Key            []byte         `json:"key"`
+	Avatar         sql.NullString `json:"avatar"`
+	CreatedAt      time.Time      `json:"createdAt"`
+	UpdatedAt      time.Time      `json:"updatedAt"`
+	ActivatedAt    sql.NullTime   `json:"activatedAt"`
+	KeySetAt       sql.NullTime   `json:"keySetAt"`
+	DisabledAt     sql.NullTime   `json:"disabledAt"`
+	BlockedAt      sql.NullTime   `json:"blockedAt"`
+	BlockedUntil   sql.NullTime   `json:"blockedUntil"`
+	BlockedMessage sql.NullString `json:"blockedMessage"`
+	ArchivedAt     sql.NullTime   `json:"archivedAt"`
+}
+
 type AuthUserProfile struct {
 	ID         uuid.UUID      `json:"id"`
 	UserID     uuid.UUID      `json:"userId"`
