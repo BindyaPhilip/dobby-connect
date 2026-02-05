@@ -417,6 +417,25 @@ func (q *Queries) ListTasks(ctx context.Context, arg ListTasksParams) ([]ListTas
 	return items, nil
 }
 
+const updateApplicationTask = `-- name: UpdateApplicationTask :exec
+UPDATE application_task_queue
+SET from_user_id     = $2,
+    to_user_id = $3,
+    updated_at = now()
+WHERE id = $1
+`
+
+type UpdateApplicationTaskParams struct {
+	ID         uuid.UUID     `json:"id"`
+	FromUserID uuid.NullUUID `json:"fromUserId"`
+	ToUserID   uuid.NullUUID `json:"toUserId"`
+}
+
+func (q *Queries) UpdateApplicationTask(ctx context.Context, arg UpdateApplicationTaskParams) error {
+	_, err := q.db.Exec(ctx, updateApplicationTask, arg.ID, arg.FromUserID, arg.ToUserID)
+	return err
+}
+
 const updateTaskAndRelease = `-- name: UpdateTaskAndRelease :exec
 UPDATE application_task_queue
 SET status     = $2,
