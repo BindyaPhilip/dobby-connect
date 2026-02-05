@@ -48,6 +48,8 @@ type ApplicationQueueServiceImpl interface {
 	RespondQueryAnonymous(ctx context.Context, request QueryResponseRequest) (string, pkgError.Error)
 	GetPendingTasks(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetTasks(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+
+	ReAssignApplication(ctx context.Context, request ReAssignmentRequest) (*TaskResponse, pkgError.Error)
 }
 
 func NewApplicationQueueServiceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) ApplicationQueueServiceImpl {
@@ -204,88 +206,6 @@ func (s service) GetPendingTasks(ctx context.Context, request httpRequests.Paged
 
 	return pagination, nil
 }
-
-//func (s service) GetAssignedTasks(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
-//	pagination := httpRequests.Pagination{}
-//
-//	limit := request.Limit
-//	page := request.Page
-//	if page < 1 {
-//		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
-//	}
-//
-//	if limit < 1 {
-//		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
-//	}
-//
-//	pagination.Page = int(page)
-//	pagination.Limit = int(limit)
-//
-//	startDate_ := request.StartDate
-//	endDate_ := request.EndDate
-//
-//	var startDate, endDate time.Time
-//	if startDate_ != "" {
-//		startDate = utils.StringToTime(startDate_)
-//	}
-//
-//	if endDate_ != "" {
-//		endDate = utils.StringToTime(endDate_)
-//	}
-//
-//	count, err := s.db.CountPendingActions(ctx, db.CountPendingActionsParams{
-//		HasSearch:          request.Search != "",
-//		Search:             request.Search,
-//		HasStatus:          request.Status != "",
-//		Status:             request.Status,
-//		HasApplicationType: request.ApplicationType != "",
-//		ApplicationType:    db.ApplicationType(request.ApplicationType),
-//		StartDate:          startDate,
-//		EndDate:            endDate,
-//	})
-//
-//	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
-//	pagination.TotalRows = count
-//
-//	data, err := s.db.ListAssignedTasks(ctx, db.ListAssignedTasksParams{
-//		HasSearch:          request.Search != "",
-//		Search:             request.Search,
-//		HasStatus:          request.Status != "",
-//		Status:             request.Status,
-//		HasApplicationType: request.ApplicationType != "",
-//		ApplicationType:    db.ApplicationType(request.ApplicationType),
-//		StartDate:          startDate,
-//		EndDate:            endDate,
-//		Limit:              limit,
-//		Offset:             (page - 1) * limit,
-//	})
-//
-//	if err != nil {
-//		return pagination, pkgError.SQLError[any](err, nil)
-//	}
-//
-//	res := make([]TaskResponse, 0)
-//
-//	for _, c := range data {
-//		res = append(res, TaskResponse{
-//			ID:c.ID,
-//			TaskID         uuid.UUID `json:"taskId"`
-//			ApplicationID  uuid.UUID `json:"applicationId"`
-//			TrackingNumber string    `json:"trackingNumber"`
-//			ApprovalLevel  int64     `json:"approvalLevel"`
-//			FromUserID     uuid.UUID `json:"fromUserId"`
-//			UserID         uuid.UUID `json:"userId"`
-//			Type           string    `json:"type"`
-//			Status         string    `json:"status"`
-//			CreatedAt      string    `json:"createdAt"`
-//			UpdatedAt      string    `json:"updatedAt"`
-//		})
-//	}
-//
-//	pagination.Rows = res
-//
-//	return pagination, nil
-//}
 
 func (s service) GetDecision(ctx context.Context, request httpRequests.PagedRequest) (Decision, pkgError.Error) {
 	trackingNumber := request.TrackingNumber
@@ -2794,4 +2714,68 @@ func (s service) approveAudit(ctx context.Context, qtx *db.Queries, user auth.Us
 	}
 
 	return nil
+}
+
+func (s service) ReAssignApplication(ctx context.Context, request ReAssignmentRequest) (*TaskResponse, pkgError.Error) {
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return nil, pkgError.InternalError[any](fmt.Errorf("failed to start transaction"), request)
+	}
+
+	qtx := s.db.WithTx(tx)
+
+	// rollback on error
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+	taskId := utils.StringToUUID(request.TaskId)
+	task, err := qtx.FindApplicationTaskQueueByID(ctx, taskId)
+	if err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+
+	userId := utils.StringToUUID(request.UserId)
+	newTask, err := qtx.CreateApplicationTaskQueue(ctx, db.CreateApplicationTaskQueueParams{
+		FromUserID:    task.ToUserID,
+		ToUserID:      utils.NullUUID(userId),
+		Type:          task.Type,
+		ApprovalLevel: task.ApprovalLevel,
+		Status:        db.ApplicationTaskQueueStatusASSIGNED,
+		ApplicationID: task.ApplicationID,
+	})
+	if err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+
+	err = qtx.UpdateTaskAndRelease(ctx, db.UpdateTaskAndReleaseParams{
+		ID:     taskId,
+		Status: db.ApplicationTaskQueueStatusREASSIGNED,
+	})
+	if err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+
+	app, err := qtx.FindApplicationByID(ctx, newTask.ApplicationID)
+	if err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+	return &TaskResponse{
+		ID:             newTask.ID,
+		TaskID:         newTask.ID,
+		ApplicationID:  newTask.ApplicationID,
+		TrackingNumber: app.TrackingNumber,
+		Type:           string(newTask.Type),
+		ApprovalLevel:  newTask.ApprovalLevel,
+		Status:         string(newTask.Status),
+		UserID:         newTask.ToUserID.UUID,
+		FromUserID:     newTask.FromUserID.UUID,
+		CreatedAt:      newTask.CreatedAt.Format(time.DateTime),
+		UpdatedAt:      newTask.UpdatedAt.Format(time.DateTime),
+	}, nil
 }
