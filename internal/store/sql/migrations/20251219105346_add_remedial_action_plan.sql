@@ -1,5 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
+
 CREATE TABLE remedial_action_plan
 (
     id             UUID PRIMARY KEY         DEFAULT gen_random_uuid(),

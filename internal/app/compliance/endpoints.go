@@ -23,7 +23,6 @@ func InitializeRoutes(router *mux.Router, svc ComplianceServiceImpl, _transport 
 	_transport.Post(group, "/attachments", authorize(httpEncoders.EndpointHandler(svc.SaveAttachments)))
 	_transport.Post(group, "/submit", authorize(httpEncoders.EndpointHandler(svc.SubmitCompliance)))
 
-	_transport.GetWithQuery(group, "/preview", httpEncoders.EndpointHandler(svc.GetPreview))
 	_transport.GetWithQuery(group, "/list", authorize(httpEncoders.EndpointHandler(svc.GetCompliances)))
 	_transport.GetWithQuery(group, "/user", authorize(httpEncoders.EndpointHandler(svc.GetUserCompliances)))
 	_transport.GetWithQuery(group, "", authorize(httpEncoders.EndpointHandler(svc.GetCompliance)))

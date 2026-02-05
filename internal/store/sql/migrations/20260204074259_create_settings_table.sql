@@ -13,12 +13,6 @@ create table if not exists settings
     created_at timestamp   default CURRENT_TIMESTAMP           not null,
     updated_at timestamp   default CURRENT_TIMESTAMP           not null
 );
-
-create trigger tr_updated_at
-    before update
-    on settings
-    for each row
-execute procedure public.moddatetime('updated_at');
 -- +goose StatementEnd
 
 -- +goose Down

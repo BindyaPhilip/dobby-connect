@@ -61,7 +61,6 @@ CREATE TABLE complaint_natures
 );
 
 CREATE INDEX idx_complaints_application_id ON complaints (application_id);
-CREATE INDEX idx_complaints_complaint_type_id ON complaints (complaint_type_id);
 ALTER TABLE complaints
     ADD CONSTRAINT uq_complaints_application_id UNIQUE (application_id);
 
