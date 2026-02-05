@@ -2735,29 +2735,18 @@ func (s service) ReAssignApplication(ctx context.Context, request ReAssignmentRe
 	if err != nil {
 		return nil, pkgError.SQLError[any](err, request)
 	}
-
 	userId := utils.StringToUUID(request.UserId)
-	newTask, err := qtx.CreateApplicationTaskQueue(ctx, db.CreateApplicationTaskQueueParams{
-		FromUserID:    task.ToUserID,
-		ToUserID:      utils.NullUUID(userId),
-		Type:          task.Type,
-		ApprovalLevel: task.ApprovalLevel,
-		Status:        db.ApplicationTaskQueueStatusASSIGNED,
-		ApplicationID: task.ApplicationID,
+
+	err = qtx.UpdateApplicationTask(ctx, db.UpdateApplicationTaskParams{
+		ID:         taskId,
+		ToUserID:   utils.NullUUID(userId),
+		FromUserID: task.ToUserID,
 	})
 	if err != nil {
 		return nil, pkgError.SQLError[any](err, request)
 	}
 
-	err = qtx.UpdateTaskAndRelease(ctx, db.UpdateTaskAndReleaseParams{
-		ID:     taskId,
-		Status: db.ApplicationTaskQueueStatusREASSIGNED,
-	})
-	if err != nil {
-		return nil, pkgError.SQLError[any](err, request)
-	}
-
-	app, err := qtx.FindApplicationByID(ctx, newTask.ApplicationID)
+	app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
 	if err != nil {
 		return nil, pkgError.SQLError[any](err, request)
 	}
@@ -2766,16 +2755,16 @@ func (s service) ReAssignApplication(ctx context.Context, request ReAssignmentRe
 		return nil, pkgError.SQLError[any](err, request)
 	}
 	return &TaskResponse{
-		ID:             newTask.ID,
-		TaskID:         newTask.ID,
-		ApplicationID:  newTask.ApplicationID,
+		ID:             task.ID,
+		TaskID:         task.ID,
+		ApplicationID:  task.ApplicationID,
 		TrackingNumber: app.TrackingNumber,
-		Type:           string(newTask.Type),
-		ApprovalLevel:  newTask.ApprovalLevel,
-		Status:         string(newTask.Status),
-		UserID:         newTask.ToUserID.UUID,
-		FromUserID:     newTask.FromUserID.UUID,
-		CreatedAt:      newTask.CreatedAt.Format(time.DateTime),
-		UpdatedAt:      newTask.UpdatedAt.Format(time.DateTime),
+		Type:           string(task.Type),
+		ApprovalLevel:  task.ApprovalLevel,
+		Status:         string(task.Status),
+		UserID:         task.ToUserID.UUID,
+		FromUserID:     task.FromUserID.UUID,
+		CreatedAt:      task.CreatedAt.Format(time.DateTime),
+		UpdatedAt:      task.UpdatedAt.Format(time.DateTime),
 	}, nil
 }
