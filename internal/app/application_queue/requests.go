@@ -15,6 +15,11 @@ type ManualAssignmentRequest struct {
 	UserId   string `json:"userId"`
 }
 
+type ReAssignmentRequest struct {
+	TaskId string `json:"taskId"`
+	UserId string `json:"userId"`
+}
+
 type FieldData struct {
 	FieldName string `json:"fieldName"`
 	Message   string `json:"message"`
