@@ -28,6 +28,7 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.GetWithQuery(group, "/adequacy-assessment-sections", httpEncoders.EndpointHandler(svc.AdequacyAssessmentSections))
 	_transport.GetWithQuery(group, "/complaint-types", httpEncoders.EndpointHandler(svc.ComplaintTypes))
 	_transport.GetWithQuery(group, "/nature-of-complaints", httpEncoders.EndpointHandler(svc.NatureOfComplaints))
+	_transport.GetWithQuery(group, "/general", httpEncoders.EndpointHandler(svc.GetSettings))
 
 	_transport.Post(group, "/classifications", httpEncoders.EndpointHandler(svc.AddClassifications))
 	_transport.Post(group, "/regulators", httpEncoders.EndpointHandler(svc.AddRegulators))

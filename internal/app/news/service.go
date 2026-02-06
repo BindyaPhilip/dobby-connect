@@ -42,13 +42,13 @@ func (s service) GetCategories(ctx context.Context, request httpRequests.PagedRe
 	if err != nil {
 		return nil, pkgErrors.SQLError[any](err, request)
 	}
-	categories := make([]CategoryResponse, 0)
-	for _, category := range dbCategories {
-		categories = append(categories, CategoryResponse{
+	categories := make([]CategoryResponse, len(dbCategories))
+	for i, category := range dbCategories {
+		categories[i] = CategoryResponse{
 			Id:            category.ID,
 			Name:          category.Name,
 			ArticlesCount: category.ArticlesCount,
-		})
+		}
 	}
 	return categories, nil
 
@@ -92,11 +92,11 @@ func (s service) GetArticles(ctx context.Context, request ArticlePagedRequest) (
 		return pagination, pkgErrors.SQLError[any](err, nil)
 	}
 
-	res := make([]ArticleResponse, 0)
+	res := make([]ArticleResponse, len(data))
 
-	for _, item := range data {
+	for i, item := range data {
 
-		res = append(res, ArticleResponse{
+		res[i] = ArticleResponse{
 			Id:               item.ID,
 			Title:            item.Title,
 			AuthorName:       item.AuthorName.String,
@@ -106,7 +106,7 @@ func (s service) GetArticles(ctx context.Context, request ArticlePagedRequest) (
 			Body:             item.Body,
 			CreatedAt:        item.CreatedAt.Format(time.DateOnly),
 			UpdatedAt:        item.UpdatedAt.Format(time.DateOnly),
-		})
+		}
 	}
 
 	pagination.Rows = res

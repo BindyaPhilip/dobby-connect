@@ -1476,6 +1476,24 @@ type LawsForDataCollection struct {
 	UpdatedAt   time.Time      `json:"updatedAt"`
 }
 
+type MediaCollection struct {
+	ID           uuid.UUID      `json:"id"`
+	Name         string         `json:"name"`
+	Caption      string         `json:"caption"`
+	FeatureImage sql.NullString `json:"featureImage"`
+	CreatedAt    time.Time      `json:"createdAt"`
+	UpdatedAt    time.Time      `json:"updatedAt"`
+}
+
+type MediaFile struct {
+	ID           uuid.UUID     `json:"id"`
+	CollectionID uuid.UUID     `json:"collectionId"`
+	FileName     string        `json:"fileName"`
+	Position     sql.NullInt32 `json:"position"`
+	CreatedAt    time.Time     `json:"createdAt"`
+	UpdatedAt    time.Time     `json:"updatedAt"`
+}
+
 type NatureOfBusiness struct {
 	ID               uuid.UUID `json:"id"`
 	ClassificationID uuid.UUID `json:"classificationId"`

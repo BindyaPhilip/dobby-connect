@@ -138,3 +138,6 @@ type CountryResponse struct {
 	Id   uuid.UUID `json:"id"`
 	Name string    `json:"name"`
 }
+
+type SettingResponse struct {
+}
