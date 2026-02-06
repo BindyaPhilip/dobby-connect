@@ -37,6 +37,7 @@ type ServiceImp interface {
 	BreachTypes(ctx context.Context, request httpRequests.PagedRequest) ([]BreachTypeResponse, pkgErrors.Error)
 	ComplaintTypes(ctx context.Context, request httpRequests.PagedRequest) ([]ComplaintTypeResponse, pkgErrors.Error)
 	NatureOfComplaints(ctx context.Context, request NatureOfComplaintFilter) ([]NatureOfComplaintResponse, pkgErrors.Error)
+	GetSettings(ctx context.Context, request httpRequests.PagedRequest) ([]SettingResponse, pkgErrors.Error)
 
 	DeleteDataToBeCollected(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 	DeleteBreachType(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
@@ -75,6 +76,11 @@ func NewConfigurationsServiceImpl(db *sql.SqlDB, config *config.Config) ServiceI
 type service struct {
 	db     *sql.SqlDB
 	config *config.Config
+}
+
+func (s service) GetSettings(ctx context.Context, request httpRequests.PagedRequest) ([]SettingResponse, pkgErrors.Error) {
+	//TODO implement me
+	panic("implement me")
 }
 
 func (s service) ComplaintTypes(ctx context.Context, request httpRequests.PagedRequest) ([]ComplaintTypeResponse, pkgErrors.Error) {

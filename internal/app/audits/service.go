@@ -85,27 +85,27 @@ func (s service) GetSections(ctx context.Context, request AuditFilter) ([]AuditS
 	if err != nil {
 		return sections, pkgError.SQLError[any](err, request)
 	}
-	for _, section := range dbSections {
+	for si, section := range dbSections {
 		dbRequirements, err := s.db.GetAuditRequirements(ctx, section.ID)
 		if err != nil {
 			return sections, pkgError.SQLError[any](err, request)
 		}
-		requirements := make([]AuditRequirementResponse, 0)
-		for _, requirement := range dbRequirements {
-			requirements = append(requirements, AuditRequirementResponse{
+		requirements := make([]AuditRequirementResponse, len(dbRequirements))
+		for i, requirement := range dbRequirements {
+			requirements[i] = AuditRequirementResponse{
 				ID:          requirement.ID,
 				Description: requirement.Description,
 				Position:    requirement.Position,
-			})
+			}
 		}
 
-		sections = append(sections, AuditSectionResponse{
+		sections[si] = AuditSectionResponse{
 			ID:           section.ID,
 			Description:  section.Description,
 			Position:     section.Position,
 			Scope:        section.Scope,
 			Requirements: requirements,
-		})
+		}
 	}
 	return sections, nil
 }
