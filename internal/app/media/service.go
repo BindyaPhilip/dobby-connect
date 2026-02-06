@@ -49,17 +49,19 @@ func (s service) SaveCollection(ctx context.Context, request CollectionRequest) 
 
 	if request.Id == "" {
 		mediaCollection, err = qtx.CreateMediaCollection(ctx, db.CreateMediaCollectionParams{
-			Name:    request.Name,
-			Caption: request.Caption,
+			Name:         request.Name,
+			Caption:      request.Caption,
+			FeatureImage: request.FeatureImage,
 		})
 		if err != nil {
 			return CollectionResponse{}, pkgErrors.SQLError[any](err, request)
 		}
 	} else {
 		mediaCollection, err = qtx.UpdateMediaCollection(ctx, db.UpdateMediaCollectionParams{
-			ID:      utils.StringToUUID(request.Id),
-			Name:    request.Name,
-			Caption: request.Caption,
+			ID:           utils.StringToUUID(request.Id),
+			Name:         request.Name,
+			Caption:      request.Caption,
+			FeatureImage: request.FeatureImage,
 		})
 		if err != nil {
 			return CollectionResponse{}, pkgErrors.SQLError[any](err, request)
@@ -167,7 +169,7 @@ func (s service) GetCollections(ctx context.Context, request httpRequests.PagedR
 			ID:           item.ID,
 			Name:         item.Name,
 			Caption:      item.Caption,
-			FeatureImage: utils.SQLNullStringToString(item.FeatureImage),
+			FeatureImage: item.FeatureImage,
 			CreatedAt:    item.CreatedAt.Format(time.DateOnly),
 			UpdatedAt:    item.UpdatedAt.Format(time.DateOnly),
 		}

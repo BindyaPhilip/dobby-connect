@@ -5,9 +5,9 @@
 -- name: CreateMediaCollection :one
 INSERT INTO media_collections (
     name,
-    caption
+    caption,feature_image
 ) VALUES (
-             $1, $2
+             $1, $2, $3
          )
 RETURNING *;
 
@@ -22,6 +22,7 @@ UPDATE media_collections
 SET
     name = $2,
     caption = $3,
+    feature_image=$4,
     updated_at = now()
 WHERE id = $1
 RETURNING *;

@@ -1477,12 +1477,12 @@ type LawsForDataCollection struct {
 }
 
 type MediaCollection struct {
-	ID           uuid.UUID      `json:"id"`
-	Name         string         `json:"name"`
-	Caption      string         `json:"caption"`
-	FeatureImage sql.NullString `json:"featureImage"`
-	CreatedAt    time.Time      `json:"createdAt"`
-	UpdatedAt    time.Time      `json:"updatedAt"`
+	ID           uuid.UUID `json:"id"`
+	Name         string    `json:"name"`
+	Caption      string    `json:"caption"`
+	FeatureImage string    `json:"featureImage"`
+	CreatedAt    time.Time `json:"createdAt"`
+	UpdatedAt    time.Time `json:"updatedAt"`
 }
 
 type MediaFile struct {

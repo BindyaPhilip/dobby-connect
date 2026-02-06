@@ -83,23 +83,24 @@ const createMediaCollection = `-- name: CreateMediaCollection :one
 
 INSERT INTO media_collections (
     name,
-    caption
+    caption,feature_image
 ) VALUES (
-             $1, $2
+             $1, $2, $3
          )
 RETURNING id, name, caption, feature_image, created_at, updated_at
 `
 
 type CreateMediaCollectionParams struct {
-	Name    string `json:"name"`
-	Caption string `json:"caption"`
+	Name         string `json:"name"`
+	Caption      string `json:"caption"`
+	FeatureImage string `json:"featureImage"`
 }
 
 // ============================================================
 // MEDIA COLLECTIONS
 // ============================================================
 func (q *Queries) CreateMediaCollection(ctx context.Context, arg CreateMediaCollectionParams) (MediaCollection, error) {
-	row := q.db.QueryRow(ctx, createMediaCollection, arg.Name, arg.Caption)
+	row := q.db.QueryRow(ctx, createMediaCollection, arg.Name, arg.Caption, arg.FeatureImage)
 	var i MediaCollection
 	err := row.Scan(
 		&i.ID,
@@ -273,19 +274,26 @@ UPDATE media_collections
 SET
     name = $2,
     caption = $3,
+    feature_image=$4,
     updated_at = now()
 WHERE id = $1
 RETURNING id, name, caption, feature_image, created_at, updated_at
 `
 
 type UpdateMediaCollectionParams struct {
-	ID      uuid.UUID `json:"id"`
-	Name    string    `json:"name"`
-	Caption string    `json:"caption"`
+	ID           uuid.UUID `json:"id"`
+	Name         string    `json:"name"`
+	Caption      string    `json:"caption"`
+	FeatureImage string    `json:"featureImage"`
 }
 
 func (q *Queries) UpdateMediaCollection(ctx context.Context, arg UpdateMediaCollectionParams) (MediaCollection, error) {
-	row := q.db.QueryRow(ctx, updateMediaCollection, arg.ID, arg.Name, arg.Caption)
+	row := q.db.QueryRow(ctx, updateMediaCollection,
+		arg.ID,
+		arg.Name,
+		arg.Caption,
+		arg.FeatureImage,
+	)
 	var i MediaCollection
 	err := row.Scan(
 		&i.ID,
