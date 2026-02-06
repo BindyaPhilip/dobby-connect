@@ -1283,7 +1283,7 @@ func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user au
 		return pkgError.SQLError[any](fmt.Errorf("unable to update application status: %w", err), request)
 	}
 
-	err = s.notificationClient.Send(context.Background(), external.NotificationPayload{
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateComplianceReviewed,
 		Recipients: []external.Recipient{{
 			Name:  compliance.Name,
@@ -1362,7 +1362,7 @@ func (s service) approveDpia(ctx context.Context, qtx *db.Queries, user auth.Use
 		return pkgError.SQLError[any](fmt.Errorf("unable to update application status: %w", err), request)
 	}
 
-	err = s.notificationClient.Send(context.Background(), external.NotificationPayload{
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateDpiaReviewed,
 		Recipients: []external.Recipient{{
 			Name:  dpia.Name,
