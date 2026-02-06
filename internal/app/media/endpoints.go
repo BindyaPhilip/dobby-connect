@@ -13,10 +13,9 @@ import (
 func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) http.Handler {
 	group := router.PathPrefix("/media").Subrouter()
 
-	_transport.Post(group, "/collections", httpEncoders.EndpointHandler(svc.SaveCollection))
-	_transport.Delete(group, "/collections/{query}", httpEncoders.EndpointHandler(svc.GetCollections))
-	_transport.GetWithQuery(group, "/collections/{query}", httpEncoders.EndpointHandler(svc.DeleteCollection))
-
+	_transport.Post(group, "/collections", authorize(httpEncoders.EndpointHandler(svc.SaveCollection)))
+	_transport.Delete(group, "/collections/{query}", authorize(httpEncoders.EndpointHandler(svc.DeleteCollection)))
+	_transport.GetWithQuery(group, "/collections/{query}", httpEncoders.EndpointHandler(svc.GetCollection))
 	_transport.GetWithQuery(group, "/collections", httpEncoders.EndpointHandler[httpRequests.PagedRequest, httpRequests.Pagination](svc.GetCollections))
 	return group
 }
