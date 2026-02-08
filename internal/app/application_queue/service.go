@@ -2611,7 +2611,8 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 			Phone: utils.FormatUgandanNumber(registry.Phone),
 		}},
 		Data: map[string]any{
-			"name": registry.Name,
+			"name":       registry.Name,
+			"trackingNo": app.TrackingNumber,
 		},
 		Attachments: []string{
 			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),

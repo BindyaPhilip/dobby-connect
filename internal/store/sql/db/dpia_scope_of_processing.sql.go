@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
@@ -18,6 +19,7 @@ INSERT INTO dpia_processing_scope_person_data (
     data_collection_id,
     name,
     options,
+    other_data_category,
     created_at,
     updated_at
 ) VALUES (
@@ -25,6 +27,7 @@ INSERT INTO dpia_processing_scope_person_data (
              $2,
              $3,
              $4,
+          $5,
              now(),
              now()
          )
@@ -33,21 +36,15 @@ ON CONFLICT (dpia_id, data_collection_id) DO UPDATE
         name = EXCLUDED.name,
         options = EXCLUDED.options,
         updated_at = now()
-RETURNING
-    id,
-    dpia_id,
-    data_collection_id,
-    name,
-    options,
-    created_at,
-    updated_at
+RETURNING id, dpia_id, data_collection_id, name, options, other_data_category, created_at, updated_at
 `
 
 type CreateDpiaProcessingScopePersonDataParams struct {
-	DpiaID           uuid.UUID    `json:"dpiaId"`
-	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
-	Name             string       `json:"name"`
-	Options          pgtype.JSONB `json:"options"`
+	DpiaID            uuid.UUID      `json:"dpiaId"`
+	DataCollectionID  uuid.UUID      `json:"dataCollectionId"`
+	Name              string         `json:"name"`
+	Options           pgtype.JSONB   `json:"options"`
+	OtherDataCategory sql.NullString `json:"otherDataCategory"`
 }
 
 func (q *Queries) CreateDpiaProcessingScopePersonData(ctx context.Context, arg CreateDpiaProcessingScopePersonDataParams) (DpiaProcessingScopePersonDatum, error) {
@@ -56,6 +53,7 @@ func (q *Queries) CreateDpiaProcessingScopePersonData(ctx context.Context, arg C
 		arg.DataCollectionID,
 		arg.Name,
 		arg.Options,
+		arg.OtherDataCategory,
 	)
 	var i DpiaProcessingScopePersonDatum
 	err := row.Scan(
@@ -64,6 +62,7 @@ func (q *Queries) CreateDpiaProcessingScopePersonData(ctx context.Context, arg C
 		&i.DataCollectionID,
 		&i.Name,
 		&i.Options,
+		&i.OtherDataCategory,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -109,14 +108,7 @@ func (q *Queries) GetDpiaProcessingScopeByTrackingNumber(ctx context.Context, tr
 }
 
 const getDpiaProcessingScopePersonDataByDpiaID = `-- name: GetDpiaProcessingScopePersonDataByDpiaID :many
-SELECT
-    id,
-    dpia_id,
-    data_collection_id,
-    name,
-    options,
-    created_at,
-    updated_at
+SELECT id, dpia_id, data_collection_id, name, options, other_data_category, created_at, updated_at
 FROM dpia_processing_scope_person_data
 WHERE dpia_id = $1
 ORDER BY created_at DESC
@@ -137,6 +129,7 @@ func (q *Queries) GetDpiaProcessingScopePersonDataByDpiaID(ctx context.Context, 
 			&i.DataCollectionID,
 			&i.Name,
 			&i.Options,
+			&i.OtherDataCategory,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
