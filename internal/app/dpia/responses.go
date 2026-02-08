@@ -52,7 +52,6 @@ type NatureOfDataProcessingResponse struct {
 	DataSources                      []string  `json:"dataSources"`
 	DataSourcesOtherDescription      string    `json:"dataSourcesOtherDescription"`
 	DataRecipients                   string    `json:"dataRecipients"`
-	DataThirdPartyRecipients         string    `json:"dataThirdPartyRecipients"`
 	DataAutomatedDecisionsProcessing string    `json:"dataAutomatedDecisionsProcessing"`
 	CreatedAt                        string    `json:"createdAt"`
 	UpdatedAt                        string    `json:"updatedAt"`

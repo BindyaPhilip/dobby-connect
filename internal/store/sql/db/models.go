@@ -1274,13 +1274,14 @@ type DpiaProcessingScope struct {
 }
 
 type DpiaProcessingScopePersonDatum struct {
-	ID               uuid.UUID    `json:"id"`
-	DpiaID           uuid.UUID    `json:"dpiaId"`
-	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
-	Name             string       `json:"name"`
-	Options          pgtype.JSONB `json:"options"`
-	CreatedAt        time.Time    `json:"createdAt"`
-	UpdatedAt        time.Time    `json:"updatedAt"`
+	ID                uuid.UUID      `json:"id"`
+	DpiaID            uuid.UUID      `json:"dpiaId"`
+	DataCollectionID  uuid.UUID      `json:"dataCollectionId"`
+	Name              string         `json:"name"`
+	Options           pgtype.JSONB   `json:"options"`
+	OtherDataCategory sql.NullString `json:"otherDataCategory"`
+	CreatedAt         time.Time      `json:"createdAt"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
 }
 
 type DpiaRemedialActionPlan struct {

@@ -151,9 +151,10 @@ func (s service) GetScopeOfProcessing(ctx context.Context, request httpRequests.
 	for _, pd := range dbPersonalData {
 		options, _ := utils.JSONBToStringSlice(pd.Options)
 		personalData = append(personalData, utils.SingleDataCategoryResponse{
-			ItemId:   pd.DataCollectionID,
-			ItemName: pd.Name,
-			Options:  options,
+			ItemId:            pd.DataCollectionID,
+			ItemName:          pd.Name,
+			Options:           options,
+			OtherDataCategory: utils.SQLNullStringToString(pd.OtherDataCategory),
 		})
 	}
 
@@ -517,10 +518,11 @@ func (s service) SaveScopeOfProcessing(ctx context.Context, request ScopeOfProce
 		}
 
 		_, err = qtx.CreateDpiaProcessingScopePersonData(ctx, db.CreateDpiaProcessingScopePersonDataParams{
-			DpiaID:           dpia.ID,
-			DataCollectionID: dataCollection.ID,
-			Name:             dataCollection.Name,
-			Options:          utils.StringSliceToJsonB(item.Options),
+			DpiaID:            dpia.ID,
+			DataCollectionID:  dataCollection.ID,
+			Name:              dataCollection.Name,
+			Options:           utils.StringSliceToJsonB(item.Options),
+			OtherDataCategory: utils.StringToNullString(item.OtherDataCategory),
 		})
 
 		if err != nil {
