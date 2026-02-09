@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/jackc/pgx/v4"
 	"math"
 	"time"
 
@@ -25,9 +26,9 @@ import (
 type RegistryServiceImpl interface {
 	GetRegistry(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetCertificates(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
-	GetEntityCertificateByID(ctx context.Context, request httpRequests.PagedRequest) (CertificateResponse, pkgError.Error)
-	GetEntityCurrentCertificate(ctx context.Context, request httpRequests.PagedRequest) (CertificateResponse, pkgError.Error)
-	GetUserRegistry(ctx context.Context, request httpRequests.PagedRequest) (RegistryResponse, pkgError.Error)
+	GetEntityCertificateByID(ctx context.Context, request httpRequests.PagedRequest) (*CertificateResponse, pkgError.Error)
+	GetEntityCurrentCertificate(ctx context.Context, request httpRequests.PagedRequest) (*CertificateResponse, pkgError.Error)
+	GetUserRegistry(ctx context.Context, request httpRequests.PagedRequest) (*RegistryResponse, pkgError.Error)
 	GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) (utils.SectionsChangesMade, pkgError.Error)
 }
 
@@ -237,13 +238,16 @@ func (s service) GetCertificateByID(ctx context.Context, request httpRequests.Pa
 	}, nil
 }
 
-func (s service) GetEntityCertificateByID(ctx context.Context, request httpRequests.PagedRequest) (CertificateResponse, pkgError.Error) {
+func (s service) GetEntityCertificateByID(ctx context.Context, request httpRequests.PagedRequest) (*CertificateResponse, pkgError.Error) {
 	licenseID := utils.StringToUUID(request.Query.(string))
 	item, err := s.db.GetCertificateByID(ctx, licenseID)
 	if err != nil {
-		return CertificateResponse{}, pkgError.NotFoundError[any](err, "Certificate for this query not found")
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return &CertificateResponse{}, pkgError.NotFoundError[any](err, "Certificate for this query not found")
 	}
-	return CertificateResponse{
+	return &CertificateResponse{
 		ID:                 item.ID,
 		Name:               item.Name,
 		RegistryID:         item.RegistryID,
@@ -259,16 +263,19 @@ func (s service) GetEntityCertificateByID(ctx context.Context, request httpReque
 	}, nil
 }
 
-func (s service) GetEntityCurrentCertificate(ctx context.Context, request httpRequests.PagedRequest) (CertificateResponse, pkgError.Error) {
+func (s service) GetEntityCurrentCertificate(ctx context.Context, request httpRequests.PagedRequest) (*CertificateResponse, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil {
-		return CertificateResponse{}, pkgError.AuthError[any](fmt.Errorf("user not authorized"), "Unauthorized")
+		return nil, pkgError.AuthError[any](fmt.Errorf("user not authorized"), "Unauthorized")
 	}
 	item, err := s.db.GetLastCertificateByUserID(ctx, user.ID())
 	if err != nil {
-		return CertificateResponse{}, pkgError.NotFoundError[any](err, fmt.Sprintf("Certificate for this query not found %s", user.ID().String()))
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return &CertificateResponse{}, pkgError.NotFoundError[any](err, fmt.Sprintf("Certificate for this query not found %s", user.ID().String()))
 	}
-	return CertificateResponse{
+	return &CertificateResponse{
 		ID:                 item.ID,
 		Name:               item.Name,
 		RegistryID:         item.RegistryID,
@@ -286,21 +293,24 @@ func (s service) GetEntityCurrentCertificate(ctx context.Context, request httpRe
 	}, nil
 }
 
-func (s service) GetUserRegistry(ctx context.Context, request httpRequests.PagedRequest) (RegistryResponse, pkgError.Error) {
+func (s service) GetUserRegistry(ctx context.Context, request httpRequests.PagedRequest) (*RegistryResponse, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil {
-		return RegistryResponse{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+		return nil, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
 
 	item, err := s.db.GetRegistryEntityByUserId(ctx, user.ID())
 	if err != nil {
-		return RegistryResponse{}, pkgError.SQLError[any](err, request)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, pkgError.SQLError[any](err, request)
 	}
 	categories, err := utils.JSONBToStringSlice(item.Category)
 	if err != nil {
-		return RegistryResponse{}, pkgError.ValidationError[any](err, nil)
+		return nil, pkgError.ValidationError[any](err, nil)
 	}
-	return RegistryResponse{
+	return &RegistryResponse{
 		ID:                 item.ID,
 		UserID:             item.UserID,
 		RegistrationNumber: item.RegistrationNumber,
