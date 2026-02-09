@@ -308,6 +308,8 @@ func (s service) FilterComplianceRemedialAction(ctx context.Context, userId stri
 			ReportMonth:    item.ReportMonth,
 			ReportYear:     item.ReportYear,
 			Handlers:       item.Handlers,
+			CreatedAt:      item.CreatedAt.Format(time.DateTime),
+			UpdatedAt:      item.UpdatedAt.Format(time.DateTime),
 		})
 	}
 
@@ -406,6 +408,8 @@ func (s service) FilterDpiaRemedialAction(ctx context.Context, userId string, re
 			ProcessingActivityLegalBasis:  item.ProcessingActivityLegalBasis,
 			SecondaryProcessingLegalBasis: item.SecondaryProcessingLegalBasis,
 			Handlers:                      item.Handlers,
+			CreatedAt:                     item.CreatedAt.Format(time.DateTime),
+			UpdatedAt:                     item.UpdatedAt.Format(time.DateTime),
 		})
 	}
 
@@ -498,6 +502,78 @@ func (s service) SubmitRemedialActionPlan(ctx context.Context, request SubmitRem
 }
 
 func (s service) GetRemedialActionPlans(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
-	//TODO implement me
-	panic("implement me")
+	pagination := httpRequests.Pagination{}
+
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
+	}
+
+	if limit < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
+	}
+
+	pagination.Page = int(page)
+	pagination.Limit = int(limit)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.ListRemedialActionPlansCount(ctx, db.ListRemedialActionPlansCountParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		StartDate: startDate,
+		EndDate:   endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListRemedialActionPlans(ctx, db.ListRemedialActionPlansParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		StartDate: startDate,
+		EndDate:   endDate,
+		Limit:     limit,
+		Offset:    (page - 1) * limit,
+	})
+
+	if err != nil {
+		return pagination, pkgError.SQLError[any](err, nil)
+	}
+
+	res := make([]RemedialActionPlanRowResponse, 0)
+
+	for _, item := range data {
+		res = append(res, RemedialActionPlanRowResponse{
+			ID:                item.ID,
+			TrackingNumber:    item.TrackingNumber,
+			ApplicationStatus: item.ApplicationStatus,
+			ApplicationID:     item.ApplicationID,
+			ApplicationType:   item.ApplicationType,
+			FileName:          item.FileName,
+			Description:       item.Description,
+			Handlers:          item.Handlers,
+			CreatedAt:         item.CreatedAt.Format(time.DateTime),
+			UpdatedAt:         item.UpdatedAt.Format(time.DateTime),
+		})
+	}
+
+	pagination.Rows = res
+
+	return pagination, nil
 }

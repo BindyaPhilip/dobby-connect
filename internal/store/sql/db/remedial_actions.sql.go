@@ -80,7 +80,10 @@ SELECT crap.id                                      AS id,
        comp.report_month,
        comp.report_year,
        get_application_handlers(rap.application_id) AS handlers,
-       a.tracking_number
+       a.tracking_number,
+       a.status                                        application_status,
+       crap.created_at,
+       crap.updated_at
 FROM compliance_remedial_action_plan crap
          JOIN remedial_action_plan rap ON crap.remedial_action_plan_id = rap.id
          JOIN compliance comp ON comp.id = crap.compliance_id
@@ -128,19 +131,22 @@ type ListComplianceRemedialActionPlansParams struct {
 }
 
 type ListComplianceRemedialActionPlansRow struct {
-	ID             uuid.UUID    `json:"id"`
-	ApplicationID  uuid.UUID    `json:"applicationId"`
-	Name           string       `json:"name"`
-	Email          string       `json:"email"`
-	Phone          string       `json:"phone"`
-	FileName       string       `json:"fileName"`
-	Description    string       `json:"description"`
-	ComplianceID   uuid.UUID    `json:"complianceId"`
-	Overview       string       `json:"overview"`
-	ReportMonth    int64        `json:"reportMonth"`
-	ReportYear     string       `json:"reportYear"`
-	Handlers       pgtype.JSONB `json:"handlers"`
-	TrackingNumber string       `json:"trackingNumber"`
+	ID                uuid.UUID    `json:"id"`
+	ApplicationID     uuid.UUID    `json:"applicationId"`
+	Name              string       `json:"name"`
+	Email             string       `json:"email"`
+	Phone             string       `json:"phone"`
+	FileName          string       `json:"fileName"`
+	Description       string       `json:"description"`
+	ComplianceID      uuid.UUID    `json:"complianceId"`
+	Overview          string       `json:"overview"`
+	ReportMonth       int64        `json:"reportMonth"`
+	ReportYear        string       `json:"reportYear"`
+	Handlers          pgtype.JSONB `json:"handlers"`
+	TrackingNumber    string       `json:"trackingNumber"`
+	ApplicationStatus string       `json:"applicationStatus"`
+	CreatedAt         time.Time    `json:"createdAt"`
+	UpdatedAt         time.Time    `json:"updatedAt"`
 }
 
 func (q *Queries) ListComplianceRemedialActionPlans(ctx context.Context, arg ListComplianceRemedialActionPlansParams) ([]ListComplianceRemedialActionPlansRow, error) {
@@ -177,6 +183,9 @@ func (q *Queries) ListComplianceRemedialActionPlans(ctx context.Context, arg Lis
 			&i.ReportYear,
 			&i.Handlers,
 			&i.TrackingNumber,
+			&i.ApplicationStatus,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -264,7 +273,10 @@ SELECT drap.id                                      AS id,
        dpia.processing_activity_legal_basis,
        dpia.secondary_processing_legal_basis,
        get_application_handlers(rap.application_id) AS handlers,
-       a.tracking_number
+       a.tracking_number,
+       a.status                                        application_status,
+       drap.created_at,
+       drap.updated_at
 FROM dpia_remedial_action_plan drap
          JOIN remedial_action_plan rap ON drap.remedial_action_plan_id = rap.id
          JOIN data_protection_impact_assessment dpia ON dpia.id = drap.dpia_id
@@ -328,6 +340,9 @@ type ListDpiaRemedialActionPlansRow struct {
 	SecondaryProcessingLegalBasis string       `json:"secondaryProcessingLegalBasis"`
 	Handlers                      pgtype.JSONB `json:"handlers"`
 	TrackingNumber                string       `json:"trackingNumber"`
+	ApplicationStatus             string       `json:"applicationStatus"`
+	CreatedAt                     time.Time    `json:"createdAt"`
+	UpdatedAt                     time.Time    `json:"updatedAt"`
 }
 
 func (q *Queries) ListDpiaRemedialActionPlans(ctx context.Context, arg ListDpiaRemedialActionPlansParams) ([]ListDpiaRemedialActionPlansRow, error) {
@@ -367,6 +382,9 @@ func (q *Queries) ListDpiaRemedialActionPlans(ctx context.Context, arg ListDpiaR
 			&i.SecondaryProcessingLegalBasis,
 			&i.Handlers,
 			&i.TrackingNumber,
+			&i.ApplicationStatus,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -438,6 +456,163 @@ func (q *Queries) ListDpiaRemedialActionPlansCount(ctx context.Context, arg List
 	return total, err
 }
 
+const listRemedialActionPlans = `-- name: ListRemedialActionPlans :many
+SELECT rap.id                                       AS id,
+       rap.application_id,
+       a.status                                     as application_status,
+       a.type                                       as application_type,
+       r.name,
+       r.email,
+       r.phone,
+       rap.file_name,
+       rap.description,
+       get_application_handlers(rap.application_id) AS handlers,
+       a.tracking_number,
+       rap.created_at,
+       rap.updated_at
+FROM remedial_action_plan rap
+         JOIN registry r ON r.id = rap.registry_id
+         JOIN applications a ON a.id = rap.application_id
+WHERE (NOT COALESCE($3::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               r.name,
+               a.tracking_number,
+               a.type,
+               a.status
+       ) ILIKE '%' || $4::text || '%'
+    )
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         a.status = $6
+         ))
+    )
+
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR rap.created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR rap.created_at <= $8::timestamp)
+ORDER BY rap.created_at DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListRemedialActionPlansParams struct {
+	Limit     int32     `json:"limit"`
+	Offset    int32     `json:"offset"`
+	HasSearch bool      `json:"hasSearch"`
+	Search    string    `json:"search"`
+	HasStatus bool      `json:"hasStatus"`
+	Status    string    `json:"status"`
+	StartDate time.Time `json:"startDate"`
+	EndDate   time.Time `json:"endDate"`
+}
+
+type ListRemedialActionPlansRow struct {
+	ID                uuid.UUID       `json:"id"`
+	ApplicationID     uuid.UUID       `json:"applicationId"`
+	ApplicationStatus string          `json:"applicationStatus"`
+	ApplicationType   ApplicationType `json:"applicationType"`
+	Name              string          `json:"name"`
+	Email             string          `json:"email"`
+	Phone             string          `json:"phone"`
+	FileName          string          `json:"fileName"`
+	Description       string          `json:"description"`
+	Handlers          pgtype.JSONB    `json:"handlers"`
+	TrackingNumber    string          `json:"trackingNumber"`
+	CreatedAt         time.Time       `json:"createdAt"`
+	UpdatedAt         time.Time       `json:"updatedAt"`
+}
+
+func (q *Queries) ListRemedialActionPlans(ctx context.Context, arg ListRemedialActionPlansParams) ([]ListRemedialActionPlansRow, error) {
+	rows, err := q.db.Query(ctx, listRemedialActionPlans,
+		arg.Limit,
+		arg.Offset,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRemedialActionPlansRow
+	for rows.Next() {
+		var i ListRemedialActionPlansRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.ApplicationStatus,
+			&i.ApplicationType,
+			&i.Name,
+			&i.Email,
+			&i.Phone,
+			&i.FileName,
+			&i.Description,
+			&i.Handlers,
+			&i.TrackingNumber,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRemedialActionPlansCount = `-- name: ListRemedialActionPlansCount :one
+SELECT COUNT(*) AS total
+FROM remedial_action_plan rap
+         JOIN registry r ON r.id = rap.registry_id
+         JOIN applications a ON a.id = rap.application_id
+WHERE (NOT COALESCE($1::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               r.name,
+               a.tracking_number,
+               a.type,
+               a.status
+       ) ILIKE '%' || $2::text || '%'
+    )
+  AND (
+    (NOT COALESCE($3::boolean, false)
+        OR (
+         a.status = $4
+         ))
+    )
+
+  AND ($5::timestamp = '0001-01-01 00:00:00' OR rap.created_at >= $5::timestamp)
+  AND ($6::timestamp = '0001-01-01 00:00:00' OR rap.created_at <= $6::timestamp)
+`
+
+type ListRemedialActionPlansCountParams struct {
+	HasSearch bool      `json:"hasSearch"`
+	Search    string    `json:"search"`
+	HasStatus bool      `json:"hasStatus"`
+	Status    string    `json:"status"`
+	StartDate time.Time `json:"startDate"`
+	EndDate   time.Time `json:"endDate"`
+}
+
+func (q *Queries) ListRemedialActionPlansCount(ctx context.Context, arg ListRemedialActionPlansCountParams) (int64, error) {
+	row := q.db.QueryRow(ctx, listRemedialActionPlansCount,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
+}
+
 const updateRemedialActionPlanFileName = `-- name: UpdateRemedialActionPlanFileName :one
 UPDATE remedial_action_plan
 SET file_name  = $2,
@@ -498,10 +673,10 @@ func (q *Queries) UpsertComplianceRemedialActionPlan(ctx context.Context, arg Up
 
 const upsertDpiaRemedialActionPlan = `-- name: UpsertDpiaRemedialActionPlan :one
 INSERT INTO dpia_remedial_action_plan (remedial_action_plan_id, dpia_id, created_at,
-                                             updated_at)
+                                       updated_at)
 VALUES ($1, $2, now(), now())
 ON CONFLICT (remedial_action_plan_id, dpia_id) DO UPDATE
-    SET dpia_id           = EXCLUDED.dpia_id,
+    SET dpia_id                 = EXCLUDED.dpia_id,
         remedial_action_plan_id = EXCLUDED.remedial_action_plan_id,
         updated_at              = now()
 RETURNING id, remedial_action_plan_id, dpia_id, created_at, updated_at
@@ -526,7 +701,7 @@ func (q *Queries) UpsertDpiaRemedialActionPlan(ctx context.Context, arg UpsertDp
 }
 
 const upsertRemedialActionPlan = `-- name: UpsertRemedialActionPlan :one
-INSERT INTO remedial_action_plan (application_id,registry_id, application_type, file_name, description, created_at,
+INSERT INTO remedial_action_plan (application_id, registry_id, application_type, file_name, description, created_at,
                                   updated_at)
 VALUES ($1, $2, $3, $4, $5, now(), now())
 ON CONFLICT (application_id) DO UPDATE
