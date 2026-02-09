@@ -14,8 +14,8 @@ type RemedialActionPlanResponse struct {
 	Description       string             `json:"description"`
 	TrackingNumber    string             `json:"trackingNumber"`
 	ApplicationStatus string             `json:"applicationStatus"`
-	CreatedAt         string             `json:"CreatedAt"`
-	UpdatedAt         string             `json:"UpdatedAt"`
+	CreatedAt         string             `json:"createdAt"`
+	UpdatedAt         string             `json:"updatedAt"`
 }
 
 type RemedialActionPlanRowResponse struct {
@@ -30,8 +30,8 @@ type RemedialActionPlanRowResponse struct {
 	ReportMonth       int64              `json:"reportMonth"`
 	ReportYear        string             `json:"reportYear"`
 	Handlers          pgtype.JSONB       `json:"handlers"`
-	CreatedAt         string             `json:"CreatedAt"`
-	UpdatedAt         string             `json:"UpdatedAt"`
+	CreatedAt         string             `json:"createdAt"`
+	UpdatedAt         string             `json:"updatedAt"`
 }
 
 type ComplianceRemedialPlanRowResponse struct {
@@ -48,8 +48,8 @@ type ComplianceRemedialPlanRowResponse struct {
 	ReportMonth    int64        `json:"reportMonth"`
 	ReportYear     string       `json:"reportYear"`
 	Handlers       pgtype.JSONB `json:"handlers"`
-	CreatedAt      string       `json:"CreatedAt"`
-	UpdatedAt      string       `json:"UpdatedAt"`
+	CreatedAt      string       `json:"createdAt"`
+	UpdatedAt      string       `json:"updatedAt"`
 }
 type DpiaRemedialPlanRowResponse struct {
 	ID                            uuid.UUID    `json:"id"`
@@ -68,6 +68,6 @@ type DpiaRemedialPlanRowResponse struct {
 	ProcessingActivityLegalBasis  string       `json:"processingActivityLegalBasis"`
 	SecondaryProcessingLegalBasis string       `json:"secondaryProcessingLegalBasis"`
 	Handlers                      pgtype.JSONB `json:"handlers"`
-	CreatedAt                     string       `json:"CreatedAt"`
-	UpdatedAt                     string       `json:"UpdatedAt"`
+	CreatedAt                     string       `json:"createdAt"`
+	UpdatedAt                     string       `json:"updatedAt"`
 }
