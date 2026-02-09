@@ -135,6 +135,7 @@ CREATE TABLE breach_data_collections (
                                              ON DELETE RESTRICT ON UPDATE CASCADE,
                                          name VARCHAR(255) NOT NULL,
                                          options JSONB NOT NULL,
+                                         other_data_category TEXT,
                                          created_at TIMESTAMPTZ DEFAULT now() NOT NULL,
                                          updated_at TIMESTAMPTZ DEFAULT now() NOT NULL,
                                          UNIQUE (breach_id, data_collection_id)

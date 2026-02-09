@@ -223,10 +223,11 @@ func (s service) SaveBreachDetailsAndSubjects(ctx context.Context, request Breac
 			return "", pkgError.ValidationError[any](fmt.Errorf("invalid data collection scope: %s", dataCollection.Scope), request)
 		}
 		err = qtx.CreateBreachDataCollection(ctx, db.CreateBreachDataCollectionParams{
-			BreachID:         breach.ID,
-			DataCollectionID: dataCollection.ID,
-			Name:             dataCollection.Name,
-			Options:          utils.StringSliceToJsonB(item.Options),
+			BreachID:          breach.ID,
+			DataCollectionID:  dataCollection.ID,
+			Name:              dataCollection.Name,
+			Options:           utils.StringSliceToJsonB(item.Options),
+			OtherDataCategory: utils.StringToNullString(item.OtherDataCategory),
 		})
 		if err != nil {
 			return "", pkgError.SQLError[any](fmt.Errorf("failed to save personal data affected at position %d: %s:%w", position, dataCollection.Name, err), request)
@@ -272,9 +273,10 @@ func (s service) GetBreachDetailsAndSubjects(ctx context.Context, request httpRe
 			return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to parse personal data options"), request)
 		}
 		personalData = append(personalData, utils.SingleDataCategoryResponse{
-			ItemId:   pd.DataCollectionID,
-			ItemName: pd.Name,
-			Options:  options,
+			ItemId:            pd.DataCollectionID,
+			ItemName:          pd.Name,
+			Options:           options,
+			OtherDataCategory: utils.SQLNullStringToString(pd.OtherDataCategory),
 		})
 	}
 
