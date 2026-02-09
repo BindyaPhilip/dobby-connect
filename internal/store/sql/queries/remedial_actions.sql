@@ -1,5 +1,5 @@
 -- name: UpsertRemedialActionPlan :one
-INSERT INTO remedial_action_plan (application_id,registry_id, application_type, file_name, description, created_at,
+INSERT INTO remedial_action_plan (application_id, registry_id, application_type, file_name, description, created_at,
                                   updated_at)
 VALUES ($1, $2, $3, $4, $5, now(), now())
 ON CONFLICT (application_id) DO UPDATE
@@ -22,10 +22,10 @@ RETURNING *;
 
 -- name: UpsertDpiaRemedialActionPlan :one
 INSERT INTO dpia_remedial_action_plan (remedial_action_plan_id, dpia_id, created_at,
-                                             updated_at)
+                                       updated_at)
 VALUES ($1, $2, now(), now())
 ON CONFLICT (remedial_action_plan_id, dpia_id) DO UPDATE
-    SET dpia_id           = EXCLUDED.dpia_id,
+    SET dpia_id                 = EXCLUDED.dpia_id,
         remedial_action_plan_id = EXCLUDED.remedial_action_plan_id,
         updated_at              = now()
 RETURNING *;
@@ -63,7 +63,10 @@ SELECT crap.id                                      AS id,
        comp.report_month,
        comp.report_year,
        get_application_handlers(rap.application_id) AS handlers,
-       a.tracking_number
+       a.tracking_number,
+       a.status                                        application_status,
+       crap.created_at,
+       crap.updated_at
 FROM compliance_remedial_action_plan crap
          JOIN remedial_action_plan rap ON crap.remedial_action_plan_id = rap.id
          JOIN compliance comp ON comp.id = crap.compliance_id
@@ -152,7 +155,10 @@ SELECT drap.id                                      AS id,
        dpia.processing_activity_legal_basis,
        dpia.secondary_processing_legal_basis,
        get_application_handlers(rap.application_id) AS handlers,
-       a.tracking_number
+       a.tracking_number,
+       a.status                                        application_status,
+       drap.created_at,
+       drap.updated_at
 FROM dpia_remedial_action_plan drap
          JOIN remedial_action_plan rap ON drap.remedial_action_plan_id = rap.id
          JOIN data_protection_impact_assessment dpia ON dpia.id = drap.dpia_id
@@ -216,3 +222,66 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
 
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR drap.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR drap.created_at <= @end_date::timestamp);
+
+
+-- name: ListRemedialActionPlans :many
+SELECT rap.id                                       AS id,
+       rap.application_id,
+       a.status                                     as application_status,
+       a.type                                       as application_type,
+       r.name,
+       r.email,
+       r.phone,
+       rap.file_name,
+       rap.description,
+       get_application_handlers(rap.application_id) AS handlers,
+       a.tracking_number,
+       rap.created_at,
+       rap.updated_at
+FROM remedial_action_plan rap
+         JOIN registry r ON r.id = rap.registry_id
+         JOIN applications a ON a.id = rap.application_id
+WHERE (NOT COALESCE(@has_search::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               r.name,
+               a.tracking_number,
+               a.type,
+               a.status
+       ) ILIKE '%' || @search::text || '%'
+    )
+  AND (
+    (NOT COALESCE(@has_status::boolean, false)
+        OR (
+         a.status = @status
+         ))
+    )
+
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR rap.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR rap.created_at <= @end_date::timestamp)
+ORDER BY rap.created_at DESC
+LIMIT $1 OFFSET $2;
+
+-- name: ListRemedialActionPlansCount :one
+SELECT COUNT(*) AS total
+FROM remedial_action_plan rap
+         JOIN registry r ON r.id = rap.registry_id
+         JOIN applications a ON a.id = rap.application_id
+WHERE (NOT COALESCE(@has_search::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               r.name,
+               a.tracking_number,
+               a.type,
+               a.status
+       ) ILIKE '%' || @search::text || '%'
+    )
+  AND (
+    (NOT COALESCE(@has_status::boolean, false)
+        OR (
+         a.status = @status
+         ))
+    )
+
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR rap.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR rap.created_at <= @end_date::timestamp);

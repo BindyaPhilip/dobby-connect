@@ -18,6 +18,22 @@ type RemedialActionPlanResponse struct {
 	UpdatedAt         string             `json:"UpdatedAt"`
 }
 
+type RemedialActionPlanRowResponse struct {
+	ID                uuid.UUID          `json:"id"`
+	TrackingNumber    string             `json:"trackingNumber"`
+	ApplicationStatus string             `json:"applicationStatus"`
+	ApplicationID     uuid.UUID          `json:"applicationId"`
+	ApplicationType   db.ApplicationType `json:"applicationType"`
+	FileName          string             `json:"fileName"`
+	Description       string             `json:"description"`
+	Overview          string             `json:"overview"`
+	ReportMonth       int64              `json:"reportMonth"`
+	ReportYear        string             `json:"reportYear"`
+	Handlers          pgtype.JSONB       `json:"handlers"`
+	CreatedAt         string             `json:"CreatedAt"`
+	UpdatedAt         string             `json:"UpdatedAt"`
+}
+
 type ComplianceRemedialPlanRowResponse struct {
 	ID             uuid.UUID    `json:"id"`
 	TrackingNumber string       `json:"trackingNumber"`
@@ -32,6 +48,8 @@ type ComplianceRemedialPlanRowResponse struct {
 	ReportMonth    int64        `json:"reportMonth"`
 	ReportYear     string       `json:"reportYear"`
 	Handlers       pgtype.JSONB `json:"handlers"`
+	CreatedAt      string       `json:"CreatedAt"`
+	UpdatedAt      string       `json:"UpdatedAt"`
 }
 type DpiaRemedialPlanRowResponse struct {
 	ID                            uuid.UUID    `json:"id"`
@@ -50,4 +68,6 @@ type DpiaRemedialPlanRowResponse struct {
 	ProcessingActivityLegalBasis  string       `json:"processingActivityLegalBasis"`
 	SecondaryProcessingLegalBasis string       `json:"secondaryProcessingLegalBasis"`
 	Handlers                      pgtype.JSONB `json:"handlers"`
+	CreatedAt                     string       `json:"CreatedAt"`
+	UpdatedAt                     string       `json:"UpdatedAt"`
 }
