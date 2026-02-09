@@ -808,13 +808,14 @@ type BreachConsequenceType struct {
 }
 
 type BreachDataCollection struct {
-	ID               uuid.UUID    `json:"id"`
-	BreachID         uuid.UUID    `json:"breachId"`
-	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
-	Name             string       `json:"name"`
-	Options          pgtype.JSONB `json:"options"`
-	CreatedAt        time.Time    `json:"createdAt"`
-	UpdatedAt        time.Time    `json:"updatedAt"`
+	ID                uuid.UUID      `json:"id"`
+	BreachID          uuid.UUID      `json:"breachId"`
+	DataCollectionID  uuid.UUID      `json:"dataCollectionId"`
+	Name              string         `json:"name"`
+	Options           pgtype.JSONB   `json:"options"`
+	OtherDataCategory sql.NullString `json:"otherDataCategory"`
+	CreatedAt         time.Time      `json:"createdAt"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
 }
 
 type BreachDetail struct {
