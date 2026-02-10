@@ -922,7 +922,7 @@ func (s service) changeMadeToJson(request utils.ChangeMade) pgtype.JSONB {
 	}
 	return utils.ByteArrayToJsonB(marshaled)
 }
-func (s service) SaveRegistrationChanges(ctx context.Context, qtx *db.Queries, registryId uuid.UUID, oldRegistration db.GetRegistrationByApplicationIDRow, registration db.Registration, changes []db.CreateChangesMadeBatchParams) {
+func (s service) SaveRegistrationChanges(ctx context.Context, qtx *db.Queries, registryId uuid.UUID, oldRegistration db.GetRegistrationByApplicationIDRow, registration db.Registration, changes []db.CreateChangesMadeBatchParams) []db.CreateChangesMadeBatchParams {
 
 	if oldRegistration.Type != registration.Type {
 		changes = append(changes, db.CreateChangesMadeBatchParams{
@@ -1047,7 +1047,6 @@ func (s service) SaveRegistrationChanges(ctx context.Context, qtx *db.Queries, r
 				OldValue: oldRegistration.StreetAddress,
 				NewValue: registration.StreetAddress,
 			})})
-		fmt.Println("Changed street")
 	}
 	if oldRegistration.NatureOfBusinessID != registration.NatureOfBusinessID {
 		nobName := ""
@@ -1101,6 +1100,7 @@ func (s service) SaveRegistrationChanges(ctx context.Context, qtx *db.Queries, r
 				NewValue: registration.Category,
 			})})
 	}
+	return changes
 }
 func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRegistrationRequest) (string, pkgError.Error) {
 	err := request.Validate()
@@ -1210,7 +1210,7 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
-		s.SaveRegistrationChanges(ctx, qtx, lastCertificate.RegistryID, oldRegistration, registration, changes)
+		changes = s.SaveRegistrationChanges(ctx, qtx, lastCertificate.RegistryID, oldRegistration, registration, changes)
 
 		oldIndividual, err := qtx.FindIndividualByRegistrationId(ctx, oldRegistration.ID)
 		if err != nil {
@@ -1526,7 +1526,7 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
-		s.SaveRegistrationChanges(ctx, qtx, lastCertificate.RegistryID, oldRegistration, registration, changes)
+		changes = s.SaveRegistrationChanges(ctx, qtx, lastCertificate.RegistryID, oldRegistration, registration, changes)
 
 		oldEntity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, oldRegistration.ID)
 		if err != nil {
