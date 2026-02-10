@@ -1047,6 +1047,7 @@ func (s service) SaveRegistrationChanges(ctx context.Context, qtx *db.Queries, r
 				OldValue: oldRegistration.StreetAddress,
 				NewValue: registration.StreetAddress,
 			})})
+		fmt.Println("Changed street")
 	}
 	if oldRegistration.NatureOfBusinessID != registration.NatureOfBusinessID {
 		nobName := ""
@@ -1265,6 +1266,7 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 				}),
 			})
 		}
+		fmt.Println(changes)
 		batch := qtx.CreateChangesMadeBatch(ctx, changes)
 		var batchErr error
 		batch.Query(func(i int, actions []db.ChangesMade, berr error) {
