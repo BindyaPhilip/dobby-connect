@@ -553,13 +553,9 @@ func (s service) SaveDataCategories(ctx context.Context, request DataCategoryReq
 
 	qtx := s.db.WithTx(tx)
 
-	dataSources, err := json.Marshal(request.DataSources)
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
 	err = qtx.UpdateRegistrationDataSources(ctx, db.UpdateRegistrationDataSourcesParams{
 		ID:               reg.ID,
-		DataSources:      utils.ByteArrayToJsonB(dataSources),
+		DataSources:      utils.StringSliceToJsonB(request.DataSources),
 		OtherDescription: utils.StringToNullString(request.OtherDescription),
 	})
 	if err != nil {
@@ -739,7 +735,11 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 			return "", pkgError.SQLError[any](err, request)
 		}
 
-		oldDpo, err := qtx.GetDPODetailByRegistrationId(ctx, registration.ID)
+		oldRegistration, err := qtx.GetRegistrationByApplicationID(ctx, lastCertificate.ApplicationID)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+		oldDpo, err := qtx.GetDPODetailByRegistrationId(ctx, oldRegistration.ID)
 
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.New("Failed to find old dpo details by registration id (changes)"), request)
@@ -802,8 +802,6 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 				}),
 			})
 		}
-		fmt.Println(oldDpo.YearsOfExperience)
-		fmt.Println(request.YearsOfExperience)
 		if oldDpo.YearsOfExperience != request.YearsOfExperience {
 			changes = append(changes, db.CreateChangesMadeBatchParams{
 				RegistryID:    lastCertificate.RegistryID,
@@ -814,7 +812,7 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 					OldValue: oldDpo.YearsOfExperience,
 					NewValue: request.YearsOfExperience}),
 			})
-			fmt.Println("Years of experince changed")
+			fmt.Println("Years of experience changed")
 		}
 		oldMemberships, err := qtx.ListDPOMembershipsByDPO(ctx, oldDpo.ID)
 
@@ -1027,9 +1025,40 @@ func (s service) SaveRegistrationChanges(ctx context.Context, qtx *db.Queries, r
 				NewValue: registration.IsBanking,
 			})})
 	}
+	if !compareNullUUID(oldRegistration.CountryID, registration.CountryID) {
+		oldCountryName := ""
+		if oldRegistration.CountryID.Valid {
+			oldCountry, _ := qtx.GetAdminUnitByID(ctx, oldRegistration.CountryID.UUID)
+			oldCountryName = oldCountry.Name
+		}
+		countryName := ""
+		if registration.CountryID.Valid {
+			country, _ := qtx.GetAdminUnitByID(ctx, registration.CountryID.UUID)
+			countryName = country.Name
+		}
+
+		changes = append(changes, db.CreateChangesMadeBatchParams{
+			RegistryID:    registryId,
+			ApplicationID: registration.ApplicationID,
+			Section:       "INTRODUCTION",
+			FieldName:     "Country",
+			Changes: s.changeMadeToJson(utils.ChangeMade{
+				OldValue: oldCountryName,
+				NewValue: countryName,
+			})})
+	}
+
 	if !compareNullUUID(oldRegistration.VillageID, registration.VillageID) {
-		oldVillage, _ := qtx.GetAdminUnitByID(ctx, oldRegistration.VillageID.UUID)
-		village, _ := qtx.GetAdminUnitByID(ctx, registration.VillageID.UUID)
+		oldVillageName := ""
+		if oldRegistration.VillageID.Valid {
+			oldVillage, _ := qtx.GetAdminUnitByID(ctx, oldRegistration.VillageID.UUID)
+			oldVillageName = oldVillage.Name
+		}
+		villageName := ""
+		if registration.VillageID.Valid {
+			village, _ := qtx.GetAdminUnitByID(ctx, registration.VillageID.UUID)
+			villageName = village.Name
+		}
 
 		changes = append(changes, db.CreateChangesMadeBatchParams{
 			RegistryID:    registryId,
@@ -1037,8 +1066,8 @@ func (s service) SaveRegistrationChanges(ctx context.Context, qtx *db.Queries, r
 			Section:       "INTRODUCTION",
 			FieldName:     "Village",
 			Changes: s.changeMadeToJson(utils.ChangeMade{
-				OldValue: oldVillage.Name,
-				NewValue: village.Name,
+				OldValue: oldVillageName,
+				NewValue: villageName,
 			})})
 	}
 	if oldRegistration.StreetAddress != registration.StreetAddress {
@@ -1070,11 +1099,11 @@ func (s service) SaveRegistrationChanges(ctx context.Context, qtx *db.Queries, r
 
 	}
 	if !compareNullUUID(oldRegistration.NationalityID, registration.NationalityID) {
-		oldSecondaryNationality := ""
+		oldNationality := ""
 		nationality := ""
 		if oldRegistration.NationalityID.Valid {
 			reg, _ := qtx.GetAdminUnitByID(ctx, oldRegistration.NationalityID.UUID)
-			oldSecondaryNationality = reg.Name
+			oldNationality = reg.Name
 		}
 
 		if registration.NationalityID.Valid {
@@ -1088,7 +1117,7 @@ func (s service) SaveRegistrationChanges(ctx context.Context, qtx *db.Queries, r
 			Section:       "INTRODUCTION",
 			FieldName:     "Nationality",
 			Changes: s.changeMadeToJson(utils.ChangeMade{
-				OldValue: oldSecondaryNationality,
+				OldValue: oldNationality,
 				NewValue: nationality,
 			})})
 	}
@@ -1100,8 +1129,8 @@ func (s service) SaveRegistrationChanges(ctx context.Context, qtx *db.Queries, r
 			Section:       "INTRODUCTION",
 			FieldName:     "Category",
 			Changes: s.changeMadeToJson(utils.ChangeMade{
-				OldValue: oldRegistration.Category,
-				NewValue: registration.Category,
+				OldValue: utils.JSONBToStringSlice(oldRegistration.Category),
+				NewValue: utils.JSONBToStringSlice(registration.Category),
 			})})
 	}
 	return changes
