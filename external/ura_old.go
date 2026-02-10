@@ -214,7 +214,7 @@ func (u *uraClient) GetPRN(ctx context.Context, request PrnRequest) (*GetPRNResp
    </soapenv:Body>
 </soapenv:Envelope>
     `, request.Amount, request.MobileNo, "HFB", request.PaymentMode, request.PaymentType,
-		request.ReferenceNo, "ETAX", u.config.ExternalServices.URAOldConfig.TaxHead, "HFB", request.SRCSystem, u.config.ExternalServices.URAOldConfig.Signature, u.config.ExternalServices.URAOldConfig.Password, u.config.ExternalServices.URAOldConfig.Username))
+		request.ReferenceNo, "ETAX", u.config.ExternalServices.URAOldConfig.TaxHead, "HFB", request.TaxPayerName, u.config.ExternalServices.URAOldConfig.Signature, u.config.ExternalServices.URAOldConfig.Password, u.config.ExternalServices.URAOldConfig.Username))
 
 	client := httpClient.NewHTTPClient(u.logger, "URA")
 	var headers []map[string]string

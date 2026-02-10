@@ -1362,7 +1362,6 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 				}),
 			})
 		}
-		fmt.Println(changes)
 		batch := qtx.CreateChangesMadeBatch(ctx, changes)
 		var batchErr error
 		batch.Query(func(i int, actions []db.ChangesMade, berr error) {
@@ -1647,7 +1646,7 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 				Section:       "INTRODUCTION",
 				FieldName:     "RegistrationNumber",
 				Changes: s.changeMadeToJson(utils.ChangeMade{
-					OldValue: oldEntity.RegistrationNumber,
+					OldValue: utils.SQLNullStringToString(oldEntity.RegistrationNumber),
 					NewValue: request.RegistrationNumber,
 				}),
 			})
