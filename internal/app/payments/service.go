@@ -240,13 +240,19 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 		Status:         "INITIATED",
 		TrackingNumber: request.TrackingNumber,
 	})
+
 	if err != nil {
 		return PaymentResponse{}, pkgErrors.SQLError[PaymentRequest](err, request)
 	}
+
 	if request.PaymentMethod == "CARD" || request.PaymentMethod == "MOBILE_MONEY" {
+		msisdn := request.Msisdn
+		if request.PaymentMethod == "MOBILE_MONEY" {
+			msisdn = utils.FormatUgandanNumber(msisdn)
+		}
 		billio := external.NewBillioService(s.config, s.logger)
 		resp, err := billio.MakeTransactionRequest(ctx, external.TransactionRequuest{
-			CustomerRef:    request.Msisdn,
+			CustomerRef:    msisdn,
 			PaymentRef:     request.Prn,
 			Amount:         request.Amount,
 			TransactionRef: transactionId,
