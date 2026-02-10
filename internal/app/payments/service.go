@@ -229,10 +229,13 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 		return PaymentResponse{}, pkgErrors.SQLError[any](errors.New("Failed to find application"), request)
 	}
 	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
-
+	msisdn := request.Msisdn
+	if request.PaymentMethod == "MOBILE_MONEY" {
+		msisdn = utils.FormatUgandanNumber(msisdn)
+	}
 	payment, err := qtx.CreatePayment(ctx, db.CreatePaymentParams{
 		ApplicationID:  app.ID,
-		Msisdn:         request.Msisdn,
+		Msisdn:         msisdn,
 		Prn:            request.Prn,
 		Amount:         amount,
 		TransactionID:  transactionId,
@@ -246,10 +249,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 	}
 
 	if request.PaymentMethod == "CARD" || request.PaymentMethod == "MOBILE_MONEY" {
-		msisdn := request.Msisdn
-		if request.PaymentMethod == "MOBILE_MONEY" {
-			msisdn = utils.FormatUgandanNumber(msisdn)
-		}
+
 		billio := external.NewBillioService(s.config, s.logger)
 		resp, err := billio.MakeTransactionRequest(ctx, external.TransactionRequuest{
 			CustomerRef:    msisdn,
