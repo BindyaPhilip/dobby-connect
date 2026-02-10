@@ -373,75 +373,97 @@ func calculateYearsSinceExpiry(expiryDate, today time.Time) int {
 	return years
 }
 
-func (s service) createDataCollectionChanges(ctx context.Context,
+func (s service) createDataCollectionChanges(
+	ctx context.Context,
 	registration db.GetRegistrationByTrackingNumberRow,
 	oldRegistration db.GetRegistrationByApplicationIDRow,
-	RegistryId uuid.UUID,
+	registryID uuid.UUID,
 	qtx *db.Queries,
 	section, scope string,
-	changes []db.CreateChangesMadeBatchParams) []db.CreateChangesMadeBatchParams {
+	changes []db.CreateChangesMadeBatchParams,
+) []db.CreateChangesMadeBatchParams {
 
-	oldDataCategories, _ := qtx.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{
+	oldData, err := qtx.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{
 		RegistrationID: oldRegistration.ID,
 		Scope:          scope,
 	})
-
-	oldDataCategoriesMap := make(map[string][]string)
-	for _, oc := range oldDataCategories {
-		oldDataCategoriesMap[oc.Name], _ = utils.JSONBToStringSlice(oc.Options)
+	if err != nil {
+		// log + return current changes or handle
 	}
 
-	newDataCategories, _ := qtx.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{
+	oldMap := make(map[string][]string)
+	for _, item := range oldData {
+		opts, err := utils.JSONBToStringSlice(item.Options)
+		if err != nil {
+			// log error
+			opts = []string{}
+		}
+		oldMap[item.Name] = opts
+	}
+
+	newData, err := qtx.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{
 		RegistrationID: registration.ID,
 		Scope:          scope,
 	})
-
-	newDataCategoriesMap := make(map[string][]string)
-	for _, oc := range newDataCategories {
-		newDataCategoriesMap[oc.Name], _ = utils.JSONBToStringSlice(oc.Options)
+	if err != nil {
+		// log + return current changes
 	}
 
-	// FIX 3: Compare both directions to catch all changes
-	allKeys := make(map[string]bool)
-	for key := range oldDataCategoriesMap {
-		allKeys[key] = true
+	newMap := make(map[string][]string)
+	for _, item := range newData {
+		opts, err := utils.JSONBToStringSlice(item.Options)
+		if err != nil {
+			// log error
+			opts = []string{}
+		}
+		newMap[item.Name] = opts
 	}
-	for key := range newDataCategoriesMap {
-		allKeys[key] = true
+
+	// Union of all keys
+	allKeys := make(map[string]struct{})
+	for k := range oldMap {
+		allKeys[k] = struct{}{}
+	}
+	for k := range newMap {
+		allKeys[k] = struct{}{}
 	}
 
 	for key := range allKeys {
-		oldVal, oldExists := oldDataCategoriesMap[key]
-		newVal, newExists := newDataCategoriesMap[key]
+		oldOpts, oldExists := oldMap[key]
+		newOpts, newExists := newMap[key]
 
-		// If key exists in one but not the other, it's a change
+		if !oldExists {
+			oldOpts = []string{}
+		}
+		if !newExists {
+			newOpts = []string{}
+		}
+
+		changed := false
+
 		if !oldExists || !newExists {
+			changed = true
+		} else if !utils.CompareStringSlices(oldOpts, newOpts) { // or unordered version
+			changed = true
+		}
+
+		if changed {
 			changes = append(changes, db.CreateChangesMadeBatchParams{
-				RegistryID:    RegistryId,
+				RegistryID:    registryID,
 				ApplicationID: registration.ApplicationID,
 				Section:       section,
 				FieldName:     key,
 				Changes: s.changeMadeToJson(utils.ChangeMade{
-					OldValue: oldVal,
-					NewValue: newVal,
-				}),
-			})
-		} else if !utils.CompareStringSlices(oldVal, newVal) {
-			changes = append(changes, db.CreateChangesMadeBatchParams{
-				RegistryID:    RegistryId,
-				ApplicationID: registration.ApplicationID,
-				Section:       section,
-				FieldName:     key,
-				Changes: s.changeMadeToJson(utils.ChangeMade{
-					OldValue: oldVal,
-					NewValue: newVal,
+					OldValue: oldOpts,
+					NewValue: newOpts,
 				}),
 			})
 		}
 	}
-	return changes
 
+	return changes
 }
+
 func (s service) SaveChildrenDataCollection(ctx context.Context, request ChildrenDataCategoryRequest) (string, pkgError.Error) {
 	reg, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
