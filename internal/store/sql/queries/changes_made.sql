@@ -23,3 +23,11 @@ FROM changes_made cm
          JOIN applications a ON cm.application_id = a.id
 WHERE a.tracking_number = $1
 ORDER BY cm.created_at;
+
+-- name: CheckNameChangedByTrackingNumber :one
+SELECT EXISTS(SELECT 1
+              FROM changes_made cm
+                       JOIN applications a ON cm.application_id = a.id
+              WHERE cm.section = 'INTRODUCTION'
+                AND cm.field_name IN ('OrganizationName', 'FirstName', 'LastName')
+                AND a.tracking_number = $1);
