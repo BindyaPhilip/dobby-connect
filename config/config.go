@@ -197,6 +197,14 @@ type ExternalServiceConfig struct {
 		ApiBaseUrl     string `yaml:"apiBaseUrl"`
 	} `yaml:"uraConfig"`
 
+	URAOldConfig struct {
+		BaseURL   string `yaml:"baseURL"`
+		Username  string `yaml:"username"`
+		Password  string `yaml:"password"`
+		Signature string `yaml:"signature"`
+		TaxHead   string `yaml:"taxHead"`
+	} `yaml:"oldUraConfig"`
+
 	NiraConfig struct {
 		BaseURL  string `yaml:"baseURL"`
 		Username string `yaml:"username"`

@@ -23,11 +23,11 @@ import (
 )
 
 type PaymentServiceImpl interface {
-	GeneratePRN(ctx context.Context, request PRNRequest) (external.PrnResponse, pkgErrors.Error)
+	GeneratePRN(ctx context.Context, request PRNRequest) (GeneratePrnResponse, pkgErrors.Error)
 	AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrnRequest) (AlreadyPaidPaymentResponse, pkgErrors.Error)
 	MakePayment(ctx context.Context, request PaymentRequest) (PaymentResponse, pkgErrors.Error)
 	GetPaymentByTransactionID(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
-	GetPaymentPRNDetails(ctx context.Context, request httpRequests.PagedRequest) (external.PrnResponse, pkgErrors.Error)
+	GetPaymentPRNDetails(ctx context.Context, request httpRequests.PagedRequest) (CheckPrnResponse, pkgErrors.Error)
 	ListPayments(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgErrors.Error)
 	GetPaymentByApplicationId(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
 	HandleSuccessfulPayment(ctx context.Context, qtx *db.Queries, app db.Application) error
@@ -35,30 +35,65 @@ type PaymentServiceImpl interface {
 }
 
 type serviceImpl struct {
-	db         *sql.SqlDB
-	config     *config.Config
-	uraService external.URAService
-	logger     *zap.Logger
+	db            *sql.SqlDB
+	config        *config.Config
+	uraService    external.URAService
+	uraOldService external.URA
+	logger        *zap.Logger
 }
 
-func NewPaymentServiceImpl(db *sql.SqlDB, config *config.Config, uraService external.URAService, logger *zap.Logger) PaymentServiceImpl {
+func NewPaymentServiceImpl(db *sql.SqlDB, config *config.Config, uraService external.URAService, uraOldService external.URA, logger *zap.Logger) PaymentServiceImpl {
 	return &serviceImpl{
-		db:         db,
-		config:     config,
-		uraService: uraService,
-		logger:     logger,
+		db:            db,
+		config:        config,
+		uraService:    uraService,
+		uraOldService: uraOldService,
+		logger:        logger,
 	}
 }
 
-func (s *serviceImpl) GetPaymentPRNDetails(ctx context.Context, request httpRequests.PagedRequest) (external.PrnResponse, pkgErrors.Error) {
-	resp, err := s.uraService.GetPrnDetails(ctx, request.Query.(string))
+func (s *serviceImpl) checkPRN(ctx context.Context, prn string) (CheckPrnResponse, error) {
+	//resp, err := s.uraService.GetPrnDetails(ctx, request.Query.(string))
+	//if err != nil {
+	//	return external.PrnResponse{}, pkgErrors.InternalError[any](err, request)
+	//}
+	//return resp, nil
+	resp, err := s.uraOldService.GetPRNStatus(ctx, prn)
 	if err != nil {
-		return external.PrnResponse{}, pkgErrors.InternalError[any](err, request)
+		return CheckPrnResponse{}, err
+	}
+	result := resp.Body.CheckPRNStatusResponse.CheckPRNStatusResult
+	return CheckPrnResponse{
+		Prn:               result.PRN,
+		Amount:            result.AmountPaid,
+		PaymentBank:       result.PaymentBank.Text,
+		Status:            result.StatusCode,
+		Error:             result.StatusDesc,
+		TaxHeadCode:       result.TaxHeadCode,
+		PaymentMode:       result.PaymentMode.Text,
+		MobileNumber:      result.MobileNumber,
+		TaxPayerName:      result.TaxPayerName,
+		TaxPayerEmail:     result.TaxPayerEmail.Text,
+		ReferenceNumber:   result.ReferenceNumber,
+		TaxHeadName:       result.TaxHeadName,
+		Currency:          result.Currency.Text,
+		DatePaid:          result.DatePaid.Text,
+		PaymentExpiryDate: result.PaymentExpiryDate,
+		SearchCode:        result.SearchCode,
+		StationName:       result.StationName,
+		MDAName:           result.MDAName,
+		VillageName:       result.VillageName.Text,
+	}, nil
+}
+func (s *serviceImpl) GetPaymentPRNDetails(ctx context.Context, request httpRequests.PagedRequest) (CheckPrnResponse, pkgErrors.Error) {
+	resp, err := s.checkPRN(ctx, request.Query.(string))
+	if err != nil {
+		return CheckPrnResponse{}, pkgErrors.ValidationError[any](err, request)
 	}
 	return resp, nil
 }
 
-func (s *serviceImpl) GeneratePRN(ctx context.Context, request PRNRequest) (external.PrnResponse, pkgErrors.Error) {
+func (s *serviceImpl) GeneratePRN(ctx context.Context, request PRNRequest) (GeneratePrnResponse, pkgErrors.Error) {
 	prnRequest := external.PrnRequest{}
 	prnRequest.TaxHead = "URSB73"
 	prnRequest.TaxPayerName = request.TaxPayerName
@@ -70,11 +105,16 @@ func (s *serviceImpl) GeneratePRN(ctx context.Context, request PRNRequest) (exte
 	prnRequest.SRCSystem = "URSB"
 	prnRequest.PaymentType = "DT"
 	prnRequest.Amount = strconv.FormatFloat(request.Amount, 'f', 0, 64)
-	prnResponse, err := s.uraService.GeneratePRN(ctx, prnRequest)
+	//prnResponse, err := s.uraService.GeneratePRN(ctx, prnRequest)
+	prnResponse, err := s.uraOldService.GetPRN(ctx, prnRequest)
 	if err != nil {
-		return external.PrnResponse{}, pkgErrors.ValidationError[any](errors.Errorf("Failed to generate PRN %w", err), request)
+		return GeneratePrnResponse{}, pkgErrors.ValidationError[any](errors.Errorf("Failed to generate PRN %w", err), request)
 	}
-	return prnResponse, nil
+	return GeneratePrnResponse{
+		Prn:     prnResponse.Body.GetPRNResponse.GetPRNResult.PRN,
+		Message: "",
+	}, nil
+
 }
 
 func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrnRequest) (AlreadyPaidPaymentResponse, pkgErrors.Error) {
@@ -98,31 +138,31 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 	}
 	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
 
-	successful := make([]PrnPaymentResponse, 0)
-	failed := make([]PrnPaymentResponse, 0)
+	successful := make([]GeneratePrnResponse, 0)
+	failed := make([]GeneratePrnResponse, 0)
 	for _, prn := range request.Prns {
 		exists, err := qtx.ExistsPaymentByPrn(ctx, prn)
 		if err != nil {
-			failed = append(failed, PrnPaymentResponse{
+			failed = append(failed, GeneratePrnResponse{
 				Prn:     prn,
 				Message: "Prn already used",
 			})
 		}
 		if exists {
-			failed = append(failed, PrnPaymentResponse{
+			failed = append(failed, GeneratePrnResponse{
 				Prn:     prn,
 				Message: "Prn already used",
 			})
 		}
-		details, err := s.uraService.GetPrnDetails(ctx, prn)
+		details, err := s.checkPRN(ctx, prn)
 		if err != nil {
-			failed = append(failed, PrnPaymentResponse{
+			failed = append(failed, GeneratePrnResponse{
 				Prn:     prn,
 				Message: "Failed to validate PRN from URA",
 			})
 		}
 		if details.Status != "T" {
-			failed = append(failed, PrnPaymentResponse{
+			failed = append(failed, GeneratePrnResponse{
 				Prn:     prn,
 				Message: "Prn is invalid",
 			})
@@ -140,12 +180,12 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 			TrackingNumber: request.TrackingNumber,
 		})
 		if err != nil {
-			failed = append(failed, PrnPaymentResponse{
+			failed = append(failed, GeneratePrnResponse{
 				Prn:     prn,
 				Message: "Error creating payment",
 			})
 		}
-		successful = append(successful, PrnPaymentResponse{
+		successful = append(successful, GeneratePrnResponse{
 			Prn:     prn,
 			Message: "Prn successful",
 		})
