@@ -821,7 +821,7 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 		newMemberships, err := qtx.ListDPOMembershipsByDPO(ctx, dpo.ID)
 
 		oldMembershipName := make([]string, len(oldMemberships))
-		newMembershipName := make([]string, 0)
+		newMembershipName := make([]string, len(newMemberships))
 		for i, member := range oldMemberships {
 			oldMembershipName[i] = member.MembershipName
 		}

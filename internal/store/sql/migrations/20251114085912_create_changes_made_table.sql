@@ -9,7 +9,9 @@ CREATE TABLE changes_made
     field_name     VARCHAR(200)                           NOT NULL,
     changes        jsonb                                  NOT NULL,
     created_at     TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL,
-    updated_at     TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
+    updated_at     TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL,
+    CONSTRAINT changes_made_unique_app_section_field
+        UNIQUE (application_id, section, field_name)
 );
 
 -- Add indexes for better query performance
