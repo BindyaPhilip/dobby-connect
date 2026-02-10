@@ -9,40 +9,10 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgtype"
 )
 
-const createChangeMade = `-- name: CreateChangeMade :one
-INSERT INTO changes_made (registry_id,
-                          application_id,
-                          changes, created_at, updated_at)
-VALUES ($1, $2, $3, now(), now())
-RETURNING
-    id, registry_id, application_id, changes, created_at, updated_at
-`
-
-type CreateChangeMadeParams struct {
-	RegistryID    uuid.UUID    `json:"registryId"`
-	ApplicationID uuid.UUID    `json:"applicationId"`
-	Changes       pgtype.JSONB `json:"changes"`
-}
-
-func (q *Queries) CreateChangeMade(ctx context.Context, arg CreateChangeMadeParams) (ChangesMade, error) {
-	row := q.db.QueryRow(ctx, createChangeMade, arg.RegistryID, arg.ApplicationID, arg.Changes)
-	var i ChangesMade
-	err := row.Scan(
-		&i.ID,
-		&i.RegistryID,
-		&i.ApplicationID,
-		&i.Changes,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
 const getChangesMadeByRegistryID = `-- name: GetChangesMadeByRegistryID :one
-SELECT id, registry_id, application_id, changes, created_at, updated_at FROM changes_made WHERE registry_id = $1 ORDER BY created_at DESC LIMIT 1
+SELECT id, registry_id, application_id, section, field_name, changes, created_at, updated_at FROM changes_made WHERE registry_id = $1 ORDER BY created_at DESC LIMIT 1
 `
 
 func (q *Queries) GetChangesMadeByRegistryID(ctx context.Context, registryID uuid.UUID) (ChangesMade, error) {
@@ -52,6 +22,8 @@ func (q *Queries) GetChangesMadeByRegistryID(ctx context.Context, registryID uui
 		&i.ID,
 		&i.RegistryID,
 		&i.ApplicationID,
+		&i.Section,
+		&i.FieldName,
 		&i.Changes,
 		&i.CreatedAt,
 		&i.UpdatedAt,

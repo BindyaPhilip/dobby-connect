@@ -348,9 +348,8 @@ type SectionChangeMade struct {
 }
 
 type ChangeMade struct {
-	FieldName string      `json:"fieldName"`
-	OldValue  interface{} `json:"oldValue"`
-	NewValue  interface{} `json:"newValue"`
+	OldValue interface{} `json:"oldValue"`
+	NewValue interface{} `json:"newValue"`
 }
 
 type SectionsChangesMade struct {

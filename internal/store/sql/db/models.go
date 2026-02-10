@@ -889,6 +889,8 @@ type ChangesMade struct {
 	ID            uuid.UUID    `json:"id"`
 	RegistryID    uuid.UUID    `json:"registryId"`
 	ApplicationID uuid.UUID    `json:"applicationId"`
+	Section       string       `json:"section"`
+	FieldName     string       `json:"fieldName"`
 	Changes       pgtype.JSONB `json:"changes"`
 	CreatedAt     time.Time    `json:"createdAt"`
 	UpdatedAt     time.Time    `json:"updatedAt"`

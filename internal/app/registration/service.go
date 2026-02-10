@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"go.uber.org/zap"
 	"math"
 	"strings"
 	"time"
@@ -88,6 +89,16 @@ type service struct {
 	applicationService application.ApplicationServiceImpl
 	addressService     addresses.AddressServiceImpl
 	attachmentService  attachments.AttachmentServiceImpl
+}
+
+func compareNullUUID(oldUUID, newUUID uuid.NullUUID) bool {
+	if !oldUUID.Valid && !newUUID.Valid {
+		return true // both are null
+	}
+	if oldUUID.Valid != newUUID.Valid {
+		return false // one is null, other is not
+	}
+	return oldUUID.UUID == newUUID.UUID
 }
 
 func (s service) GetDataCollectionPurpose(ctx context.Context, request httpRequests.PagedRequest) (DataCollectionPurposeResponse, pkgError.Error) {
@@ -185,6 +196,90 @@ func (s service) SaveDataCollectionPurpose(ctx context.Context, request DataColl
 			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Failed to create data collection position %d:%v", position, err)), request)
 		}
 	}
+
+	app, err := qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if app.Type != db.ApplicationTypeREGISTRATION {
+		changes := make([]db.CreateChangesMadeBatchParams, 0)
+		var user = auth.User{}
+		if err := user.ContextLoad(ctx); err != nil {
+			return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+		}
+		lastCertificate, err := qtx.GetLastCertificateByUserID(ctx, user.ID())
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+		oldRegistration, _ := qtx.GetRegistrationByApplicationID(ctx, lastCertificate.ApplicationID)
+
+		oldPurpose, err := qtx.GetRegistrationDataCollectionPurposeByRegistrationId(ctx, oldRegistration.ID)
+
+		if oldPurpose.Purpose != request.Purpose {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "DATA_COLLECTION_PURPOSE",
+				FieldName:     "Purpose",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldPurpose.Purpose,
+					NewValue: request.Purpose}),
+			})
+		}
+
+		if oldPurpose.RetentionPeriod != request.RetentionPeriod {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "DATA_COLLECTION_PURPOSE",
+				FieldName:     "RetentionPeriod",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldPurpose.RetentionPeriod,
+					NewValue: request.RetentionPeriod}),
+			})
+		}
+
+		oldLaws, _ := qtx.ListRegistrationDataCollectionLawsByRegistrationId(ctx, oldRegistration.ID)
+		laws, _ := qtx.ListRegistrationDataCollectionLawsByRegistrationId(ctx, reg.ID)
+
+		oldLawNames := make([]string, len(oldLaws))
+		newLawNames := make([]string, len(laws))
+		for i, lawName := range oldLaws {
+			oldLawNames[i] = lawName.LawName
+		}
+		for i, lawName := range laws {
+			newLawNames[i] = lawName.LawName
+		}
+		if !utils.CompareStringSlices(oldLawNames, newLawNames) {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "DATA_COLLECTION_PURPOSE",
+				FieldName:     "Laws",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldLawNames,
+					NewValue: newLawNames}),
+			})
+
+		}
+		batch := qtx.CreateChangesMadeBatch(ctx, changes)
+		var batchErr error
+		batch.Query(func(i int, actions []db.ChangesMade, berr error) {
+			if berr != nil {
+				fmt.Println("failed batch operation",
+					zap.Error(berr),
+					zap.Int("batch_index", i))
+				batchErr = berr
+			}
+		})
+
+		if err := batch.Close(); err != nil {
+			return "", pkgError.ValidationError[EntityRegistrationRequest](fmt.Errorf("failed to close batch: %w", err), request)
+		}
+
+		if batchErr != nil {
+			return "", pkgError.ValidationError[EntityRegistrationRequest](fmt.Errorf("batch operation failed: %w", batchErr), request)
+		}
+
+	}
+
 	err = tx.Commit(ctx)
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
@@ -279,6 +374,71 @@ func calculateYearsSinceExpiry(expiryDate, today time.Time) int {
 	return years
 }
 
+func (s service) createDataCollectionChanges(ctx context.Context, userId uuid.UUID, registration db.GetRegistrationByTrackingNumberRow, qtx *db.Queries, section, scope string, changes []db.CreateChangesMadeBatchParams) {
+	lastCertificate, _ := qtx.GetLastCertificateByUserID(ctx, userId)
+
+	oldRegistration, _ := qtx.GetRegistrationByApplicationID(ctx, lastCertificate.ApplicationID)
+
+	oldDataCategories, _ := qtx.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{
+		RegistrationID: oldRegistration.ID,
+		Scope:          scope,
+	})
+
+	oldDataCategoriesMap := make(map[string][]string)
+	for _, oc := range oldDataCategories {
+		oldDataCategoriesMap[oc.Name], _ = utils.JSONBToStringSlice(oc.Options)
+	}
+
+	newDataCategories, _ := qtx.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{
+		RegistrationID: registration.ID,
+		Scope:          scope,
+	})
+
+	newDataCategoriesMap := make(map[string][]string)
+	for _, oc := range newDataCategories {
+		newDataCategoriesMap[oc.Name], _ = utils.JSONBToStringSlice(oc.Options)
+	}
+
+	// FIX 3: Compare both directions to catch all changes
+	allKeys := make(map[string]bool)
+	for key := range oldDataCategoriesMap {
+		allKeys[key] = true
+	}
+	for key := range newDataCategoriesMap {
+		allKeys[key] = true
+	}
+
+	for key := range allKeys {
+		oldVal, oldExists := oldDataCategoriesMap[key]
+		newVal, newExists := newDataCategoriesMap[key]
+
+		// If key exists in one but not the other, it's a change
+		if !oldExists || !newExists {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: registration.ApplicationID,
+				Section:       section,
+				FieldName:     key,
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldVal,
+					NewValue: newVal,
+				}),
+			})
+		} else if !utils.CompareStringSlices(oldVal, newVal) {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: registration.ApplicationID,
+				Section:       section,
+				FieldName:     key,
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldVal,
+					NewValue: newVal,
+				}),
+			})
+		}
+	}
+
+}
 func (s service) SaveChildrenDataCollection(ctx context.Context, request ChildrenDataCategoryRequest) (string, pkgError.Error) {
 	reg, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
@@ -335,6 +495,34 @@ func (s service) SaveChildrenDataCollection(ctx context.Context, request Childre
 		}
 	}
 
+	app, err := qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if app.Type != db.ApplicationTypeREGISTRATION {
+		changes := make([]db.CreateChangesMadeBatchParams, 0)
+		var user = auth.User{}
+		if err := user.ContextLoad(ctx); err != nil {
+			return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+		}
+		s.createDataCollectionChanges(ctx, user.ID(), reg, qtx, "CHILDREN_DATA",
+			utils.DataCollectionScopeChildren, changes)
+		batch := qtx.CreateChangesMadeBatch(ctx, changes)
+		var batchErr error
+		batch.Query(func(i int, actions []db.ChangesMade, berr error) {
+			if berr != nil {
+				fmt.Println("failed batch operation",
+					zap.Error(berr),
+					zap.Int("batch_index", i))
+				batchErr = berr
+			}
+		})
+
+		if err := batch.Close(); err != nil {
+			return "", pkgError.ValidationError[EntityRegistrationRequest](fmt.Errorf("failed to close batch: %w", err), request)
+		}
+
+		if batchErr != nil {
+			return "", pkgError.ValidationError[EntityRegistrationRequest](fmt.Errorf("batch operation failed: %w", batchErr), request)
+		}
+	}
 	err = tx.Commit(ctx)
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
@@ -411,6 +599,34 @@ func (s service) SaveDataCategories(ctx context.Context, request DataCategoryReq
 			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save data collection point: %s", dataCollection.Name)), request)
 		}
 	}
+	app, err := qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if app.Type != db.ApplicationTypeREGISTRATION {
+		changes := make([]db.CreateChangesMadeBatchParams, 0)
+		var user = auth.User{}
+		if err := user.ContextLoad(ctx); err != nil {
+			return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+		}
+		s.createDataCollectionChanges(ctx, user.ID(), reg, qtx, "DATA_CATEGORIES",
+			utils.DataCollectionScopePersonalData, changes)
+		batch := qtx.CreateChangesMadeBatch(ctx, changes)
+		var batchErr error
+		batch.Query(func(i int, actions []db.ChangesMade, berr error) {
+			if berr != nil {
+				fmt.Println("failed batch operation",
+					zap.Error(berr),
+					zap.Int("batch_index", i))
+				batchErr = berr
+			}
+		})
+
+		if err := batch.Close(); err != nil {
+			return "", pkgError.ValidationError[EntityRegistrationRequest](fmt.Errorf("failed to close batch: %w", err), request)
+		}
+
+		if batchErr != nil {
+			return "", pkgError.ValidationError[EntityRegistrationRequest](fmt.Errorf("batch operation failed: %w", batchErr), request)
+		}
+	}
 
 	err = tx.Commit(ctx)
 	if err != nil {
@@ -421,7 +637,6 @@ func (s service) SaveDataCategories(ctx context.Context, request DataCategoryReq
 }
 
 func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) (string, pkgError.Error) {
-
 	registration, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
@@ -515,6 +730,183 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 			return "", pkgError.SQLError[any](errors.New("Unable to save qualification "+err.Error()), request)
 		}
 	}
+	app, err := qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if app.Type != db.ApplicationTypeREGISTRATION {
+		changes := make([]db.CreateChangesMadeBatchParams, 0)
+		var user = auth.User{}
+		if err := user.ContextLoad(ctx); err != nil {
+			return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+		}
+		lastCertificate, err := qtx.GetLastCertificateByUserID(ctx, user.ID())
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+
+		oldDpo, err := qtx.GetDPODetailByRegistrationId(ctx, registration.ID)
+
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New("Failed to find old dpo details by registration id (changes)"), request)
+		}
+		if oldDpo.Email != dpo.Email {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "DPO_DETAILS",
+				FieldName:     "Email",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldDpo.Email,
+					NewValue: request.Email,
+				}),
+			})
+		}
+
+		if oldDpo.Phone != dpo.Phone {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "DPO_DETAILS",
+				FieldName:     "Phone",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldDpo.Phone,
+					NewValue: dpo.Phone}),
+			})
+		}
+		if oldDpo.Type != dpo.Type {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "DPO_DETAILS",
+				FieldName:     "Type",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldDpo.Type,
+					NewValue: dpo.Type}),
+			})
+		}
+		if oldDpo.FirstName != dpo.FirstName {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "DPO_DETAILS",
+				FieldName:     "FirstName",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldDpo.FirstName,
+					NewValue: dpo.FirstName}),
+			})
+		}
+		if oldDpo.LastName != dpo.LastName {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "DPO_DETAILS",
+				FieldName:     "LastName",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldDpo.LastName,
+					NewValue: dpo.LastName,
+				}),
+			})
+		}
+		if oldDpo.YearsOfExperience != request.YearsOfExperience {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "DPO_DETAILS",
+				FieldName:     "YearsOfExperience",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldDpo.YearsOfExperience,
+					NewValue: request.YearsOfExperience}),
+			})
+		}
+		oldMemberships, err := qtx.ListDPOMembershipsByDPO(ctx, oldDpo.ID)
+
+		newMemberships, err := qtx.ListDPOMembershipsByDPO(ctx, dpo.ID)
+
+		oldMembershipName := make([]string, len(oldMemberships))
+		newMembershipName := make([]string, 0)
+		for i, member := range oldMemberships {
+			oldMembershipName[i] = member.MembershipName
+		}
+
+		for i, member := range newMemberships {
+			newMembershipName[i] = member.MembershipName
+		}
+
+		if !utils.CompareStringSlices(oldMembershipName, newMembershipName) {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "DPO_DETAILS",
+				FieldName:     "Memberships",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldMembershipName,
+					NewValue: newMembershipName}),
+			})
+		}
+
+		oldCertifications, _ := qtx.ListDPOCertificationsByDPO(ctx, oldDpo.ID)
+		newCertifications, _ := qtx.ListDPOCertificationsByDPO(ctx, dpo.ID)
+
+		oldCertificationName := make([]string, len(oldCertifications))
+		newCertificationName := make([]string, len(newCertifications))
+		for i, member := range oldCertifications {
+			oldCertificationName[i] = member.CertificationName
+		}
+		for i, member := range newCertifications {
+			newCertificationName[i] = member.CertificationName
+		}
+		if !utils.CompareStringSlices(oldCertificationName, newCertificationName) {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "DPO_DETAILS",
+				FieldName:     "Certifications",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldCertificationName,
+					NewValue: newCertificationName}),
+			})
+
+		}
+
+		oldQualifications, _ := qtx.ListDPOQualificationsByDPO(ctx, oldDpo.ID)
+		newQualifications, _ := qtx.ListDPOQualificationsByDPO(ctx, dpo.ID)
+
+		oldQualificationNames := make([]string, len(oldQualifications))
+		newQualificationNames := make([]string, len(newQualifications))
+		for i, member := range oldQualifications {
+			oldQualificationNames[i] = member.QualificationName
+		}
+		for i, member := range newQualifications {
+			newQualificationNames[i] = member.QualificationName
+		}
+		if !utils.CompareStringSlices(oldQualificationNames, newQualificationNames) {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "DPO_DETAILS",
+				FieldName:     "Qualifications",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldCertificationName,
+					NewValue: newCertificationName}),
+			})
+		}
+		batch := qtx.CreateChangesMadeBatch(ctx, changes)
+		var batchErr error
+		batch.Query(func(i int, actions []db.ChangesMade, berr error) {
+			if berr != nil {
+				fmt.Println("failed batch operation",
+					zap.Error(berr),
+					zap.Int("batch_index", i))
+				batchErr = berr
+			}
+		})
+
+		if err := batch.Close(); err != nil {
+			return "", pkgError.ValidationError[EntityRegistrationRequest](fmt.Errorf("failed to close batch: %w", err), request)
+		}
+
+		if batchErr != nil {
+			return "", pkgError.ValidationError[EntityRegistrationRequest](fmt.Errorf("batch operation failed: %w", batchErr), request)
+		}
+	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
@@ -523,11 +915,198 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 	return request.TrackingNumber, nil
 }
 
+func (s service) changeMadeToJson(request utils.ChangeMade) pgtype.JSONB {
+	marshaled, err := json.Marshal(request)
+	if err != nil {
+		return pgtype.JSONB{}
+	}
+	return utils.ByteArrayToJsonB(marshaled)
+}
+func (s service) SaveRegistrationChanges(ctx context.Context, qtx *db.Queries, registryId uuid.UUID, oldRegistration db.GetRegistrationByApplicationIDRow, registration db.Registration, changes []db.CreateChangesMadeBatchParams) {
+
+	if oldRegistration.Type != registration.Type {
+		changes = append(changes, db.CreateChangesMadeBatchParams{
+			RegistryID:    registryId,
+			ApplicationID: registration.ApplicationID,
+			Section:       "INTRODUCTION",
+			FieldName:     "Type",
+			Changes: s.changeMadeToJson(utils.ChangeMade{
+				OldValue: oldRegistration.Type,
+				NewValue: registration.Type,
+			}),
+		})
+	}
+	if oldRegistration.Email != registration.Email {
+		changes = append(changes, db.CreateChangesMadeBatchParams{
+			RegistryID:    registryId,
+			ApplicationID: registration.ApplicationID,
+			Section:       "INTRODUCTION",
+			FieldName:     "Email",
+			Changes: s.changeMadeToJson(utils.ChangeMade{
+				OldValue: oldRegistration.Email,
+				NewValue: registration.Email,
+			}),
+		})
+	}
+	if oldRegistration.Phone != registration.Phone {
+		changes = append(changes, db.CreateChangesMadeBatchParams{
+			RegistryID:    registryId,
+			ApplicationID: registration.ApplicationID,
+			Section:       "INTRODUCTION",
+			FieldName:     "Phone",
+			Changes: s.changeMadeToJson(utils.ChangeMade{
+				OldValue: oldRegistration.Phone,
+				NewValue: registration.Phone,
+			}),
+		})
+	}
+
+	// FIX 2: Use the null-safe comparison function
+	if !compareNullUUID(oldRegistration.ClassificationID, registration.ClassificationID) {
+		classification, _ := qtx.GetClassificationById(ctx, registration.ClassificationID.UUID)
+		changes = append(changes, db.CreateChangesMadeBatchParams{
+			RegistryID:    registryId,
+			ApplicationID: registration.ApplicationID,
+			Section:       "INTRODUCTION",
+			FieldName:     "Classification",
+			Changes: s.changeMadeToJson(utils.ChangeMade{
+				OldValue: oldRegistration.Classification,
+				NewValue: classification.Description,
+			})})
+	}
+
+	if oldRegistration.PrimaryRegulatorID != registration.PrimaryRegulatorID {
+		primaryRegulator, _ := qtx.GetRegulatorById(ctx, registration.PrimaryRegulatorID.UUID)
+		changes = append(changes, db.CreateChangesMadeBatchParams{
+			RegistryID:    registryId,
+			ApplicationID: registration.ApplicationID,
+			Section:       "INTRODUCTION",
+			FieldName:     "PrimaryRegulator",
+			Changes: s.changeMadeToJson(utils.ChangeMade{
+				OldValue: oldRegistration.PrimaryRegulatorName,
+				NewValue: primaryRegulator.Name,
+			})})
+	}
+
+	if !compareNullUUID(oldRegistration.SecondaryRegulatorID, registration.SecondaryRegulatorID) {
+		oldSecondaryRegulator := ""
+		secondaryRegulator := ""
+		if oldRegistration.SecondaryRegulatorID.Valid {
+			reg, _ := qtx.GetRegulatorById(ctx, oldRegistration.SecondaryRegulatorID.UUID)
+			oldSecondaryRegulator = reg.Name
+		}
+
+		if registration.SecondaryRegulatorID.Valid {
+			reg, _ := qtx.GetRegulatorById(ctx, registration.SecondaryRegulatorID.UUID)
+			secondaryRegulator = reg.Name
+		}
+
+		changes = append(changes, db.CreateChangesMadeBatchParams{
+			RegistryID:    registryId,
+			ApplicationID: registration.ApplicationID,
+			Section:       "INTRODUCTION",
+			FieldName:     "SecondaryRegulator",
+			Changes: s.changeMadeToJson(utils.ChangeMade{
+				OldValue: oldSecondaryRegulator,
+				NewValue: secondaryRegulator,
+			})})
+	}
+
+	if oldRegistration.IsBanking != registration.IsBanking {
+		changes = append(changes, db.CreateChangesMadeBatchParams{
+			RegistryID:    registryId,
+			ApplicationID: registration.ApplicationID,
+			Section:       "INTRODUCTION",
+			FieldName:     "IsBanking",
+			Changes: s.changeMadeToJson(utils.ChangeMade{
+				OldValue: oldRegistration.IsBanking,
+				NewValue: registration.IsBanking,
+			})})
+	}
+	if !compareNullUUID(oldRegistration.VillageID, registration.VillageID) {
+		oldVillage, _ := qtx.GetAdminUnitByID(ctx, oldRegistration.VillageID.UUID)
+		village, _ := qtx.GetAdminUnitByID(ctx, registration.VillageID.UUID)
+
+		changes = append(changes, db.CreateChangesMadeBatchParams{
+			RegistryID:    registryId,
+			ApplicationID: registration.ApplicationID,
+			Section:       "INTRODUCTION",
+			FieldName:     "Village",
+			Changes: s.changeMadeToJson(utils.ChangeMade{
+				OldValue: oldVillage.Name,
+				NewValue: village.Name,
+			})})
+	}
+	if oldRegistration.StreetAddress != registration.StreetAddress {
+		changes = append(changes, db.CreateChangesMadeBatchParams{
+			RegistryID:    registryId,
+			ApplicationID: registration.ApplicationID,
+			Section:       "INTRODUCTION",
+			FieldName:     "StreetAddress",
+			Changes: s.changeMadeToJson(utils.ChangeMade{
+				OldValue: oldRegistration.StreetAddress,
+				NewValue: registration.StreetAddress,
+			})})
+	}
+	if oldRegistration.NatureOfBusinessID != registration.NatureOfBusinessID {
+		nobName := ""
+		if registration.NatureOfBusinessID.Valid {
+			nob, _ := qtx.GetNatureOfBusinessById(ctx, registration.NatureOfBusinessID.UUID)
+			nobName = nob.Name
+		}
+		changes = append(changes, db.CreateChangesMadeBatchParams{
+			RegistryID:    registryId,
+			ApplicationID: registration.ApplicationID,
+			Section:       "INTRODUCTION",
+			FieldName:     "NatureOfBusiness",
+			Changes: s.changeMadeToJson(utils.ChangeMade{
+				OldValue: oldRegistration.NatureOfBusiness,
+				NewValue: nobName,
+			})})
+
+	}
+	if !compareNullUUID(oldRegistration.NationalityID, registration.NationalityID) {
+		oldSecondaryNationality := ""
+		nationality := ""
+		if oldRegistration.NationalityID.Valid {
+			reg, _ := qtx.GetAdminUnitByID(ctx, oldRegistration.NationalityID.UUID)
+			oldSecondaryNationality = reg.Name
+		}
+
+		if registration.NationalityID.Valid {
+			reg, _ := qtx.GetAdminUnitByID(ctx, registration.NationalityID.UUID)
+			nationality = reg.Name
+		}
+
+		changes = append(changes, db.CreateChangesMadeBatchParams{
+			RegistryID:    registryId,
+			ApplicationID: registration.ApplicationID,
+			Section:       "INTRODUCTION",
+			FieldName:     "Nationality",
+			Changes: s.changeMadeToJson(utils.ChangeMade{
+				OldValue: oldSecondaryNationality,
+				NewValue: nationality,
+			})})
+	}
+
+	if !utils.CompareJsonStringSlices(oldRegistration.Category, registration.Category) {
+		changes = append(changes, db.CreateChangesMadeBatchParams{
+			RegistryID:    registryId,
+			ApplicationID: registration.ApplicationID,
+			Section:       "INTRODUCTION",
+			FieldName:     "Category",
+			Changes: s.changeMadeToJson(utils.ChangeMade{
+				OldValue: oldRegistration.Category,
+				NewValue: registration.Category,
+			})})
+	}
+}
 func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRegistrationRequest) (string, pkgError.Error) {
 	err := request.Validate()
 	if err != nil {
 		return "", pkgError.ValidationError[IndividualRegistrationRequest](err, request)
 	}
+
 	countryId := utils.StringToUUID(request.CountryID)
 	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, countryId, "COUNTRY")
 	if err != nil {
@@ -601,17 +1180,110 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		return "", pkgError.SQLError[any](err, request)
 	}
 
-	if request.IdNumber != "" && app.Type == db.ApplicationTypeREGISTRATION {
-		exists, err := qtx.ExistsIndividualBasicDetailByRegistrationNumber(ctx, db.ExistsIndividualBasicDetailByRegistrationNumberParams{
-			RegistrationID: registration.ID,
-			IDNumber:       request.IdNumber,
-		})
+	if app.Type == db.ApplicationTypeREGISTRATION {
+		if request.IdNumber != "" {
+			exists, err := qtx.ExistsIndividualBasicDetailByRegistrationNumber(ctx, db.ExistsIndividualBasicDetailByRegistrationNumberParams{
+				RegistrationID: registration.ID,
+				IDNumber:       request.IdNumber,
+			})
+			if err != nil {
+				return "", pkgError.SQLError[IndividualRegistrationRequest](err, request)
+			}
+			if exists {
+				return "", pkgError.ValidationError[IndividualRegistrationRequest](errors.New("ID number is already in use"), request)
+			}
+		}
+	} else {
+		changes := make([]db.CreateChangesMadeBatchParams, 0)
+		var user = auth.User{}
+		if err := user.ContextLoad(ctx); err != nil {
+			return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+		}
+
+		lastCertificate, err := qtx.GetLastCertificateByUserID(ctx, user.ID())
 		if err != nil {
-			return "", pkgError.SQLError[IndividualRegistrationRequest](err, request)
+			return "", pkgError.SQLError[any](err, request)
 		}
-		if exists {
-			return "", pkgError.ValidationError[IndividualRegistrationRequest](errors.New("ID number is already in use"), request)
+
+		oldRegistration, err := qtx.GetRegistrationByApplicationID(ctx, lastCertificate.ApplicationID)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
 		}
+		s.SaveRegistrationChanges(ctx, qtx, lastCertificate.RegistryID, oldRegistration, registration, changes)
+
+		oldIndividual, err := qtx.FindIndividualByRegistrationId(ctx, oldRegistration.ID)
+		if err != nil {
+			return "", pkgError.ValidationError[any](errors.New("Failed to find old individual by registration id (changes)"), request)
+		}
+
+		if oldIndividual.IDType != request.IdType {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "INTRODUCTION",
+				FieldName:     "IDType",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldIndividual.IDType,
+					NewValue: request.IdType,
+				}),
+			})
+		}
+		if oldIndividual.IDNumber != request.IdNumber {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "INTRODUCTION",
+				FieldName:     "IDNumber",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldIndividual.IDNumber,
+					NewValue: request.IdNumber,
+				}),
+			})
+
+		}
+		if oldIndividual.FirstName != request.FirstName {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "INTRODUCTION",
+				FieldName:     "FirstName",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldIndividual.FirstName,
+					NewValue: request.FirstName,
+				}),
+			})
+		}
+		if oldIndividual.LastName != request.LastName {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "INTRODUCTION",
+				FieldName:     "LastName",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldIndividual.LastName,
+					NewValue: request.LastName,
+				}),
+			})
+		}
+		batch := qtx.CreateChangesMadeBatch(ctx, changes)
+		var batchErr error
+		batch.Query(func(i int, actions []db.ChangesMade, berr error) {
+			if berr != nil {
+				fmt.Println("failed batch operation",
+					zap.Error(berr),
+					zap.Int("batch_index", i))
+				batchErr = berr
+			}
+		})
+
+		if err := batch.Close(); err != nil {
+			return "", pkgError.ValidationError[EntityRegistrationRequest](fmt.Errorf("failed to close batch: %w", err), request)
+		}
+
+		if batchErr != nil {
+			return "", pkgError.ValidationError[EntityRegistrationRequest](fmt.Errorf("batch operation failed: %w", batchErr), request)
+		}
+
 	}
 	_, err = qtx.UpsertIndividualBasicDetails(ctx, db.UpsertIndividualBasicDetailsParams{
 		RegistrationID: registration.ID,
@@ -822,18 +1494,100 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 	if err != nil {
 		return "", pkgError.SQLError[EntityRegistrationRequest](err, request)
 	}
-	if request.RegistrationNumber != "" && app.Type == db.ApplicationTypeREGISTRATION {
-		exists, err := qtx.ExistsEntityBasicDetailByRegistrationNumber(ctx,
-			db.ExistsEntityBasicDetailByRegistrationNumberParams{
-				RegistrationID:     registration.ID,
-				RegistrationNumber: utils.StringToNullString(request.RegistrationNumber),
-			})
+	if app.Type == db.ApplicationTypeREGISTRATION {
+		if request.RegistrationNumber != "" {
+			exists, err := qtx.ExistsEntityBasicDetailByRegistrationNumber(ctx,
+				db.ExistsEntityBasicDetailByRegistrationNumberParams{
+					RegistrationID:     registration.ID,
+					RegistrationNumber: utils.StringToNullString(request.RegistrationNumber),
+				})
+			if err != nil {
+				return "", pkgError.SQLError[IndividualRegistrationRequest](err, request)
+			}
+			if exists {
+				return "", pkgError.ValidationError[IndividualRegistrationRequest](errors.New("Entity registration number is already in use"), request)
+			}
+		}
+	} else {
+		changes := make([]db.CreateChangesMadeBatchParams, 0)
+		var user = auth.User{}
+		if err := user.ContextLoad(ctx); err != nil {
+			return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+		}
+
+		lastCertificate, err := qtx.GetLastCertificateByUserID(ctx, user.ID())
 		if err != nil {
-			return "", pkgError.SQLError[IndividualRegistrationRequest](err, request)
+			return "", pkgError.SQLError[any](err, request)
 		}
-		if exists {
-			return "", pkgError.ValidationError[IndividualRegistrationRequest](errors.New("Entity registration number is already in use"), request)
+
+		oldRegistration, err := qtx.GetRegistrationByApplicationID(ctx, lastCertificate.ApplicationID)
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
 		}
+		s.SaveRegistrationChanges(ctx, qtx, lastCertificate.RegistryID, oldRegistration, registration, changes)
+
+		oldEntity, err := qtx.FindEntityBasicDetailByRegistrationId(ctx, oldRegistration.ID)
+		if err != nil {
+			return "", pkgError.ValidationError[any](errors.New("Failed to find old individual by registration id (changes)"), request)
+		}
+
+		if oldEntity.EntityType != request.EntityType {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "INTRODUCTION",
+				FieldName:     "EntityType",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldEntity.EntityType,
+					NewValue: request.EntityType,
+				}),
+			})
+		}
+		if utils.SQLNullStringToString(oldEntity.RegistrationNumber) != request.RegistrationNumber {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "INTRODUCTION",
+				FieldName:     "RegistrationNumber",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldEntity.RegistrationNumber,
+					NewValue: request.RegistrationNumber,
+				}),
+			})
+
+		}
+		if utils.SQLNullStringToString(oldEntity.RegistrationNumber) != request.RegistrationNumber {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: app.ID,
+				Section:       "INTRODUCTION",
+				FieldName:     "OrganisationName",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldEntity.OrganisationName,
+					NewValue: request.OrganizationName,
+				}),
+			})
+
+		}
+		batch := qtx.CreateChangesMadeBatch(ctx, changes)
+		var batchErr error
+		batch.Query(func(i int, actions []db.ChangesMade, berr error) {
+			if berr != nil {
+				fmt.Println("failed batch operation",
+					zap.Error(berr),
+					zap.Int("batch_index", i))
+				batchErr = berr
+			}
+		})
+
+		if err := batch.Close(); err != nil {
+			return "", pkgError.ValidationError[EntityRegistrationRequest](fmt.Errorf("failed to close batch: %w", err), request)
+		}
+
+		if batchErr != nil {
+			return "", pkgError.ValidationError[EntityRegistrationRequest](fmt.Errorf("batch operation failed: %w", batchErr), request)
+		}
+
 	}
 
 	_, err = qtx.UpsertEntityBasicDetail(ctx, db.UpsertEntityBasicDetailParams{
@@ -966,6 +1720,90 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 		}
 	}
 
+	app, err := qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if app.Type != db.ApplicationTypeREGISTRATION {
+		changes := make([]db.CreateChangesMadeBatchParams, 0)
+		var user = auth.User{}
+		if err := user.ContextLoad(ctx); err != nil {
+			return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+		}
+		lastCertificate, err := qtx.GetLastCertificateByUserID(ctx, user.ID())
+		if err != nil {
+			return "", pkgError.SQLError[any](err, request)
+		}
+		oldRegistration, _ := qtx.GetRegistrationByApplicationID(ctx, lastCertificate.ApplicationID)
+
+		oldBodies, err := qtx.ListRegistrationDisclosuresByRegistrationID(ctx, oldRegistration.ID)
+
+		newBodies, err := qtx.ListRegistrationDisclosuresByRegistrationID(ctx, reg.ID)
+
+		// Create sets for comparison
+		oldBodySet := make(map[string]bool)
+		for _, body := range oldBodies {
+			key := fmt.Sprintf("%s|%s", body.DisclosureBodyName, body.DisclosurePurposeName)
+			oldBodySet[key] = true
+		}
+
+		newBodySet := make(map[string]bool)
+		for _, body := range newBodies {
+			key := fmt.Sprintf("%s|%s", body.DisclosureBodyName, body.DisclosurePurposeName)
+			newBodySet[key] = true
+		}
+
+		// Find added bodies
+		for key := range newBodySet {
+			if !oldBodySet[key] {
+				parts := strings.Split(key, "|")
+
+				changes = append(changes, db.CreateChangesMadeBatchParams{
+					RegistryID:    lastCertificate.RegistryID,
+					ApplicationID: app.ID,
+					Section:       "DATA_DISCLOSURE",
+					FieldName:     "DisclosureBody",
+					Changes: s.changeMadeToJson(utils.ChangeMade{
+						OldValue: nil,
+						NewValue: fmt.Sprintf("%s (%s)", parts[0], parts[1]),
+					}),
+				})
+			}
+		}
+
+		// Find removed bodies
+		for key := range oldBodySet {
+			if !newBodySet[key] {
+				parts := strings.Split(key, "|")
+
+				changes = append(changes, db.CreateChangesMadeBatchParams{
+					RegistryID:    lastCertificate.RegistryID,
+					ApplicationID: app.ID,
+					Section:       "DATA_DISCLOSURE",
+					FieldName:     "DisclosureBody",
+					Changes: s.changeMadeToJson(utils.ChangeMade{
+						OldValue: fmt.Sprintf("%s (%s)", parts[0], parts[1]),
+						NewValue: nil,
+					}),
+				})
+			}
+		}
+		batch := qtx.CreateChangesMadeBatch(ctx, changes)
+		var batchErr error
+		batch.Query(func(i int, actions []db.ChangesMade, berr error) {
+			if berr != nil {
+				fmt.Println("failed batch operation",
+					zap.Error(berr),
+					zap.Int("batch_index", i))
+				batchErr = berr
+			}
+		})
+
+		if err := batch.Close(); err != nil {
+			return "", pkgError.ValidationError[EntityRegistrationRequest](fmt.Errorf("failed to close batch: %w", err), request)
+		}
+
+		if batchErr != nil {
+			return "", pkgError.ValidationError[EntityRegistrationRequest](fmt.Errorf("batch operation failed: %w", batchErr), request)
+		}
+	}
 	err = tx.Commit(ctx)
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
@@ -1027,6 +1865,35 @@ func (s service) SaveSecurityMeasures(ctx context.Context, request SecurityMeasu
 
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.New(fmt.Sprintf("Unable to save children data collection point: %s", dataCollection.Name)), request)
+		}
+	}
+
+	app, err := qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if app.Type != db.ApplicationTypeREGISTRATION {
+		changes := make([]db.CreateChangesMadeBatchParams, 0)
+		var user = auth.User{}
+		if err := user.ContextLoad(ctx); err != nil {
+			return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+		}
+		s.createDataCollectionChanges(ctx, user.ID(), reg, qtx, "SECURITY_MEASURES",
+			utils.DataCollectionScopeSecurityMeasures, changes)
+		batch := qtx.CreateChangesMadeBatch(ctx, changes)
+		var batchErr error
+		batch.Query(func(i int, actions []db.ChangesMade, berr error) {
+			if berr != nil {
+				fmt.Println("failed batch operation",
+					zap.Error(berr),
+					zap.Int("batch_index", i))
+				batchErr = berr
+			}
+		})
+
+		if err := batch.Close(); err != nil {
+			return "", pkgError.ValidationError[EntityRegistrationRequest](fmt.Errorf("failed to close batch: %w", err), request)
+		}
+
+		if batchErr != nil {
+			return "", pkgError.ValidationError[EntityRegistrationRequest](fmt.Errorf("batch operation failed: %w", batchErr), request)
 		}
 	}
 
@@ -1932,6 +2799,7 @@ func (s service) createRenewal(ctx context.Context, appType db.ApplicationType, 
 		_, err := qtx.CreateDPOQualification(ctx, db.CreateDPOQualificationParams{
 			DpoDetailID:              dpo.ID,
 			EducationQualificationID: qualification.EducationQualificationID,
+			Course:                   qualification.Course,
 		})
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.New("Unable to save qualification "), request)

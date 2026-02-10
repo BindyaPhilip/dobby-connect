@@ -113,6 +113,16 @@ type CountryRequest struct {
 	Name string `json:"name"`
 }
 
+type Setting struct {
+	Key   string `json:"key"`
+	Type  string `json:"type"`
+	Value string `json:"value"`
+}
+
+type SettingsRequest struct {
+	Settings []Setting `json:"settings"`
+}
+
 type TaxHeadRequest struct {
 	Name      string `json:"name"`
 	TaxHead   string `json:"taxHead"`

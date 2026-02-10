@@ -140,4 +140,7 @@ type CountryResponse struct {
 }
 
 type SettingResponse struct {
+	Key   string `json:"key"`
+	Type  string `json:"type"`
+	Value string `json:"value"`
 }
