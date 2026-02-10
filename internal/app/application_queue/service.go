@@ -2039,6 +2039,7 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 	stampedFiles := make([]string, len(fileNames))
 
 	for i, toStamp := range fileNames {
+		fmt.Println("STAMPING THE CERTIFICATE")
 		stampedFile, err := s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
 			FileKey:      toStamp,
 			ResponseType: "json",
@@ -2056,6 +2057,7 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		}
 		stampedFiles[i] = fmt.Sprintf("%s/%s", s.config.Storage.Bucket, stampedFile)
 	}
+	fmt.Println("Approved application")
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     app.ID,
@@ -2064,6 +2066,7 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 	if err != nil {
 		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
 	}
+	fmt.Println("Sending message")
 
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateCertificationApproved,
@@ -2077,6 +2080,7 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		},
 		Attachments: stampedFiles,
 	})
+	fmt.Println("Message sent")
 	if err != nil {
 		return pkgError.InternalError[any](err, request)
 	}
