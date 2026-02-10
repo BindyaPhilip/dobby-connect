@@ -1,5 +1,41 @@
 -- +goose Up
 -- +goose StatementBegin
+create table if not exists auth.permissions
+(
+    id         uuid       default gen_random_uuid()                                                not null
+        primary key,
+    name       varchar(100)                                                                        not null
+        unique
+        constraint permissions_name_check
+            check ((name)::text ~ '[a-z-]{3,}'::text),
+    alias      varchar(5) unique,
+    created_at timestamp  default CURRENT_TIMESTAMP                                                not null,
+    updated_at timestamp  default CURRENT_TIMESTAMP                                                not null
+);
+create table if not exists auth.roles
+(
+    id         uuid       default gen_random_uuid()                                          not null
+        primary key,
+    name       varchar(100)                                                                  not null
+        unique
+        constraint roles_name_check
+            check ((name)::text ~ '[a-z-]{3,}'::text),
+    alias      varchar(5) unique,
+    created_at timestamp  default CURRENT_TIMESTAMP                                          not null,
+    updated_at timestamp  default CURRENT_TIMESTAMP                                          not null
+);
+
+
+create table if not exists auth.role_permissions
+(
+    role_id       uuid                                not null
+        references auth.roles,
+    permission_id uuid                                not null
+        references auth.permissions,
+    created_at    timestamp default CURRENT_TIMESTAMP not null,
+    updated_at    timestamp default CURRENT_TIMESTAMP not null,
+    primary key (role_id, permission_id)
+);
 INSERT INTO auth.permissions (id, name) VALUES ('ec2e2c0e-d100-4521-b768-a7b56d3736a9', 'admin.registrations.view'),
 ('7fc1f0c0-8ba2-4c2b-b978-a2849034b68f', 'admin.renewals.view'),
 ('6fb2b0db-337a-448b-ad30-34768a0af5ba', 'admin.users.view'),
@@ -190,55 +226,10 @@ INSERT INTO auth.role_permissions (role_id, permission_id) VALUES
 ('11ff1762-7da9-4c20-8b11-361348099e51', 'b8d4bb27-999f-41a4-99d0-e5cb89ba8fb0'),
 ('8b86d4cd-8204-4a57-b3a7-5876e9722d23', '3b78d68e-b699-4d83-96a8-2cfc5531b49d'),
 ('8b86d4cd-8204-4a57-b3a7-5876e9722d23', '7df31583-4a7b-496a-af11-1aea2917064b'),
-('3c0d9e03-cfb8-4099-b220-f88a1e5c1633', '1403c604-0cd6-4431-a814-3737401b38a8'),
 ('3c0d9e03-cfb8-4099-b220-f88a1e5c1633', '1403c604-0cd6-4431-a814-3737401b38a8');
 -- +goose StatementEnd
 
 -- +goose Down
 -- +goose StatementBegin
-DELETE
-FROM auth.permissions
-WHERE name IN (
-               'admin.registrations.view',
-               'admin.renewals.view',
-               'admin.users.view',
-               'admin.registry.view',
-               'admin.billing.view',
-               'admin.settings.view',
-               'admin.mediacenter.view',
-               'admin.infocenter.view',
-               'admin.dashboard.view',
-               'admin.users.admins',
-               'admin.users.entities',
-               'admin.compliance.view',
-               'approval.type.legal',
-               'approval.type.technical',
-               'approval.type.compliance',
-               'approval.level.officer',
-               'approval.level.manager',
-               'approval.level.director',
-               'registrations.approve',
-               'renewals.approve',
-               'change-of-particulars.approve',
-               'admin.change-of-particulars.view',
-               'admin.complaints.view',
-               'complaints.approve',
-               'remedial-action-plans.approve',
-               'admin.remedial-action-plans.view',
-               'compliance.approve',
-               'admin.breach-reports.view',
-               'breach-reports.approve',
-               'deregistration.approve',
-               'admin.deregistrations.view',
-               'document-certification.approve',
-               'admin.document-certification.view',
-               'dpia.approve',
-               'admin.dpia.view',
-               'adequacy-assessment.approve',
-               'admin.adequacy-assessment.view',
-               'admin.audits.view',
-               'audits.approve',
-               'inspections.approve',
-               'admin.inspections.view'
-    );
+TRUNCATE TABLE auth.permissions;
 -- +goose StatementEnd

@@ -132,7 +132,7 @@ VALUES (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
          "Parental Consent",
          "Necessary to comply with the law",
          "Other"
-       ]', 'ACTIVE', 'multiple', 1, 'CHILDREN');
+       ]', 'ACTIVE', 'multiple', 1  , 'CHILDREN');
 
 -- +goose StatementEnd
 

@@ -92,6 +92,7 @@ CREATE TABLE dpia_processing_scope_person_data
             ON UPDATE CASCADE,
     name               VARCHAR(255) NOT NULL,
     options            JSONB        NOT NULL,
+    other_data_category TEXT,
     created_at         TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     updated_at         TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     UNIQUE (dpia_id, data_collection_id)

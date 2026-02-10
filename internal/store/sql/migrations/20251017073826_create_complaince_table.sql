@@ -52,7 +52,6 @@ CREATE TABLE compliance_pdpo_registration
     compliance_id UUID NOT NULL REFERENCES compliance (id) ON DELETE CASCADE,
     start_date    DATE NOT NULL,
     expiry_date   DATE NOT NULL,
-    changes_made  jsonb,
     CONSTRAINT uk_pdpo_registration_comp_id UNIQUE (compliance_id)
 );
 

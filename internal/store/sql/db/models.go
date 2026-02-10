@@ -717,6 +717,54 @@ type AuthAccount struct {
 	DisabledMessage sql.NullString `json:"disabledMessage"`
 }
 
+type AuthPermission struct {
+	ID        uuid.UUID      `json:"id"`
+	Name      string         `json:"name"`
+	Alias     sql.NullString `json:"alias"`
+	CreatedAt time.Time      `json:"createdAt"`
+	UpdatedAt time.Time      `json:"updatedAt"`
+}
+
+type AuthRole struct {
+	ID        uuid.UUID      `json:"id"`
+	Name      string         `json:"name"`
+	Alias     sql.NullString `json:"alias"`
+	CreatedAt time.Time      `json:"createdAt"`
+	UpdatedAt time.Time      `json:"updatedAt"`
+}
+
+type AuthRolePermission struct {
+	RoleID       uuid.UUID `json:"roleId"`
+	PermissionID uuid.UUID `json:"permissionId"`
+	CreatedAt    time.Time `json:"createdAt"`
+	UpdatedAt    time.Time `json:"updatedAt"`
+}
+
+type AuthUser struct {
+	ID             uuid.UUID      `json:"id"`
+	CountryID      uuid.NullUUID  `json:"countryId"`
+	AccountID      uuid.UUID      `json:"accountId"`
+	Realm          string         `json:"realm"`
+	Username       string         `json:"username"`
+	Phone          sql.NullString `json:"phone"`
+	Timezone       string         `json:"timezone"`
+	Actions        pgtype.JSONB   `json:"actions"`
+	EmailVerifyID  uuid.NullUUID  `json:"emailVerifyId"`
+	PhoneVerifyID  uuid.NullUUID  `json:"phoneVerifyId"`
+	PersonID       uuid.NullUUID  `json:"personId"`
+	Key            []byte         `json:"key"`
+	Avatar         sql.NullString `json:"avatar"`
+	CreatedAt      time.Time      `json:"createdAt"`
+	UpdatedAt      time.Time      `json:"updatedAt"`
+	ActivatedAt    sql.NullTime   `json:"activatedAt"`
+	KeySetAt       sql.NullTime   `json:"keySetAt"`
+	DisabledAt     sql.NullTime   `json:"disabledAt"`
+	BlockedAt      sql.NullTime   `json:"blockedAt"`
+	BlockedUntil   sql.NullTime   `json:"blockedUntil"`
+	BlockedMessage sql.NullString `json:"blockedMessage"`
+	ArchivedAt     sql.NullTime   `json:"archivedAt"`
+}
+
 type AuthUserProfile struct {
 	ID         uuid.UUID      `json:"id"`
 	UserID     uuid.UUID      `json:"userId"`
@@ -760,13 +808,14 @@ type BreachConsequenceType struct {
 }
 
 type BreachDataCollection struct {
-	ID               uuid.UUID    `json:"id"`
-	BreachID         uuid.UUID    `json:"breachId"`
-	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
-	Name             string       `json:"name"`
-	Options          pgtype.JSONB `json:"options"`
-	CreatedAt        time.Time    `json:"createdAt"`
-	UpdatedAt        time.Time    `json:"updatedAt"`
+	ID                uuid.UUID      `json:"id"`
+	BreachID          uuid.UUID      `json:"breachId"`
+	DataCollectionID  uuid.UUID      `json:"dataCollectionId"`
+	Name              string         `json:"name"`
+	Options           pgtype.JSONB   `json:"options"`
+	OtherDataCategory sql.NullString `json:"otherDataCategory"`
+	CreatedAt         time.Time      `json:"createdAt"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
 }
 
 type BreachDetail struct {
@@ -1026,11 +1075,10 @@ type ComplianceLeadershipAndOversightTeamMember struct {
 }
 
 type CompliancePdpoRegistration struct {
-	ID           uuid.UUID    `json:"id"`
-	ComplianceID uuid.UUID    `json:"complianceId"`
-	StartDate    time.Time    `json:"startDate"`
-	ExpiryDate   time.Time    `json:"expiryDate"`
-	ChangesMade  pgtype.JSONB `json:"changesMade"`
+	ID           uuid.UUID `json:"id"`
+	ComplianceID uuid.UUID `json:"complianceId"`
+	StartDate    time.Time `json:"startDate"`
+	ExpiryDate   time.Time `json:"expiryDate"`
 }
 
 type CompliancePolicy struct {
@@ -1227,13 +1275,14 @@ type DpiaProcessingScope struct {
 }
 
 type DpiaProcessingScopePersonDatum struct {
-	ID               uuid.UUID    `json:"id"`
-	DpiaID           uuid.UUID    `json:"dpiaId"`
-	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
-	Name             string       `json:"name"`
-	Options          pgtype.JSONB `json:"options"`
-	CreatedAt        time.Time    `json:"createdAt"`
-	UpdatedAt        time.Time    `json:"updatedAt"`
+	ID                uuid.UUID      `json:"id"`
+	DpiaID            uuid.UUID      `json:"dpiaId"`
+	DataCollectionID  uuid.UUID      `json:"dataCollectionId"`
+	Name              string         `json:"name"`
+	Options           pgtype.JSONB   `json:"options"`
+	OtherDataCategory sql.NullString `json:"otherDataCategory"`
+	CreatedAt         time.Time      `json:"createdAt"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
 }
 
 type DpiaRemedialActionPlan struct {
@@ -1427,6 +1476,24 @@ type LawsForDataCollection struct {
 	Status      string         `json:"status"`
 	CreatedAt   time.Time      `json:"createdAt"`
 	UpdatedAt   time.Time      `json:"updatedAt"`
+}
+
+type MediaCollection struct {
+	ID           uuid.UUID `json:"id"`
+	Name         string    `json:"name"`
+	Caption      string    `json:"caption"`
+	FeatureImage string    `json:"featureImage"`
+	CreatedAt    time.Time `json:"createdAt"`
+	UpdatedAt    time.Time `json:"updatedAt"`
+}
+
+type MediaFile struct {
+	ID           uuid.UUID     `json:"id"`
+	CollectionID uuid.UUID     `json:"collectionId"`
+	FileName     string        `json:"fileName"`
+	Position     sql.NullInt32 `json:"position"`
+	CreatedAt    time.Time     `json:"createdAt"`
+	UpdatedAt    time.Time     `json:"updatedAt"`
 }
 
 type NatureOfBusiness struct {

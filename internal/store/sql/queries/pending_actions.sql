@@ -17,6 +17,11 @@ SELECT *
 FROM pending_actions
 WHERE application_id = $1;
 
+-- name: GetPendingActionByID :one
+SELECT *
+FROM pending_actions
+WHERE id = $1;
+
 -- name: DeletePendingActionsById :exec
 DELETE
 FROM pending_actions

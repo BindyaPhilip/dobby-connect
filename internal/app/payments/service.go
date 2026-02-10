@@ -23,11 +23,11 @@ import (
 )
 
 type PaymentServiceImpl interface {
-	GeneratePRN(ctx context.Context, request PRNRequest) (external.PrnResponse, pkgErrors.Error)
+	GeneratePRN(ctx context.Context, request PRNRequest) (GeneratePrnResponse, pkgErrors.Error)
 	AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrnRequest) (AlreadyPaidPaymentResponse, pkgErrors.Error)
 	MakePayment(ctx context.Context, request PaymentRequest) (PaymentResponse, pkgErrors.Error)
 	GetPaymentByTransactionID(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
-	GetPaymentPRNDetails(ctx context.Context, request httpRequests.PagedRequest) (external.PrnResponse, pkgErrors.Error)
+	GetPaymentPRNDetails(ctx context.Context, request httpRequests.PagedRequest) (CheckPrnResponse, pkgErrors.Error)
 	ListPayments(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgErrors.Error)
 	GetPaymentByApplicationId(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
 	HandleSuccessfulPayment(ctx context.Context, qtx *db.Queries, app db.Application) error
@@ -35,30 +35,65 @@ type PaymentServiceImpl interface {
 }
 
 type serviceImpl struct {
-	db         *sql.SqlDB
-	config     *config.Config
-	uraService external.URAService
-	logger     *zap.Logger
+	db            *sql.SqlDB
+	config        *config.Config
+	uraService    external.URAService
+	uraOldService external.URA
+	logger        *zap.Logger
 }
 
-func NewPaymentServiceImpl(db *sql.SqlDB, config *config.Config, uraService external.URAService, logger *zap.Logger) PaymentServiceImpl {
+func NewPaymentServiceImpl(db *sql.SqlDB, config *config.Config, uraService external.URAService, uraOldService external.URA, logger *zap.Logger) PaymentServiceImpl {
 	return &serviceImpl{
-		db:         db,
-		config:     config,
-		uraService: uraService,
-		logger:     logger,
+		db:            db,
+		config:        config,
+		uraService:    uraService,
+		uraOldService: uraOldService,
+		logger:        logger,
 	}
 }
 
-func (s *serviceImpl) GetPaymentPRNDetails(ctx context.Context, request httpRequests.PagedRequest) (external.PrnResponse, pkgErrors.Error) {
-	resp, err := s.uraService.GetPrnDetails(ctx, request.Query.(string))
+func (s *serviceImpl) checkPRN(ctx context.Context, prn string) (CheckPrnResponse, error) {
+	//resp, err := s.uraService.GetPrnDetails(ctx, request.Query.(string))
+	//if err != nil {
+	//	return external.PrnResponse{}, pkgErrors.InternalError[any](err, request)
+	//}
+	//return resp, nil
+	resp, err := s.uraOldService.GetPRNStatus(ctx, prn)
 	if err != nil {
-		return external.PrnResponse{}, pkgErrors.InternalError[any](err, request)
+		return CheckPrnResponse{}, err
+	}
+	result := resp.Body.CheckPRNStatusResponse.CheckPRNStatusResult
+	return CheckPrnResponse{
+		Prn:               result.PRN,
+		Amount:            result.AmountPaid,
+		PaymentBank:       result.PaymentBank.Text,
+		Status:            result.StatusCode,
+		Error:             result.StatusDesc,
+		TaxHeadCode:       result.TaxHeadCode,
+		PaymentMode:       result.PaymentMode.Text,
+		MobileNumber:      result.MobileNumber,
+		TaxPayerName:      result.TaxPayerName,
+		TaxPayerEmail:     result.TaxPayerEmail.Text,
+		ReferenceNumber:   result.ReferenceNumber,
+		TaxHeadName:       result.TaxHeadName,
+		Currency:          result.Currency.Text,
+		DatePaid:          result.DatePaid.Text,
+		PaymentExpiryDate: result.PaymentExpiryDate,
+		SearchCode:        result.SearchCode,
+		StationName:       result.StationName,
+		MDAName:           result.MDAName,
+		VillageName:       result.VillageName.Text,
+	}, nil
+}
+func (s *serviceImpl) GetPaymentPRNDetails(ctx context.Context, request httpRequests.PagedRequest) (CheckPrnResponse, pkgErrors.Error) {
+	resp, err := s.checkPRN(ctx, request.Query.(string))
+	if err != nil {
+		return CheckPrnResponse{}, pkgErrors.ValidationError[any](err, request)
 	}
 	return resp, nil
 }
 
-func (s *serviceImpl) GeneratePRN(ctx context.Context, request PRNRequest) (external.PrnResponse, pkgErrors.Error) {
+func (s *serviceImpl) GeneratePRN(ctx context.Context, request PRNRequest) (GeneratePrnResponse, pkgErrors.Error) {
 	prnRequest := external.PrnRequest{}
 	prnRequest.TaxHead = "URSB73"
 	prnRequest.TaxPayerName = request.TaxPayerName
@@ -70,11 +105,16 @@ func (s *serviceImpl) GeneratePRN(ctx context.Context, request PRNRequest) (exte
 	prnRequest.SRCSystem = "URSB"
 	prnRequest.PaymentType = "DT"
 	prnRequest.Amount = strconv.FormatFloat(request.Amount, 'f', 0, 64)
-	prnResponse, err := s.uraService.GeneratePRN(ctx, prnRequest)
+	//prnResponse, err := s.uraService.GeneratePRN(ctx, prnRequest)
+	prnResponse, err := s.uraOldService.GetPRN(ctx, prnRequest)
 	if err != nil {
-		return external.PrnResponse{}, pkgErrors.ValidationError[any](errors.Errorf("Failed to generate PRN %w", err), request)
+		return GeneratePrnResponse{}, pkgErrors.ValidationError[any](errors.Errorf("Failed to generate PRN %w", err), request)
 	}
-	return prnResponse, nil
+	return GeneratePrnResponse{
+		Prn:     prnResponse.Body.GetPRNResponse.GetPRNResult.PRN,
+		Message: "",
+	}, nil
+
 }
 
 func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrnRequest) (AlreadyPaidPaymentResponse, pkgErrors.Error) {
@@ -98,31 +138,31 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 	}
 	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
 
-	successful := make([]PrnPaymentResponse, 0)
-	failed := make([]PrnPaymentResponse, 0)
+	successful := make([]GeneratePrnResponse, 0)
+	failed := make([]GeneratePrnResponse, 0)
 	for _, prn := range request.Prns {
 		exists, err := qtx.ExistsPaymentByPrn(ctx, prn)
 		if err != nil {
-			failed = append(failed, PrnPaymentResponse{
+			failed = append(failed, GeneratePrnResponse{
 				Prn:     prn,
 				Message: "Prn already used",
 			})
 		}
 		if exists {
-			failed = append(failed, PrnPaymentResponse{
+			failed = append(failed, GeneratePrnResponse{
 				Prn:     prn,
 				Message: "Prn already used",
 			})
 		}
-		details, err := s.uraService.GetPrnDetails(ctx, prn)
+		details, err := s.checkPRN(ctx, prn)
 		if err != nil {
-			failed = append(failed, PrnPaymentResponse{
+			failed = append(failed, GeneratePrnResponse{
 				Prn:     prn,
 				Message: "Failed to validate PRN from URA",
 			})
 		}
 		if details.Status != "T" {
-			failed = append(failed, PrnPaymentResponse{
+			failed = append(failed, GeneratePrnResponse{
 				Prn:     prn,
 				Message: "Prn is invalid",
 			})
@@ -140,12 +180,12 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 			TrackingNumber: request.TrackingNumber,
 		})
 		if err != nil {
-			failed = append(failed, PrnPaymentResponse{
+			failed = append(failed, GeneratePrnResponse{
 				Prn:     prn,
 				Message: "Error creating payment",
 			})
 		}
-		successful = append(successful, PrnPaymentResponse{
+		successful = append(successful, GeneratePrnResponse{
 			Prn:     prn,
 			Message: "Prn successful",
 		})
@@ -189,10 +229,13 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 		return PaymentResponse{}, pkgErrors.SQLError[any](errors.New("Failed to find application"), request)
 	}
 	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
-
+	msisdn := request.Msisdn
+	if request.PaymentMethod == "MOBILE_MONEY" {
+		msisdn = utils.FormatUgandanNumber(msisdn)
+	}
 	payment, err := qtx.CreatePayment(ctx, db.CreatePaymentParams{
 		ApplicationID:  app.ID,
-		Msisdn:         request.Msisdn,
+		Msisdn:         msisdn,
 		Prn:            request.Prn,
 		Amount:         amount,
 		TransactionID:  transactionId,
@@ -200,13 +243,16 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 		Status:         "INITIATED",
 		TrackingNumber: request.TrackingNumber,
 	})
+
 	if err != nil {
 		return PaymentResponse{}, pkgErrors.SQLError[PaymentRequest](err, request)
 	}
+
 	if request.PaymentMethod == "CARD" || request.PaymentMethod == "MOBILE_MONEY" {
+
 		billio := external.NewBillioService(s.config, s.logger)
 		resp, err := billio.MakeTransactionRequest(ctx, external.TransactionRequuest{
-			CustomerRef:    request.Msisdn,
+			CustomerRef:    msisdn,
 			PaymentRef:     request.Prn,
 			Amount:         request.Amount,
 			TransactionRef: transactionId,
@@ -297,57 +343,81 @@ func (s *serviceImpl) GetPaymentByApplicationId(ctx context.Context, request htt
 }
 
 func (s *serviceImpl) ListPayments(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgErrors.Error) {
-	var totalRows int64
-	//var nextPage int32
-	var limit int32
-	var offset int32
-	var pagination httpRequests.Pagination
+	pagination := httpRequests.Pagination{}
 
-	if request.Limit <= 0 {
-		limit = 15
-	} else {
-		limit = request.Limit
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, pkgErrors.ValidationError[any](errors.New("Page should be 1 and above "), request)
 	}
-	offset = (request.Page - 1) * limit
-	payments, err := s.db.ListPayments(ctx, db.ListPaymentsParams{
-		Limit:  limit,
-		Offset: offset,
-	})
-	if err != nil {
-		return pagination, pkgErrors.SQLError[httpRequests.PagedRequest](err, request)
-	}
-	totalRows = int64(len(payments))
 
-	totalPages := int(math.Ceil(float64(totalRows) / float64(limit)))
-	//if totalPages > int(request.Page) {
-	//	nextPage = request.Page + 1
-	//}
-	var results []map[string]interface{}
-	for _, payment := range payments {
-		amount := utils.NumericToFloat(payment.Amount)
-		reason := payment.Reason.String
-		mnoTransactionId := payment.MnoTransactionID.String
-		results = append(results, map[string]interface{}{
-			"id":               payment.ID,
-			"applicationId":    payment.ApplicationID,
-			"msisdn":           payment.Msisdn,
-			"prn":              payment.Prn,
-			"amount":           amount,
-			"transactionId":    payment.TransactionID,
-			"mnoTransactionId": mnoTransactionId,
-			"status":           payment.Status,
-			"createdAt":        payment.CreatedAt,
-			"updatedAt":        payment.UpdatedAt,
-			"trackingNumber":   payment.TrackingNumber,
-			"paymentMethod":    payment.PaymentMethod,
-			"reason":           reason,
-		})
+	if limit < 1 {
+		return pagination, pkgErrors.ValidationError[any](errors.New("Limit should be 1 and above "), request)
 	}
-	pagination.Rows = results
+
+	pagination.Page = int(page)
 	pagination.Limit = int(limit)
-	pagination.TotalRows = totalRows
-	pagination.TotalPages = totalPages
-	pagination.Page = int(request.Page)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.CountPayments(ctx, db.CountPaymentsParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		StartDate: startDate,
+		EndDate:   endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListPayments(ctx, db.ListPaymentsParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+		HasStatus: request.Status != "",
+		Status:    request.Status,
+		StartDate: startDate,
+		EndDate:   endDate,
+		Limit:     limit,
+		Offset:    (page - 1) * limit,
+	})
+
+	if err != nil {
+		return pagination, pkgErrors.SQLError[any](err, nil)
+	}
+
+	res := make([]PaymentRowResponse, len(data))
+
+	for i, item := range data {
+		res[i] = PaymentRowResponse{
+			Id:               item.ID,
+			TrackingNumber:   item.TrackingNumber,
+			ApplicationId:    item.ApplicationID,
+			Msisdn:           item.Msisdn,
+			Prn:              item.Prn,
+			Amount:           utils.NumericToFloat(item.Amount),
+			TransactionId:    item.TransactionID,
+			MnoTransactionId: utils.SQLNullStringToString(item.MnoTransactionID),
+			Status:           item.Status,
+			PaymentMethod:    item.PaymentMethod,
+			Reason:           utils.SQLNullStringToString(item.Reason),
+			CreatedAt:        item.CreatedAt.Format(time.DateTime),
+			UpdatedAt:        item.UpdatedAt.Format(time.DateTime),
+		}
+	}
+
+	pagination.Rows = res
 
 	return pagination, nil
 }

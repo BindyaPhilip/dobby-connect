@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"log"
 	"net/http"
 
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -112,7 +111,6 @@ func (b *billioService) CheckTransactionStatus(ctx context.Context, requestId st
 	if err != nil {
 		return nil, err
 	}
-	log.Print(string(response))
 	var transactionResp CheckStatusResponse
 	if err := json.Unmarshal(response, &transactionResp); err != nil {
 		return nil, err

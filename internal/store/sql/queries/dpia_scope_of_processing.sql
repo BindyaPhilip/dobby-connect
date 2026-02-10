@@ -30,6 +30,7 @@ INSERT INTO dpia_processing_scope_person_data (
     data_collection_id,
     name,
     options,
+    other_data_category,
     created_at,
     updated_at
 ) VALUES (
@@ -37,6 +38,7 @@ INSERT INTO dpia_processing_scope_person_data (
              $2,
              $3,
              $4,
+          $5,
              now(),
              now()
          )
@@ -45,28 +47,14 @@ ON CONFLICT (dpia_id, data_collection_id) DO UPDATE
         name = EXCLUDED.name,
         options = EXCLUDED.options,
         updated_at = now()
-RETURNING
-    id,
-    dpia_id,
-    data_collection_id,
-    name,
-    options,
-    created_at,
-    updated_at;
+RETURNING *;
 
 -- name: DeleteDpiaProcessingScopePersonDataByDpiaID :exec
 DELETE FROM dpia_processing_scope_person_data
 WHERE dpia_id = $1;
 
 -- name: GetDpiaProcessingScopePersonDataByDpiaID :many
-SELECT
-    id,
-    dpia_id,
-    data_collection_id,
-    name,
-    options,
-    created_at,
-    updated_at
+SELECT *
 FROM dpia_processing_scope_person_data
 WHERE dpia_id = $1
 ORDER BY created_at DESC;

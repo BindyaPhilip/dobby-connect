@@ -147,16 +147,18 @@ INSERT INTO breach_data_collections (breach_id,
                                      data_collection_id,
                                      name,
                                      options,
+                                     other_data_category,
                                      created_at,
                                      updated_at)
-VALUES ($1, $2, $3, $4, now(), now())
+VALUES ($1, $2, $3, $4, $5, now(), now())
 `
 
 type CreateBreachDataCollectionParams struct {
-	BreachID         uuid.UUID    `json:"breachId"`
-	DataCollectionID uuid.UUID    `json:"dataCollectionId"`
-	Name             string       `json:"name"`
-	Options          pgtype.JSONB `json:"options"`
+	BreachID          uuid.UUID      `json:"breachId"`
+	DataCollectionID  uuid.UUID      `json:"dataCollectionId"`
+	Name              string         `json:"name"`
+	Options           pgtype.JSONB   `json:"options"`
+	OtherDataCategory sql.NullString `json:"otherDataCategory"`
 }
 
 func (q *Queries) CreateBreachDataCollection(ctx context.Context, arg CreateBreachDataCollectionParams) error {
@@ -165,6 +167,7 @@ func (q *Queries) CreateBreachDataCollection(ctx context.Context, arg CreateBrea
 		arg.DataCollectionID,
 		arg.Name,
 		arg.Options,
+		arg.OtherDataCategory,
 	)
 	return err
 }
@@ -476,6 +479,7 @@ SELECT id,
        data_collection_id,
        name,
        options,
+       other_data_category,
        created_at,
        updated_at
 FROM breach_data_collections
@@ -498,6 +502,7 @@ func (q *Queries) GetBreachDataCollectionsByBreachID(ctx context.Context, breach
 			&i.DataCollectionID,
 			&i.Name,
 			&i.Options,
+			&i.OtherDataCategory,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {

@@ -35,8 +35,8 @@ const (
 )
 
 type ApplicationQueueServiceImpl interface {
-	AutoAssignApplication(ctx context.Context, request AutoAssignmentRequest) (TaskResponse, pkgError.Error)
-	ManualAssignApplication(ctx context.Context, request ManualAssignmentRequest) (TaskResponse, pkgError.Error)
+	AutoAssignApplication(ctx context.Context, request AutoAssignmentRequest) (*TaskResponse, pkgError.Error)
+	ManualAssignApplication(ctx context.Context, request ManualAssignmentRequest) (*TaskResponse, pkgError.Error)
 	QueryApplication(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error)
 	GetAllTasks(ctx context.Context, request httpRequests.PagedRequest) ([]TaskResponse, pkgError.Error)
 	ApproveTask(ctx context.Context, request ApprovalRequest) (string, pkgError.Error)
@@ -46,8 +46,10 @@ type ApplicationQueueServiceImpl interface {
 	GetLatestQueryResponse(ctx context.Context, request httpRequests.PagedRequest) (QueryResponse, pkgError.Error)
 	RespondQuery(ctx context.Context, request QueryResponseRequest) (string, pkgError.Error)
 	RespondQueryAnonymous(ctx context.Context, request QueryResponseRequest) (string, pkgError.Error)
-
 	GetPendingTasks(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+	GetTasks(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
+
+	ReAssignApplication(ctx context.Context, request ReAssignmentRequest) (*TaskResponse, pkgError.Error)
 }
 
 func NewApplicationQueueServiceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) ApplicationQueueServiceImpl {
@@ -64,6 +66,87 @@ type service struct {
 	config             *config.Config
 	docfyService       external.DocfyService
 	notificationClient external.NotificationClient
+}
+
+func (s service) GetTasks(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	pagination := httpRequests.Pagination{}
+
+	limit := request.Limit
+	page := request.Page
+	if page < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Page should be 1 and above "), request)
+	}
+
+	if limit < 1 {
+		return pagination, pkgError.ValidationError[any](errors.New("Limit should be 1 and above "), request)
+	}
+
+	pagination.Page = int(page)
+	pagination.Limit = int(limit)
+
+	startDate_ := request.StartDate
+	endDate_ := request.EndDate
+
+	var startDate, endDate time.Time
+	if startDate_ != "" {
+		startDate = utils.StringToTime(startDate_)
+	}
+
+	if endDate_ != "" {
+		endDate = utils.StringToTime(endDate_)
+	}
+
+	count, err := s.db.CountTasks(ctx, db.CountTasksParams{
+		HasSearch:          request.Search != "",
+		Search:             request.Search,
+		HasStatus:          request.Status != "",
+		Status:             db.ApplicationTaskQueueStatus(request.Status),
+		HasApplicationType: request.ApplicationType != "",
+		ApplicationType:    db.ApplicationType(request.ApplicationType),
+		StartDate:          startDate,
+		EndDate:            endDate,
+	})
+
+	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
+	pagination.TotalRows = count
+
+	data, err := s.db.ListTasks(ctx, db.ListTasksParams{
+
+		HasSearch:          request.Search != "",
+		Search:             request.Search,
+		HasStatus:          request.Status != "",
+		Status:             db.ApplicationTaskQueueStatus(request.Status),
+		HasApplicationType: request.ApplicationType != "",
+		ApplicationType:    db.ApplicationType(request.ApplicationType),
+		Limit:              limit,
+		Offset:             (page - 1) * limit,
+	})
+	tasks := make([]ApplicationTaskRow, len(data))
+
+	for i, task := range data {
+		tasks[i] = ApplicationTaskRow{
+			ID:                task.ID,
+			ApplicationID:     task.ApplicationID,
+			FromUserID:        task.FromUserID,
+			Type:              task.Type,
+			Status:            task.Status,
+			ToUserID:          task.ToUserID,
+			ApprovalLevel:     task.ApprovalLevel,
+			ApplicationStatus: task.ApplicationStatus,
+			ToUser:            task.ToUser,
+			FromUser:          utils.SQLNullStringToString(task.FromUser),
+			TrackingNumber:    task.TrackingNumber,
+			CreatedAt:         task.CreatedAt.Format(time.DateTime),
+			UpdatedAt:         task.UpdatedAt.Format(time.DateTime),
+		}
+	}
+
+	if err != nil {
+		return pagination, pkgError.SQLError[any](err, nil)
+	}
+	pagination.Rows = data
+
+	return pagination, nil
 }
 
 func (s service) GetPendingTasks(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
@@ -188,22 +271,22 @@ func (s service) GetAllTasks(ctx context.Context, request httpRequests.PagedRequ
 	}
 	return tasks, nil
 }
-func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignmentRequest) (TaskResponse, pkgError.Error) {
+func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignmentRequest) (*TaskResponse, pkgError.Error) {
 	// --- validate inputs ---
 	if request.ApplicationType == "" || request.ApprovalLevel == "" || request.UserType == "" {
-		return TaskResponse{}, pkgError.ValidationError[any](errors.New("missing required fields"), request)
+		return nil, pkgError.ValidationError[any](errors.New("missing required fields"), request)
 	}
 
 	// --- load user ---
 	var user auth.User
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		return TaskResponse{}, pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
+		return nil, pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
 	}
 
 	// --- begin tx ---
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
-		return TaskResponse{}, pkgError.InternalError[any](fmt.Errorf("failed to start transaction"), request)
+		return nil, pkgError.InternalError[any](fmt.Errorf("failed to start transaction"), request)
 	}
 
 	qtx := s.db.WithTx(tx)
@@ -219,7 +302,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	approvalLevel, convErr := strconv.ParseInt(request.ApprovalLevel, 10, 64)
 	if convErr != nil {
 		err = convErr
-		return TaskResponse{}, pkgError.ValidationError[any](fmt.Errorf("approval level must be integer"), request)
+		return nil, pkgError.ValidationError[any](fmt.Errorf("approval level must be integer"), request)
 	}
 
 	// --- existing assigned task ---
@@ -231,7 +314,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	})
 
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return TaskResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to query tasks: %w", err), request)
+		return nil, nil
 	}
 
 	if err == nil {
@@ -239,15 +322,15 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 		app, err2 := qtx.FindApplicationByID(ctx, task.ApplicationID)
 		if err2 != nil {
 			err = err2
-			return TaskResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to load application"), request)
+			return nil, pkgError.SQLError[any](fmt.Errorf("failed to load application"), request)
 		}
 
 		// COMMIT here
 		if commitErr := tx.Commit(ctx); commitErr != nil {
-			return TaskResponse{}, pkgError.SQLError[any](commitErr, request)
+			return nil, pkgError.SQLError[any](commitErr, request)
 		}
 
-		return TaskResponse{
+		return &TaskResponse{
 			ID:             task.ID,
 			TaskID:         task.ID,
 			ApplicationID:  task.ApplicationID,
@@ -270,40 +353,40 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return TaskResponse{}, pkgError.NotFoundError[any](errors.New("no pending tasks"), request)
+			return nil, nil
 		}
-		return TaskResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to load pending actions: %w", err), request)
+		return nil, pkgError.SQLError[any](fmt.Errorf("failed to load pending actions: %w", err), request)
 	}
 
 	// --- create task ---
 	newTask, err := qtx.CreateApplicationTaskQueue(ctx, db.CreateApplicationTaskQueueParams{
 		ToUserID:      utils.NullUUID(user.ID()),
-		Type:          db.ApplicationTaskQueueType(request.UserType),
+		Type:          request.UserType,
 		ApprovalLevel: approvalLevel,
 		Status:        db.ApplicationTaskQueueStatusASSIGNED,
 		ApplicationID: pending.ApplicationID,
 	})
 	if err != nil {
-		return TaskResponse{}, pkgError.SQLError[any](err, request)
+		return nil, pkgError.SQLError[any](err, request)
 	}
 
 	// --- delete pending action ---
 	if err = qtx.DeletePendingActionsById(ctx, pending.ID); err != nil {
-		return TaskResponse{}, pkgError.SQLError[any](err, request)
+		return nil, pkgError.SQLError[any](err, request)
 	}
 
 	// --- load application ---
 	app, err := qtx.FindApplicationByID(ctx, newTask.ApplicationID)
 	if err != nil {
-		return TaskResponse{}, pkgError.SQLError[any](err, request)
+		return nil, pkgError.SQLError[any](err, request)
 	}
 
 	// COMMIT HERE
 	if err = tx.Commit(ctx); err != nil {
-		return TaskResponse{}, pkgError.SQLError[any](err, request)
+		return nil, pkgError.SQLError[any](err, request)
 	}
 
-	return TaskResponse{
+	return &TaskResponse{
 		ID:             newTask.ID,
 		TaskID:         newTask.ID,
 		ApplicationID:  newTask.ApplicationID,
@@ -317,9 +400,67 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 		UpdatedAt:      newTask.UpdatedAt.Format(time.DateTime),
 	}, nil
 }
-func (s service) ManualAssignApplication(ctx context.Context, request ManualAssignmentRequest) (TaskResponse, pkgError.Error) {
-	//TODO implement me
-	panic("implement me")
+func (s service) ManualAssignApplication(ctx context.Context, request ManualAssignmentRequest) (*TaskResponse, pkgError.Error) {
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return nil, pkgError.InternalError[any](fmt.Errorf("failed to start transaction"), request)
+	}
+
+	qtx := s.db.WithTx(tx)
+
+	// rollback on error
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+	actionId := utils.StringToUUID(request.ActionId)
+
+	pendingAction, err := qtx.GetPendingActionByID(ctx, actionId)
+	if err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+
+	userId := utils.StringToUUID(request.UserId)
+	newTask, err := qtx.CreateApplicationTaskQueue(ctx, db.CreateApplicationTaskQueueParams{
+		ToUserID:      utils.NullUUID(userId),
+		Type:          db.ApplicationTaskQueueType(pendingAction.UserType),
+		ApprovalLevel: pendingAction.ApprovalLevel,
+		Status:        db.ApplicationTaskQueueStatusASSIGNED,
+		ApplicationID: pendingAction.ApplicationID,
+	})
+	if err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+
+	// --- delete pending action ---
+	if err = qtx.DeletePendingActionsById(ctx, pendingAction.ID); err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+
+	// --- load application ---
+	app, err := qtx.FindApplicationByID(ctx, newTask.ApplicationID)
+	if err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+
+	// COMMIT HERE
+	if err = tx.Commit(ctx); err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+	return &TaskResponse{
+		ID:             newTask.ID,
+		TaskID:         newTask.ID,
+		ApplicationID:  newTask.ApplicationID,
+		TrackingNumber: app.TrackingNumber,
+		Type:           string(newTask.Type),
+		ApprovalLevel:  newTask.ApprovalLevel,
+		Status:         string(newTask.Status),
+		UserID:         newTask.ToUserID.UUID,
+		FromUserID:     newTask.FromUserID.UUID,
+		CreatedAt:      newTask.CreatedAt.Format(time.DateTime),
+		UpdatedAt:      newTask.UpdatedAt.Format(time.DateTime),
+	}, nil
 }
 
 func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (string, pkgError.Error) {
@@ -395,6 +536,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 	var data pgtype.JSONB
 	_ = data.Set(nil)
 	if app.Type == db.ApplicationTypeCOMPLIANCE || app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT {
+
 		var applicationId uuid.UUID
 		if app.Type == db.ApplicationTypeCOMPLIANCE {
 			compliance, err := qtx.GetComplianceByTrackingNumber(ctx, app.TrackingNumber)
@@ -415,13 +557,17 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			}
 			applicationId = dpia.ApplicationID
 		}
+		fmt.Println("SAVING RECOMMENDATIONS")
+		fmt.Println(applicationId)
+		fmt.Println(request.Recommendations)
 		for _, recommendation := range request.Recommendations {
-			_, err := qtx.UpsertRecommendation(ctx, db.UpsertRecommendationParams{
+			_, err = qtx.UpsertRecommendation(ctx, db.UpsertRecommendationParams{
 				ApplicationID:  applicationId,
 				Section:        recommendation.Section,
 				Recommendation: recommendation.Recommendation,
 				Position:       recommendation.Position,
 			})
+			fmt.Println(err)
 			if err != nil {
 				return "", pkgError.SQLError[any](fmt.Errorf("failed to create recommendation: %w", err), nil)
 			}
@@ -1142,7 +1288,7 @@ func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user au
 		return pkgError.SQLError[any](fmt.Errorf("unable to update application status: %w", err), request)
 	}
 
-	err = s.notificationClient.Send(context.Background(), external.NotificationPayload{
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateComplianceReviewed,
 		Recipients: []external.Recipient{{
 			Name:  compliance.Name,
@@ -1221,7 +1367,7 @@ func (s service) approveDpia(ctx context.Context, qtx *db.Queries, user auth.Use
 		return pkgError.SQLError[any](fmt.Errorf("unable to update application status: %w", err), request)
 	}
 
-	err = s.notificationClient.Send(context.Background(), external.NotificationPayload{
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateDpiaReviewed,
 		Recipients: []external.Recipient{{
 			Name:  dpia.Name,
@@ -2470,7 +2616,8 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 			Phone: utils.FormatUgandanNumber(registry.Phone),
 		}},
 		Data: map[string]any{
-			"name": registry.Name,
+			"name":       registry.Name,
+			"trackingNo": app.TrackingNumber,
 		},
 		Attachments: []string{
 			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),
@@ -2592,4 +2739,57 @@ func (s service) approveAudit(ctx context.Context, qtx *db.Queries, user auth.Us
 	}
 
 	return nil
+}
+
+func (s service) ReAssignApplication(ctx context.Context, request ReAssignmentRequest) (*TaskResponse, pkgError.Error) {
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return nil, pkgError.InternalError[any](fmt.Errorf("failed to start transaction"), request)
+	}
+
+	qtx := s.db.WithTx(tx)
+
+	// rollback on error
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+	taskId := utils.StringToUUID(request.TaskId)
+	task, err := qtx.FindApplicationTaskQueueByID(ctx, taskId)
+	if err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+	userId := utils.StringToUUID(request.UserId)
+
+	err = qtx.UpdateApplicationTask(ctx, db.UpdateApplicationTaskParams{
+		ID:         taskId,
+		ToUserID:   utils.NullUUID(userId),
+		FromUserID: task.ToUserID,
+	})
+	if err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+
+	app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
+	if err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+	return &TaskResponse{
+		ID:             task.ID,
+		TaskID:         task.ID,
+		ApplicationID:  task.ApplicationID,
+		TrackingNumber: app.TrackingNumber,
+		Type:           string(task.Type),
+		ApprovalLevel:  task.ApprovalLevel,
+		Status:         string(task.Status),
+		UserID:         task.ToUserID.UUID,
+		FromUserID:     task.FromUserID.UUID,
+		CreatedAt:      task.CreatedAt.Format(time.DateTime),
+		UpdatedAt:      task.UpdatedAt.Format(time.DateTime),
+	}, nil
 }

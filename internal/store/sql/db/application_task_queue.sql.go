@@ -7,13 +7,64 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
 )
 
+const countTasks = `-- name: CountTasks :one
+SELECT COUNT(*) AS total
+FROM application_task_queue atq
+         JOIN applications a ON atq.application_id = a.id
+WHERE (NOT COALESCE($1::boolean, false)
+    OR a.tracking_number ILIKE '%' || $2::text || '%'
+    )
+  AND (
+    (NOT COALESCE($3::boolean, false)
+        OR (
+         atq.status = $4
+         ))
+    )
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         a.type = $6
+         ))
+    )
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $8::timestamp)
+`
+
+type CountTasksParams struct {
+	HasSearch          bool                       `json:"hasSearch"`
+	Search             string                     `json:"search"`
+	HasStatus          bool                       `json:"hasStatus"`
+	Status             ApplicationTaskQueueStatus `json:"status"`
+	HasApplicationType bool                       `json:"hasApplicationType"`
+	ApplicationType    ApplicationType            `json:"applicationType"`
+	StartDate          time.Time                  `json:"startDate"`
+	EndDate            time.Time                  `json:"endDate"`
+}
+
+func (q *Queries) CountTasks(ctx context.Context, arg CountTasksParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countTasks,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.HasApplicationType,
+		arg.ApplicationType,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
+}
+
 const countTasksApprovedAtLevel = `-- name: CountTasksApprovedAtLevel :one
-SELECT COUNT(DISTINCT(type))
+SELECT COUNT(DISTINCT (type))
 FROM application_task_queue
 WHERE application_id = $1
   AND approval_level = $2
@@ -77,7 +128,7 @@ func (q *Queries) CreateApplicationTaskQueue(ctx context.Context, arg CreateAppl
 }
 
 const existsApplicationTaskQueueByTaskID = `-- name: ExistsApplicationTaskQueueByTaskID :one
-    SELECT EXISTS(SELECT 1 FROM application_task_queue WHERE id = $1 AND status = $2)
+SELECT EXISTS(SELECT 1 FROM application_task_queue WHERE id = $1 AND status = $2)
 `
 
 type ExistsApplicationTaskQueueByTaskIDParams struct {
@@ -118,10 +169,12 @@ func (q *Queries) FindApplicationTaskQueueByID(ctx context.Context, id uuid.UUID
 const findApplicationTaskQueueByUserTypeAndStatus = `-- name: FindApplicationTaskQueueByUserTypeAndStatus :one
 SELECT atq.id, atq.application_id, atq.from_user_id, atq.type, atq.status, atq.created_at, atq.updated_at, atq.to_user_id, atq.approval_level
 FROM application_task_queue atq
-JOIN applications a ON atq.application_id = a.id
+         JOIN applications a ON atq.application_id = a.id
 WHERE atq.to_user_id = $1
   AND atq.status = $2
-  AND atq.type = $3 AND a.type = $4 ORDER BY atq.created_at
+  AND atq.type = $3
+  AND a.type = $4
+ORDER BY atq.created_at
 `
 
 type FindApplicationTaskQueueByUserTypeAndStatusParams struct {
@@ -154,7 +207,11 @@ func (q *Queries) FindApplicationTaskQueueByUserTypeAndStatus(ctx context.Contex
 }
 
 const findQueriedTasksForApplication = `-- name: FindQueriedTasksForApplication :many
-SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level FROM application_task_queue WHERE status = 'QUERIED' AND application_id = $1 AND created_at > $2
+SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level
+FROM application_task_queue
+WHERE status = 'QUERIED'
+  AND application_id = $1
+  AND created_at > $2
 `
 
 type FindQueriedTasksForApplicationParams struct {
@@ -229,7 +286,7 @@ func (q *Queries) GetUserAssignedApplicationById(ctx context.Context, arg GetUse
 const listApplicationTaskQueueByTrackingNumber = `-- name: ListApplicationTaskQueueByTrackingNumber :many
 SELECT atq.id, atq.application_id, atq.from_user_id, atq.type, atq.status, atq.created_at, atq.updated_at, atq.to_user_id, atq.approval_level
 FROM application_task_queue atq
-JOIN applications a ON atq.application_id = a.id
+         JOIN applications a ON atq.application_id = a.id
 WHERE a.tracking_number = $1
 `
 
@@ -263,42 +320,128 @@ func (q *Queries) ListApplicationTaskQueueByTrackingNumber(ctx context.Context, 
 	return items, nil
 }
 
-const listTaskQueue = `-- name: ListTaskQueue :one
-SELECT pa.id, pa.application_id, pa.from_user_id, pa.type, pa.status, pa.created_at, pa.updated_at, pa.to_user_id, pa.approval_level, a.tracking_number
-FROM application_task_queue pa
-         JOIN applications a ON pa.application_id = a.id
-ORDER BY pa.created_at DESC
+const listTasks = `-- name: ListTasks :many
+SELECT atq.id, atq.application_id, atq.from_user_id, atq.type, atq.status, atq.created_at, atq.updated_at, atq.to_user_id, atq.approval_level,
+       a.status as application_status,
+       tc.name as to_user,
+       fc.name as from_user,
+       a.tracking_number
+FROM application_task_queue atq
+         JOIN applications a ON atq.application_id = a.id
+         JOIN auth.user_profiles tc ON tc.user_id = atq.to_user_id
+         LEFT JOIN auth.user_profiles fc ON fc.user_id = atq.to_user_id
+WHERE (NOT COALESCE($3::boolean, false)
+    OR a.tracking_number ILIKE '%' || $4::text || '%'
+    )
+  AND (
+    (NOT COALESCE($5::boolean, false)
+        OR (
+         atq.status = $6
+         ))
+    )
+  AND (
+    (NOT COALESCE($7::boolean, false)
+        OR (
+         a.type = $8
+         ))
+    )
+  AND ($9::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $9::timestamp)
+  AND ($10::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $10::timestamp)
+ORDER BY a.created_at DESC
+LIMIT $1 OFFSET $2
 `
 
-type ListTaskQueueRow struct {
-	ID             uuid.UUID                  `json:"id"`
-	ApplicationID  uuid.UUID                  `json:"applicationId"`
-	FromUserID     uuid.NullUUID              `json:"fromUserId"`
-	Type           ApplicationTaskQueueType   `json:"type"`
-	Status         ApplicationTaskQueueStatus `json:"status"`
-	CreatedAt      time.Time                  `json:"createdAt"`
-	UpdatedAt      time.Time                  `json:"updatedAt"`
-	ToUserID       uuid.NullUUID              `json:"toUserId"`
-	ApprovalLevel  int64                      `json:"approvalLevel"`
-	TrackingNumber string                     `json:"trackingNumber"`
+type ListTasksParams struct {
+	Limit              int32                      `json:"limit"`
+	Offset             int32                      `json:"offset"`
+	HasSearch          bool                       `json:"hasSearch"`
+	Search             string                     `json:"search"`
+	HasStatus          bool                       `json:"hasStatus"`
+	Status             ApplicationTaskQueueStatus `json:"status"`
+	HasApplicationType bool                       `json:"hasApplicationType"`
+	ApplicationType    ApplicationType            `json:"applicationType"`
+	StartDate          time.Time                  `json:"startDate"`
+	EndDate            time.Time                  `json:"endDate"`
 }
 
-func (q *Queries) ListTaskQueue(ctx context.Context) (ListTaskQueueRow, error) {
-	row := q.db.QueryRow(ctx, listTaskQueue)
-	var i ListTaskQueueRow
-	err := row.Scan(
-		&i.ID,
-		&i.ApplicationID,
-		&i.FromUserID,
-		&i.Type,
-		&i.Status,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.ToUserID,
-		&i.ApprovalLevel,
-		&i.TrackingNumber,
+type ListTasksRow struct {
+	ID                uuid.UUID                  `json:"id"`
+	ApplicationID     uuid.UUID                  `json:"applicationId"`
+	FromUserID        uuid.NullUUID              `json:"fromUserId"`
+	Type              ApplicationTaskQueueType   `json:"type"`
+	Status            ApplicationTaskQueueStatus `json:"status"`
+	CreatedAt         time.Time                  `json:"createdAt"`
+	UpdatedAt         time.Time                  `json:"updatedAt"`
+	ToUserID          uuid.NullUUID              `json:"toUserId"`
+	ApprovalLevel     int64                      `json:"approvalLevel"`
+	ApplicationStatus string                     `json:"applicationStatus"`
+	ToUser            string                     `json:"toUser"`
+	FromUser          sql.NullString             `json:"fromUser"`
+	TrackingNumber    string                     `json:"trackingNumber"`
+}
+
+func (q *Queries) ListTasks(ctx context.Context, arg ListTasksParams) ([]ListTasksRow, error) {
+	rows, err := q.db.Query(ctx, listTasks,
+		arg.Limit,
+		arg.Offset,
+		arg.HasSearch,
+		arg.Search,
+		arg.HasStatus,
+		arg.Status,
+		arg.HasApplicationType,
+		arg.ApplicationType,
+		arg.StartDate,
+		arg.EndDate,
 	)
-	return i, err
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTasksRow
+	for rows.Next() {
+		var i ListTasksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.FromUserID,
+			&i.Type,
+			&i.Status,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ToUserID,
+			&i.ApprovalLevel,
+			&i.ApplicationStatus,
+			&i.ToUser,
+			&i.FromUser,
+			&i.TrackingNumber,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateApplicationTask = `-- name: UpdateApplicationTask :exec
+UPDATE application_task_queue
+SET from_user_id     = $2,
+    to_user_id = $3,
+    updated_at = now()
+WHERE id = $1
+`
+
+type UpdateApplicationTaskParams struct {
+	ID         uuid.UUID     `json:"id"`
+	FromUserID uuid.NullUUID `json:"fromUserId"`
+	ToUserID   uuid.NullUUID `json:"toUserId"`
+}
+
+func (q *Queries) UpdateApplicationTask(ctx context.Context, arg UpdateApplicationTaskParams) error {
+	_, err := q.db.Exec(ctx, updateApplicationTask, arg.ID, arg.FromUserID, arg.ToUserID)
+	return err
 }
 
 const updateTaskAndRelease = `-- name: UpdateTaskAndRelease :exec

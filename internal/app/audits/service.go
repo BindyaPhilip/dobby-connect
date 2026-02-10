@@ -85,27 +85,27 @@ func (s service) GetSections(ctx context.Context, request AuditFilter) ([]AuditS
 	if err != nil {
 		return sections, pkgError.SQLError[any](err, request)
 	}
-	for _, section := range dbSections {
+	for si, section := range dbSections {
 		dbRequirements, err := s.db.GetAuditRequirements(ctx, section.ID)
 		if err != nil {
 			return sections, pkgError.SQLError[any](err, request)
 		}
-		requirements := make([]AuditRequirementResponse, 0)
-		for _, requirement := range dbRequirements {
-			requirements = append(requirements, AuditRequirementResponse{
+		requirements := make([]AuditRequirementResponse, len(dbRequirements))
+		for i, requirement := range dbRequirements {
+			requirements[i] = AuditRequirementResponse{
 				ID:          requirement.ID,
 				Description: requirement.Description,
 				Position:    requirement.Position,
-			})
+			}
 		}
 
-		sections = append(sections, AuditSectionResponse{
+		sections[si] = AuditSectionResponse{
 			ID:           section.ID,
 			Description:  section.Description,
 			Position:     section.Position,
 			Scope:        section.Scope,
 			Requirements: requirements,
-		})
+		}
 	}
 	return sections, nil
 }
@@ -223,18 +223,18 @@ func (s service) GetAudit(ctx context.Context, request httpRequests.PagedRequest
 }
 
 func (s service) GetUserAudits(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
-
-	return s.FilterAudits(ctx, true, request)
-}
-
-func (s service) GetAudits(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
-	return s.FilterAudits(ctx, false, request)
-}
-func (s service) FilterAudits(ctx context.Context, hasUser bool, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil {
 		return httpRequests.Pagination{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
+	return s.FilterAudits(ctx, user.ID(), request)
+}
+
+func (s service) GetAudits(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+	return s.FilterAudits(ctx, uuid.Nil, request)
+}
+func (s service) FilterAudits(ctx context.Context, userId uuid.UUID, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
+
 	pagination := httpRequests.Pagination{}
 
 	limit := request.Limit
@@ -267,8 +267,8 @@ func (s service) FilterAudits(ctx context.Context, hasUser bool, request httpReq
 		Search:    request.Search,
 		HasStatus: request.Status != "",
 		Status:    request.Status,
-		HasUserID: hasUser,
-		UserID:    utils.NullUUID(user.ID()),
+		HasUserID: userId != uuid.Nil,
+		UserID:    utils.NullUUID(userId),
 		StartDate: startDate,
 		EndDate:   endDate,
 	})
@@ -282,8 +282,8 @@ func (s service) FilterAudits(ctx context.Context, hasUser bool, request httpReq
 		HasStatus: request.Status != "",
 		Status:    request.Status,
 		StartDate: startDate,
-		HasUserID: hasUser,
-		UserID:    utils.NullUUID(user.ID()),
+		HasUserID: userId != uuid.Nil,
+		UserID:    utils.NullUUID(userId),
 		EndDate:   endDate,
 		Limit:     limit,
 		Offset:    (page - 1) * limit,
@@ -293,10 +293,10 @@ func (s service) FilterAudits(ctx context.Context, hasUser bool, request httpReq
 		return pagination, pkgError.SQLError[any](err, nil)
 	}
 
-	res := make([]AuditRowResponse, 0)
+	res := make([]AuditRowResponse, len(data))
 
-	for _, item := range data {
-		res = append(res, AuditRowResponse{
+	for i, item := range data {
+		res[i] = AuditRowResponse{
 			ID:                item.ID,
 			ApplicationID:     item.ApplicationID,
 			RegistryID:        item.RegistryID,
@@ -317,7 +317,7 @@ func (s service) FilterAudits(ctx context.Context, hasUser bool, request httpReq
 			ReportFileName:    utils.SQLNullStringToString(item.ReportFilename),
 			CreatedAt:         item.ApplicationCreatedAt.Format(time.DateTime),
 			UpdatedAt:         item.ApplicationUpdatedAt.Format(time.DateTime),
-		})
+		}
 	}
 
 	pagination.Rows = res

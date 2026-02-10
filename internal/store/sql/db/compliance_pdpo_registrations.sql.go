@@ -10,11 +10,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgtype"
 )
 
 const getCompliancePdpoRegistrationByComplianceID = `-- name: GetCompliancePdpoRegistrationByComplianceID :one
-SELECT id, compliance_id, start_date, expiry_date, changes_made FROM compliance_pdpo_registration WHERE compliance_id=$1
+SELECT id, compliance_id, start_date, expiry_date FROM compliance_pdpo_registration WHERE compliance_id=$1
 `
 
 func (q *Queries) GetCompliancePdpoRegistrationByComplianceID(ctx context.Context, complianceID uuid.UUID) (CompliancePdpoRegistration, error) {
@@ -25,43 +24,34 @@ func (q *Queries) GetCompliancePdpoRegistrationByComplianceID(ctx context.Contex
 		&i.ComplianceID,
 		&i.StartDate,
 		&i.ExpiryDate,
-		&i.ChangesMade,
 	)
 	return i, err
 }
 
 const upsertCompliancePdpoRegistration = `-- name: UpsertCompliancePdpoRegistration :one
-INSERT INTO compliance_pdpo_registration (compliance_id, start_date, expiry_date, changes_made)
-VALUES ($1, $2, $3, $4)
+INSERT INTO compliance_pdpo_registration (compliance_id, start_date, expiry_date)
+VALUES ($1, $2, $3)
 ON CONFLICT (compliance_id) DO UPDATE
     SET start_date   = EXCLUDED.start_date,
-        expiry_date  = EXCLUDED.expiry_date,
-        changes_made = EXCLUDED.changes_made
+        expiry_date  = EXCLUDED.expiry_date
 RETURNING
-    id, compliance_id, start_date, expiry_date, changes_made
+    id, compliance_id, start_date, expiry_date
 `
 
 type UpsertCompliancePdpoRegistrationParams struct {
-	ComplianceID uuid.UUID    `json:"complianceId"`
-	StartDate    time.Time    `json:"startDate"`
-	ExpiryDate   time.Time    `json:"expiryDate"`
-	ChangesMade  pgtype.JSONB `json:"changesMade"`
+	ComplianceID uuid.UUID `json:"complianceId"`
+	StartDate    time.Time `json:"startDate"`
+	ExpiryDate   time.Time `json:"expiryDate"`
 }
 
 func (q *Queries) UpsertCompliancePdpoRegistration(ctx context.Context, arg UpsertCompliancePdpoRegistrationParams) (CompliancePdpoRegistration, error) {
-	row := q.db.QueryRow(ctx, upsertCompliancePdpoRegistration,
-		arg.ComplianceID,
-		arg.StartDate,
-		arg.ExpiryDate,
-		arg.ChangesMade,
-	)
+	row := q.db.QueryRow(ctx, upsertCompliancePdpoRegistration, arg.ComplianceID, arg.StartDate, arg.ExpiryDate)
 	var i CompliancePdpoRegistration
 	err := row.Scan(
 		&i.ID,
 		&i.ComplianceID,
 		&i.StartDate,
 		&i.ExpiryDate,
-		&i.ChangesMade,
 	)
 	return i, err
 }

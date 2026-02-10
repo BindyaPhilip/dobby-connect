@@ -546,7 +546,7 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 
 	// Construct the JSON body
 	body := map[string]interface{}{
-		"Date": time.Now().Format("2nd January 2006"),
+		"Date": time.Now().Format(time.DateOnly),
 		"Complainant": map[string]interface{}{
 			"Reason":         "HANDLING OF MY PERSONAL DATA IN YOUR POSSESSION",
 			"Name":           fmt.Sprintf("%s %s", person.FirstName, person.LastName),

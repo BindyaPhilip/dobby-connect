@@ -78,6 +78,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 	billio := external.NewBillioService(p.config, p.logger)
 
 	resp, err := billio.CheckTransactionStatus(ctx, payment.TransactionID)
+
 	if err != nil {
 		// Log the error but don't fail the payment - it will be retried
 		p.logger.Error("failed to check transaction status",
@@ -89,25 +90,36 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 
 	switch resp.Data.Status {
 	case "SUCCESS":
+		_, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+			Status: "SUCCESS",
+			Reason: utils.StringToNullString(resp.Data.Message),
+			ID:     payment.ID,
+		})
 		err = p.paymentService.HandleSuccessfulPayment(ctx, qtx, app)
 		if err != nil {
 			fmt.Println(err.Error())
 			return err
 		}
 	case "FAILED":
+		_, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+			Status: "FAILED",
+			Reason: utils.StringToNullString(resp.Data.Message),
+			ID:     payment.ID,
+		})
 		err = p.paymentService.HandleFailedPayment(ctx, qtx, app)
 		if err != nil {
 			fmt.Println(err.Error())
 			return err
 		}
 	default:
-		_, uerr := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+		fmt.Println(resp)
+		_, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "PENDING",
 			Reason: utils.StringToNullString(resp.Data.Message),
 			ID:     payment.ID,
 		})
-		if uerr != nil {
-			return fmt.Errorf("failed to update payment with status %s: %w", resp.Data.Status, uerr)
+		if err != nil {
+			return fmt.Errorf("failed to update payment with status %s: %w", resp.Data.Status, err)
 		}
 	}
 	err = tx.Commit(ctx)

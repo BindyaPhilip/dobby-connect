@@ -1,7 +1,6 @@
 package applicationqueue
 
 import (
-	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 )
 
@@ -12,8 +11,13 @@ type AutoAssignmentRequest struct {
 }
 
 type ManualAssignmentRequest struct {
-	TrackingNumber string    `json:"trackingNumber"`
-	OfficerId      uuid.UUID `json:"officerId"`
+	ActionId string `json:"actionId"`
+	UserId   string `json:"userId"`
+}
+
+type ReAssignmentRequest struct {
+	TaskId string `json:"taskId"`
+	UserId string `json:"userId"`
 }
 
 type FieldData struct {

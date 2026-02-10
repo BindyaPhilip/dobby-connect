@@ -93,9 +93,10 @@ INSERT INTO breach_data_collections (breach_id,
                                      data_collection_id,
                                      name,
                                      options,
+                                     other_data_category,
                                      created_at,
                                      updated_at)
-VALUES ($1, $2, $3, $4, now(), now());
+VALUES ($1, $2, $3, $4, $5, now(), now());
 
 
 -- name: GetBreachDataCollectionsByBreachID :many
@@ -104,6 +105,7 @@ SELECT id,
        data_collection_id,
        name,
        options,
+       other_data_category,
        created_at,
        updated_at
 FROM breach_data_collections

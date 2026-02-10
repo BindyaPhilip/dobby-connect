@@ -39,6 +39,22 @@ type ApplicationTaskQueueResponse struct {
 	ApprovalLevel  int64                         `json:"approvalLevel"`
 }
 
+type ApplicationTaskRow struct {
+	ID                uuid.UUID                     `json:"id"`
+	ApplicationID     uuid.UUID                     `json:"applicationId"`
+	FromUserID        uuid.NullUUID                 `json:"fromUserId"`
+	Type              db.ApplicationTaskQueueType   `json:"type"`
+	Status            db.ApplicationTaskQueueStatus `json:"status"`
+	CreatedAt         string                        `json:"createdAt"`
+	UpdatedAt         string                        `json:"updatedAt"`
+	ToUserID          uuid.NullUUID                 `json:"toUserId"`
+	ApprovalLevel     int64                         `json:"approvalLevel"`
+	ApplicationStatus string                        `json:"applicationStatus"`
+	ToUser            string                        `json:"toUser"`
+	FromUser          string                        `json:"fromUser"`
+	TrackingNumber    string                        `json:"trackingNumber"`
+}
+
 type QueryResponse struct {
 	ID            uuid.UUID     `json:"id"`
 	ApplicationID uuid.UUID     `json:"applicationId"`

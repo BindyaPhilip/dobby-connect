@@ -22,6 +22,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/dpia"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/information_centers"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/investigations"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/media"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/news"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/payments"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/registration"
@@ -57,6 +58,7 @@ type Handler struct {
 	AdequacyAssessmentService adequacy_assessment.AdequacyAssessmentServiceImpl
 	AuditService              audit.AuditServiceImpl
 	InvestigationService      investigations.InvestigationServiceImpl
+	MediaService              media.ServiceImp
 }
 
 func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
@@ -66,6 +68,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 	addressService := addresses.NewAddressServiceImpl(db, config)
 	attachmentService := attachments.NewAttachmentServiceImpl(db, config)
 	uraService := external.NewURAClient(config, logger)
+	uraOldService := external.NewURAOldClient(config, logger)
 
 	handler := &Handler{
 		ApplicationService:        applicationService,
@@ -73,7 +76,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		ComplianceService:         compliance.NewComplianceServiceImpl(db, config, applicationService, docfy, notify),
 		RegistrationService:       registration.NewRegistrationServiceImpl(db, config, applicationService, addressService, attachmentService, docfy),
 		ConfigurationsService:     configurations.NewConfigurationsServiceImpl(db, config),
-		PaymentsService:           payments.NewPaymentServiceImpl(db, config, uraService, logger),
+		PaymentsService:           payments.NewPaymentServiceImpl(db, config, uraService, uraOldService, logger),
 		UserService:               user.NewUserServiceImpl(db, config),
 		InformationCenterService:  information_centers.NewInformationCentersServiceImpl(db, config),
 		NewsService:               news.NewNewsServiceImpl(db, config),
@@ -90,6 +93,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		AuditService:              audit.NewAuditServiceImpl(db, config, applicationService, docfy, notify),
 		AdequacyAssessmentService: adequacy_assessment.NewAdequacyAssessmentServiceImpl(db, config, applicationService, attachmentService),
 		InvestigationService:      investigations.NewInvestigationServiceImpl(db, config),
+		MediaService:              media.NewMediaServiceImpl(db, config),
 	}
 	handler._initRoutines(db, logger, config, handler.PaymentsService)
 	handler._initRoutes(router, _transport, authorize)
@@ -119,6 +123,7 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	adequacy_assessment.InitializeRoutes(router, h.AdequacyAssessmentService, _transport, authorize)
 	audit.InitializeRoutes(router, h.AuditService, _transport, authorize)
 	investigations.InitializeRoutes(router, h.InvestigationService, _transport, authorize)
+	media.InitializeRoutes(router, h.MediaService, _transport, authorize)
 }
 
 func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config, paymentService payments.PaymentServiceImpl) {
