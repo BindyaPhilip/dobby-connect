@@ -68,6 +68,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 	addressService := addresses.NewAddressServiceImpl(db, config)
 	attachmentService := attachments.NewAttachmentServiceImpl(db, config)
 	uraService := external.NewURAClient(config, logger)
+	uraOldService := external.NewURAOldClient(config, logger)
 
 	handler := &Handler{
 		ApplicationService:        applicationService,
@@ -75,7 +76,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		ComplianceService:         compliance.NewComplianceServiceImpl(db, config, applicationService, docfy, notify),
 		RegistrationService:       registration.NewRegistrationServiceImpl(db, config, applicationService, addressService, attachmentService, docfy),
 		ConfigurationsService:     configurations.NewConfigurationsServiceImpl(db, config),
-		PaymentsService:           payments.NewPaymentServiceImpl(db, config, uraService, logger),
+		PaymentsService:           payments.NewPaymentServiceImpl(db, config, uraService, uraOldService, logger),
 		UserService:               user.NewUserServiceImpl(db, config),
 		InformationCenterService:  information_centers.NewInformationCentersServiceImpl(db, config),
 		NewsService:               news.NewNewsServiceImpl(db, config),
