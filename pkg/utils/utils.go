@@ -18,12 +18,11 @@ import (
 type NotificationTemplate string
 
 const (
-	LicenseApplicationStatus NotificationTemplate = "pdpo.application.status"
-)
-
-const (
 	StatusActive   string = "ACTIVE"
 	StatusInActive string = "INACTIVE"
+
+	SettingsStamp string = "stamp"
+	SettingsSeal  string = "seal"
 
 	ApplicationStatusDraft              string = "DRAFT"
 	ApplicationStatusSubmitted          string = "SUBMITTED"

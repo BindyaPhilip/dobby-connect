@@ -65,6 +65,9 @@ type ServiceImp interface {
 	AdequacyAssessmentSections(ctx context.Context, request httpRequests.PagedRequest) ([]AdequacyAssessmentSectionResponse, pkgErrors.Error)
 
 	SaveSettings(ctx context.Context, request SettingsRequest) (SettingResponse, pkgErrors.Error)
+	GetStamp(ctx context.Context, request httpRequests.PagedRequest) (Stamp, pkgErrors.Error)
+
+	AddStamp(ctx context.Context, request Stamp) (Stamp, pkgErrors.Error)
 }
 
 func NewConfigurationsServiceImpl(db *sql.SqlDB, config *config.Config) ServiceImp {
@@ -77,6 +80,26 @@ func NewConfigurationsServiceImpl(db *sql.SqlDB, config *config.Config) ServiceI
 type service struct {
 	db     *sql.SqlDB
 	config *config.Config
+}
+
+func (s service) GetStamp(ctx context.Context, request httpRequests.PagedRequest) (Stamp, pkgErrors.Error) {
+	stamp, err := s.db.GetSettingByKey(ctx, utils.SettingsStamp)
+	if err != nil {
+		return Stamp{}, nil
+	}
+	return Stamp{StampFileName: stamp.Value}, nil
+}
+
+func (s service) AddStamp(ctx context.Context, request Stamp) (Stamp, pkgErrors.Error) {
+	stamp, err := s.db.CreateSystemSetting(ctx, db.CreateSystemSettingParams{
+		Type:  "string",
+		Value: request.StampFileName,
+		Key:   utils.SettingsStamp,
+	})
+	if err != nil {
+		return Stamp{}, nil
+	}
+	return Stamp{StampFileName: stamp.Value}, nil
 }
 
 func (s service) SaveSettings(ctx context.Context, request SettingsRequest) (SettingResponse, pkgErrors.Error) {
