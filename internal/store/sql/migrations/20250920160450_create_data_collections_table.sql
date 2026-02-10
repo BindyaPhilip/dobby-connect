@@ -21,7 +21,7 @@ CREATE INDEX idx_data_collections_scope ON data_collections (scope);
 CREATE INDEX idx_data_collections_options ON data_collections USING gin (options jsonb_path_ops);
 
 INSERT INTO data_collections (id, name, description, options, status, selection_type, position, scope)
-VALUES (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
+VALUES (gen_random_uuid(), 'Identifiers', 'Information that directly identifies a person or can be used to distinguish them from others. This includes personal details, official identifiers, contact information, and numbers assigned to an individual by government or financial institutions.', '[
   "Name",
   "Nationality",
   "Marital Status",
@@ -33,39 +33,39 @@ VALUES (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
   "Date of Birth",
   "Other"
 ]', 'ACTIVE', 'multiple', 2, 'PERSONAL'),
-       (gen_random_uuid(), 'Individual''s Commercial Information', NULL, '[
+       (gen_random_uuid(), 'Individual''s Commercial Information', 'Information related to an individual’s ownership of property, financial transactions, and purchasing behavior, including records that show what a person owns, buys, or sells.', '[
          "Purchasing habits",
          "Records of personal property",
          "Other"
        ]', 'ACTIVE', 'multiple', 3, 'PERSONAL'),
-       (gen_random_uuid(), 'Sensory Data', NULL, '[
+       (gen_random_uuid(), 'Sensory Data', 'Information captured through sound or visual recordings, such as images, video footage, or audio recordings that represent a person’s voice, appearance, or actions.', '[
          "Visual data",
          "Audio data",
          "Other"
        ]', 'ACTIVE', 'multiple', 4, 'PERSONAL'),
-       (gen_random_uuid(), 'Internet or Similar Network Activity', NULL, '[
+       (gen_random_uuid(), 'Internet or Similar Network Activity', 'Information generated when a person uses websites, applications, or digital services, including records of online activity, device identifiers, and interaction history.', '[
          "Browsing history",
          "Search history",
          "Internet Protocol (IP) address",
          "Interactions with websites, applications, or advertisements",
          "Other"
        ]', 'ACTIVE', 'multiple', 5, 'PERSONAL'),
-       (gen_random_uuid(), 'Geolocation Data', NULL, '[
+       (gen_random_uuid(), 'Geolocation Data', 'Information that reveals the physical location of a device or individual at a specific time, including coordinates or location signals collected from digital systems.', '[
          "GPS data or other geographical data collected from devices or online activity",
          "Other"
        ]', 'ACTIVE', 'multiple', 6, 'PERSONAL'),
-       (gen_random_uuid(), 'Education Information', NULL, '[
+       (gen_random_uuid(), 'Education Information','Information relating to an individual’s academic background, qualifications, certifications, and educational achievements.', '[
          "Educational qualifications",
          "Curriculum vitae (CV)",
          "Other"
        ]', 'ACTIVE', 'multiple', 7, 'PERSONAL'),
-       (gen_random_uuid(), 'Professional or Employment Related Information', NULL, '[
+       (gen_random_uuid(), 'Professional or Employment Related Information', 'Information connected to a person’s work history, professional status, performance records, and participation in professional organizations.', '[
          "Professional association membership",
          "Performance evaluations",
          "Disciplinary actions",
          "Other"
        ]', 'ACTIVE', 'multiple', 8, 'PERSONAL'),
-       (gen_random_uuid(), 'Inferences Drawn from Other Personal Data to Create Individual Profiles', NULL, '[
+       (gen_random_uuid(), 'Inferences Drawn from Other Personal Data to Create Individual Profiles', 'Information derived from analyzing personal data to describe a person’s behavior, tendencies, characteristics, or patterns.', '[
          "Preferences",
          "Behavior",
          "Aptitude",
@@ -77,7 +77,7 @@ VALUES (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
          "Abilities",
          "Other"
        ]', 'ACTIVE', 'multiple', 9, 'PERSONAL'),
-       (gen_random_uuid(), 'Special Personal Data', NULL, '[
+       (gen_random_uuid(), 'Special Personal Data', 'Highly sensitive personal information that reveals private aspects of an individual’s identity, beliefs, health, biology, finances, or personal life.', '[
          "Racial or ethnic origin",
          "Genetic data",
          "Health status or medical records",
@@ -89,7 +89,7 @@ VALUES (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
          "Trade union membership",
          "Other"
        ]', 'ACTIVE', 'multiple', 10, 'PERSONAL'),
-       (gen_random_uuid(), 'Technical measures', 'Technical Security Measures', '[
+       (gen_random_uuid(), 'Technical measures', 'Technology-based protections that secure data within systems, networks, and storage by preventing unauthorized access, loss, or alteration during processing, transmission, and storage.', '[
          "Network Security & Firewalls",
          "Data Security Systems",
          "Data Loss Prevention Solutions",
@@ -101,7 +101,7 @@ VALUES (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
          "Access controls",
          "Other"
        ]', 'ACTIVE', 'multiple', 1, 'SECURITY_MEASURES'),
-       (gen_random_uuid(), 'Organizational Measures', 'Organization security measures', '[
+       (gen_random_uuid(), 'Organizational Measures', 'Administrative controls and internal procedures that govern how data is handled, ensuring consistent, responsible, and secure management across the organization.', '[
          "Data Retention Policies",
          "Data Protection Policies",
          "Remediation and Incidence Response Systems",
@@ -115,7 +115,7 @@ VALUES (gen_random_uuid(), 'Personal Data to be Processed', NULL, '[
          "Data Privacy Impact Assessments (DPIAs)",
          "Other"
        ]', 'ACTIVE', 'multiple', 2, 'SECURITY_MEASURES'),
-       (gen_random_uuid(), 'Logical Security Measures', NULL, '[
+       (gen_random_uuid(), 'Logical Security Measures', 'Digital access controls that regulate user authentication, permissions, and monitoring to ensure only authorized interactions with data occur.', '[
          "Data encryption (at rest and in transit)",
          "Multi-factor authentication",
          "Regular security updates",
