@@ -7,26 +7,107 @@ package db
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 )
 
-const getChangesMadeByRegistryID = `-- name: GetChangesMadeByRegistryID :one
-SELECT id, registry_id, application_id, section, field_name, changes, created_at, updated_at FROM changes_made WHERE registry_id = $1 ORDER BY created_at DESC LIMIT 1
+const getChangesMadeByRegistryID = `-- name: GetChangesMadeByRegistryID :many
+SELECT id, registry_id, application_id, section, field_name, changes, created_at, updated_at
+FROM changes_made
+WHERE registry_id = $1
+ORDER BY created_at DESC
+LIMIT 1
 `
 
-func (q *Queries) GetChangesMadeByRegistryID(ctx context.Context, registryID uuid.UUID) (ChangesMade, error) {
-	row := q.db.QueryRow(ctx, getChangesMadeByRegistryID, registryID)
-	var i ChangesMade
-	err := row.Scan(
-		&i.ID,
-		&i.RegistryID,
-		&i.ApplicationID,
-		&i.Section,
-		&i.FieldName,
-		&i.Changes,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
+func (q *Queries) GetChangesMadeByRegistryID(ctx context.Context, registryID uuid.UUID) ([]ChangesMade, error) {
+	rows, err := q.db.Query(ctx, getChangesMadeByRegistryID, registryID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ChangesMade
+	for rows.Next() {
+		var i ChangesMade
+		if err := rows.Scan(
+			&i.ID,
+			&i.RegistryID,
+			&i.ApplicationID,
+			&i.Section,
+			&i.FieldName,
+			&i.Changes,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getChangesMadeByTrackingNumber = `-- name: GetChangesMadeByTrackingNumber :many
+SELECT cm.id, registry_id, application_id, section, field_name, changes, cm.created_at, cm.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
+FROM changes_made cm
+         JOIN applications a ON cm.application_id = a.id
+WHERE a.tracking_number = $1
+ORDER BY cm.created_at
+`
+
+type GetChangesMadeByTrackingNumberRow struct {
+	ID             uuid.UUID       `json:"id"`
+	RegistryID     uuid.UUID       `json:"registryId"`
+	ApplicationID  uuid.UUID       `json:"applicationId"`
+	Section        string          `json:"section"`
+	FieldName      string          `json:"fieldName"`
+	Changes        pgtype.JSONB    `json:"changes"`
+	CreatedAt      time.Time       `json:"createdAt"`
+	UpdatedAt      time.Time       `json:"updatedAt"`
+	ID_2           uuid.UUID       `json:"id2"`
+	TrackingNumber string          `json:"trackingNumber"`
+	Type           ApplicationType `json:"type"`
+	Status         string          `json:"status"`
+	CreatedAt_2    time.Time       `json:"createdAt2"`
+	UpdatedAt_2    time.Time       `json:"updatedAt2"`
+	UserID         uuid.NullUUID   `json:"userId"`
+}
+
+func (q *Queries) GetChangesMadeByTrackingNumber(ctx context.Context, trackingNumber string) ([]GetChangesMadeByTrackingNumberRow, error) {
+	rows, err := q.db.Query(ctx, getChangesMadeByTrackingNumber, trackingNumber)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetChangesMadeByTrackingNumberRow
+	for rows.Next() {
+		var i GetChangesMadeByTrackingNumberRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.RegistryID,
+			&i.ApplicationID,
+			&i.Section,
+			&i.FieldName,
+			&i.Changes,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ID_2,
+			&i.TrackingNumber,
+			&i.Type,
+			&i.Status,
+			&i.CreatedAt_2,
+			&i.UpdatedAt_2,
+			&i.UserID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

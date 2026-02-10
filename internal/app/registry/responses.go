@@ -2,6 +2,7 @@ package registry
 
 import (
 	"github.com/google/uuid"
+	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 )
 
 type ApiResponse struct {
@@ -54,4 +55,10 @@ type CertificateResponse struct {
 type RenewCertificateResponse struct {
 	TrackingNumber    string `json:"trackingNumber"`
 	OldTrackingNumber string `json:"oldTrackingNumber"`
+}
+
+type ChangeResponse struct {
+	Section   string           `json:"section"`
+	FieldName string           `json:"fieldName"`
+	Changes   utils.ChangeMade `json:"changes"`
 }
