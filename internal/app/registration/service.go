@@ -65,6 +65,7 @@ type RegistrationServiceImpl interface {
 	Submit(ctx context.Context, request SubmitRequest) (string, pkgError.Error)
 
 	GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) ([]ChangeResponse, pkgError.Error)
+	CheckNameChanged(ctx context.Context, request httpRequests.PagedRequest) (bool, pkgError.Error)
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB,
@@ -1657,7 +1658,7 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 				RegistryID:    lastCertificate.RegistryID,
 				ApplicationID: registration.ApplicationID,
 				Section:       "INTRODUCTION",
-				FieldName:     "OrganisationName",
+				FieldName:     "OrganizationName",
 				Changes: s.changeMadeToJson(utils.ChangeMade{
 					OldValue: oldEntity.OrganisationName,
 					NewValue: request.OrganizationName,
@@ -3134,4 +3135,12 @@ func (s service) GetChangesMade(ctx context.Context, request httpRequests.PagedR
 		}
 	}
 	return resp, nil
+}
+
+func (s service) CheckNameChanged(ctx context.Context, request httpRequests.PagedRequest) (bool, pkgError.Error) {
+	exists, err := s.db.CheckNameChangedByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return false, pkgError.SQLError[any](err, request)
+	}
+	return exists, nil
 }

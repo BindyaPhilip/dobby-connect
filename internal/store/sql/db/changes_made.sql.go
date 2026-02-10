@@ -13,6 +13,22 @@ import (
 	"github.com/jackc/pgtype"
 )
 
+const checkNameChangedByTrackingNumber = `-- name: CheckNameChangedByTrackingNumber :one
+SELECT EXISTS(SELECT 1
+              FROM changes_made cm
+                       JOIN applications a ON cm.application_id = a.id
+              WHERE cm.section = 'INTRODUCTION'
+                AND cm.field_name IN ('OrganizationName', 'FirstName', 'LastName')
+                AND a.tracking_number = $1)
+`
+
+func (q *Queries) CheckNameChangedByTrackingNumber(ctx context.Context, trackingNumber string) (bool, error) {
+	row := q.db.QueryRow(ctx, checkNameChangedByTrackingNumber, trackingNumber)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const getChangesMadeByRegistryID = `-- name: GetChangesMadeByRegistryID :many
 SELECT id, registry_id, application_id, section, field_name, changes, created_at, updated_at
 FROM changes_made
