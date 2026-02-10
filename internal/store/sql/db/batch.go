@@ -110,9 +110,8 @@ INSERT INTO changes_made (registry_id,
                           section,
                           field_name,
                           changes, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5,now(), now())
-ON CONFLICT (application_id, section, field_name) DO UPDATE SET
-    changes = excluded.changes
+VALUES ($1, $2, $3, $4, $5, now(), now())
+ON CONFLICT (application_id, section, field_name) DO UPDATE SET changes = excluded.changes
 RETURNING
     id, registry_id, application_id, section, field_name, changes, created_at, updated_at
 `

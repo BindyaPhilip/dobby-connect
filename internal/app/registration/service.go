@@ -63,6 +63,8 @@ type RegistrationServiceImpl interface {
 	StartRenewal(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	StartChangeOfParticulars(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	Submit(ctx context.Context, request SubmitRequest) (string, pkgError.Error)
+
+	GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) ([]ChangeResponse, pkgError.Error)
 }
 
 func NewRegistrationServiceImpl(db *internalSql.SqlDB,
@@ -3107,4 +3109,29 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 	}
 	return reg.TrackingNumber, nil
 
+}
+
+func (s service) GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) ([]ChangeResponse, pkgError.Error) {
+	changes, err := s.db.GetChangesMadeByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, pkgError.SQLError[any](err, request)
+	}
+
+	resp := make([]ChangeResponse, len(changes))
+	for i, ch := range changes {
+		chm := utils.ChangeMade{}
+		err = json.Unmarshal(ch.Changes.Bytes, &chm)
+		if err != nil {
+			return nil, pkgError.ValidationError[any](err, request)
+		}
+		resp[i] = ChangeResponse{
+			Section:   ch.Section,
+			FieldName: ch.FieldName,
+			Changes:   chm,
+		}
+	}
+	return resp, nil
 }

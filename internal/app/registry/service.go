@@ -29,7 +29,7 @@ type RegistryServiceImpl interface {
 	GetEntityCertificateByID(ctx context.Context, request httpRequests.PagedRequest) (*CertificateResponse, pkgError.Error)
 	GetEntityCurrentCertificate(ctx context.Context, request httpRequests.PagedRequest) (*CertificateResponse, pkgError.Error)
 	GetUserRegistry(ctx context.Context, request httpRequests.PagedRequest) (*RegistryResponse, pkgError.Error)
-	GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) (utils.SectionsChangesMade, pkgError.Error)
+	GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) ([]ChangeResponse, pkgError.Error)
 }
 
 func NewRegistryServiceImpl(db *internalSql.SqlDB, config *config.Config, logger *zap.Logger,
@@ -334,24 +334,35 @@ func (s service) GetUserRegistry(ctx context.Context, request httpRequests.Paged
 	}, nil
 }
 
-func (s service) GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) (utils.SectionsChangesMade, pkgError.Error) {
+func (s service) GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) ([]ChangeResponse, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		return utils.SectionsChangesMade{}, pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
+		return nil, pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
 	}
 	registry, err := s.db.GetRegistryEntityByUserId(ctx, user.ID())
 	if err != nil {
-		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+		return nil, pkgError.ValidationError[any](fmt.Errorf("user has no registered entity"), nil)
 	}
-	dbChanges, err := s.db.GetChangesMadeByRegistryID(ctx, registry.ID)
+	changes, err := s.db.GetChangesMadeByRegistryID(ctx, registry.ID)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, pkgError.SQLError[any](err, request)
+	}
 
-		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	resp := make([]ChangeResponse, len(changes))
+	for i, ch := range changes {
+		chm := utils.ChangeMade{}
+		err = json.Unmarshal(ch.Changes.Bytes, &chm)
+		if err != nil {
+			return nil, pkgError.ValidationError[any](err, request)
+		}
+		resp[i] = ChangeResponse{
+			Section:   ch.Section,
+			FieldName: ch.FieldName,
+			Changes:   chm,
+		}
 	}
-	var sections utils.SectionsChangesMade
-	err = json.Unmarshal(dbChanges.Changes.Bytes, &sections)
-	if err != nil {
-		return utils.SectionsChangesMade{}, nil
-	}
-	return sections, nil
+	return resp, nil
 }
