@@ -10,6 +10,7 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 	"github.com/jackc/pgx/v4"
 )
 
@@ -99,6 +100,94 @@ func (b *CreateAdminUnitBatchBatchResults) Query(f func(int, []AdminUnit, error)
 }
 
 func (b *CreateAdminUnitBatchBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const createChangesMadeBatch = `-- name: CreateChangesMadeBatch :batchmany
+INSERT INTO changes_made (registry_id,
+                          application_id,
+                          section,
+                          field_name,
+                          changes, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5,now(), now())
+ON CONFLICT (application_id, section, field_name) DO UPDATE SET
+    changes = excluded.changes
+RETURNING
+    id, registry_id, application_id, section, field_name, changes, created_at, updated_at
+`
+
+type CreateChangesMadeBatchBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type CreateChangesMadeBatchParams struct {
+	RegistryID    uuid.UUID    `json:"registryId"`
+	ApplicationID uuid.UUID    `json:"applicationId"`
+	Section       string       `json:"section"`
+	FieldName     string       `json:"fieldName"`
+	Changes       pgtype.JSONB `json:"changes"`
+}
+
+func (q *Queries) CreateChangesMadeBatch(ctx context.Context, arg []CreateChangesMadeBatchParams) *CreateChangesMadeBatchBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.RegistryID,
+			a.ApplicationID,
+			a.Section,
+			a.FieldName,
+			a.Changes,
+		}
+		batch.Queue(createChangesMadeBatch, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &CreateChangesMadeBatchBatchResults{br, len(arg), false}
+}
+
+func (b *CreateChangesMadeBatchBatchResults) Query(f func(int, []ChangesMade, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		var items []ChangesMade
+		if b.closed {
+			if f != nil {
+				f(t, items, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		err := func() error {
+			rows, err := b.br.Query()
+			if err != nil {
+				return err
+			}
+			defer rows.Close()
+			for rows.Next() {
+				var i ChangesMade
+				if err := rows.Scan(
+					&i.ID,
+					&i.RegistryID,
+					&i.ApplicationID,
+					&i.Section,
+					&i.FieldName,
+					&i.Changes,
+					&i.CreatedAt,
+					&i.UpdatedAt,
+				); err != nil {
+					return err
+				}
+				items = append(items, i)
+			}
+			return rows.Err()
+		}()
+		if f != nil {
+			f(t, items, err)
+		}
+	}
+}
+
+func (b *CreateChangesMadeBatchBatchResults) Close() error {
 	b.closed = true
 	return b.br.Close()
 }

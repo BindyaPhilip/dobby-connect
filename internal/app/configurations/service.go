@@ -12,7 +12,6 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/jackc/pgx/v4"
-	errors2 "github.com/pkg/errors"
 )
 
 type ServiceImp interface {
@@ -64,6 +63,8 @@ type ServiceImp interface {
 
 	DpiaRisks(ctx context.Context, request httpRequests.PagedRequest) ([]DpiaRiskResponse, pkgErrors.Error)
 	AdequacyAssessmentSections(ctx context.Context, request httpRequests.PagedRequest) ([]AdequacyAssessmentSectionResponse, pkgErrors.Error)
+
+	SaveSettings(ctx context.Context, request SettingsRequest) (SettingResponse, pkgErrors.Error)
 }
 
 func NewConfigurationsServiceImpl(db *sql.SqlDB, config *config.Config) ServiceImp {
@@ -78,16 +79,35 @@ type service struct {
 	config *config.Config
 }
 
-func (s service) GetSettings(ctx context.Context, request httpRequests.PagedRequest) ([]SettingResponse, pkgErrors.Error) {
+func (s service) SaveSettings(ctx context.Context, request SettingsRequest) (SettingResponse, pkgErrors.Error) {
 	//TODO implement me
 	panic("implement me")
+}
+
+func (s service) GetSettings(ctx context.Context, request httpRequests.PagedRequest) ([]SettingResponse, pkgErrors.Error) {
+	data, err := s.db.ListSettings(ctx, db.ListSettingsParams{
+		Limit:  1000,
+		Offset: 0,
+	})
+	if err != nil {
+		return []SettingResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	settings := make([]SettingResponse, len(data))
+	for i, sett := range data {
+		settings[i] = SettingResponse{
+			Key:   sett.Key,
+			Type:  sett.Type,
+			Value: sett.Value,
+		}
+	}
+	return settings, nil
 }
 
 func (s service) ComplaintTypes(ctx context.Context, request httpRequests.PagedRequest) ([]ComplaintTypeResponse, pkgErrors.Error) {
 	data, err := s.db.ListComplaintTypes(ctx)
 
 	if err != nil {
-		if errors2.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return []ComplaintTypeResponse{}, nil
 		}
 	}
@@ -113,7 +133,7 @@ func (s service) NatureOfComplaints(ctx context.Context, request NatureOfComplai
 	})
 
 	if err != nil {
-		if errors2.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return []NatureOfComplaintResponse{}, nil
 		}
 	}
@@ -167,7 +187,7 @@ func (s service) AdequacyAssessmentSections(ctx context.Context, request httpReq
 		Column2: status,
 	})
 	if err != nil {
-		if errors2.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return []AdequacyAssessmentSectionResponse{}, nil
 		}
 	}
@@ -196,7 +216,7 @@ func (s service) DpiaRisks(ctx context.Context, request httpRequests.PagedReques
 		Column2: status,
 	})
 	if err != nil {
-		if errors2.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return []DpiaRiskResponse{}, nil
 		}
 	}
@@ -282,7 +302,7 @@ func (s service) BreachTypes(ctx context.Context, request httpRequests.PagedRequ
 	})
 
 	if err != nil {
-		if errors2.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return []BreachTypeResponse{}, nil
 		}
 	}
@@ -1017,7 +1037,7 @@ func (s service) LawsForDataCollection(ctx context.Context, request httpRequests
 	})
 
 	if err != nil {
-		if errors2.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return []LawsForDataCollectionResponse{}, nil
 		}
 	}

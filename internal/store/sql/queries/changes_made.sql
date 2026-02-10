@@ -1,8 +1,12 @@
--- name: CreateChangeMade :one
+-- name: CreateChangesMadeBatch :batchmany
 INSERT INTO changes_made (registry_id,
                           application_id,
+                          section,
+                          field_name,
                           changes, created_at, updated_at)
-VALUES ($1, $2, $3, now(), now())
+VALUES ($1, $2, $3, $4, $5,now(), now())
+ON CONFLICT (application_id, section, field_name) DO UPDATE SET
+    changes = excluded.changes
 RETURNING
     *;
 
