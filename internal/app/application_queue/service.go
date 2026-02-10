@@ -536,6 +536,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 	var data pgtype.JSONB
 	_ = data.Set(nil)
 	if app.Type == db.ApplicationTypeCOMPLIANCE || app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT {
+
 		var applicationId uuid.UUID
 		if app.Type == db.ApplicationTypeCOMPLIANCE {
 			compliance, err := qtx.GetComplianceByTrackingNumber(ctx, app.TrackingNumber)
@@ -556,13 +557,17 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			}
 			applicationId = dpia.ApplicationID
 		}
+		fmt.Println("SAVING RECOMMENDATIONS")
+		fmt.Println(applicationId)
+		fmt.Println(request.Recommendations)
 		for _, recommendation := range request.Recommendations {
-			_, err := qtx.UpsertRecommendation(ctx, db.UpsertRecommendationParams{
+			_, err = qtx.UpsertRecommendation(ctx, db.UpsertRecommendationParams{
 				ApplicationID:  applicationId,
 				Section:        recommendation.Section,
 				Recommendation: recommendation.Recommendation,
 				Position:       recommendation.Position,
 			})
+			fmt.Println(err)
 			if err != nil {
 				return "", pkgError.SQLError[any](fmt.Errorf("failed to create recommendation: %w", err), nil)
 			}
