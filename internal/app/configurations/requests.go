@@ -147,3 +147,7 @@ type ClassificationFilter struct {
 	ChildrenLevel int64  `json:"childrenLevel"`
 	ParentID      int64  `json:"parentId"`
 }
+
+type Stamp struct {
+	StampFileName string `json:"stampFileName"`
+}

@@ -2002,46 +2002,61 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 
 func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
 	// Fetch complaint
+	stamp, err := s.db.GetSettingByKey(ctx, utils.SettingsStamp)
+	if err != nil {
+		return pkgError.ValidationError[any](errors.New("please upload a stamp"), request)
+	}
+
 	certification, err := s.db.GetCertificationByTrackingNumber(ctx, app.TrackingNumber)
 	if err != nil {
 		return pkgError.SQLError[any](errors.New("certification not found"), request)
 	}
 
-	fileKey := ""
-	license, err := s.db.GetActiveCertificateByRegistryID(ctx, certification.RegistryID)
-	if err != nil {
-		return pkgError.SQLError[any](errors.New("registry not found"), request)
-	}
-	//if certification.CertificationType == db.CertificationTypeCERTIFICATEOFREGISTRATION {
-	//
-	if !license.Filename.Valid {
-		return pkgError.ValidationError[any](errors.New("Missing file to certify"), request)
-	}
-	fileKey = license.Filename.String
+	var fileNames []string
 
-	fileName, err := s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
-		FileKey:      fileKey,
-		ResponseType: "json",
-		PropertyItems: []external.PropertyItem{
-			{
-				Type:        "sign",
-				PropertyKey: "file_cb7090d7f93e4b44beaf1fb33329b455.png",
+	if certification.CertificationType == db.CertificationTypeCERTIFICATEOFREGISTRATION {
+		certificate, err := s.db.GetActiveCertificateByRegistryID(ctx, certification.RegistryID)
+		if err != nil {
+			return pkgError.SQLError[any](errors.New("registry not found"), request)
+		}
+		if !certificate.Filename.Valid {
+			return pkgError.ValidationError[any](errors.New("Missing file to certify"), request)
+		}
+		fileNames = append(fileNames, certificate.Filename.String)
+	} else {
+		//settionTemplateMapping := map[string]string{
+		//	"organization_details":"REGISTRATION_INTRODUCTION",
+		//	"dpo_details":"REGISTRATION_DPO_DETAILS",
+		//
+		//}
+		//sections, err := utils.JSONBToStringSlice(certification.Sections)
+		//if err != nil {
+		//	return pkgError.ValidationError[any](errors.New("Failed to obtain sections to approve"), request)
+		//}
 
-				Position: "BottomCenter",
+	}
+
+	stampedFiles := make([]string, len(fileNames))
+
+	for i, toStamp := range fileNames {
+		stampedFile, err := s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
+			FileKey:      toStamp,
+			ResponseType: "json",
+			PropertyItems: []external.PropertyItem{
+				{
+					Type:        "sign",
+					PropertyKey: stamp.Value,
+
+					Position: "BottomCenter",
+				},
 			},
-		},
-	})
-	if err != nil {
-		return pkgError.ValidationError[any](errors.Errorf("FAILED TO SIGN DOCUMENT :%w", err), request)
+		})
+		if err != nil {
+			return pkgError.ValidationError[any](errors.Errorf("FAILED TO STAMP DOCUMENT :%v", err), request)
+		}
+		stampedFiles[i] = fmt.Sprintf("%s/%s", s.config.Storage.Bucket, stampedFile)
 	}
 
-	err = qtx.UpdateCertificationFileName(ctx, db.UpdateCertificationFileNameParams{
-		ID:       certification.ID,
-		FileName: utils.StringToNullString(fileName),
-	})
-	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("failed to update certificate filename"), request)
-	}
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     app.ID,
 		Status: utils.ApplicationStatusApproved,
@@ -2060,9 +2075,7 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		Data: map[string]any{
 			"name": certification.ApplicantName,
 		},
-		Attachments: []string{
-			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),
-		},
+		Attachments: stampedFiles,
 	})
 	if err != nil {
 		return pkgError.InternalError[any](err, request)
