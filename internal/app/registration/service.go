@@ -373,10 +373,13 @@ func calculateYearsSinceExpiry(expiryDate, today time.Time) int {
 	return years
 }
 
-func (s service) createDataCollectionChanges(ctx context.Context, userId uuid.UUID, registration db.GetRegistrationByTrackingNumberRow, qtx *db.Queries, section, scope string, changes []db.CreateChangesMadeBatchParams) {
-	lastCertificate, _ := qtx.GetLastCertificateByUserID(ctx, userId)
-
-	oldRegistration, _ := qtx.GetRegistrationByApplicationID(ctx, lastCertificate.ApplicationID)
+func (s service) createDataCollectionChanges(ctx context.Context,
+	registration db.GetRegistrationByTrackingNumberRow,
+	oldRegistration db.GetRegistrationByApplicationIDRow,
+	RegistryId uuid.UUID,
+	qtx *db.Queries,
+	section, scope string,
+	changes []db.CreateChangesMadeBatchParams) []db.CreateChangesMadeBatchParams {
 
 	oldDataCategories, _ := qtx.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{
 		RegistrationID: oldRegistration.ID,
@@ -414,7 +417,7 @@ func (s service) createDataCollectionChanges(ctx context.Context, userId uuid.UU
 		// If key exists in one but not the other, it's a change
 		if !oldExists || !newExists {
 			changes = append(changes, db.CreateChangesMadeBatchParams{
-				RegistryID:    lastCertificate.RegistryID,
+				RegistryID:    RegistryId,
 				ApplicationID: registration.ApplicationID,
 				Section:       section,
 				FieldName:     key,
@@ -425,7 +428,7 @@ func (s service) createDataCollectionChanges(ctx context.Context, userId uuid.UU
 			})
 		} else if !utils.CompareStringSlices(oldVal, newVal) {
 			changes = append(changes, db.CreateChangesMadeBatchParams{
-				RegistryID:    lastCertificate.RegistryID,
+				RegistryID:    RegistryId,
 				ApplicationID: registration.ApplicationID,
 				Section:       section,
 				FieldName:     key,
@@ -436,6 +439,7 @@ func (s service) createDataCollectionChanges(ctx context.Context, userId uuid.UU
 			})
 		}
 	}
+	return changes
 
 }
 func (s service) SaveChildrenDataCollection(ctx context.Context, request ChildrenDataCategoryRequest) (string, pkgError.Error) {
@@ -500,7 +504,15 @@ func (s service) SaveChildrenDataCollection(ctx context.Context, request Childre
 		if err := user.ContextLoad(ctx); err != nil {
 			return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 		}
-		s.createDataCollectionChanges(ctx, user.ID(), reg, qtx, "CHILDREN_DATA",
+		lastCertificate, _ := qtx.GetLastCertificateByUserID(ctx, user.ID())
+
+		oldRegistration, _ := qtx.GetRegistrationByApplicationID(ctx, lastCertificate.ApplicationID)
+
+		changes = s.createDataCollectionChanges(ctx,
+			reg,
+			oldRegistration,
+			lastCertificate.RegistryID,
+			qtx, "CHILDREN_DATA",
 			utils.DataCollectionScopeChildren, changes)
 		batch := qtx.CreateChangesMadeBatch(ctx, changes)
 		var batchErr error
@@ -600,7 +612,30 @@ func (s service) SaveDataCategories(ctx context.Context, request DataCategoryReq
 		if err := user.ContextLoad(ctx); err != nil {
 			return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 		}
-		s.createDataCollectionChanges(ctx, user.ID(), reg, qtx, "DATA_CATEGORIES",
+
+		lastCertificate, _ := qtx.GetLastCertificateByUserID(ctx, user.ID())
+
+		oldRegistration, _ := qtx.GetRegistrationByApplicationID(ctx, lastCertificate.ApplicationID)
+
+		if !utils.CompareJsonStringSlices(oldRegistration.DataSources, reg.DataSources) {
+			oldValues, _ := utils.JSONBToStringSlice(oldRegistration.DataSources)
+			newValues, _ := utils.JSONBToStringSlice(reg.DataSources)
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: reg.ApplicationID,
+				Section:       "DATA_CATEGORIES",
+				FieldName:     "Data Sources",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldValues,
+					NewValue: newValues,
+				})})
+		}
+
+		changes = s.createDataCollectionChanges(ctx,
+			reg,
+			oldRegistration,
+			lastCertificate.RegistryID,
+			qtx, "DATA_CATEGORIES",
 			utils.DataCollectionScopePersonalData, changes)
 		batch := qtx.CreateChangesMadeBatch(ctx, changes)
 		var batchErr error
@@ -620,6 +655,7 @@ func (s service) SaveDataCategories(ctx context.Context, request DataCategoryReq
 		if batchErr != nil {
 			return "", pkgError.ValidationError[EntityRegistrationRequest](fmt.Errorf("batch operation failed: %w", batchErr), request)
 		}
+
 	}
 
 	err = tx.Commit(ctx)
@@ -1123,14 +1159,16 @@ func (s service) SaveRegistrationChanges(ctx context.Context, qtx *db.Queries, r
 	}
 
 	if !utils.CompareJsonStringSlices(oldRegistration.Category, registration.Category) {
+		oldValues, _ := utils.JSONBToStringSlice(oldRegistration.Category)
+		newValues, _ := utils.JSONBToStringSlice(registration.Category)
 		changes = append(changes, db.CreateChangesMadeBatchParams{
 			RegistryID:    registryId,
 			ApplicationID: registration.ApplicationID,
 			Section:       "INTRODUCTION",
 			FieldName:     "Category",
 			Changes: s.changeMadeToJson(utils.ChangeMade{
-				OldValue: utils.JSONBToStringSlice(oldRegistration.Category),
-				NewValue: utils.JSONBToStringSlice(registration.Category),
+				OldValue: oldValues,
+				NewValue: newValues,
 			})})
 	}
 	return changes
@@ -1907,8 +1945,32 @@ func (s service) SaveSecurityMeasures(ctx context.Context, request SecurityMeasu
 		if err := user.ContextLoad(ctx); err != nil {
 			return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 		}
-		s.createDataCollectionChanges(ctx, user.ID(), reg, qtx, "SECURITY_MEASURES",
+
+		lastCertificate, _ := qtx.GetLastCertificateByUserID(ctx, user.ID())
+
+		oldRegistration, _ := qtx.GetRegistrationByApplicationID(ctx, lastCertificate.ApplicationID)
+
+		if !utils.CompareJsonStringSlices(oldRegistration.DataSources, reg.DataSources) {
+			oldValues, _ := utils.JSONBToStringSlice(oldRegistration.DataSources)
+			newValues, _ := utils.JSONBToStringSlice(reg.DataSources)
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: reg.ApplicationID,
+				Section:       "DATA_CATEGORIES",
+				FieldName:     "Data Sources",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldValues,
+					NewValue: newValues,
+				})})
+		}
+
+		changes = s.createDataCollectionChanges(ctx,
+			reg,
+			oldRegistration,
+			lastCertificate.RegistryID,
+			qtx, "SECURITY_MEASURES",
 			utils.DataCollectionScopeSecurityMeasures, changes)
+
 		batch := qtx.CreateChangesMadeBatch(ctx, changes)
 		var batchErr error
 		batch.Query(func(i int, actions []db.ChangesMade, berr error) {
