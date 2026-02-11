@@ -2115,7 +2115,7 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 	res.CountryId = utils.NullUUIDToString(item.CountryID)
 	res.AddressDescription = utils.SQLNullStringToString(item.Address)
 	if item.VillageID.Valid {
-		res.Address, err = s.addressService.GetAddressFromVillageID(ctx, item.VillageID.UUID)
+		res.Address, err = s.addressService.GetAddressFromVillageID(ctx, s.db.Queries, item.VillageID.UUID)
 		if err != nil {
 			return RegistrationResponse{}, pkgError.SQLError[any](errors.New("Error fetching DPO address"), request)
 		}
@@ -2348,7 +2348,7 @@ func (s service) GetDPODetails(ctx context.Context, request httpRequests.PagedRe
 	}
 	var addr addresses.AddressResponse
 	if dpoDetails.VillageID.Valid {
-		addr, err = s.addressService.GetAddressFromVillageID(ctx, dpoDetails.VillageID.UUID)
+		addr, err = s.addressService.GetAddressFromVillageID(ctx, s.db.Queries, dpoDetails.VillageID.UUID)
 		if err != nil {
 			return DpoDetailsResponse{}, pkgError.SQLError[any](errors.New("Error fetching DPO address"), request)
 		}
@@ -2604,12 +2604,12 @@ func (s service) GetPreview(ctx context.Context, request httpRequests.PagedReque
 		}
 		classificationId = utils.NullUUID(classification.ParentID.UUID)
 	}
-	address, err := s.addressService.GetAddressFromVillageID(ctx, registration.VillageID.UUID)
+	address, err := s.addressService.GetAddressFromVillageID(ctx, s.db.Queries, registration.VillageID.UUID)
 	if err != nil {
 		return "", pkgError.ValidationError[any](errors.New(err.Error()), request)
 	}
 
-	dpoAddress, err := s.addressService.GetAddressFromVillageID(ctx, utils.StringToUUID(dpo.VillageID))
+	dpoAddress, err := s.addressService.GetAddressFromVillageID(ctx, s.db.Queries, utils.StringToUUID(dpo.VillageID))
 	if err != nil {
 		return "", pkgError.ValidationError[any](errors.New(err.Error()), request)
 	}
@@ -2718,7 +2718,7 @@ func (s service) GetForm3(ctx context.Context, request httpRequests.PagedRequest
 	}
 
 	today := time.Now()
-	address, err := s.addressService.GetAddressStringFromVillageID(ctx, registration.VillageID.UUID)
+	address, err := s.addressService.GetAddressStringFromVillageID(ctx, s.db.Queries, registration.VillageID.UUID)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}

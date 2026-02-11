@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/addresses"
 	"math"
 	"sort"
 	"strconv"
@@ -52,12 +53,13 @@ type ApplicationQueueServiceImpl interface {
 	ReAssignApplication(ctx context.Context, request ReAssignmentRequest) (*TaskResponse, pkgError.Error)
 }
 
-func NewApplicationQueueServiceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient) ApplicationQueueServiceImpl {
+func NewApplicationQueueServiceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient, addressService addresses.AddressServiceImpl) ApplicationQueueServiceImpl {
 	return &service{
 		db:                 db,
 		config:             config,
 		docfyService:       docfyService,
 		notificationClient: notificationClient,
+		addressService:     addressService,
 	}
 }
 
@@ -66,6 +68,7 @@ type service struct {
 	config             *config.Config
 	docfyService       external.DocfyService
 	notificationClient external.NotificationClient
+	addressService     addresses.AddressServiceImpl
 }
 
 func (s service) GetTasks(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
@@ -1977,7 +1980,6 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
 	}
 
-	fmt.Println("SENDING MESSAGE TO TEMPLATE ADEQUACY ASSESSMENT")
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateAdequacyAssessmentReviewed,
 		Recipients: []external.Recipient{{
@@ -1998,6 +2000,285 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 	}
 
 	return nil
+}
+
+func (s service) generateDataCategoriesSection(ctx context.Context, qtx *db.Queries, registration db.GetRegistrationByApplicationIDRow) (string, error) {
+	dbDataCategories, err := qtx.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{
+		RegistrationID: registration.ID,
+		Scope:          utils.DataCollectionScopePersonalData,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", errors.New("Data categories not submitted for this tracking number!")
+		}
+		return "", errors.New(err.Error())
+	}
+
+	dataCategories := make([]map[string]any, len(dbDataCategories))
+	for i, category := range dbDataCategories {
+		options, err := utils.JSONBToStringSlice(category.Options)
+		if err != nil {
+			return "", errors.New("Error parsing data category options")
+		}
+		dataCategories[i] = map[string]any{
+			"ItemName":          category.Name,
+			"Options":           options,
+			"OtherDataCategory": utils.SQLNullStringToString(category.OtherDataCategory),
+		}
+	}
+
+	dataSources, err := utils.JSONBToStringSlice(registration.DataSources)
+	if err != nil {
+		return "", nil
+	}
+
+	return s.docfyService.GenerateBinaryDocument(ctx,
+		"REGISTRATION_DATA_CATEGORIES",
+		registration.TrackingNumber,
+		map[string]any{"Registration": map[string]any{
+			"TrackingNumber":             registration.TrackingNumber,
+			"DataSources":                dataSources,
+			"OtherDataSourceDescription": registration.OtherDescription,
+			"DataCategories":             dataCategories,
+		},
+		},
+	)
+}
+func (s service) generateChildrenDataSection(ctx context.Context, qtx *db.Queries, registration db.GetRegistrationByApplicationIDRow) (string, error) {
+	dbDataCategories, err := qtx.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{
+		RegistrationID: registration.ID,
+		Scope:          utils.DataCollectionScopeChildren,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", errors.New("Data categories not submitted for this tracking number!")
+		}
+		return "", errors.New(err.Error())
+	}
+
+	dataCategories := make([]map[string]any, len(dbDataCategories))
+	for i, category := range dbDataCategories {
+		options, err := utils.JSONBToStringSlice(category.Options)
+		if err != nil {
+			return "", errors.New("Error parsing data category options")
+		}
+		dataCategories[i] = map[string]any{
+			"ItemName":          category.Name,
+			"Options":           options,
+			"OtherDataCategory": utils.SQLNullStringToString(category.OtherDataCategory),
+		}
+	}
+
+	return s.docfyService.GenerateBinaryDocument(ctx,
+		"REGISTRATION_CHILDREN_DATA",
+		registration.TrackingNumber,
+		map[string]any{"Registration": map[string]any{
+			"TrackingNumber": registration.TrackingNumber,
+			"ChildrenData": map[string]any{
+				"CollectsChildrenData": len(dataCategories) > 0,
+				"DataCategories":       dataCategories,
+			}},
+		},
+	)
+}
+func (s service) generateSecurityMeasuresSection(ctx context.Context, qtx *db.Queries, registration db.GetRegistrationByApplicationIDRow) (string, error) {
+	dbDataCategories, err := qtx.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{
+		RegistrationID: registration.ID,
+		Scope:          utils.DataCollectionScopeSecurityMeasures,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", errors.New("Data categories not submitted for this tracking number!")
+		}
+		return "", errors.New(err.Error())
+	}
+
+	dataCategories := make([]map[string]any, len(dbDataCategories))
+	for i, category := range dbDataCategories {
+		options, err := utils.JSONBToStringSlice(category.Options)
+		if err != nil {
+			return "", errors.New("Error parsing data category options")
+		}
+		dataCategories[i] = map[string]any{
+			"ItemName":          category.Name,
+			"Options":           options,
+			"OtherDataCategory": utils.SQLNullStringToString(category.OtherDataCategory),
+		}
+	}
+
+	return s.docfyService.GenerateBinaryDocument(ctx,
+		"REGISTRATION_SECURITY_MEASURES",
+		registration.TrackingNumber,
+		map[string]any{"Registration": map[string]any{
+			"TrackingNumber": registration.TrackingNumber,
+			"SecurityMeasures": map[string]any{
+				"DataCategories": dataCategories,
+			}},
+		},
+	)
+}
+func (s service) generateDataDisclosure(ctx context.Context, qtx *db.Queries, registration db.GetRegistrationByApplicationIDRow) (string, error) {
+	dbBodies, err := qtx.ListRegistrationDisclosuresByRegistrationID(ctx, registration.ID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", errors.New("Purpose for data collection not submitted for this tracking number! ")
+		}
+	}
+
+	bodies := make([]map[string]string, len(dbBodies))
+	for i, body := range dbBodies {
+		bodies[i] = map[string]string{"BodyName": body.DisclosureBodyName,
+			"PurposeName": body.DisclosurePurposeName}
+
+	}
+
+	dbCountries, err := qtx.ListDataDisclosureCountryPurposeDescriptionByRegistrationID(ctx, registration.ID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", errors.New("Purpose for data collection not submitted for this tracking number! ")
+	}
+
+	countries := make([]map[string]string, len(dbCountries))
+	for i, country := range dbCountries {
+		countries[i] = map[string]string{"CountryName": country.CountryName,
+			"Description": utils.SQLNullStringToString(country.Description),
+			"Purpose":     country.Purpose}
+	}
+
+	return s.docfyService.GenerateBinaryDocument(ctx,
+		"REGISTRATION_DATA_DISCLOSURE",
+		registration.TrackingNumber,
+		map[string]any{"Registration": map[string]any{
+			"TrackingNumber": registration.TrackingNumber,
+			"DataDisclosure": map[string]any{"Bodies": bodies,
+				"TransferDataOutside": len(countries) > 0,
+				"Countries":           countries}},
+		},
+	)
+
+}
+func (s service) generateDataCollectionPurpose(ctx context.Context, qtx *db.Queries, registration db.GetRegistrationByApplicationIDRow) (string, error) {
+	collectionPurpose, err := qtx.GetRegistrationDataCollectionPurposeByRegistrationId(ctx, registration.ID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", errors.New("Purpose for data collection not submitted for this tracking number! ")
+		}
+	}
+
+	dbLaws, err := qtx.ListRegistrationDataCollectionLawsByRegistrationId(ctx, registration.ID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", errors.New("Purpose for data collection not submitted for this tracking number! ")
+	}
+
+	laws := make([]map[string]string, len(dbLaws))
+	for i, law := range dbLaws {
+		laws[i] = map[string]string{"LawName": law.LawName}
+	}
+
+	return s.docfyService.GenerateBinaryDocument(ctx,
+		"REGISTRATION_DATA_COLLECTION_PURPOSE",
+		registration.TrackingNumber,
+		map[string]any{"Registration": map[string]any{
+			"TrackingNumber": registration.TrackingNumber,
+			"DataCollectionPurpose": map[string]any{
+				"Purpose":               collectionPurpose.Purpose,
+				"RetentionPeriod":       collectionPurpose.RetentionPeriod,
+				"LawsForDataCollection": laws,
+			}},
+		},
+	)
+
+}
+func (s service) generateDpoSection(ctx context.Context, qtx *db.Queries, registration db.GetRegistrationByApplicationIDRow) (string, error) {
+	dpoDetails, err := qtx.GetDPODetailByRegistrationId(ctx, registration.ID)
+
+	dbMemberships, err := qtx.ListDPOMembershipsByDPO(ctx, dpoDetails.ID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", errors.New("Error fetching DPO memberships")
+	}
+
+	memberships := make([]map[string]string, len(dbMemberships))
+	for i, membership := range dbMemberships {
+		memberships[i] = map[string]string{"Name": membership.MembershipName}
+
+	}
+
+	// Get certifications
+	dbCertifications, err := qtx.ListDPOCertificationsByDPO(ctx, dpoDetails.ID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", errors.New("Error fetching DPO certifications")
+	}
+
+	certifications := make([]map[string]string, len(dbCertifications))
+	for i, cert := range dbCertifications {
+		certifications[i] = map[string]string{"Name": cert.CertificationName}
+	}
+
+	// Get qualifications
+	dbQualifications, err := qtx.ListDPOQualificationsByDPO(ctx, dpoDetails.ID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", errors.New("Error fetching DPO qualifications")
+	}
+
+	qualifications := make([]map[string]string, len(dbQualifications))
+	for i, qual := range dbQualifications {
+		qualifications[i] = map[string]string{
+			"Name":   qual.QualificationName,
+			"Course": utils.SQLNullStringToString(qual.Course),
+		}
+	}
+
+	// Parse other titles
+	otherTitles, err := utils.JSONBToStringSlice(dpoDetails.OtherTitles)
+	if err != nil {
+		otherTitles = []string{}
+	}
+	var addr addresses.AddressResponse
+	if dpoDetails.VillageID.Valid {
+		addr, err = s.addressService.GetAddressFromVillageID(ctx, qtx, dpoDetails.VillageID.UUID)
+		if err != nil {
+			return "", err
+		}
+	} else {
+		country, err := qtx.GetAdminUnitByID(ctx, dpoDetails.CountryID)
+		if err != nil {
+			return "", err
+		}
+		addr = addresses.AddressResponse{
+			CountryId: dpoDetails.CountryID.String(),
+			Country:   country.Name,
+			Address:   utils.SQLNullStringToString(dpoDetails.Address),
+		}
+	}
+
+	return s.docfyService.GenerateBinaryDocument(ctx,
+		"REGISTRATION_DPO_DETAILS",
+		registration.TrackingNumber,
+		map[string]any{"DPO": map[string]any{
+			"TrackingNumber":     registration.TrackingNumber,
+			"Email":              dpoDetails.Email,
+			"Phone":              dpoDetails.Phone,
+			"Type":               dpoDetails.Type,
+			"FirstName":          dpoDetails.FirstName,
+			"LastName":           dpoDetails.LastName,
+			"YearsOfExperience":  dpoDetails.YearsOfExperience,
+			"TitleName":          dpoDetails.TitleName,
+			"AddressDescription": utils.SQLNullStringToString(dpoDetails.Address),
+			"StreetAddress":      registration.StreetAddress,
+			"OtherTitles":        otherTitles,
+			"Address": map[string]string{"Country": strings.ToLower(addr.Country),
+				"District":  addr.District,
+				"County":    addr.County,
+				"SubCounty": addr.SubCounty,
+				"Parish":    addr.Parish,
+				"Village":   addr.Village,
+				"Address":   addr.Address},
+			"Memberships":    memberships,
+			"Qualifications": qualifications,
+			"Certifications": certifications,
+		},
+		},
+	)
+
 }
 
 func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
@@ -2024,22 +2305,61 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		}
 		fileNames = append(fileNames, certificate.Filename.String)
 	} else {
-		//settionTemplateMapping := map[string]string{
-		//	"organization_details":"REGISTRATION_INTRODUCTION",
-		//	"dpo_details":"REGISTRATION_DPO_DETAILS",
-		//
-		//}
-		//sections, err := utils.JSONBToStringSlice(certification.Sections)
-		//if err != nil {
-		//	return pkgError.ValidationError[any](errors.New("Failed to obtain sections to approve"), request)
-		//}
+		sections, _ := utils.JSONBToStringSlice(certification.Sections)
+		registry, err := qtx.GetRegistryEntityById(ctx, certification.RegistryID)
+		if err != nil {
+			return pkgError.SQLError[any](err, request)
+		}
 
+		registration, err := qtx.GetRegistrationByApplicationID(ctx, registry.ApplicationID)
+		if err != nil {
+			return pkgError.SQLError[any](err, request)
+		}
+		for _, sec := range sections {
+			fileName := ""
+			if sec == "dpo_details" {
+				fileName, err = s.generateDpoSection(ctx, qtx, registration)
+				if err != nil {
+					return pkgError.SQLError[any](err, request)
+				}
+			} else if sec == "data_categories" {
+				fileName, err = s.generateDataCategoriesSection(ctx, qtx, registration)
+				if err != nil {
+					return pkgError.SQLError[any](err, request)
+				}
+
+			} else if sec == "children_data" {
+				fileName, err = s.generateChildrenDataSection(ctx, qtx, registration)
+				if err != nil {
+					return pkgError.SQLError[any](err, request)
+				}
+
+			} else if sec == "collection_purpose" {
+				fileName, err = s.generateDataCollectionPurpose(ctx, qtx, registration)
+				if err != nil {
+					return pkgError.SQLError[any](err, request)
+				}
+
+			} else if sec == "data_disclosure" {
+				fileName, err = s.generateDataDisclosure(ctx, qtx, registration)
+				if err != nil {
+					return pkgError.SQLError[any](err, request)
+				}
+
+			} else if sec == "security_measures" {
+				fileName, err = s.generateSecurityMeasuresSection(ctx, qtx, registration)
+				if err != nil {
+					return pkgError.SQLError[any](err, request)
+				}
+			}
+			if fileName != "" {
+				fileNames = append(fileNames, fileName)
+			}
+		}
 	}
-
 	stampedFiles := make([]string, len(fileNames))
 
 	for i, toStamp := range fileNames {
-		fmt.Println("STAMPING THE CERTIFICATE")
 		stampedFile, err := s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
 			FileKey:      toStamp,
 			ResponseType: "json",

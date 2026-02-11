@@ -40,6 +40,7 @@ type RegistrationResponse struct {
 	AddressDescription    string                                  `json:"addressDescription"`
 	Address               addresses.AddressResponse               `json:"address"`
 	NationalityId         string                                  `json:"nationalityId"`
+	Nationality           string                                  `json:"nationality"`
 	StreetAddress         string                                  `json:"streetAddress"`
 	Category              []string                                `json:"category"`
 	NatureOfBusinessId    string                                  `json:"natureOfBusinessId"`

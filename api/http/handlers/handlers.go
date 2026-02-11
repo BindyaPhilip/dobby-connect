@@ -65,7 +65,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 	docfy := external.NewDocfyService(config.App.Docfy.BaseUrl)
 	notify := external.NewNotificationClient(config.App.Notify.BaseUrl)
 	applicationService := application.NewApplicationServiceImpl(db, config)
-	addressService := addresses.NewAddressServiceImpl(db, config)
+	addressService := addresses.NewAddressServiceImpl(config)
 	attachmentService := attachments.NewAttachmentServiceImpl(db, config)
 	uraService := external.NewURAClient(config, logger)
 	uraOldService := external.NewURAOldClient(config, logger)
@@ -82,7 +82,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 		NewsService:               news.NewNewsServiceImpl(db, config),
 		AccountService:            accounts.NewAccountServiceImpl(db, config),
 		TrackingService:           tracking.NewTrackingServiceImpl(db, config, logger),
-		ApplicationQueueService:   applicationqueue.NewApplicationQueueServiceServiceImpl(db, config, docfy, notify),
+		ApplicationQueueService:   applicationqueue.NewApplicationQueueServiceServiceImpl(db, config, docfy, notify, addressService),
 		ComplaintService:          complaints.NewComplaintsServiceImpl(db, config, addressService, applicationService, docfy, notify, attachmentService),
 		BreachService:             breach.NewBreachServiceImpl(db, config, docfy, notify, applicationService, attachmentService),
 		RemedialActionPlanService: remedial_action.NewRemedialActionPlanServiceImpl(db, config, applicationService, docfy, notify),
