@@ -97,7 +97,6 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 		})
 		err = p.paymentService.HandleSuccessfulPayment(ctx, qtx, app)
 		if err != nil {
-			fmt.Println(err.Error())
 			return err
 		}
 	case "FAILED":
@@ -108,11 +107,9 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 		})
 		err = p.paymentService.HandleFailedPayment(ctx, qtx, app)
 		if err != nil {
-			fmt.Println(err.Error())
 			return err
 		}
 	default:
-		fmt.Println(resp)
 		_, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "PENDING",
 			Reason: utils.StringToNullString(resp.Data.Message),
