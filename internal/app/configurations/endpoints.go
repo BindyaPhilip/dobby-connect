@@ -52,7 +52,7 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.Delete(group, "/regulators/{query}", httpEncoders.EndpointHandler(svc.DeleteRegulators))
 	_transport.Delete(group, "/nature-of-business/{query}", httpEncoders.EndpointHandler(svc.DeleteNatureOfBusiness))
 	_transport.Delete(group, "/dpo-titles/{query}", httpEncoders.EndpointHandler(svc.DeleteDpoTitles))
-	_transport.Delete(group, "/professional-qualifications/{query}", httpEncoders.EndpointHandler(svc.DeleteEducationQualifications))
+	_transport.Delete(group, "/education-qualifications/{query}", httpEncoders.EndpointHandler(svc.DeleteEducationQualifications))
 	_transport.Delete(group, "/professional-certifications/{query}", httpEncoders.EndpointHandler(svc.DeleteProfessionalCertifications))
 	_transport.Delete(group, "/professional-membership/{query}", httpEncoders.EndpointHandler(svc.DeleteProfessionalMemberships))
 	_transport.Delete(group, "/data-disclosure-bodies/{query}", httpEncoders.EndpointHandler(svc.DeleteDataDisclosurePersonBodies))

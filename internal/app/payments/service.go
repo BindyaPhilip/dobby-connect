@@ -136,6 +136,9 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 	if err != nil {
 		return AlreadyPaidPaymentResponse{}, pkgErrors.SQLError[any](errors.New("Failed to find application"), request)
 	}
+	if app.Status != utils.ApplicationStatusDraft {
+		return AlreadyPaidPaymentResponse{}, pkgErrors.ValidationError[any](errors.New("Application is already paid"), request)
+	}
 	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
 
 	successful := make([]GeneratePrnResponse, 0)
@@ -228,10 +231,17 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 	if err != nil {
 		return PaymentResponse{}, pkgErrors.SQLError[any](errors.New("Failed to find application"), request)
 	}
+	if app.Status != utils.ApplicationStatusDraft {
+		return PaymentResponse{}, pkgErrors.ValidationError[any](errors.New("Application payment is already finalized"), request)
+	}
 	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
 	msisdn := request.Msisdn
+	status := "INITIATED"
 	if request.PaymentMethod == "MOBILE_MONEY" {
 		msisdn = utils.FormatUgandanNumber(msisdn)
+	}
+	if request.PaymentMethod == "BANK" {
+		status = "PENDING"
 	}
 	payment, err := qtx.CreatePayment(ctx, db.CreatePaymentParams{
 		ApplicationID:  app.ID,
@@ -240,7 +250,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 		Amount:         amount,
 		TransactionID:  transactionId,
 		PaymentMethod:  request.PaymentMethod,
-		Status:         "INITIATED",
+		Status:         status,
 		TrackingNumber: request.TrackingNumber,
 	})
 
