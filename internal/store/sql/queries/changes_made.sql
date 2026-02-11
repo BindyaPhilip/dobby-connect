@@ -9,10 +9,10 @@ ON CONFLICT (application_id, section, field_name) DO UPDATE SET changes = exclud
 RETURNING
     *;
 
--- name: GetChangesMadeByRegistryID :many
+-- name: GetChangesMadeByRegistryIDAndApplicationId :many
 SELECT *
 FROM changes_made
-WHERE registry_id = $1
+WHERE registry_id = $1 AND application_id = $2
 ORDER BY created_at DESC
 LIMIT 1;
 
