@@ -299,7 +299,7 @@ func (s service) GetPersonMakingComplaint(ctx context.Context, request httpReque
 	}
 	var addr addresses.AddressResponse
 	if person.VillageID.Valid {
-		addr, err = s.addressService.GetAddressFromVillageID(ctx, person.VillageID.UUID)
+		addr, err = s.addressService.GetAddressFromVillageID(ctx, s.db.Queries, person.VillageID.UUID)
 		if err != nil {
 			return PersonMakingComplaintResponse{}, pkgError.SQLError[any](errors.New("Error fetching person address"), request)
 		}
