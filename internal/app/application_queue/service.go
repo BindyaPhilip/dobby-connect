@@ -2367,8 +2367,8 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 				{
 					Type:        "sign",
 					PropertyKey: stamp.Value,
-
-					Position: "BottomCenter",
+					Position:    "TopLeft",
+					Size:        5,
 				},
 			},
 		})
