@@ -560,9 +560,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			}
 			applicationId = dpia.ApplicationID
 		}
-		fmt.Println("SAVING RECOMMENDATIONS")
-		fmt.Println(applicationId)
-		fmt.Println(request.Recommendations)
+
 		for _, recommendation := range request.Recommendations {
 			_, err = qtx.UpsertRecommendation(ctx, db.UpsertRecommendationParams{
 				ApplicationID:  applicationId,
@@ -570,7 +568,6 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 				Recommendation: recommendation.Recommendation,
 				Position:       recommendation.Position,
 			})
-			fmt.Println(err)
 			if err != nil {
 				return "", pkgError.SQLError[any](fmt.Errorf("failed to create recommendation: %w", err), nil)
 			}
@@ -1127,9 +1124,20 @@ func (s service) approveComplaint(ctx context.Context, qtx *db.Queries, user aut
 		return pkgError.SQLError[any](fmt.Errorf("unable to load complainant details"), request)
 	}
 
+	var decision Decision
+	err = json.Unmarshal(complaint.Decision.Bytes, &decision)
+	resolvedIssues := make([]map[string]string, len(decision.ResolvedIssues))
+	for i, issue := range decision.ResolvedIssues {
+		resolvedIssues[i] = map[string]string{
+			"Title":                  issue.Title,
+			"ComplainantsSubmission": issue.ComplainantsSubmission,
+			"RespondentSubmission":   issue.RespondentSubmission,
+			"Determination":          issue.Determination,
+		}
+	}
 	approvalTime := time.Now()
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx,
-		"COMPLAINTS_DECISION",
+		"COMPLAINT_DECISION",
 		app.TrackingNumber,
 		map[string]any{
 			"Cover": map[string]string{
@@ -1149,19 +1157,19 @@ func (s service) approveComplaint(ctx context.Context, qtx *db.Queries, user aut
 				"Complainants":      []string{fmt.Sprintf("%s %s", person.FirstName, person.LastName)},
 				"ComplainantsCount": "one",
 				"Respondent":        complaint.OrganizationName,
-				"ComplaintDate":     complaint.CreatedAt,
-				"BackgroundFacts":   request.Decision.BackgroundFacts,
-				"Issues":            request.Decision.Issues,
-				"ResolvedIssues":    request.Decision.ResolvedIssues,
-				"Declarations":      request.Decision.Declarations,
-				"Orders":            request.Decision.Orders,
+				"ComplaintDate":     complaint.CreatedAt.Format(time.DateOnly),
+				"BackgroundFacts":   decision.BackgroundFacts,
+				"Issues":            decision.Issues,
+				"ResolvedIssues":    resolvedIssues,
+				"Declarations":      decision.Declarations,
+				"Orders":            decision.Orders,
 				"AppealRights":      ComplaintAppealRights,
-				"DecisionDate":      approvalTime.Format("2"),
+				"DecisionDay":       approvalTime.Format("2"),
 				"DecisionMonth":     approvalTime.Format("January"),
 				"DecisionYear":      approvalTime.Format("2006"),
-				"SignatoryName":     user.FirstName,
-				"SignatoryTitle":    "National Director",
 			},
+			"SignatoryName":  user.FirstName,
+			"SignatoryTitle": "National Director",
 			"SignatorySignature": fmt.Sprintf(
 				"%s/storage/preview?fileName=%s",
 				s.config.App.Docfy.BaseUrl,
@@ -1181,15 +1189,7 @@ func (s service) approveComplaint(ctx context.Context, qtx *db.Queries, user aut
 	if err != nil {
 		return pkgError.SQLError[any](fmt.Errorf("failed to update complaint decision file"), request)
 	}
-	decision, err := json.Marshal(request.Decision)
-	if err != nil {
-		return pkgError.ValidationError[any](err, request)
-	}
 
-	err = qtx.UpdateComplaintDecision(ctx, db.UpdateComplaintDecisionParams{
-		ID:       complaint.ID,
-		Decision: utils.ByteArrayToJsonB(decision),
-	})
 	if err != nil {
 		return pkgError.SQLError[any](fmt.Errorf("failed to update complaint decision"), request)
 	}
@@ -1241,19 +1241,14 @@ func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user au
 	if err != nil {
 		return pkgError.SQLError[any](err, request)
 	}
-	recommendations := make([]Recommendation, 0)
-	for _, recommendation := range dbRecommendations {
-		recommendations = append(recommendations, Recommendation{
-			ID:             recommendation.ID.String(),
-			Section:        recommendation.Section,
-			Recommendation: recommendation.Recommendation,
-			Position:       recommendation.Position,
-		})
+	recommendations := make([]map[string]any, len(dbRecommendations))
+	for i, recommendation := range dbRecommendations {
+		recommendations[i] = map[string]any{
+			"Section":        recommendation.Section,
+			"Recommendation": recommendation.Recommendation,
+			"Position":       recommendation.Position,
+		}
 	}
-	sort.SliceStable(recommendations, func(i, j int) bool {
-		return recommendations[i].Position < recommendations[j].Position
-	})
-
 	// Generate document
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "COMPLIANCE_REPORT", app.TrackingNumber, map[string]interface{}{
 		"Cover": map[string]interface{}{
