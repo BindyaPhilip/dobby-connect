@@ -29,16 +29,21 @@ func (q *Queries) CheckNameChangedByTrackingNumber(ctx context.Context, tracking
 	return exists, err
 }
 
-const getChangesMadeByRegistryID = `-- name: GetChangesMadeByRegistryID :many
+const getChangesMadeByRegistryIDAndApplicationId = `-- name: GetChangesMadeByRegistryIDAndApplicationId :many
 SELECT id, registry_id, application_id, section, field_name, changes, created_at, updated_at
 FROM changes_made
-WHERE registry_id = $1
+WHERE registry_id = $1 AND application_id = $2
 ORDER BY created_at DESC
 LIMIT 1
 `
 
-func (q *Queries) GetChangesMadeByRegistryID(ctx context.Context, registryID uuid.UUID) ([]ChangesMade, error) {
-	rows, err := q.db.Query(ctx, getChangesMadeByRegistryID, registryID)
+type GetChangesMadeByRegistryIDAndApplicationIdParams struct {
+	RegistryID    uuid.UUID `json:"registryId"`
+	ApplicationID uuid.UUID `json:"applicationId"`
+}
+
+func (q *Queries) GetChangesMadeByRegistryIDAndApplicationId(ctx context.Context, arg GetChangesMadeByRegistryIDAndApplicationIdParams) ([]ChangesMade, error) {
+	rows, err := q.db.Query(ctx, getChangesMadeByRegistryIDAndApplicationId, arg.RegistryID, arg.ApplicationID)
 	if err != nil {
 		return nil, err
 	}

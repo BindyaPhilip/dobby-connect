@@ -1237,7 +1237,7 @@ func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user au
 		return pkgError.SQLError[any](err, request)
 	}
 
-	dbRecommendations, err := s.db.ListRecommendations(ctx, compliance.ID)
+	dbRecommendations, err := s.db.ListRecommendations(ctx, compliance.ApplicationID)
 	if err != nil {
 		return pkgError.SQLError[any](err, request)
 	}
@@ -1876,7 +1876,7 @@ func (s service) GetRecommendations(ctx context.Context, request httpRequests.Pa
 	}
 
 	dbRecommendations, err := s.db.ListRecommendations(ctx, app.ID)
-	recommendations := make([]Recommendation, 0)
+	recommendations := make([]Recommendation, len(dbRecommendations))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return recommendations, nil
@@ -1884,17 +1884,14 @@ func (s service) GetRecommendations(ctx context.Context, request httpRequests.Pa
 		return []Recommendation{}, pkgError.SQLError[any](err, request)
 
 	}
-	for _, recommendation := range dbRecommendations {
-		recommendations = append(recommendations, Recommendation{
+	for i, recommendation := range dbRecommendations {
+		recommendations[i] = Recommendation{
 			ID:             recommendation.ID.String(),
 			Section:        recommendation.Section,
 			Recommendation: recommendation.Recommendation,
 			Position:       recommendation.Position,
-		})
+		}
 	}
-	sort.SliceStable(recommendations, func(i, j int) bool {
-		return recommendations[i].Position < recommendations[j].Position
-	})
 	return recommendations, nil
 }
 
@@ -1944,7 +1941,6 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 	}
 
 	approvedAt := time.Now()
-	fmt.Println("GENERATING LETTER OF OBJECTION")
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx,
 		"LETTER_OF_NO_OBJECTION",
 		app.TrackingNumber,
@@ -1970,7 +1966,6 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 	if err != nil {
 		return pkgError.ValidationError[any](err, request)
 	}
-	fmt.Println("CHANGING APPLICATION STATUS TO REVIEWED")
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     app.ID,
@@ -2280,6 +2275,75 @@ func (s service) generateDpoSection(ctx context.Context, qtx *db.Queries, regist
 	)
 
 }
+func (s service) generateRegistrationDetailsSection(ctx context.Context, qtx *db.Queries, registration db.GetRegistrationByApplicationIDRow) (string, error) {
+
+	var addr addresses.AddressResponse
+	var err error
+	if registration.VillageID.Valid {
+		addr, err = s.addressService.GetAddressFromVillageID(ctx, qtx, registration.VillageID.UUID)
+		if err != nil {
+			return "", err
+		}
+	} else {
+		country, err := qtx.GetAdminUnitByID(ctx, registration.CountryID.UUID)
+		if err != nil {
+			return "", err
+		}
+		addr = addresses.AddressResponse{
+			Country: country.Name,
+			Address: utils.SQLNullStringToString(registration.Address),
+		}
+	}
+	classifications := make([]map[string]string, 0)
+	classificationId := registration.ClassificationID
+	for {
+		classification, err := s.db.GetClassificationById(ctx, classificationId.UUID)
+		if err != nil {
+			return "", nil
+		}
+		classifications = append(classifications, map[string]string{"Description": classification.Description})
+		if !classification.ParentID.Valid {
+			break
+		}
+		classificationId = utils.NullUUID(classification.ParentID.UUID)
+	}
+
+	nationality, err := s.db.GetAdminUnitByID(ctx, registration.NationalityID.UUID)
+	if err != nil {
+		return "", err
+	}
+
+	categories, _ := utils.JSONBToStringSlice(registration.Category)
+
+	return s.docfyService.GenerateBinaryDocument(ctx,
+		"REGISTRATION_DETAILS",
+		registration.TrackingNumber,
+		map[string]any{"Registration": map[string]any{
+			"TrackingNumber":        registration.TrackingNumber,
+			"Email":                 registration.Email,
+			"Phone":                 registration.Phone,
+			"Type":                  registration.Type,
+			"Name":                  registration.Name,
+			"Category":              categories,
+			"Classifications":       classifications,
+			"Nationality":           nationality.Name,
+			"NatureOfBusiness":      utils.SQLNullStringToString(registration.NatureOfBusiness),
+			"OtherNatureOfBusiness": utils.SQLNullStringToString(registration.OtherNatureOfBusiness),
+			"PrimaryRegulator":      registration.PrimaryRegulatorName,
+			"AddressDescription":    utils.SQLNullStringToString(registration.Address),
+			"StreetAddress":         registration.StreetAddress,
+			"Address": map[string]string{"Country": strings.ToLower(addr.Country),
+				"District":  addr.District,
+				"County":    addr.County,
+				"SubCounty": addr.SubCounty,
+				"Parish":    addr.Parish,
+				"Village":   addr.Village,
+				"Address":   addr.Address},
+		},
+		},
+	)
+
+}
 
 func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
 	// Fetch complaint
@@ -2317,7 +2381,12 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		}
 		for _, sec := range sections {
 			fileName := ""
-			if sec == "dpo_details" {
+			if sec == "organization_details" {
+				fileName, err = s.generateRegistrationDetailsSection(ctx, qtx, registration)
+				if err != nil {
+					return pkgError.SQLError[any](err, request)
+				}
+			} else if sec == "dpo_details" {
 				fileName, err = s.generateDpoSection(ctx, qtx, registration)
 				if err != nil {
 					return pkgError.SQLError[any](err, request)
@@ -2377,7 +2446,6 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		}
 		stampedFiles[i] = fmt.Sprintf("%s/%s", s.config.Storage.Bucket, stampedFile)
 	}
-	fmt.Println("Approved application")
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     app.ID,
@@ -2386,7 +2454,6 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 	if err != nil {
 		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
 	}
-	fmt.Println("Sending message")
 
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateCertificationApproved,
@@ -2400,7 +2467,6 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		},
 		Attachments: stampedFiles,
 	})
-	fmt.Println("Message sent")
 	if err != nil {
 		return pkgError.InternalError[any](err, request)
 	}

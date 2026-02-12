@@ -310,9 +310,7 @@ func (s service) SubmitCertification(ctx context.Context, request SubmitCertific
 		return "", pkgError.SQLError[any](err, request)
 	}
 	batchResults := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
-		{ApplicationID: rap.ApplicationID, UserType: "COMPLIANCE", ApprovalLevel: 1},
-		{ApplicationID: rap.ApplicationID, UserType: "TECHNICAL", ApprovalLevel: 1},
-		{ApplicationID: rap.ApplicationID, UserType: "LEGAL", ApprovalLevel: 1},
+		{ApplicationID: rap.ApplicationID, UserType: "LEGAL", ApprovalLevel: 2},
 	})
 
 	// Check for errors during batch execution

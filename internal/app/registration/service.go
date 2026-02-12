@@ -1154,7 +1154,7 @@ func (s service) SaveRegistrationChanges(ctx context.Context, qtx *db.Queries, r
 			Section:       "INTRODUCTION",
 			FieldName:     "NatureOfBusiness",
 			Changes: s.changeMadeToJson(utils.ChangeMade{
-				OldValue: oldRegistration.NatureOfBusiness,
+				OldValue: utils.SQLNullStringToString(oldRegistration.NatureOfBusiness),
 				NewValue: nobName,
 			})})
 

@@ -343,7 +343,10 @@ func (s service) GetChangesMade(ctx context.Context, request httpRequests.PagedR
 	if err != nil {
 		return nil, pkgError.ValidationError[any](fmt.Errorf("user has no registered entity"), nil)
 	}
-	changes, err := s.db.GetChangesMadeByRegistryID(ctx, registry.ID)
+	changes, err := s.db.GetChangesMadeByRegistryIDAndApplicationId(ctx, db.GetChangesMadeByRegistryIDAndApplicationIdParams{
+		RegistryID:    registry.ID,
+		ApplicationID: registry.ApplicationID,
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, nil
