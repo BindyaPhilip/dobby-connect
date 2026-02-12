@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgtype"
@@ -530,6 +531,25 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 		return "", pkgError.SQLError[string](err, request)
 	}
 
+	var addr addresses.AddressResponse
+	if person.VillageID.Valid {
+		addr, err = s.addressService.GetAddressFromVillageID(ctx, s.db.Queries, person.VillageID.UUID)
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New("Error fetching person address"), request)
+		}
+		addr.Address = person.Street
+	} else {
+		country, err := s.db.GetAdminUnitByID(ctx, person.CountryID)
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New("Error fetching country"), request)
+		}
+		addr = addresses.AddressResponse{
+			CountryId: person.CountryID.String(),
+			Country:   country.Name,
+			Address:   utils.SQLNullStringToString(person.Address),
+		}
+	}
+
 	dataCollections, err := qtx.GetPersonalDataAffectedByComplaintID(ctx, complaint.ID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return "", pkgError.SQLError[string](err, request)
@@ -546,20 +566,26 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 
 	// Construct the JSON body
 	body := map[string]interface{}{
-		"Date": time.Now().Format(time.DateOnly),
+		"Date":           time.Now().Format(time.DateOnly),
+		"TrackingNumber": complaint.TrackingNumber,
 		"Complainant": map[string]interface{}{
-			"Reason":         "HANDLING OF MY PERSONAL DATA IN YOUR POSSESSION",
-			"Name":           fmt.Sprintf("%s %s", person.FirstName, person.LastName),
-			"Address":        person.Street,
-			"TrackingNumber": complaint.TrackingNumber,
-			"Occupation": func() string {
-				if complaint.IsCustomer {
-					return "customer"
-				} else {
-					return "not a customer"
-				}
-			}(),
-			"Phone": person.PhoneNumber,
+			"Name":       fmt.Sprintf("%s %s", person.FirstName, person.LastName),
+			"IsCustomer": complaint.IsCustomer,
+			"Phone":      person.PhoneNumber,
+			"Address": map[string]string{
+				"Country":   strings.ToLower(addr.Country),
+				"District":  addr.District,
+				"County":    addr.County,
+				"SubCounty": addr.SubCounty,
+				"Parish":    addr.Parish,
+				"Village":   addr.Village,
+				"Address":   addr.Address},
+		},
+		"Organization": map[string]string{
+			"Name":    complaint.OrganizationName,
+			"Email":   utils.SQLNullStringToString(complaint.OrganizationEmail),
+			"Address": utils.SQLNullStringToString(complaint.OrganizationAddress),
+			"Phone":   utils.SQLNullStringToString(complaint.OrganizationPhone),
 		},
 		"AffectedData": affectedData,
 	}

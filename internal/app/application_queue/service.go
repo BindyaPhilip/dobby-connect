@@ -1237,7 +1237,7 @@ func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user au
 		return pkgError.SQLError[any](err, request)
 	}
 
-	dbRecommendations, err := s.db.ListRecommendations(ctx, compliance.ID)
+	dbRecommendations, err := s.db.ListRecommendations(ctx, compliance.ApplicationID)
 	if err != nil {
 		return pkgError.SQLError[any](err, request)
 	}
@@ -1876,7 +1876,7 @@ func (s service) GetRecommendations(ctx context.Context, request httpRequests.Pa
 	}
 
 	dbRecommendations, err := s.db.ListRecommendations(ctx, app.ID)
-	recommendations := make([]Recommendation, 0)
+	recommendations := make([]Recommendation, len(dbRecommendations))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return recommendations, nil
@@ -1884,17 +1884,14 @@ func (s service) GetRecommendations(ctx context.Context, request httpRequests.Pa
 		return []Recommendation{}, pkgError.SQLError[any](err, request)
 
 	}
-	for _, recommendation := range dbRecommendations {
-		recommendations = append(recommendations, Recommendation{
+	for i, recommendation := range dbRecommendations {
+		recommendations[i] = Recommendation{
 			ID:             recommendation.ID.String(),
 			Section:        recommendation.Section,
 			Recommendation: recommendation.Recommendation,
 			Position:       recommendation.Position,
-		})
+		}
 	}
-	sort.SliceStable(recommendations, func(i, j int) bool {
-		return recommendations[i].Position < recommendations[j].Position
-	})
 	return recommendations, nil
 }
 
@@ -1944,7 +1941,6 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 	}
 
 	approvedAt := time.Now()
-	fmt.Println("GENERATING LETTER OF OBJECTION")
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx,
 		"LETTER_OF_NO_OBJECTION",
 		app.TrackingNumber,
