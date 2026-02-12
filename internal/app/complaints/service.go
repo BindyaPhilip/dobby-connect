@@ -861,7 +861,7 @@ func (s service) EscalateComplaint(ctx context.Context, request SubmitComplaintR
 	}
 
 	if complaint.ApplicationStatus != utils.ApplicationStatusSentToOrganization {
-		return "", pkgError.ValidationError[any](errors.New("complaint can't be escalated"), request)
+		return "", pkgError.ValidationError[any](errors.New("complaint already escalated"), request)
 	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
