@@ -471,11 +471,12 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
 	}
-	var resultErr pkgError.Error
+
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
 	}
+	var resultErr pkgError.Error
 	defer func() {
 		if p := recover(); p != nil {
 			_ = tx.Rollback(ctx)
@@ -492,10 +493,12 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 	//fetch task
 	task, err := qtx.FindApplicationTaskQueueByID(ctx, utils.StringToUUID(request.TaskID))
 	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("task not found"), request)
+		resultErr = pkgError.SQLError[any](fmt.Errorf("task not found"), request)
+		return "", resultErr
 	}
 	if task.ToUserID.UUID != user.ID() {
-		return "", pkgError.ValidationError[any](fmt.Errorf("task does not belong to user"), nil)
+		resultErr = pkgError.ValidationError[any](fmt.Errorf("task does not belong to user"), nil)
+		return "", resultErr
 	}
 
 	//check if already approved
@@ -504,16 +507,19 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		Status: db.ApplicationTaskQueueStatusAPPROVED,
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
 	}
 	if exists {
-		return "", pkgError.ValidationError[any](fmt.Errorf("task already approved"), request)
+		resultErr = pkgError.ValidationError[any](fmt.Errorf("task already approved"), request)
+		return "", resultErr
 	}
 
 	// fetch application
 	app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
 	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
 	}
 
 	//update status under review
@@ -522,9 +528,11 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			ID:     app.ID,
 			Status: utils.ApplicationStatusUnderReview,
 		})
-	}
-	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to update application status"), request)
+		if err != nil {
+			resultErr = pkgError.SQLError[any](fmt.Errorf("failed to update application status"), request)
+			return "", resultErr
+		}
+
 	}
 
 	//mark task as approved
@@ -533,30 +541,34 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		Status: db.ApplicationTaskQueueStatusAPPROVED,
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to update task"), request)
+		resultErr = pkgError.SQLError[any](fmt.Errorf("failed to update task"), request)
+		return "", resultErr
 	}
 
 	var data pgtype.JSONB
 	_ = data.Set(nil)
 	if app.Type == db.ApplicationTypeCOMPLIANCE || app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT {
-
 		var applicationId uuid.UUID
 		if app.Type == db.ApplicationTypeCOMPLIANCE {
 			compliance, err := qtx.GetComplianceByTrackingNumber(ctx, app.TrackingNumber)
 			if err != nil {
 				if errors.Is(err, pgx.ErrNoRows) {
-					return "", pkgError.ValidationError[any](errors.New("application with tracking number not found"), app.TrackingNumber)
+					resultErr = pkgError.ValidationError[any](errors.Errorf("application with tracking number %s not found", app.TrackingNumber), request)
+					return "", resultErr
 				}
-				return "", pkgError.SQLError[any](err, request)
+				resultErr = pkgError.SQLError[any](err, request)
+				return "", resultErr
 			}
 			applicationId = compliance.ApplicationID
 		} else {
 			dpia, err := qtx.GetDpiaByTrackingNumber(ctx, app.TrackingNumber)
 			if err != nil {
 				if errors.Is(err, pgx.ErrNoRows) {
-					return "", pkgError.ValidationError[any](errors.New("application with tracking number not found"), app.TrackingNumber)
+					resultErr = pkgError.ValidationError[any](errors.Errorf("application with tracking number %s not found", app.TrackingNumber), request)
+					return "", resultErr
 				}
-				return "", pkgError.SQLError[any](err, request)
+				resultErr = pkgError.SQLError[any](err, request)
+				return "", resultErr
 			}
 			applicationId = dpia.ApplicationID
 		}
@@ -569,13 +581,15 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 				Position:       recommendation.Position,
 			})
 			if err != nil {
-				return "", pkgError.SQLError[any](fmt.Errorf("failed to create recommendation: %w", err), nil)
+				resultErr = pkgError.SQLError[any](fmt.Errorf("failed to create recommendation: %w", request), nil)
+				return "", resultErr
 			}
 		}
 	} else if app.Type == db.ApplicationTypeCOMPLAINT && !request.EscalateDpp {
 		complaint, err := qtx.GetComplaintByApplicationID(ctx, app.ID)
 		if err != nil {
-			return "", pkgError.SQLError[any](errors.New("complaint not found"), request)
+			resultErr = pkgError.SQLError[any](errors.New("complaint not found"), request)
+			return "", resultErr
 		}
 		decisionData, _ := json.Marshal(request.Decision)
 		err = qtx.UpdateComplaintDecision(ctx, db.UpdateComplaintDecisionParams{
@@ -583,23 +597,11 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			Decision: utils.ByteArrayToJsonB(decisionData),
 		})
 		if err != nil {
-			return "", pkgError.ValidationError[ApprovalRequest](errors.New("Letter content is required for complaint approval"), request)
+			resultErr = pkgError.ValidationError[ApprovalRequest](errors.New("Letter content is required for complaint approval"), request)
+			return "", resultErr
 		}
 	}
-	if !request.EscalateDpp {
-		_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-			ApplicationID: app.ID,
-			Status:        utils.ApplicationStatusApproved,
-			Type:          string(task.Type),
-			Level:         task.ApprovalLevel,
-			Data:          data,
-			UserID:        utils.NullUUID(user.ID()),
-			Description:   utils.StringToNullString(request.Comment),
-		})
-		if err != nil {
-			return "", pkgError.SQLError[any](fmt.Errorf("failed to create status history"), request)
-		}
-	}
+
 	if task.Type != db.ApplicationTaskQueueTypeDIRECTOR {
 		if task.ApprovalLevel == 1 {
 			_, err := qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
@@ -608,93 +610,82 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 				UserType:      string(task.Type),
 			})
 			if err != nil {
-				return "", pkgError.SQLError[any](fmt.Errorf("failed to create director pending action"), request)
+				resultErr = pkgError.SQLError[any](fmt.Errorf("failed to create director pending action"), request)
+				return "", resultErr
 			}
-		}
-		approvedTasksCount, err := qtx.CountTasksApprovedAtLevel(ctx, db.CountTasksApprovedAtLevelParams{
-			ApplicationID: app.ID,
-			ApprovalLevel: 2,
-		})
-		if err != nil {
-			return "", pkgError.SQLError[any](fmt.Errorf("failed to count manager approved tasks: %w", err), request)
-		}
-
-		// Only create director pending action if all managers have approved
-		if approvedTasksCount == s.getRequiredManagerApprovalCount(app.Type) {
-			_, err := qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
+		} else {
+			approvedTasksCount, err := qtx.CountTasksApprovedAtLevel(ctx, db.CountTasksApprovedAtLevelParams{
 				ApplicationID: app.ID,
-				ApprovalLevel: 1,
-				UserType:      string(db.ApplicationTaskQueueTypeDIRECTOR),
+				ApprovalLevel: 2,
 			})
 			if err != nil {
-				return "", pkgError.SQLError[any](fmt.Errorf("failed to create director task %w", err), request)
+				resultErr = pkgError.SQLError[any](fmt.Errorf("failed to count manager approved tasks: %w", err), request)
+				return "", resultErr
+			}
+
+			// Only create director pending action if all managers have approved
+			if approvedTasksCount == s.getRequiredManagerApprovalCount(app.Type) {
+				_, err := qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
+					ApplicationID: app.ID,
+					ApprovalLevel: 1,
+					UserType:      string(db.ApplicationTaskQueueTypeDIRECTOR),
+				})
+				if err != nil {
+					resultErr = pkgError.SQLError[any](fmt.Errorf("failed to create director task %w", err), request)
+					return "", resultErr
+				}
 			}
 		}
-		err = tx.Commit(ctx)
-		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
-		}
 
-		return app.TrackingNumber, nil
-	}
-
-	if app.Type == db.ApplicationTypeCOMPLIANCE {
-		resultErr = s.approveCompliance(ctx, qtx, user, app, request)
-		if resultErr != nil {
-			return "", resultErr
-		}
-	} else if app.Type == db.ApplicationTypeCOMPLAINT {
-		resultErr = s.approveComplaint(ctx, qtx, user, app, request)
-		if resultErr != nil {
-			return "", resultErr
-		}
-	} else if app.Type == db.ApplicationTypeBREACH {
-		resultErr = s.approveBreach(ctx, qtx, user, app, request)
-		if resultErr != nil {
-			return "", resultErr
-		}
-	} else if app.Type == db.ApplicationTypeREGISTRATION || app.Type == db.ApplicationTypeRENEWAL || app.Type == db.ApplicationTypeCHANGEOFPARTICULARS {
-		resultErr = s.approveRegistration(ctx, qtx, user, app, request)
-		if resultErr != nil {
-			return "", resultErr
-		}
-	} else if app.Type == db.ApplicationTypeREMEDIALACTIONPLAN {
-		resultErr = s.approveRemedialActionPlan(ctx, qtx, app, request)
-		if resultErr != nil {
-			return "", resultErr
-		}
-	} else if app.Type == db.ApplicationTypeDEREGISTRATION {
-		resultErr = s.approveDeRegistration(ctx, qtx, app, request)
-		if resultErr != nil {
-			return "", resultErr
-		}
-	} else if app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT {
-		resultErr = s.approveDpia(ctx, qtx, user, app, request)
-		if resultErr != nil {
-			return "", resultErr
-		}
-	} else if app.Type == db.ApplicationTypeDOCUMENTCERTIFICATION {
-		resultErr = s.approveDocumentCertification(ctx, qtx, user, app, request)
-		if resultErr != nil {
-			return "", resultErr
-		}
-	} else if app.Type == db.ApplicationTypeADEQUACYASSESSMENT {
-		resultErr = s.approveAdequacyAssessment(ctx, qtx, user, app, request)
-		if resultErr != nil {
-			return "", resultErr
-		}
-	} else if app.Type == db.ApplicationTypeAUDITS {
-		resultErr = s.approveAudit(ctx, qtx, user, app, request)
-		if resultErr != nil {
-			return "", resultErr
-		}
 	} else {
-		return "", pkgError.ValidationError[ApprovalRequest](fmt.Errorf("unknown application type %s", app.Type), request)
+		if !request.EscalateDpp {
+			_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+				ApplicationID: app.ID,
+				Status:        utils.ApplicationStatusApproved,
+				Type:          string(task.Type),
+				Level:         task.ApprovalLevel,
+				Data:          data,
+				UserID:        utils.NullUUID(user.ID()),
+				Description:   utils.StringToNullString(request.Comment),
+			})
+			if err != nil {
+				resultErr = pkgError.SQLError[any](fmt.Errorf("failed to create status history"), request)
+				return "", resultErr
+			}
+		}
+		if app.Type == db.ApplicationTypeCOMPLIANCE {
+			resultErr = s.approveCompliance(ctx, qtx, user, app, request)
+		} else if app.Type == db.ApplicationTypeCOMPLAINT {
+			resultErr = s.approveComplaint(ctx, qtx, user, app, request)
+		} else if app.Type == db.ApplicationTypeBREACH {
+			resultErr = s.approveBreach(ctx, qtx, user, app, request)
+		} else if app.Type == db.ApplicationTypeREGISTRATION ||
+			app.Type == db.ApplicationTypeRENEWAL ||
+			app.Type == db.ApplicationTypeCHANGEOFPARTICULARS {
+			resultErr = s.approveRegistration(ctx, qtx, user, app, request)
+		} else if app.Type == db.ApplicationTypeREMEDIALACTIONPLAN {
+			resultErr = s.approveRemedialActionPlan(ctx, qtx, app, request)
+		} else if app.Type == db.ApplicationTypeDEREGISTRATION {
+			resultErr = s.approveDeRegistration(ctx, qtx, app, request)
+		} else if app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT {
+			resultErr = s.approveDpia(ctx, qtx, user, app, request)
+		} else if app.Type == db.ApplicationTypeDOCUMENTCERTIFICATION {
+			resultErr = s.approveDocumentCertification(ctx, qtx, user, app, request)
+		} else if app.Type == db.ApplicationTypeADEQUACYASSESSMENT {
+			resultErr = s.approveAdequacyAssessment(ctx, qtx, user, app, request)
+		} else if app.Type == db.ApplicationTypeAUDITS {
+			resultErr = s.approveAudit(ctx, qtx, user, app, request)
+		} else {
+			resultErr = pkgError.ValidationError[ApprovalRequest](fmt.Errorf("unknown application type %s", app.Type), request)
+		}
+		if resultErr != nil {
+			return "", resultErr
+		}
 	}
 	err = tx.Commit(ctx)
-	fmt.Println("COMMITTING TRANSACTION")
 	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
 	}
 	return app.TrackingNumber, nil
 
@@ -710,12 +701,14 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
 	}
 
-	// Use a named return value for proper rollback handling
+	var resultErr pkgError.Error
 	defer func() {
 		if p := recover(); p != nil {
 			_ = tx.Rollback(ctx)
 			panic(p) // re-throw panic after rollback
 		} else if err != nil {
+			_ = tx.Rollback(ctx)
+		} else if resultErr != nil {
 			_ = tx.Rollback(ctx)
 		}
 	}()
@@ -727,15 +720,18 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		return "", pkgError.SQLError[any](err, request)
 	}
 	if task.ToUserID.UUID != user.ID() {
-		return "", pkgError.ValidationError[any](fmt.Errorf("task task does not belong to user"), nil)
+		resultErr = pkgError.ValidationError[any](fmt.Errorf("task task does not belong to user"), nil)
+		return "", resultErr
 	}
 	if task.Status != db.ApplicationTaskQueueStatusASSIGNED {
-		return "", pkgError.ValidationError[any](fmt.Errorf("task is not ASSIGNED"), nil)
+		resultErr = pkgError.ValidationError[any](fmt.Errorf("task is not ASSIGNED"), request)
+		return "", resultErr
 	}
 
 	app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
 	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
 	}
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
@@ -743,7 +739,8 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		Status: utils.ApplicationStatusQueried,
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
 	}
 
 	err = qtx.UpdateTaskAndRelease(ctx, db.UpdateTaskAndReleaseParams{
@@ -751,12 +748,14 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		Status: db.ApplicationTaskQueueStatusQUERIED,
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
 	}
 
 	data, err := json.Marshal(request.Sections)
 	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
+		resultErr = pkgError.ValidationError[any](err, request)
+		return "", resultErr
 	}
 
 	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
@@ -769,14 +768,16 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		Description:   utils.StringToNullString(request.Comment),
 	})
 	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
+		resultErr = pkgError.SQLError[any](err, request)
+		return "", resultErr
 	}
 	var email, phone, notificationTemplate string
 
 	if app.Type == db.ApplicationTypeREGISTRATION || app.Type == db.ApplicationTypeRENEWAL || app.Type == db.ApplicationTypeCHANGEOFPARTICULARS {
 		registration, err := qtx.GetRegistrationByApplicationID(ctx, app.ID)
 		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
+			resultErr = pkgError.SQLError[any](err, request)
+			return "", resultErr
 		}
 		email = registration.Email
 		phone = registration.Phone
@@ -784,7 +785,8 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	} else if app.Type == db.ApplicationTypeCOMPLIANCE {
 		compliance, err := qtx.GetComplianceByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
+			resultErr = pkgError.SQLError[any](err, request)
+			return "", resultErr
 		}
 		notificationTemplate = external.TemplateComplianceQueried
 		email = compliance.Email
@@ -792,7 +794,8 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	} else if app.Type == db.ApplicationTypeBREACH {
 		breach, err := qtx.GetBreachByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
+			resultErr = pkgError.SQLError[any](err, request)
+			return "", resultErr
 		}
 		notificationTemplate = external.TemplateBreachQueried
 		email = breach.Email
@@ -800,7 +803,8 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	} else if app.Type == db.ApplicationTypeREMEDIALACTIONPLAN {
 		rap, err := qtx.GetRemedialActionPlanByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
+			resultErr = pkgError.SQLError[any](err, request)
+			return "", resultErr
 		}
 		notificationTemplate = external.TemplateRemedialActionPlanQueried
 		email = rap.Email
@@ -808,11 +812,13 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	} else if app.Type == db.ApplicationTypeCOMPLAINT {
 		complaint, err := qtx.GetComplaintByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
+			resultErr = pkgError.SQLError[any](err, request)
+			return "", resultErr
 		}
 		person, err := qtx.GetPersonMakingComplaintByComplaintID(ctx, complaint.ID)
 		if err != nil {
-			return "", pkgError.SQLError[any](fmt.Errorf("unable to load complainant details"), request)
+			resultErr = pkgError.SQLError[any](fmt.Errorf("unable to load complainant details"), request)
+			return "", resultErr
 		}
 		notificationTemplate = external.TemplateComplaintQueried
 		email = person.EmailAddress
@@ -820,7 +826,8 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	} else if app.Type == db.ApplicationTypeDEREGISTRATION {
 		dr, err := qtx.GetDeRegistrationByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
+			resultErr = pkgError.SQLError[any](err, request)
+			return "", resultErr
 		}
 		notificationTemplate = external.TemplateDeRegistrationQueried
 		email = dr.ApplicantEmail
@@ -829,7 +836,8 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	} else if app.Type == db.ApplicationTypeDOCUMENTCERTIFICATION {
 		dr, err := qtx.GetCertificationByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
+			resultErr = pkgError.SQLError[any](err, request)
+			return "", resultErr
 		}
 		notificationTemplate = external.TemplateCertificationQueried
 		email = dr.ApplicantEmail
@@ -838,7 +846,8 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	} else if app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT {
 		dr, err := qtx.GetDpiaFullByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
+			resultErr = pkgError.SQLError[any](err, request)
+			return "", resultErr
 		}
 		notificationTemplate = external.TemplateDpiaQueried
 		email = dr.Email
@@ -847,14 +856,16 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	} else if app.Type == db.ApplicationTypeADEQUACYASSESSMENT {
 		dr, err := qtx.GetAdequacyAssessmentFullByTrackingNumber(ctx, app.TrackingNumber)
 		if err != nil {
-			return "", pkgError.SQLError[any](err, request)
+			resultErr = pkgError.SQLError[any](err, request)
+			return "", resultErr
 		}
 		notificationTemplate = external.TemplateAdequacyAssessmentQueried
 		email = dr.Email
 		phone = dr.Phone
 
 	} else {
-		return "", pkgError.ValidationError[any](fmt.Errorf("unknown application type %s", app.Type), request)
+		resultErr = pkgError.ValidationError[any](fmt.Errorf("unknown application type %s", app.Type), request)
+		return "", resultErr
 	}
 
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
@@ -868,10 +879,12 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		},
 	})
 	if err != nil {
-		return "", pkgError.ValidationError[any](err, "Failed to send notification")
+		resultErr = pkgError.ValidationError[any](err, "Failed to send notification")
+		return "", resultErr
 	}
 	if err = tx.Commit(ctx); err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("failed to commit transaction: %w", err), request)
+		resultErr = pkgError.SQLError[any](fmt.Errorf("failed to commit transaction: %w", err), request)
+		return "", resultErr
 	}
 	return app.TrackingNumber, nil
 }
@@ -966,7 +979,7 @@ func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.U
 	if err != nil {
 		return pkgError.SQLError[any](errors.New("breach not found"), request)
 	}
-	//
+
 	//details, err := s.db.GetBreachDetailsByBreachID(ctx, breach.ID)
 	//if err != nil {
 	//	return pkgError.SQLError[any](errors.New("breach details not found"), request)
