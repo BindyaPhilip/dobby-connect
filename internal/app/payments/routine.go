@@ -15,6 +15,7 @@ import (
 
 type PaymentRoutine interface {
 	StartRoutines()
+	Stop() // Add stop method for graceful shutdown
 }
 
 type paymentRoutine struct {
@@ -22,6 +23,7 @@ type paymentRoutine struct {
 	config         *config.Config
 	logger         *zap.Logger
 	paymentService PaymentServiceImpl
+	stopChan       chan struct{} // Channel for graceful shutdown
 }
 
 func NewPaymentRoutine(db *sql.SqlDB, config *config.Config, logger *zap.Logger, paymentService PaymentServiceImpl) PaymentRoutine {
@@ -30,18 +32,33 @@ func NewPaymentRoutine(db *sql.SqlDB, config *config.Config, logger *zap.Logger,
 		config:         config,
 		logger:         logger,
 		paymentService: paymentService,
+		stopChan:       make(chan struct{}),
 	}
 }
 
 func (p *paymentRoutine) StartRoutines() {
+	ticker := time.NewTicker(20 * time.Second)
+	defer ticker.Stop()
+
 	for {
-		time.Sleep(20 * time.Second)
-		p.checkPaymentStatus()
+		select {
+		case <-ticker.C:
+			p.checkPaymentStatus()
+		case <-p.stopChan:
+			p.logger.Info("Payment routine stopped")
+			return
+		}
 	}
 }
 
+func (p *paymentRoutine) Stop() {
+	close(p.stopChan)
+}
+
 func (p *paymentRoutine) checkPaymentStatus() {
-	ctx := context.Background()
+	// Add timeout context to prevent hanging operations
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
 
 	payments, err := p.db.FindPendingPayments(ctx, 20)
 	if err != nil {
@@ -49,16 +66,31 @@ func (p *paymentRoutine) checkPaymentStatus() {
 		return
 	}
 
+	// Process payments with timeout per payment
 	for _, payment := range payments {
+		// Check if routine should stop during processing
+		select {
+		case <-p.stopChan:
+			p.logger.Info("Stopping payment processing due to shutdown")
+			return
+		default:
+			// Continue processing
+		}
 
-		err := p.processSinglePayment(ctx, payment)
+		// Add per-payment timeout
+		paymentCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		err := p.processSinglePayment(paymentCtx, payment)
+		cancel()
+
 		if err != nil {
 			p.logger.Error("Failed to process payment",
 				zap.String("payment_id", payment.ID.String()),
-				zap.String("transaction_id", payment.TransactionID))
+				zap.String("transaction_id", payment.TransactionID),
+				zap.Error(err))
 		}
 	}
 }
+
 func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Payment) (err error) {
 	tx, err := p.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
@@ -66,9 +98,12 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 	}
 
 	defer func() {
-		if p := recover(); p != nil {
+		if r := recover(); p != nil {
 			_ = tx.Rollback(ctx)
-			panic(p) // re-panic after rollback
+			p.logger.Error("Panic recovered in payment processing",
+				zap.Any("panic", r),
+				zap.String("payment_id", payment.ID.String()))
+			err = fmt.Errorf("panic recovered: %v", r)
 		} else if err != nil {
 			_ = tx.Rollback(ctx)
 		}
@@ -77,40 +112,63 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 	qtx := p.db.WithTx(tx)
 	billio := external.NewBillioService(p.config, p.logger)
 
-	resp, err := billio.CheckTransactionStatus(ctx, payment.TransactionID)
+	// Check context before making external call
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	default:
+	}
 
+	resp, err := billio.CheckTransactionStatus(ctx, payment.TransactionID)
 	if err != nil {
-		// Log the error but don't fail the payment - it will be retried
-		p.logger.Error("failed to check transaction status",
+		p.logger.Error("Failed to check transaction status",
 			zap.Error(err),
 			zap.String("transaction_id", payment.TransactionID))
-		return nil // Return nil so transaction commits
+
+		// Rollback the transaction since we can't determine status
+		_ = tx.Rollback(ctx)
+		return fmt.Errorf("transaction status check failed: %w", err)
 	}
+
 	app, err := qtx.FindApplicationByID(ctx, payment.ApplicationID)
+	if err != nil {
+		return fmt.Errorf("failed to find application: %w", err)
+	}
 
 	switch resp.Data.Status {
 	case "SUCCESS":
-		_, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+		_, err = qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "SUCCESS",
 			Reason: utils.StringToNullString(resp.Data.Message),
 			ID:     payment.ID,
 		})
+		if err != nil {
+			return fmt.Errorf("failed to update payment status: %w", err)
+		}
+
 		err = p.paymentService.HandleSuccessfulPayment(ctx, qtx, app)
 		if err != nil {
-			return err
+			return fmt.Errorf("failed to handle successful payment: %w", err)
 		}
+
 	case "FAILED":
-		_, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+		_, err = qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "FAILED",
 			Reason: utils.StringToNullString(resp.Data.Message),
 			ID:     payment.ID,
 		})
+		if err != nil {
+			return fmt.Errorf("failed to update payment status: %w", err)
+		}
+
 		err = p.paymentService.HandleFailedPayment(ctx, qtx, app)
 		if err != nil {
-			return err
+			return fmt.Errorf("failed to handle failed payment: %w", err)
 		}
+
 	default:
-		_, err := qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+		// For PENDING or other statuses, update and keep as PENDING
+		_, err = qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
 			Status: "PENDING",
 			Reason: utils.StringToNullString(resp.Data.Message),
 			ID:     payment.ID,
@@ -119,9 +177,12 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 			return fmt.Errorf("failed to update payment with status %s: %w", resp.Data.Status, err)
 		}
 	}
+
+	// Commit transaction
 	err = tx.Commit(ctx)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to commit transaction: %w", err)
 	}
+
 	return nil
 }
