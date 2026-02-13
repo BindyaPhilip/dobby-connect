@@ -50,7 +50,7 @@ type GetBreachDetailsAndSubjectsResponse struct {
 	BreachDate            string                             `json:"breachDate"`
 	Details               string                             `json:"details"`
 	LikelyCauses          string                             `json:"likelyCauses,omitempty"`
-	AffectedDataSubjects  string                             `json:"affectedDataSubjects"`
+	AffectedDataSubjects  int32                              `json:"affectedDataSubjects"`
 	IndividualsAware      bool                               `json:"individualsAware"`
 	AwarenessMethod       string                             `json:"awarenessMethod,omitempty"`
 	AwarenessDetails      string                             `json:"awarenessDetails,omitempty"`
@@ -58,7 +58,7 @@ type GetBreachDetailsAndSubjectsResponse struct {
 	ComplaintDetails      string                             `json:"complaintDetails,omitempty"`
 	ReportedToAuthorities bool                               `json:"reportedToAuthorities"`
 	Gravity               float64                            `json:"gravity"`
-	DataSubjects          []utils.SingleDataCategoryResponse `json:"dataSubjects"`
+	DataSubjects          []string                           `json:"dataSubjects"`
 	PersonalDataAffected  []utils.SingleDataCategoryResponse `json:"personalDataAffected"`
 }
 

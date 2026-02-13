@@ -266,26 +266,28 @@ func (s service) GetBreachDetailsAndSubjects(ctx context.Context, request httpRe
 		}
 	}
 
-	personalData := make([]utils.SingleDataCategoryResponse, 0, len(dbCollections))
-	for _, pd := range dbCollections {
+	personalData := make([]utils.SingleDataCategoryResponse, len(dbCollections))
+	for i, pd := range dbCollections {
 		options, err := utils.JSONBToStringSlice(pd.Options)
 		if err != nil {
 			return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](fmt.Errorf("failed to parse personal data options"), request)
 		}
-		personalData = append(personalData, utils.SingleDataCategoryResponse{
+		personalData[i] = utils.SingleDataCategoryResponse{
 			ItemId:            pd.DataCollectionID,
 			ItemName:          pd.Name,
 			Options:           options,
 			OtherDataCategory: utils.SQLNullStringToString(pd.OtherDataCategory),
-		})
+		}
 	}
+	subjects, _ := utils.JSONBToStringSlice(details.DataSources)
 
 	resp := GetBreachDetailsAndSubjectsResponse{
 		TrackingNumber:        request.TrackingNumber,
 		BreachDate:            details.BreachDate.Format(time.DateOnly),
 		Details:               details.Details,
+		DataSubjects:          subjects,
 		LikelyCauses:          utils.SQLNullStringToString(details.LikelyCauses),
-		AffectedDataSubjects:  fmt.Sprintf("%d", details.AffectedDataSubjectsCount),
+		AffectedDataSubjects:  details.AffectedDataSubjectsCount,
 		IndividualsAware:      details.IndividualsAware,
 		AwarenessMethod:       utils.SQLNullStringToString(details.AwarenessMethod),
 		AwarenessDetails:      utils.SQLNullStringToString(details.AwarenessDetails),
