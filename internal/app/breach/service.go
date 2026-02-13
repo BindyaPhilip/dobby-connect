@@ -866,7 +866,6 @@ func (s service) Submit(ctx context.Context, request SubmitBreachRequest) (strin
 
 	qtx := s.db.WithTx(tx)
 
-	// Update status
 	updatedApp, err := qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     breach.ApplicationID,
 		Status: utils.ApplicationStatusSubmitted,
@@ -874,6 +873,20 @@ func (s service) Submit(ctx context.Context, request SubmitBreachRequest) (strin
 	if err != nil {
 		return "",
 			pkgError.SQLError[SubmitBreachRequest](err, request)
+	}
+	var data pgtype.JSONB
+	data.Set(nil)
+	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
+		ApplicationID: breach.ApplicationID,
+		Status:        utils.ApplicationStatusSubmitted,
+		Data:          data,
+		Type:          "USER",
+		UserID:        utils.NullUUID(uuid.Nil),
+		Level:         1,
+		Description:   utils.StringToNullString("Application submitted"),
+	})
+	if err != nil {
+		return "", pkgError.SQLError[any](err, request)
 	}
 
 	batchResults := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
