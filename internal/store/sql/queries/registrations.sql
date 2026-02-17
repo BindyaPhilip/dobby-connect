@@ -98,7 +98,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
     OR CONCAT_WS(
                ' ',
                CASE
-                   WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
+                   WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.middle_name || ' ' || i.last_name
                    WHEN r.type = 'ENTITY' THEN e.organisation_name
                    END,
                r.email,
@@ -114,7 +114,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
     OR (
            a.type = @type
            ))
-  AND (
+  AND (a.status !='DRAFT' AND
     (NOT COALESCE(@has_status::boolean, false)
         OR (
          a.status = @status
@@ -151,7 +151,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
     OR (
            a.type = @type
            ))
-  AND (
+  AND (a.status !='DRAFT' AND
     (NOT COALESCE(@has_status::boolean, false)
         OR (
          a.status = @status
@@ -170,7 +170,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
 SELECT r.id           AS id,
        a.id           AS application_id,
        CASE
-           WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
+           WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.middle_name || ' ' || i.last_name
            WHEN r.type = 'ENTITY' THEN e.organisation_name
            END        AS name,
        CASE

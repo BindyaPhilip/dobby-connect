@@ -10,7 +10,8 @@ import (
 
 func InitializeRoutes(router *mux.Router, svc CertificationServiceImpl, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) http.Handler {
 	group := router.PathPrefix("/certification").Subrouter()
-	_transport.Post(group, "", httpEncoders.EndpointHandler(svc.SaveCertification))
+	_transport.Post(group, "", authorize(httpEncoders.EndpointHandler(svc.SaveCertification)))
+	_transport.Post(group, "/anonymous", httpEncoders.EndpointHandler(svc.SaveCertificationAnonymous))
 	_transport.Post(group, "/submit", httpEncoders.EndpointHandler(svc.SubmitCertification))
 
 	_transport.GetWithQuery(group, "", httpEncoders.EndpointHandler(svc.GetCertification))

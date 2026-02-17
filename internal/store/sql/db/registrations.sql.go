@@ -219,7 +219,7 @@ const getRegistrationByTrackingNumber = `-- name: GetRegistrationByTrackingNumbe
 SELECT r.id           AS id,
        a.id           AS application_id,
        CASE
-           WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
+           WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.middle_name || ' ' || i.last_name
            WHEN r.type = 'ENTITY' THEN e.organisation_name
            END        AS name,
        CASE
@@ -374,7 +374,7 @@ WHERE (NOT COALESCE($3::boolean, false)
     OR CONCAT_WS(
                ' ',
                CASE
-                   WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
+                   WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.middle_name || ' ' || i.last_name
                    WHEN r.type = 'ENTITY' THEN e.organisation_name
                    END,
                r.email,
@@ -390,7 +390,7 @@ WHERE (NOT COALESCE($3::boolean, false)
     OR (
            a.type = $6
            ))
-  AND (
+  AND (a.status !='DRAFT' AND
     (NOT COALESCE($7::boolean, false)
         OR (
          a.status = $8
@@ -528,7 +528,7 @@ WHERE (NOT COALESCE($1::boolean, false)
     OR (
            a.type = $4
            ))
-  AND (
+  AND (a.status !='DRAFT' AND
     (NOT COALESCE($5::boolean, false)
         OR (
          a.status = $6

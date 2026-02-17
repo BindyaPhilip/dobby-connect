@@ -170,7 +170,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
        ) ILIKE '%' || @search::text || '%'
     )
-  AND (
+  AND (a.status !='DRAFT' AND
     (NOT COALESCE(@has_status::boolean, false)
         OR (
          a.status = @status
@@ -202,7 +202,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
        ) ILIKE '%' || @search::text || '%'
     )
-  AND (
+  AND (a.status !='DRAFT' AND
     (NOT COALESCE(@has_status::boolean, false)
         OR (
          a.status = @status
@@ -260,7 +260,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
        ) ILIKE '%' || @search::text || '%'
     )
-  AND (
+  AND (a.status !='DRAFT' AND
     (NOT COALESCE(@has_status::boolean, false)
         OR (
          a.status = @status
@@ -287,7 +287,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
        ) ILIKE '%' || @search::text || '%'
     )
-  AND (
+  AND (a.status !='DRAFT' AND
     (NOT COALESCE(@has_status::boolean, false)
         OR (
          a.status = @status

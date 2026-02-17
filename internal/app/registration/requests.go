@@ -71,6 +71,7 @@ type IndividualRegistrationRequest struct {
 	IdNumber              string   `json:"idNumber"`
 	IdType                string   `json:"idType"`
 	FirstName             string   `json:"firstName"`
+	MiddleName            string   `json:"middleName"`
 	LastName              string   `json:"lastName"`
 	NationalityId         string   `json:"nationalityId"`
 }
@@ -78,6 +79,15 @@ type IndividualRegistrationRequest struct {
 func (r IndividualRegistrationRequest) Validate() error {
 	if r.TrackingNumber == "" {
 		return errors.New("Tracking number is required")
+	}
+	if r.FirstName == "" {
+		return errors.New("first name is required")
+	}
+	if r.LastName == "" {
+		return errors.New("last name is required")
+	}
+	if r.IdNumber == "" {
+		return errors.New("Id number is required")
 	}
 	if len(r.Category) < 1 {
 		return errors.New("Please select a category")
@@ -91,7 +101,6 @@ func (r IndividualRegistrationRequest) Validate() error {
 	if r.Email == "" {
 		return errors.New("Please provide an email")
 	}
-
 	return nil
 }
 

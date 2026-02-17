@@ -5,6 +5,7 @@ CREATE TABLE individual_basic_details (
                                           id_number VARCHAR(100) NOT NULL,
                                           id_type VARCHAR(50) NOT NULL,
                                           first_name VARCHAR(100) NOT NULL,
+                                          middle_name VARCHAR(100),
                                           last_name VARCHAR(100) NOT NULL,
                                           registration_id UUID NOT NULL UNIQUE REFERENCES registrations(id)
 );
