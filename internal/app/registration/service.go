@@ -2079,6 +2079,7 @@ func (s service) GetRegistrationResponse(ctx context.Context, request httpReques
 		NatureOfBusinessId:    utils.NullUUIDToString(item.NatureOfBusinessID),
 		NatureOfBusiness:      utils.SQLNullStringToString(item.NatureOfBusiness),
 		NationalityId:         utils.NullUUIDToString(item.NationalityID),
+		Nationality:           utils.SQLNullStringToString(item.Nationality),
 		OtherNatureOfBusiness: utils.SQLNullStringToString(item.OtherNatureOfBusiness),
 		Type:                  string(item.Type),
 		CreatedAt:             item.ApplicationCreatedAt.Format(time.DateTime),
