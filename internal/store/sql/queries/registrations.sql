@@ -184,7 +184,7 @@ SELECT r.id           AS id,
        r.other_description,
        r.classification_id,
        r.nationality_id,
-
+        au.name as nationality,
        cl.description as classification,
        r.primary_regulator_id,
        r.secondary_regulator_id,
@@ -207,6 +207,7 @@ SELECT r.id           AS id,
        a.updated_at   AS application_updated_at
 FROM registrations r
          JOIN applications a ON a.id = r.application_id
+         LEFT JOIN admin_units au ON au.id = r.nationality_id
          LEFT JOIN regulators pr ON pr.id = r.primary_regulator_id
          LEFT JOIN regulators sr ON sr.id = r.secondary_regulator_id
          LEFT JOIN classifications cl ON cl.id = r.classification_id
