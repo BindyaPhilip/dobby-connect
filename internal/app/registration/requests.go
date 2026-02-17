@@ -153,8 +153,10 @@ type SecurityMeasuresRequest struct {
 }
 
 type DisclosureBodyAndPurposeRequest struct {
-	BodyID    string `json:"bodyID"`
-	PurposeID string `json:"purposeID"`
+	BodyID       string `json:"bodyID"`
+	OtherBody    string `json:"otherBody"`
+	PurposeID    string `json:"purposeID"`
+	OtherPurpose string `json:"otherPurpose"`
 }
 
 type DisclosureCountryAndPurposeRequest struct {

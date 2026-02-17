@@ -44,7 +44,8 @@ Development'),
        ('59e8f292-8950-4c80-bf05-0b87c63219ee','Education Institutions'),
        ('9cefbd05-ef5b-49c7-9307-63bb0ad35d2d','Telecom Companies'),
        ('afee9096-0a4e-4a34-b412-50f92ae8d37a','Uganda Police Force'),
-       ('dd0b13c9-8538-4d6a-9486-a1cd9f57cf8d','Donors');
+       ('dd0b13c9-8538-4d6a-9486-a1cd9f57cf8d','Donors'),
+       ('09f7ff14-2c9e-4851-88e3-a41dfc22b19d','Other');
 
 INSERT INTO disclosure_purposes (id, name) VALUES
                                                ('6418b1ac-c001-4685-93e0-52d3cf83b595','For tax purposes'),
@@ -57,7 +58,8 @@ INSERT INTO disclosure_purposes (id, name) VALUES
                                                ('bc9f8feb-89e0-41ed-8988-e0f4552d1025','For verification of academic documents'),
                                                ('8f2c66a8-8661-4f96-80c3-dbedd7f415af','For Provision of airtime and data benefits'),
                                                ('05e1e7ea-9b02-42bd-b8dc-6c0bb7e94fc2','For investigation purposes'),
-                                               ('ae2d3360-7428-4706-87d3-33d3e6a87026','For funding and accountability purposes');
+                                               ('ae2d3360-7428-4706-87d3-33d3e6a87026','For funding and accountability purposes'),
+                                               ('8ccbd914-4976-478c-a14d-4d18e3b3844f','Other');
 
 INSERT INTO disclosure_body_purposes(body_id, purpose_id) VALUES
                                                               ('584d8287-ccc3-4373-b18a-c3ec6224c66d','6418b1ac-c001-4685-93e0-52d3cf83b595'),
@@ -71,7 +73,7 @@ INSERT INTO disclosure_body_purposes(body_id, purpose_id) VALUES
                                                               ('59e8f292-8950-4c80-bf05-0b87c63219ee','bc9f8feb-89e0-41ed-8988-e0f4552d1025'),
                                                               ('9cefbd05-ef5b-49c7-9307-63bb0ad35d2d','8f2c66a8-8661-4f96-80c3-dbedd7f415af'),
                                                               ('afee9096-0a4e-4a34-b412-50f92ae8d37a','05e1e7ea-9b02-42bd-b8dc-6c0bb7e94fc2'),
-                                                              ('dd0b13c9-8538-4d6a-9486-a1cd9f57cf8d','ae2d3360-7428-4706-87d3-33d3e6a87026');
+                                                              ('09f7ff14-2c9e-4851-88e3-a41dfc22b19d','8ccbd914-4976-478c-a14d-4d18e3b3844f');
 
 
 

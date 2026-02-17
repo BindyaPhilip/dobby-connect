@@ -2,8 +2,9 @@ package addresses
 
 import (
 	"context"
-	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	"strings"
+
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"

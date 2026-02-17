@@ -3,6 +3,9 @@ package media
 import (
 	"context"
 	"fmt"
+	"math"
+	"time"
+
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
@@ -10,8 +13,6 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/pkg/errors"
-	"math"
-	"time"
 )
 
 type ServiceImp interface {
