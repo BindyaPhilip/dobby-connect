@@ -142,11 +142,12 @@ type EntityRegistrationResponse struct {
 }
 
 type IndividualRegistrationResponse struct {
-	ID        string `json:"id"`
-	IdNumber  string `json:"idNumber" validate:"required"`
-	IdType    string `json:"idType" validate:"required"`
-	FirstName string `json:"firstName" validate:"required"`
-	LastName  string `json:"lastName" validate:"required"`
+	ID         string `json:"id"`
+	IdNumber   string `json:"idNumber"`
+	IdType     string `json:"idType"`
+	FirstName  string `json:"firstName"`
+	MiddleName string `json:"middleName"`
+	LastName   string `json:"lastName"`
 }
 
 type DataCategoryResponse struct {

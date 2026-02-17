@@ -1433,12 +1433,13 @@ type EntityBasicDetail struct {
 }
 
 type IndividualBasicDetail struct {
-	ID             uuid.UUID `json:"id"`
-	IDNumber       string    `json:"idNumber"`
-	IDType         string    `json:"idType"`
-	FirstName      string    `json:"firstName"`
-	LastName       string    `json:"lastName"`
-	RegistrationID uuid.UUID `json:"registrationId"`
+	ID             uuid.UUID      `json:"id"`
+	IDNumber       string         `json:"idNumber"`
+	IDType         string         `json:"idType"`
+	FirstName      string         `json:"firstName"`
+	MiddleName     sql.NullString `json:"middleName"`
+	LastName       string         `json:"lastName"`
+	RegistrationID uuid.UUID      `json:"registrationId"`
 }
 
 type InformationCenterCategory struct {

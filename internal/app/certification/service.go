@@ -28,6 +28,7 @@ import (
 type CertificationServiceImpl interface {
 	SubmitCertification(ctx context.Context, request SubmitCertificationRequest) (string, pkgError.Error)
 	SaveCertification(ctx context.Context, request CertificationRequest) (string, pkgError.Error)
+	SaveCertificationAnonymous(ctx context.Context, request CertificationRequest) (string, pkgError.Error)
 	GetUserCertifications(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetCertifications(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetCertification(ctx context.Context, request httpRequests.PagedRequest) (CertificationResponse, pkgError.Error)
@@ -52,7 +53,33 @@ type service struct {
 	applicationService application.ApplicationServiceImpl
 }
 
+func (s service) SaveCertificationAnonymous(ctx context.Context, request CertificationRequest) (string, pkgError.Error) {
+	registry, err := s.db.GetRegistryByDateAndRegistrationNumber(ctx, db.GetRegistryByDateAndRegistrationNumberParams{
+		Column1: utils.StringToTime(request.RegistrationDate),
+		Btrim:   request.RegistrationNumber,
+	})
+	if err != nil {
+		return "", pkgError.NotFoundError[any](errors.New("Organization not found"), request)
+	}
+
+	return s.DoSaveCertification(ctx, registry.ID, request)
+}
+
 func (s service) SaveCertification(ctx context.Context, request CertificationRequest) (string, pkgError.Error) {
+	var user = auth.User{}
+	if err := user.ContextLoad(ctx); err != nil {
+		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+	}
+
+	registry, err := s.db.GetRegistryEntityByUserId(ctx, user.ID())
+	if err != nil {
+		return "", pkgError.NotFoundError[any](errors.New("Organization not found"), request)
+	}
+
+	return s.DoSaveCertification(ctx, registry.ID, request)
+}
+
+func (s service) DoSaveCertification(ctx context.Context, registryId uuid.UUID, request CertificationRequest) (string, pkgError.Error) {
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("unable to start transaction"), request)
@@ -89,21 +116,13 @@ func (s service) SaveCertification(ctx context.Context, request CertificationReq
 		return "", pkgError.SQLError[any](err, nil)
 	}
 
-	registry, err := qtx.GetRegistryByDateAndRegistrationNumber(ctx, db.GetRegistryByDateAndRegistrationNumberParams{
-		Column1: utils.StringToTime(request.RegistrationDate),
-		Btrim:   request.RegistrationNumber,
-	})
-	if err != nil {
-		return "", pkgError.NotFoundError[any](errors.New("Organization not found"), request)
-	}
-
 	// Upsert main trainingAwareness record
 	_, txErr = qtx.UpsertCertification(ctx, db.UpsertCertificationParams{
 		ApplicationID:     app.ID,
 		CertificationType: request.CertificationType,
 		Purpose:           request.Purpose,
 		Sections:          utils.StringSliceToJsonB(request.Sections),
-		RegistryID:        registry.ID,
+		RegistryID:        registryId,
 		ApplicantName:     request.ApplicantName,
 		ApplicantEmail:    request.ApplicantEmail,
 		ApplicantPhone:    request.ApplicantPhone,

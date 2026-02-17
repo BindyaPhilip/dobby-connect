@@ -26,7 +26,7 @@ WHERE (NOT COALESCE($1::boolean, false)
                r.name, r.email, r.street_address, r.phone
        ) ILIKE '%' || $2::text || '%'
     )
-  AND (
+  AND (a.status !='DRAFT' AND
     (NOT COALESCE($3::boolean, false)
         OR (
          a.status = $4
@@ -82,7 +82,7 @@ WHERE (NOT COALESCE($1::boolean, false)
                r.name, r.email, r.street_address, r.phone
        ) ILIKE '%' || $2::text || '%'
     )
-  AND (
+  AND (a.status !='DRAFT' AND
     (NOT COALESCE($3::boolean, false)
         OR (
          a.status = $4
@@ -850,7 +850,7 @@ WHERE (NOT COALESCE($3::boolean, false)
                r.name, r.email, r.street_address, r.phone
        ) ILIKE '%' || $4::text || '%'
     )
-  AND (
+  AND (a.status !='DRAFT' AND
     (NOT COALESCE($5::boolean, false)
         OR (
          a.status = $6
@@ -982,7 +982,7 @@ WHERE (NOT COALESCE($3::boolean, false)
                r.name, r.email, r.street_address, r.phone
        ) ILIKE '%' || $4::text || '%'
     )
-  AND (
+  AND (a.status !='DRAFT' AND
     (NOT COALESCE($5::boolean, false)
         OR (
          a.status = $6

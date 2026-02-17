@@ -1350,6 +1350,18 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 				}),
 			})
 		}
+		if utils.SQLNullStringToString(oldIndividual.MiddleName) != request.MiddleName {
+			changes = append(changes, db.CreateChangesMadeBatchParams{
+				RegistryID:    lastCertificate.RegistryID,
+				ApplicationID: registration.ApplicationID,
+				Section:       "INTRODUCTION",
+				FieldName:     "MiddleName",
+				Changes: s.changeMadeToJson(utils.ChangeMade{
+					OldValue: oldIndividual.MiddleName,
+					NewValue: request.MiddleName,
+				}),
+			})
+		}
 		if oldIndividual.LastName != request.LastName {
 			changes = append(changes, db.CreateChangesMadeBatchParams{
 				RegistryID:    lastCertificate.RegistryID,
@@ -1387,6 +1399,7 @@ func (s service) SaveIndividualDetails(ctx context.Context, request IndividualRe
 		IDNumber:       request.IdNumber,
 		IDType:         request.IdType,
 		FirstName:      request.FirstName,
+		MiddleName:     utils.StringToNullString(request.MiddleName),
 		LastName:       request.LastName,
 	})
 	if err != nil {
@@ -1652,7 +1665,7 @@ func (s service) SaveEntityOrganizationDetails(ctx context.Context, request Enti
 			})
 
 		}
-		if utils.SQLNullStringToString(oldEntity.RegistrationNumber) != request.RegistrationNumber {
+		if oldEntity.OrganisationName != request.OrganizationName {
 			changes = append(changes, db.CreateChangesMadeBatchParams{
 				RegistryID:    lastCertificate.RegistryID,
 				ApplicationID: registration.ApplicationID,
@@ -2478,11 +2491,12 @@ func (s service) GetIndividualDetails(ctx context.Context, request httpRequests.
 	}
 
 	return IndividualRegistrationResponse{
-		ID:        individual.ID.String(),
-		IdNumber:  individual.IDNumber,
-		IdType:    individual.IDType,
-		FirstName: individual.FirstName,
-		LastName:  individual.LastName,
+		ID:         individual.ID.String(),
+		IdNumber:   individual.IDNumber,
+		IdType:     individual.IDType,
+		FirstName:  individual.FirstName,
+		MiddleName: utils.SQLNullStringToString(individual.MiddleName),
+		LastName:   individual.LastName,
 	}, nil
 }
 

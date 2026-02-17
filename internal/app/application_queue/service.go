@@ -1533,9 +1533,14 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 	if err != nil {
 		return pkgError.SQLError[any](err, request)
 	}
-	categories, err := utils.JSONBToStringSlice(registration.Category)
+	dbCategories, err := utils.JSONBToStringSlice(registration.Category)
 	if err != nil {
 		return pkgError.ValidationError[any](err, request)
+	}
+
+	categories := make([]string, len(dbCategories))
+	for i, cat := range dbCategories {
+		categories[i] = strings.ToLower(strings.Replace(cat, "_", "", 2))
 	}
 
 	// Generate certificate with dynamic data
@@ -2397,6 +2402,7 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		}
 	}
 	stampedFiles := make([]string, len(fileNames))
+	appFiles := make([]db.CreateAttachmentsBatchParams, len(fileNames))
 
 	for i, toStamp := range fileNames {
 		stampedFile, err := s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
@@ -2414,8 +2420,15 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		if err != nil {
 			return pkgError.ValidationError[any](errors.Errorf("FAILED TO STAMP DOCUMENT :%v", err), request)
 		}
+		appFiles[i] = db.CreateAttachmentsBatchParams{
+			ApplicationID: app.ID,
+			FileName:      stampedFile,
+			MimeType:      "pdf",
+		}
 		stampedFiles[i] = fmt.Sprintf("%s/%s", s.config.Storage.Bucket, stampedFile)
 	}
+
+	qtx.CreateAttachmentsBatch(ctx, appFiles)
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     app.ID,

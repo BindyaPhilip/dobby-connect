@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 
 	"github.com/google/uuid"
@@ -100,6 +101,76 @@ func (b *CreateAdminUnitBatchBatchResults) Query(f func(int, []AdminUnit, error)
 }
 
 func (b *CreateAdminUnitBatchBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const createAttachmentsBatch = `-- name: CreateAttachmentsBatch :batchmany
+INSERT INTO application_attachments (application_id, file_name, key,mime_type, section) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (application_id, key) DO UPDATE SET file_name =EXCLUDED.file_name,mime_type =EXCLUDED.mime_type RETURNING id
+`
+
+type CreateAttachmentsBatchBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type CreateAttachmentsBatchParams struct {
+	ApplicationID uuid.UUID      `json:"applicationId"`
+	FileName      string         `json:"fileName"`
+	Key           string         `json:"key"`
+	MimeType      string         `json:"mimeType"`
+	Section       sql.NullString `json:"section"`
+}
+
+func (q *Queries) CreateAttachmentsBatch(ctx context.Context, arg []CreateAttachmentsBatchParams) *CreateAttachmentsBatchBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ApplicationID,
+			a.FileName,
+			a.Key,
+			a.MimeType,
+			a.Section,
+		}
+		batch.Queue(createAttachmentsBatch, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &CreateAttachmentsBatchBatchResults{br, len(arg), false}
+}
+
+func (b *CreateAttachmentsBatchBatchResults) Query(f func(int, []uuid.UUID, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		var items []uuid.UUID
+		if b.closed {
+			if f != nil {
+				f(t, items, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		err := func() error {
+			rows, err := b.br.Query()
+			if err != nil {
+				return err
+			}
+			defer rows.Close()
+			for rows.Next() {
+				var id uuid.UUID
+				if err := rows.Scan(&id); err != nil {
+					return err
+				}
+				items = append(items, id)
+			}
+			return rows.Err()
+		}()
+		if f != nil {
+			f(t, items, err)
+		}
+	}
+}
+
+func (b *CreateAttachmentsBatchBatchResults) Close() error {
 	b.closed = true
 	return b.br.Close()
 }
