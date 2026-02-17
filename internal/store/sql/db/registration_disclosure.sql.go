@@ -7,28 +7,41 @@ package db
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/google/uuid"
 )
 
 const createRegistrationDisclosure = `-- name: CreateRegistrationDisclosure :one
 INSERT INTO registration_disclosure (registration_id,
-                                                           disclosure_body_id,
-                                                           disclosure_purpose_id)
+                                     disclosure_body_id,
+                                     other_disclosure_body,
+                                     disclosure_purpose_id,
+                                     other_disclosure_purpose)
 VALUES ($1,
         $2,
-        $3)
+        $3,
+        $4,
+        $5)
 RETURNING id
 `
 
 type CreateRegistrationDisclosureParams struct {
-	RegistrationID      uuid.UUID `json:"registrationId"`
-	DisclosureBodyID    uuid.UUID `json:"disclosureBodyId"`
-	DisclosurePurposeID uuid.UUID `json:"disclosurePurposeId"`
+	RegistrationID         uuid.UUID      `json:"registrationId"`
+	DisclosureBodyID       uuid.UUID      `json:"disclosureBodyId"`
+	OtherDisclosureBody    sql.NullString `json:"otherDisclosureBody"`
+	DisclosurePurposeID    uuid.UUID      `json:"disclosurePurposeId"`
+	OtherDisclosurePurpose sql.NullString `json:"otherDisclosurePurpose"`
 }
 
 func (q *Queries) CreateRegistrationDisclosure(ctx context.Context, arg CreateRegistrationDisclosureParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, createRegistrationDisclosure, arg.RegistrationID, arg.DisclosureBodyID, arg.DisclosurePurposeID)
+	row := q.db.QueryRow(ctx, createRegistrationDisclosure,
+		arg.RegistrationID,
+		arg.DisclosureBodyID,
+		arg.OtherDisclosureBody,
+		arg.DisclosurePurposeID,
+		arg.OtherDisclosurePurpose,
+	)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
@@ -46,7 +59,9 @@ func (q *Queries) DeleteDataDisclosureBodiesAndPurposesByRegistrationID(ctx cont
 }
 
 const getRegistrationDisclosureByRegistrationID = `-- name: GetRegistrationDisclosureByRegistrationID :many
-SELECT id, registration_id, disclosure_body_id, disclosure_purpose_id, created_at, updated_at FROM registration_disclosure WHERE registration_id = $1
+SELECT id, registration_id, disclosure_body_id, other_disclosure_body, disclosure_purpose_id, other_disclosure_purpose, created_at, updated_at
+FROM registration_disclosure
+WHERE registration_id = $1
 `
 
 func (q *Queries) GetRegistrationDisclosureByRegistrationID(ctx context.Context, registrationID uuid.UUID) ([]RegistrationDisclosure, error) {
@@ -62,7 +77,9 @@ func (q *Queries) GetRegistrationDisclosureByRegistrationID(ctx context.Context,
 			&i.ID,
 			&i.RegistrationID,
 			&i.DisclosureBodyID,
+			&i.OtherDisclosureBody,
 			&i.DisclosurePurposeID,
+			&i.OtherDisclosurePurpose,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -77,20 +94,28 @@ func (q *Queries) GetRegistrationDisclosureByRegistrationID(ctx context.Context,
 }
 
 const listRegistrationDisclosuresByRegistrationID = `-- name: ListRegistrationDisclosuresByRegistrationID :many
-SELECT rbapod.id,rbapod.disclosure_body_id,ddpb.name as disclosure_body_name,rbapod.disclosure_purpose_id,ddp.name as disclosure_purpose_name
+SELECT rbapod.id,
+       rbapod.disclosure_body_id,
+       rbapod.other_disclosure_body,
+       ddpb.name as disclosure_body_name,
+       rbapod.disclosure_purpose_id,
+       rbapod.other_disclosure_purpose,
+       ddp.name  as disclosure_purpose_name
 FROM registration_disclosure rbapod
-JOIN disclosure_bodies ddpb on ddpb.id = rbapod.disclosure_body_id
-JOIN disclosure_purposes ddp on ddp.id=rbapod.disclosure_purpose_id
+         JOIN disclosure_bodies ddpb on ddpb.id = rbapod.disclosure_body_id
+         JOIN disclosure_purposes ddp on ddp.id = rbapod.disclosure_purpose_id
 WHERE registration_id = $1
 ORDER BY rbapod.created_at DESC
 `
 
 type ListRegistrationDisclosuresByRegistrationIDRow struct {
-	ID                    uuid.UUID `json:"id"`
-	DisclosureBodyID      uuid.UUID `json:"disclosureBodyId"`
-	DisclosureBodyName    string    `json:"disclosureBodyName"`
-	DisclosurePurposeID   uuid.UUID `json:"disclosurePurposeId"`
-	DisclosurePurposeName string    `json:"disclosurePurposeName"`
+	ID                     uuid.UUID      `json:"id"`
+	DisclosureBodyID       uuid.UUID      `json:"disclosureBodyId"`
+	OtherDisclosureBody    sql.NullString `json:"otherDisclosureBody"`
+	DisclosureBodyName     string         `json:"disclosureBodyName"`
+	DisclosurePurposeID    uuid.UUID      `json:"disclosurePurposeId"`
+	OtherDisclosurePurpose sql.NullString `json:"otherDisclosurePurpose"`
+	DisclosurePurposeName  string         `json:"disclosurePurposeName"`
 }
 
 func (q *Queries) ListRegistrationDisclosuresByRegistrationID(ctx context.Context, registrationID uuid.UUID) ([]ListRegistrationDisclosuresByRegistrationIDRow, error) {
@@ -105,8 +130,10 @@ func (q *Queries) ListRegistrationDisclosuresByRegistrationID(ctx context.Contex
 		if err := rows.Scan(
 			&i.ID,
 			&i.DisclosureBodyID,
+			&i.OtherDisclosureBody,
 			&i.DisclosureBodyName,
 			&i.DisclosurePurposeID,
+			&i.OtherDisclosurePurpose,
 			&i.DisclosurePurposeName,
 		); err != nil {
 			return nil, err

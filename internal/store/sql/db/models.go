@@ -1688,12 +1688,14 @@ type RegistrationDataCollectionPurpose struct {
 }
 
 type RegistrationDisclosure struct {
-	ID                  uuid.UUID    `json:"id"`
-	RegistrationID      uuid.UUID    `json:"registrationId"`
-	DisclosureBodyID    uuid.UUID    `json:"disclosureBodyId"`
-	DisclosurePurposeID uuid.UUID    `json:"disclosurePurposeId"`
-	CreatedAt           sql.NullTime `json:"createdAt"`
-	UpdatedAt           sql.NullTime `json:"updatedAt"`
+	ID                     uuid.UUID      `json:"id"`
+	RegistrationID         uuid.UUID      `json:"registrationId"`
+	DisclosureBodyID       uuid.UUID      `json:"disclosureBodyId"`
+	OtherDisclosureBody    sql.NullString `json:"otherDisclosureBody"`
+	DisclosurePurposeID    uuid.UUID      `json:"disclosurePurposeId"`
+	OtherDisclosurePurpose sql.NullString `json:"otherDisclosurePurpose"`
+	CreatedAt              sql.NullTime   `json:"createdAt"`
+	UpdatedAt              sql.NullTime   `json:"updatedAt"`
 }
 
 type Registry struct {

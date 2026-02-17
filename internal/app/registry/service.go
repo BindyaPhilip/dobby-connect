@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/jackc/pgx/v4"
 	"math"
 	"time"
+
+	"github.com/jackc/pgx/v4"
 
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 

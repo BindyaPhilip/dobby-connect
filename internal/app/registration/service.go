@@ -4,10 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"go.uber.org/zap"
 	"math"
 	"strings"
 	"time"
+
+	"go.uber.org/zap"
 
 	"github.com/jackc/pgx/v4"
 
@@ -1795,9 +1796,11 @@ func (s service) SaveDataDisclosure(ctx context.Context, request DataDisclosureT
 		}
 
 		_, err = qtx.CreateRegistrationDisclosure(ctx, db.CreateRegistrationDisclosureParams{
-			RegistrationID:      reg.ID,
-			DisclosureBodyID:    utils.StringToUUID(disclosureBody.BodyID),
-			DisclosurePurposeID: utils.StringToUUID(disclosureBody.PurposeID),
+			RegistrationID:         reg.ID,
+			DisclosureBodyID:       utils.StringToUUID(disclosureBody.BodyID),
+			OtherDisclosureBody:    utils.StringToNullString(disclosureBody.OtherBody),
+			DisclosurePurposeID:    utils.StringToUUID(disclosureBody.PurposeID),
+			OtherDisclosurePurpose: utils.StringToNullString(disclosureBody.OtherPurpose),
 		})
 
 		if err != nil {
@@ -2170,11 +2173,13 @@ func (s service) GetDataDisclosure(ctx context.Context, request httpRequests.Pag
 	bodies := make([]DisclosureBodyAndPurposeResponse, 0)
 	for _, disclosureBody := range dbBodies {
 		bodies = append(bodies, DisclosureBodyAndPurposeResponse{
-			ID:          disclosureBody.ID.String(),
-			BodyID:      disclosureBody.DisclosureBodyID.String(),
-			BodyName:    disclosureBody.DisclosureBodyName,
-			PurposeID:   disclosureBody.DisclosurePurposeID.String(),
-			PurposeName: disclosureBody.DisclosurePurposeName,
+			ID:               disclosureBody.ID,
+			BodyID:           disclosureBody.DisclosureBodyID,
+			BodyName:         disclosureBody.DisclosureBodyName,
+			OtherBodyName:    utils.SQLNullStringToString(disclosureBody.OtherDisclosureBody),
+			PurposeID:        disclosureBody.DisclosurePurposeID,
+			PurposeName:      disclosureBody.DisclosurePurposeName,
+			OtherPurposeName: utils.SQLNullStringToString(disclosureBody.OtherDisclosurePurpose),
 		})
 	}
 
@@ -2184,13 +2189,13 @@ func (s service) GetDataDisclosure(ctx context.Context, request httpRequests.Pag
 	}
 
 	countries := make([]DisclosureCountryAndPurposeResponse, 0)
-	for _, country := range dbCountries {
+	for _, disclosureCountry := range dbCountries {
 		countries = append(countries, DisclosureCountryAndPurposeResponse{
-			ID:          country.ID.String(),
-			CountryID:   country.CountryID.String(),
-			CountryName: country.CountryName,
-			Description: country.Description.String,
-			Purpose:     country.Purpose,
+			ID:          disclosureCountry.ID,
+			CountryID:   disclosureCountry.CountryID,
+			CountryName: disclosureCountry.CountryName,
+			Description: utils.SQLNullStringToString(disclosureCountry.Description),
+			Purpose:     disclosureCountry.Purpose,
 		})
 	}
 

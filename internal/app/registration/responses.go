@@ -164,19 +164,21 @@ type ChildrenDataCategoryResponse struct {
 }
 
 type DisclosureBodyAndPurposeResponse struct {
-	ID          string `json:"id"`
-	BodyID      string `json:"bodyId"`
-	BodyName    string `json:"bodyName"`
-	PurposeID   string `json:"purposeId"`
-	PurposeName string `json:"purposeName"`
+	ID               uuid.UUID `json:"id"`
+	BodyID           uuid.UUID `json:"bodyId"`
+	BodyName         string    `json:"bodyName"`
+	OtherBodyName    string    `json:"otherBodyName"`
+	PurposeID        uuid.UUID `json:"purposeId"`
+	PurposeName      string    `json:"purposeName"`
+	OtherPurposeName string    `json:"OtherPurposeName"`
 }
 
 type DisclosureCountryAndPurposeResponse struct {
-	ID          string `json:"id"`
-	CountryID   string `json:"countryId"`
-	CountryName string `json:"countryName"`
-	Description string `json:"description"`
-	Purpose     string `json:"purpose"`
+	ID          uuid.UUID `json:"id"`
+	CountryID   uuid.UUID `json:"countryId"`
+	CountryName string    `json:"countryName"`
+	Description string    `json:"description"`
+	Purpose     string    `json:"purpose"`
 }
 
 type DataDisclosureTransferResponse struct {
