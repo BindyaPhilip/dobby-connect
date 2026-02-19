@@ -30,11 +30,11 @@ WHERE (NOT COALESCE($1::boolean, false)
                pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
        ) ILIKE '%' || $2::text || '%'
     )
-  AND (a.status !='DRAFT' AND
-    (NOT COALESCE($3::boolean, false)
-        OR (
-         a.status = $4
-         ))
+  AND (a.status != 'DRAFT' AND
+       (NOT COALESCE($3::boolean, false)
+           OR (
+            a.status = $4
+            ))
     )
   AND (NOT COALESCE($5::boolean, false)
     OR (
@@ -95,11 +95,11 @@ WHERE (NOT COALESCE($1::boolean, false)
                pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
        ) ILIKE '%' || $2::text || '%'
     )
-  AND (a.status !='DRAFT' AND
-    (NOT COALESCE($3::boolean, false)
-        OR (
-         a.status = $4
-         ))
+  AND (a.status != 'DRAFT' AND
+       (NOT COALESCE($3::boolean, false)
+           OR (
+            a.status = $4
+            ))
     )
   AND (NOT COALESCE($5::boolean, false)
     OR (
@@ -236,7 +236,7 @@ func (q *Queries) DeletePersonalDataAffectedByComplaintID(ctx context.Context, c
 }
 
 const getComplaintByApplicationID = `-- name: GetComplaintByApplicationID :one
-SELECT id, application_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, created_at, updated_at
+SELECT id, application_id, organization_id, description, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, created_at, updated_at
 FROM complaints
 WHERE application_id = $1
 LIMIT 1
@@ -249,6 +249,7 @@ func (q *Queries) GetComplaintByApplicationID(ctx context.Context, applicationID
 		&i.ID,
 		&i.ApplicationID,
 		&i.OrganizationID,
+		&i.Description,
 		&i.OrganizationName,
 		&i.OrganizationEmail,
 		&i.OrganizationAddress,
@@ -271,7 +272,7 @@ func (q *Queries) GetComplaintByApplicationID(ctx context.Context, applicationID
 }
 
 const getComplaintByTrackingNumber = `-- name: GetComplaintByTrackingNumber :one
-SELECT c.id, c.application_id, c.organization_id, c.organization_name, c.organization_email, c.organization_address, c.organization_phone, c.is_customer, c.complained_before, c.previous_tracking_number, c.previous_communication_model, c.previous_contact_first_name, c.previous_contact_last_name, c.previous_contact_email, c.previous_contact_phone, c.file_name, c.decision_filename, c.decision, c.created_at, c.updated_at,
+SELECT c.id, c.application_id, c.organization_id, c.description, c.organization_name, c.organization_email, c.organization_address, c.organization_phone, c.is_customer, c.complained_before, c.previous_tracking_number, c.previous_communication_model, c.previous_contact_first_name, c.previous_contact_last_name, c.previous_contact_email, c.previous_contact_phone, c.file_name, c.decision_filename, c.decision, c.created_at, c.updated_at,
        a.tracking_number,
        a.status AS application_status,
        ig.dpp_report_filename,
@@ -288,6 +289,7 @@ type GetComplaintByTrackingNumberRow struct {
 	ID                         uuid.UUID      `json:"id"`
 	ApplicationID              uuid.UUID      `json:"applicationId"`
 	OrganizationID             uuid.NullUUID  `json:"organizationId"`
+	Description                sql.NullString `json:"description"`
 	OrganizationName           string         `json:"organizationName"`
 	OrganizationEmail          sql.NullString `json:"organizationEmail"`
 	OrganizationAddress        sql.NullString `json:"organizationAddress"`
@@ -319,6 +321,7 @@ func (q *Queries) GetComplaintByTrackingNumber(ctx context.Context, trackingNumb
 		&i.ID,
 		&i.ApplicationID,
 		&i.OrganizationID,
+		&i.Description,
 		&i.OrganizationName,
 		&i.OrganizationEmail,
 		&i.OrganizationAddress,
@@ -377,7 +380,7 @@ func (q *Queries) GetPersonMakingComplaintByComplaintID(ctx context.Context, com
 }
 
 const getPersonMakingComplaintByTrackingNumber = `-- name: GetPersonMakingComplaintByTrackingNumber :one
-SELECT pmc.id, complaint_id, first_name, last_name, email_address, phone_number, age_bracket, gender, village_id, country_id, address, street, is_individual, representative_name, letter_of_instruction, pmc.created_at, pmc.updated_at, cp.id, application_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, cp.created_at, cp.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
+SELECT pmc.id, complaint_id, first_name, last_name, email_address, phone_number, age_bracket, gender, village_id, country_id, address, street, is_individual, representative_name, letter_of_instruction, pmc.created_at, pmc.updated_at, cp.id, application_id, organization_id, description, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, cp.created_at, cp.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
 FROM person_making_complaint pmc
          JOIN complaints cp ON pmc.complaint_id = cp.id
          JOIN applications a ON a.id = cp.application_id
@@ -405,6 +408,7 @@ type GetPersonMakingComplaintByTrackingNumberRow struct {
 	ID_2                       uuid.UUID       `json:"id2"`
 	ApplicationID              uuid.UUID       `json:"applicationId"`
 	OrganizationID             uuid.NullUUID   `json:"organizationId"`
+	Description                sql.NullString  `json:"description"`
 	OrganizationName           string          `json:"organizationName"`
 	OrganizationEmail          sql.NullString  `json:"organizationEmail"`
 	OrganizationAddress        sql.NullString  `json:"organizationAddress"`
@@ -455,6 +459,7 @@ func (q *Queries) GetPersonMakingComplaintByTrackingNumber(ctx context.Context, 
 		&i.ID_2,
 		&i.ApplicationID,
 		&i.OrganizationID,
+		&i.Description,
 		&i.OrganizationName,
 		&i.OrganizationEmail,
 		&i.OrganizationAddress,
@@ -519,7 +524,7 @@ func (q *Queries) GetPersonalDataAffectedByComplaintID(ctx context.Context, comp
 }
 
 const getPersonalDataAffectedByTrackingNumber = `-- name: GetPersonalDataAffectedByTrackingNumber :many
-SELECT cdc.id, complaint_id, data_collection_id, name, options, other_data_category, cdc.created_at, cdc.updated_at, cp.id, application_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, cp.created_at, cp.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
+SELECT cdc.id, complaint_id, data_collection_id, name, options, other_data_category, cdc.created_at, cdc.updated_at, cp.id, application_id, organization_id, description, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, cp.created_at, cp.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
 FROM complaint_personal_data_affected cdc
          JOIN complaints cp ON cdc.complaint_id = cp.id
          JOIN applications a ON a.id = cp.application_id
@@ -538,6 +543,7 @@ type GetPersonalDataAffectedByTrackingNumberRow struct {
 	ID_2                       uuid.UUID       `json:"id2"`
 	ApplicationID              uuid.UUID       `json:"applicationId"`
 	OrganizationID             uuid.NullUUID   `json:"organizationId"`
+	Description                sql.NullString  `json:"description"`
 	OrganizationName           string          `json:"organizationName"`
 	OrganizationEmail          sql.NullString  `json:"organizationEmail"`
 	OrganizationAddress        sql.NullString  `json:"organizationAddress"`
@@ -585,6 +591,7 @@ func (q *Queries) GetPersonalDataAffectedByTrackingNumber(ctx context.Context, t
 			&i.ID_2,
 			&i.ApplicationID,
 			&i.OrganizationID,
+			&i.Description,
 			&i.OrganizationName,
 			&i.OrganizationEmail,
 			&i.OrganizationAddress,
@@ -621,7 +628,7 @@ func (q *Queries) GetPersonalDataAffectedByTrackingNumber(ctx context.Context, t
 }
 
 const listComplaintNaturesByComplaintId = `-- name: ListComplaintNaturesByComplaintId :many
-SELECT cn.id, cn.complaint_id, cn.nature_id, cn.other_nature_description, cn.created_at, cn.updated_at, nc.name,ct.name as type_name, nc.complaint_type_id
+SELECT cn.id, cn.complaint_id, cn.nature_id, cn.other_nature_description, cn.created_at, cn.updated_at, nc.name, ct.name as type_name, nc.complaint_type_id
 FROM complaint_natures cn
          JOIN nature_of_complaints nc on cn.nature_id = nc.id
          JOIN complaint_types ct on ct.id = nc.complaint_type_id
@@ -699,11 +706,11 @@ WHERE (NOT COALESCE($3::boolean, false)
                pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
        ) ILIKE '%' || $4::text || '%'
     )
-  AND (a.status !='DRAFT' AND
-    (NOT COALESCE($5::boolean, false)
-        OR (
-         a.status = $6
-         ))
+  AND (a.status != 'DRAFT' AND
+       (NOT COALESCE($5::boolean, false)
+           OR (
+            a.status = $6
+            ))
     )
   AND (NOT COALESCE($7::boolean, false)
     OR (
@@ -821,11 +828,11 @@ WHERE (NOT COALESCE($3::boolean, false)
                pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
        ) ILIKE '%' || $4::text || '%'
     )
-  AND (a.status !='DRAFT' AND
-    (NOT COALESCE($5::boolean, false)
-        OR (
-         a.status = $6
-         ))
+  AND (a.status != 'DRAFT' AND
+       (NOT COALESCE($5::boolean, false)
+           OR (
+            a.status = $6
+            ))
     )
   AND ($7::timestamp = '0001-01-01 00:00:00' OR c.created_at >= $7::timestamp)
   AND ($8::timestamp = '0001-01-01 00:00:00' OR c.created_at <= $8::timestamp)
@@ -961,6 +968,7 @@ func (q *Queries) UpdateComplaintFileName(ctx context.Context, arg UpdateComplai
 const upsertComplaint = `-- name: UpsertComplaint :one
 INSERT INTO complaints (application_id,
                         organization_id,
+                        description,
                         organization_name,
                         organization_email,
                         organization_address,
@@ -978,15 +986,15 @@ INSERT INTO complaints (application_id,
 VALUES ($1, $2, $3, $4,
         $5, $6, $7, $8,
         $9, $10, $11,
-        $12, $13, $14,
+        $12, $13, $14, $15,
         now(), now())
 ON CONFLICT (application_id)
-    DO UPDATE SET
-                  organization_id              = EXCLUDED.organization_id,
+    DO UPDATE SET organization_id              = EXCLUDED.organization_id,
                   organization_name            = EXCLUDED.organization_name,
                   organization_email           = EXCLUDED.organization_email,
                   organization_address         = EXCLUDED.organization_address,
                   organization_phone           = EXCLUDED.organization_phone,
+                  description                  = EXCLUDED.description,
                   is_customer                  = EXCLUDED.is_customer,
                   complained_before            = EXCLUDED.complained_before,
                   previous_tracking_number     = EXCLUDED.previous_tracking_number,
@@ -996,12 +1004,13 @@ ON CONFLICT (application_id)
                   previous_contact_email       = EXCLUDED.previous_contact_email,
                   previous_contact_phone       = EXCLUDED.previous_contact_phone,
                   updated_at                   = now()
-RETURNING id, application_id, organization_id, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, created_at, updated_at
+RETURNING id, application_id, organization_id, description, organization_name, organization_email, organization_address, organization_phone, is_customer, complained_before, previous_tracking_number, previous_communication_model, previous_contact_first_name, previous_contact_last_name, previous_contact_email, previous_contact_phone, file_name, decision_filename, decision, created_at, updated_at
 `
 
 type UpsertComplaintParams struct {
 	ApplicationID              uuid.UUID      `json:"applicationId"`
 	OrganizationID             uuid.NullUUID  `json:"organizationId"`
+	Description                sql.NullString `json:"description"`
 	OrganizationName           string         `json:"organizationName"`
 	OrganizationEmail          sql.NullString `json:"organizationEmail"`
 	OrganizationAddress        sql.NullString `json:"organizationAddress"`
@@ -1020,6 +1029,7 @@ func (q *Queries) UpsertComplaint(ctx context.Context, arg UpsertComplaintParams
 	row := q.db.QueryRow(ctx, upsertComplaint,
 		arg.ApplicationID,
 		arg.OrganizationID,
+		arg.Description,
 		arg.OrganizationName,
 		arg.OrganizationEmail,
 		arg.OrganizationAddress,
@@ -1038,6 +1048,7 @@ func (q *Queries) UpsertComplaint(ctx context.Context, arg UpsertComplaintParams
 		&i.ID,
 		&i.ApplicationID,
 		&i.OrganizationID,
+		&i.Description,
 		&i.OrganizationName,
 		&i.OrganizationEmail,
 		&i.OrganizationAddress,

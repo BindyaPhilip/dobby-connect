@@ -12,6 +12,7 @@ import (
 	applicationqueue "github.com/govnet-pdpo/pdpo-core-api/internal/app/application_queue"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
 	audit "github.com/govnet-pdpo/pdpo-core-api/internal/app/audits"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/billing"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/breach"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/certification"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/complaints"
@@ -36,6 +37,8 @@ import (
 )
 
 type Handler struct {
+	AttachmentsService        attachments.AttachmentServiceImpl
+	BillingService            billing.BillingServiceImpl
 	RegistrationService       registration.RegistrationServiceImpl
 	ConfigurationsService     configurations.ServiceImp
 	ComplianceService         compliance.ComplianceServiceImpl
@@ -67,16 +70,17 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 	applicationService := application.NewApplicationServiceImpl(db, config)
 	addressService := addresses.NewAddressServiceImpl(config)
 	attachmentService := attachments.NewAttachmentServiceImpl(db, config)
-	uraService := external.NewURAClient(config, logger)
 	uraOldService := external.NewURAOldClient(config, logger)
 
 	handler := &Handler{
+		AttachmentsService:        attachmentService,
 		ApplicationService:        applicationService,
+		BillingService:            billing.NewBillingServiceImpl(db, config),
 		RegistryService:           registry.NewRegistryServiceImpl(db, config, logger, applicationService),
 		ComplianceService:         compliance.NewComplianceServiceImpl(db, config, applicationService, docfy, notify),
 		RegistrationService:       registration.NewRegistrationServiceImpl(db, config, applicationService, addressService, attachmentService, docfy),
 		ConfigurationsService:     configurations.NewConfigurationsServiceImpl(db, config),
-		PaymentsService:           payments.NewPaymentServiceImpl(db, config, uraService, uraOldService, logger),
+		PaymentsService:           payments.NewPaymentServiceImpl(db, config, uraOldService, logger),
 		UserService:               user.NewUserServiceImpl(db, config),
 		InformationCenterService:  information_centers.NewInformationCentersServiceImpl(db, config),
 		NewsService:               news.NewNewsServiceImpl(db, config),
@@ -102,6 +106,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
 	// init routes
 	application.InitializeRoutes(router, h.ApplicationService, _transport, authorize)
+	attachments.InitializeRoutes(router, h.AttachmentsService, _transport, authorize)
 	compliance.InitializeRoutes(router, h.ComplianceService, _transport, authorize)
 	dashboard.InitializeRoutes(router, h.DashboardService, _transport, authorize)
 	registration.InitializeRoutes(router, h.RegistrationService, _transport, authorize)
@@ -124,6 +129,7 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	audit.InitializeRoutes(router, h.AuditService, _transport, authorize)
 	investigations.InitializeRoutes(router, h.InvestigationService, _transport, authorize)
 	media.InitializeRoutes(router, h.MediaService, _transport, authorize)
+	billing.InitializeRoutes(router, h.BillingService, _transport, authorize)
 }
 
 func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config, paymentService payments.PaymentServiceImpl) {

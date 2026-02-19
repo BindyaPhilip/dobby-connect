@@ -97,10 +97,6 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 	}
 
 	var app db.Application
-	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
-	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
-	}
 
 	if request.TrackingNumber != "" {
 		app, err = s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
@@ -114,6 +110,11 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 			return "", pkgError.SQLError[CreateComplaintRequest](err, request)
 		}
 	}
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
+	}
+
 	defer func() {
 		if r := recover(); r != nil {
 			_ = tx.Rollback(ctx)
@@ -128,6 +129,7 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 	cp, err := qtx.UpsertComplaint(ctx, db.UpsertComplaintParams{
 		ApplicationID:              app.ID,
 		OrganizationID:             orgID,
+		Description:                utils.StringToNullString(request.Description),
 		OrganizationName:           utils.SQLNullStringToString(orgName),
 		OrganizationEmail:          orgEmail,
 		OrganizationAddress:        orgAddress,
@@ -203,6 +205,7 @@ func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedReq
 		ID:                         complaint.ID,
 		ApplicationID:              complaint.ApplicationID,
 		TrackingNumber:             complaint.TrackingNumber,
+		Description:                utils.SQLNullStringToString(complaint.Description),
 		Natures:                    natures,
 		OrganizationID:             complaint.OrganizationID.UUID,
 		OrganizationName:           complaint.OrganizationName,

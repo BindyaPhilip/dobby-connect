@@ -1,32 +1,18 @@
 -- name: CreateUserSignature :one
-WITH deactivated AS (
-    UPDATE user_signatures
-        SET status = 'INACTIVE'
-        WHERE user_id = $1 AND status = 'ACTIVE'
-)
-INSERT INTO user_signatures (
-    user_id,
-    file_name,
-    status
-)
-VALUES (
-           $1, $2, COALESCE($3, 'ACTIVE')
-       )
-ON CONFLICT (file_name) DO UPDATE
-    SET
-        status = EXCLUDED.status,
+INSERT INTO user_signatures (user_id,
+                             file_name)
+VALUES ($1, $2)
+ON CONFLICT (user_id) DO UPDATE
+    SET file_name  = excluded.file_name,
         updated_at = CURRENT_TIMESTAMP
 RETURNING *;
 
 
--- name: FindActiveSignaturesByUserId :one
-SELECT
-    id,
-    user_id,
-    file_name,
-    status,
-    created_at,
-    updated_at
+-- name: FindUserSignatureByUserId :one
+SELECT id,
+       user_id,
+       file_name,
+       created_at,
+       updated_at
 FROM user_signatures
-WHERE user_id = $1
-  AND status = 'ACTIVE' limit 1;
+WHERE user_id = $1;

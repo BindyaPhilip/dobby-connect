@@ -35,9 +35,8 @@ func (r PaymentRequest) Validate() error {
 }
 
 type PRNRequest struct {
-	TrackingNumber string  `json:"trackingNumber"`
-	TaxPayerName   string  `json:"taxPayerName"`
-	Msisdn         string  `json:"msisdn"`
-	Email          string  `json:"email"`
-	Amount         float64 `json:"amount"`
+	TrackingNumber string `json:"trackingNumber"`
+	TaxPayerName   string `json:"taxPayerName"`
+	Msisdn         string `json:"msisdn"`
+	Email          string `json:"email"`
 }

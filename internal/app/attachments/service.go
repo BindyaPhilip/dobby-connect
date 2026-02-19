@@ -40,19 +40,24 @@ func (s service) SaveAttachments(ctx context.Context, request AttachmentUploadRe
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
 	}
-
+	var pkgErr pkgError.Error
 	defer func() {
 		if r := recover(); r != nil {
 			_ = tx.Rollback(ctx)
 			panic(r)
 		} else if err != nil {
-
+			_ = tx.Rollback(ctx)
+		} else if pkgErr != nil {
 			_ = tx.Rollback(ctx)
 		}
 	}()
 
 	qtx := s.db.WithTx(tx)
 	app, _ := qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if app.Status != utils.ApplicationStatusDraft && app.Status != utils.ApplicationStatusQueried {
+		pkgErr = pkgError.ValidationError[any](errors.New("Application cannot be edited"), request)
+		return "", pkgErr
+	}
 	for _, att := range request.Attachments {
 		_, err = qtx.CreateAttachment(ctx, db.CreateAttachmentParams{
 			ApplicationID: app.ID,
@@ -62,14 +67,15 @@ func (s service) SaveAttachments(ctx context.Context, request AttachmentUploadRe
 			Section:       utils.StringToNullString(""),
 		})
 		if err != nil {
-
-			return "", pkgError.ValidationError[any](err, request)
+			pkgErr = pkgError.SQLError[any](err, request)
+			return "", pkgErr
 		}
 	}
 
 	err = tx.Commit(ctx)
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+		pkgErr = pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+		return "", pkgErr
 	}
 
 	return request.TrackingNumber, nil
