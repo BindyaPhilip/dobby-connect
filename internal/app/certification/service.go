@@ -32,7 +32,6 @@ type CertificationServiceImpl interface {
 	GetUserCertifications(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetCertifications(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetCertification(ctx context.Context, request httpRequests.PagedRequest) (CertificationResponse, pkgError.Error)
-	GetCertificationFees(ctx context.Context, request httpRequests.PagedRequest) (FeesResponse, pkgError.Error)
 }
 
 func NewCertificationServiceImpl(db *internalSql.SqlDB, config *config.Config, applicationService application.ApplicationServiceImpl, docfyService external.DocfyService, notificationClient external.NotificationClient) CertificationServiceImpl {
@@ -355,32 +354,4 @@ func (s service) SubmitCertification(ctx context.Context, request SubmitCertific
 	}
 
 	return request.TrackingNumber, nil
-}
-
-func (s service) GetCertificationFees(ctx context.Context, request httpRequests.PagedRequest) (FeesResponse, pkgError.Error) {
-	if request.TrackingNumber == "" {
-		return FeesResponse{}, pkgError.ValidationError[any](fmt.Errorf("tracking number is required"), request)
-	}
-	pricing, err := s.db.GetApplicationPricingByApplicationType(ctx, db.ApplicationTypeDOCUMENTCERTIFICATION)
-	fees := utils.NumericToFloat(pricing)
-	item, err := s.db.GetCertificationByTrackingNumber(ctx, request.TrackingNumber)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return FeesResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), nil)
-		}
-	}
-	if item.CertificationType == db.CertificationTypeCERTIFICATEOFREGISTRATION {
-		return FeesResponse{
-			Amount: fees,
-		}, nil
-	}
-
-	sections, err := utils.JSONBToStringSlice(utils.ByteArrayToJsonB(item.Sections.Bytes))
-	if err != nil {
-		sections = []string{}
-	}
-	sectionNumbers := len(sections)
-	return FeesResponse{
-		Amount: float64(sectionNumbers) * fees,
-	}, nil
 }

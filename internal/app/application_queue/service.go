@@ -548,35 +548,14 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 
 	var data pgtype.JSONB
 	_ = data.Set(nil)
-	if app.Type == db.ApplicationTypeCOMPLIANCE || app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT {
-		var applicationId uuid.UUID
-		if app.Type == db.ApplicationTypeCOMPLIANCE {
-			compliance, err := qtx.GetComplianceByTrackingNumber(ctx, app.TrackingNumber)
-			if err != nil {
-				if errors.Is(err, pgx.ErrNoRows) {
-					resultErr = pkgError.ValidationError[any](errors.Errorf("application with tracking number %s not found", app.TrackingNumber), request)
-					return "", resultErr
-				}
-				resultErr = pkgError.SQLError[any](err, request)
-				return "", resultErr
-			}
-			applicationId = compliance.ApplicationID
-		} else {
-			dpia, err := qtx.GetDpiaByTrackingNumber(ctx, app.TrackingNumber)
-			if err != nil {
-				if errors.Is(err, pgx.ErrNoRows) {
-					resultErr = pkgError.ValidationError[any](errors.Errorf("application with tracking number %s not found", app.TrackingNumber), request)
-					return "", resultErr
-				}
-				resultErr = pkgError.SQLError[any](err, request)
-				return "", resultErr
-			}
-			applicationId = dpia.ApplicationID
+	if app.Type == db.ApplicationTypeCOMPLIANCE || app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT || app.Type == db.ApplicationTypeBREACH {
+		if len(request.Recommendations) < 1 {
+			resultErr = pkgError.ValidationError[any](errors.New("Please provide atleast one recommendation"), request)
+			return "", resultErr
 		}
-
 		for _, recommendation := range request.Recommendations {
 			_, err = qtx.UpsertRecommendation(ctx, db.UpsertRecommendationParams{
-				ApplicationID:  applicationId,
+				ApplicationID:  app.ID,
 				Section:        recommendation.Section,
 				Recommendation: recommendation.Recommendation,
 				Position:       recommendation.Position,
@@ -971,7 +950,7 @@ func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.U
 	if request.EscalateDpp {
 		return s.escalateToDpp(ctx, qtx, app, request)
 	}
-	signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
+	signature, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 	if err != nil {
 		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)
 	}
@@ -1083,7 +1062,7 @@ func (s service) approveComplaint(ctx context.Context, qtx *db.Queries, user aut
 	if request.EscalateDpp {
 		return s.escalateToDpp(ctx, qtx, app, request)
 	}
-	signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
+	signature, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 	if err != nil {
 		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)
 	}
@@ -1196,7 +1175,7 @@ func (s service) approveComplaint(ctx context.Context, qtx *db.Queries, user aut
 }
 
 func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
-	signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
+	signature, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return pkgError.ValidationError[any](fmt.Errorf("no signature configured for you"), nil)
@@ -1282,7 +1261,7 @@ func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user au
 }
 
 func (s service) approveDpia(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
-	signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
+	signature, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return pkgError.ValidationError[any](fmt.Errorf("no signature configured for you"), nil)
@@ -1409,7 +1388,7 @@ func (s service) approveDeRegistration(ctx context.Context, qtx *db.Queries, app
 }
 
 func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
-	signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
+	signature, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return pkgError.ValidationError[any](fmt.Errorf("No signature configured for you! "), nil)
@@ -1523,12 +1502,13 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		return pkgError.SQLError[any](err, request)
 	}
 	// Create license record
+	expiryDate := startDate.AddDate(1, 0, -1)
 	license, err := qtx.CreateCertificate(ctx, db.CreateCertificateParams{
 		ApplicationID: app.ID,
 		UserID:        userID,
 		RegistryID:    registryID,
 		IssueDate:     startDate,
-		ExpiryDate:    startDate.AddDate(1, 0, -1),
+		ExpiryDate:    expiryDate,
 	})
 
 	if err != nil {
@@ -1541,7 +1521,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 
 	categories := make([]string, len(dbCategories))
 	for i, cat := range dbCategories {
-		categories[i] = strings.ToLower(strings.Replace(cat, "_", "", 2))
+		categories[i] = strings.ToLower(strings.Replace(cat, "_", " ", 2))
 	}
 
 	// Generate certificate with dynamic data
@@ -1561,7 +1541,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			"registrationType":   strings.Join(categories, " / "),
 			"signatoryTitle":     "National Personal Data Protection Director",
 			"signatoryName":      user.GetFirstName(),
-			"validityPeriod":     "twelve months",
+			"validityPeriod":     fmt.Sprintf("Valid until %s", expiryDate.Format(time.RFC1123Z)),
 		},
 		"description": fmt.Sprintf("Data Protection and Privacy Act Certificate for %s", name),
 		"folderName":  fmt.Sprintf("PDPO-%s-%d", startDate.Month().String(), startDate.Year()),
@@ -1895,7 +1875,7 @@ func (s service) getRequiredManagerApprovalCount(applicationType db.ApplicationT
 }
 
 func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
-	signature, err := qtx.FindActiveSignaturesByUserId(ctx, user.ID())
+	signature, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 	if err != nil {
 		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)
 	}
@@ -1916,6 +1896,19 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 		return pkgError.SQLError[any](errors.New("destination country not found"), request)
 	}
 
+	dbRecommendations, err := s.db.ListRecommendations(ctx, adq.ApplicationID)
+	if err != nil {
+		return pkgError.SQLError[any](err, request)
+	}
+	recommendations := make([]map[string]any, len(dbRecommendations))
+	for i, recommendation := range dbRecommendations {
+		recommendations[i] = map[string]any{
+			"Section":        recommendation.Section,
+			"Recommendation": recommendation.Recommendation,
+			"Position":       recommendation.Position,
+		}
+	}
+
 	approvedAt := time.Now()
 	fileName, err := s.docfyService.GenerateBinaryDocument(ctx,
 		"LETTER_OF_NO_OBJECTION",
@@ -1931,7 +1924,8 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 			"ReferenceNumber":    registry.RegistrationNumber,
 			"RequestLetterDate":  adq.CreatedAt.Format(time.DateOnly),
 			"SignatoryName":      user.FirstName,
-			"SignatoryTitle":     "AG. NATIONAL PERSONAL DATA PROTECTION DIRECTOR",
+			"Recommendations":    recommendations,
+			"SignatoryTitle":     "NATIONAL PERSONAL DATA PROTECTION DIRECTOR",
 			"SignatorySignature": fmt.Sprintf(
 				"%s/storage/preview?fileName=%s",
 				s.config.App.Docfy.BaseUrl,

@@ -29,7 +29,7 @@ VALUES (gen_random_uuid(), 'Identifiers', 'Information that directly identifies 
   "Bank Account Name",
   "National Identification Number",
   "Social Security Number",
-  "Driver’s Certificate Number",
+  "Driver’s License Number",
   "Date of Birth",
   "Other"
 ]', 'ACTIVE', 'multiple', 2, 'PERSONAL'),

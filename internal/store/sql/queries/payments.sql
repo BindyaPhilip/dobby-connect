@@ -1,6 +1,6 @@
 -- name: CreatePayment :one
-INSERT INTO payments (application_id, msisdn, prn, amount, transaction_id, payment_method, status, tracking_number) VALUES (
-  $1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO payments (application_id, msisdn, prn, amount, transaction_id, payment_method, status) VALUES (
+  $1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
 -- name: ExistsPaymentByPrn :one
@@ -33,41 +33,40 @@ LIMIT 1;
 
 
 -- name: ListPayments :many
-SELECT *
-FROM payments
+SELECT p.*, a.tracking_number
+FROM payments p
+join applications a on a.id = p.application_id
 WHERE (NOT COALESCE(@has_search::boolean, false)
     OR CONCAT_WS(
                ' ',
-               tracking_number,msisdn,prn
+               a.tracking_number,p.msisdn,p.prn
        ) ILIKE '%' || @search::text || '%'
     )
   AND (
     (NOT COALESCE(@has_status::boolean, false)
         OR (
-         status = @status
+         p.status = @status
          ))
     )
 
-  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR created_at >= @start_date::timestamp)
-  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR created_at <= @end_date::timestamp)
-ORDER BY created_at DESC
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR p.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR p.created_at <= @end_date::timestamp)
+ORDER BY p.created_at DESC
 LIMIT $1 OFFSET $2;
 
 -- name: CountPayments :one
 SELECT COUNT(*) AS total
-FROM payments
+FROM payments p
+         join applications a on a.id = p.application_id
 WHERE (NOT COALESCE(@has_search::boolean, false)
     OR CONCAT_WS(
                ' ',
-               tracking_number,msisdn,prn
+               a.tracking_number,p.msisdn,p.prn
        ) ILIKE '%' || @search::text || '%'
     )
-  AND (
-    (NOT COALESCE(@has_status::boolean, false)
+  AND (NOT COALESCE(@has_status::boolean, false)
         OR (
-         status = @status
+         p.status = @status
          ))
-    )
-
-  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR created_at >= @start_date::timestamp)
-  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR created_at <= @end_date::timestamp);
+  AND (@start_date::timestamp = '0001-01-01 00:00:00' OR p.created_at >= @start_date::timestamp)
+  AND (@end_date::timestamp = '0001-01-01 00:00:00' OR p.created_at <= @end_date::timestamp);

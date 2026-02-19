@@ -38,7 +38,7 @@ func (s service) GetSignature(context context.Context, request httpRequests.Page
 		return SignatureResponse{}, pkgError.ValidationError[any](err, request)
 	}
 
-	signature, err := s.db.FindActiveSignaturesByUserId(context, userId)
+	signature, err := s.db.FindUserSignatureByUserId(context, userId)
 	if err != nil {
 
 		if errors.Is(err, pgx.ErrNoRows) {

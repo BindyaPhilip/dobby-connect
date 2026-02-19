@@ -16,22 +16,20 @@ import (
 
 const countPayments = `-- name: CountPayments :one
 SELECT COUNT(*) AS total
-FROM payments
+FROM payments p
+         join applications a on a.id = p.application_id
 WHERE (NOT COALESCE($1::boolean, false)
     OR CONCAT_WS(
                ' ',
-               tracking_number,msisdn,prn
+               a.tracking_number,p.msisdn,p.prn
        ) ILIKE '%' || $2::text || '%'
     )
-  AND (
-    (NOT COALESCE($3::boolean, false)
+  AND (NOT COALESCE($3::boolean, false)
         OR (
-         status = $4
+         p.status = $4
          ))
-    )
-
-  AND ($5::timestamp = '0001-01-01 00:00:00' OR created_at >= $5::timestamp)
-  AND ($6::timestamp = '0001-01-01 00:00:00' OR created_at <= $6::timestamp)
+  AND ($5::timestamp = '0001-01-01 00:00:00' OR p.created_at >= $5::timestamp)
+  AND ($6::timestamp = '0001-01-01 00:00:00' OR p.created_at <= $6::timestamp)
 `
 
 type CountPaymentsParams struct {
@@ -58,20 +56,19 @@ func (q *Queries) CountPayments(ctx context.Context, arg CountPaymentsParams) (i
 }
 
 const createPayment = `-- name: CreatePayment :one
-INSERT INTO payments (application_id, msisdn, prn, amount, transaction_id, payment_method, status, tracking_number) VALUES (
-  $1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, application_id, tracking_number, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at
+INSERT INTO payments (application_id, msisdn, prn, amount, transaction_id, payment_method, status) VALUES (
+  $1, $2, $3, $4, $5, $6, $7)
+RETURNING id, application_id, tax_head, tax_payment, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at
 `
 
 type CreatePaymentParams struct {
-	ApplicationID  uuid.UUID      `json:"applicationId"`
-	Msisdn         string         `json:"msisdn"`
-	Prn            string         `json:"prn"`
-	Amount         pgtype.Numeric `json:"amount"`
-	TransactionID  string         `json:"transactionId"`
-	PaymentMethod  string         `json:"paymentMethod"`
-	Status         string         `json:"status"`
-	TrackingNumber string         `json:"trackingNumber"`
+	ApplicationID uuid.UUID      `json:"applicationId"`
+	Msisdn        string         `json:"msisdn"`
+	Prn           string         `json:"prn"`
+	Amount        pgtype.Numeric `json:"amount"`
+	TransactionID string         `json:"transactionId"`
+	PaymentMethod string         `json:"paymentMethod"`
+	Status        string         `json:"status"`
 }
 
 func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) (Payment, error) {
@@ -83,13 +80,13 @@ func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) (P
 		arg.TransactionID,
 		arg.PaymentMethod,
 		arg.Status,
-		arg.TrackingNumber,
 	)
 	var i Payment
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
-		&i.TrackingNumber,
+		&i.TaxHead,
+		&i.TaxPayment,
 		&i.Msisdn,
 		&i.Prn,
 		&i.Amount,
@@ -116,7 +113,7 @@ func (q *Queries) ExistsPaymentByPrn(ctx context.Context, prn string) (bool, err
 }
 
 const findPaymentByApplicationId = `-- name: FindPaymentByApplicationId :one
-SELECT id, application_id, tracking_number, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at FROM payments WHERE application_id = $1 ORDER BY created_at DESC
+SELECT id, application_id, tax_head, tax_payment, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at FROM payments WHERE application_id = $1 ORDER BY created_at DESC
 LIMIT 1
 `
 
@@ -126,7 +123,8 @@ func (q *Queries) FindPaymentByApplicationId(ctx context.Context, applicationID 
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
-		&i.TrackingNumber,
+		&i.TaxHead,
+		&i.TaxPayment,
 		&i.Msisdn,
 		&i.Prn,
 		&i.Amount,
@@ -142,7 +140,7 @@ func (q *Queries) FindPaymentByApplicationId(ctx context.Context, applicationID 
 }
 
 const findPaymentByTransactionId = `-- name: FindPaymentByTransactionId :one
-SELECT id, application_id, tracking_number, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at FROM payments WHERE transaction_id = $1 ORDER BY created_at DESC LIMIT 1
+SELECT id, application_id, tax_head, tax_payment, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at FROM payments WHERE transaction_id = $1 ORDER BY created_at DESC LIMIT 1
 `
 
 func (q *Queries) FindPaymentByTransactionId(ctx context.Context, transactionID string) (Payment, error) {
@@ -151,7 +149,8 @@ func (q *Queries) FindPaymentByTransactionId(ctx context.Context, transactionID 
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
-		&i.TrackingNumber,
+		&i.TaxHead,
+		&i.TaxPayment,
 		&i.Msisdn,
 		&i.Prn,
 		&i.Amount,
@@ -167,7 +166,7 @@ func (q *Queries) FindPaymentByTransactionId(ctx context.Context, transactionID 
 }
 
 const findPaymentsByStatus = `-- name: FindPaymentsByStatus :many
-SELECT id, application_id, tracking_number, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at FROM payments WHERE status = $1 ORDER BY created_at DESC LIMIT $2
+SELECT id, application_id, tax_head, tax_payment, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at FROM payments WHERE status = $1 ORDER BY created_at DESC LIMIT $2
 `
 
 type FindPaymentsByStatusParams struct {
@@ -187,7 +186,8 @@ func (q *Queries) FindPaymentsByStatus(ctx context.Context, arg FindPaymentsBySt
 		if err := rows.Scan(
 			&i.ID,
 			&i.ApplicationID,
-			&i.TrackingNumber,
+			&i.TaxHead,
+			&i.TaxPayment,
 			&i.Msisdn,
 			&i.Prn,
 			&i.Amount,
@@ -210,7 +210,7 @@ func (q *Queries) FindPaymentsByStatus(ctx context.Context, arg FindPaymentsBySt
 }
 
 const findPendingPayments = `-- name: FindPendingPayments :many
-SELECT id, application_id, tracking_number, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at FROM payments WHERE status = 'SENT' OR status='PENDING' ORDER BY created_at DESC LIMIT $1
+SELECT id, application_id, tax_head, tax_payment, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at FROM payments WHERE status = 'SENT' OR status='PENDING' ORDER BY created_at DESC LIMIT $1
 `
 
 func (q *Queries) FindPendingPayments(ctx context.Context, limit int32) ([]Payment, error) {
@@ -225,7 +225,8 @@ func (q *Queries) FindPendingPayments(ctx context.Context, limit int32) ([]Payme
 		if err := rows.Scan(
 			&i.ID,
 			&i.ApplicationID,
-			&i.TrackingNumber,
+			&i.TaxHead,
+			&i.TaxPayment,
 			&i.Msisdn,
 			&i.Prn,
 			&i.Amount,
@@ -248,24 +249,25 @@ func (q *Queries) FindPendingPayments(ctx context.Context, limit int32) ([]Payme
 }
 
 const listPayments = `-- name: ListPayments :many
-SELECT id, application_id, tracking_number, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at
-FROM payments
+SELECT p.id, p.application_id, p.tax_head, p.tax_payment, p.msisdn, p.prn, p.amount, p.payment_method, p.reason, p.transaction_id, p.mno_transaction_id, p.status, p.created_at, p.updated_at, a.tracking_number
+FROM payments p
+join applications a on a.id = p.application_id
 WHERE (NOT COALESCE($3::boolean, false)
     OR CONCAT_WS(
                ' ',
-               tracking_number,msisdn,prn
+               a.tracking_number,p.msisdn,p.prn
        ) ILIKE '%' || $4::text || '%'
     )
   AND (
     (NOT COALESCE($5::boolean, false)
         OR (
-         status = $6
+         p.status = $6
          ))
     )
 
-  AND ($7::timestamp = '0001-01-01 00:00:00' OR created_at >= $7::timestamp)
-  AND ($8::timestamp = '0001-01-01 00:00:00' OR created_at <= $8::timestamp)
-ORDER BY created_at DESC
+  AND ($7::timestamp = '0001-01-01 00:00:00' OR p.created_at >= $7::timestamp)
+  AND ($8::timestamp = '0001-01-01 00:00:00' OR p.created_at <= $8::timestamp)
+ORDER BY p.created_at DESC
 LIMIT $1 OFFSET $2
 `
 
@@ -280,7 +282,25 @@ type ListPaymentsParams struct {
 	EndDate   time.Time `json:"endDate"`
 }
 
-func (q *Queries) ListPayments(ctx context.Context, arg ListPaymentsParams) ([]Payment, error) {
+type ListPaymentsRow struct {
+	ID               uuid.UUID      `json:"id"`
+	ApplicationID    uuid.UUID      `json:"applicationId"`
+	TaxHead          string         `json:"taxHead"`
+	TaxPayment       string         `json:"taxPayment"`
+	Msisdn           string         `json:"msisdn"`
+	Prn              string         `json:"prn"`
+	Amount           pgtype.Numeric `json:"amount"`
+	PaymentMethod    string         `json:"paymentMethod"`
+	Reason           sql.NullString `json:"reason"`
+	TransactionID    string         `json:"transactionId"`
+	MnoTransactionID sql.NullString `json:"mnoTransactionId"`
+	Status           string         `json:"status"`
+	CreatedAt        time.Time      `json:"createdAt"`
+	UpdatedAt        time.Time      `json:"updatedAt"`
+	TrackingNumber   string         `json:"trackingNumber"`
+}
+
+func (q *Queries) ListPayments(ctx context.Context, arg ListPaymentsParams) ([]ListPaymentsRow, error) {
 	rows, err := q.db.Query(ctx, listPayments,
 		arg.Limit,
 		arg.Offset,
@@ -295,13 +315,14 @@ func (q *Queries) ListPayments(ctx context.Context, arg ListPaymentsParams) ([]P
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Payment
+	var items []ListPaymentsRow
 	for rows.Next() {
-		var i Payment
+		var i ListPaymentsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.ApplicationID,
-			&i.TrackingNumber,
+			&i.TaxHead,
+			&i.TaxPayment,
 			&i.Msisdn,
 			&i.Prn,
 			&i.Amount,
@@ -312,6 +333,7 @@ func (q *Queries) ListPayments(ctx context.Context, arg ListPaymentsParams) ([]P
 			&i.Status,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.TrackingNumber,
 		); err != nil {
 			return nil, err
 		}
@@ -325,7 +347,7 @@ func (q *Queries) ListPayments(ctx context.Context, arg ListPaymentsParams) ([]P
 
 const updatePaymentMnoTransaction = `-- name: UpdatePaymentMnoTransaction :one
 UPDATE payments SET mno_transaction_id = $1 WHERE id = $2
-RETURNING id, application_id, tracking_number, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at
+RETURNING id, application_id, tax_head, tax_payment, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at
 `
 
 type UpdatePaymentMnoTransactionParams struct {
@@ -339,7 +361,8 @@ func (q *Queries) UpdatePaymentMnoTransaction(ctx context.Context, arg UpdatePay
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
-		&i.TrackingNumber,
+		&i.TaxHead,
+		&i.TaxPayment,
 		&i.Msisdn,
 		&i.Prn,
 		&i.Amount,
@@ -356,7 +379,7 @@ func (q *Queries) UpdatePaymentMnoTransaction(ctx context.Context, arg UpdatePay
 
 const updatePaymentStatus = `-- name: UpdatePaymentStatus :one
 UPDATE payments SET status = $1, reason = $2 WHERE id = $3
-RETURNING id, application_id, tracking_number, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at
+RETURNING id, application_id, tax_head, tax_payment, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at
 `
 
 type UpdatePaymentStatusParams struct {
@@ -371,7 +394,8 @@ func (q *Queries) UpdatePaymentStatus(ctx context.Context, arg UpdatePaymentStat
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
-		&i.TrackingNumber,
+		&i.TaxHead,
+		&i.TaxPayment,
 		&i.Msisdn,
 		&i.Prn,
 		&i.Amount,
@@ -388,7 +412,7 @@ func (q *Queries) UpdatePaymentStatus(ctx context.Context, arg UpdatePaymentStat
 
 const updatePaymentStatusAndMnoTx = `-- name: UpdatePaymentStatusAndMnoTx :one
 UPDATE payments SET status= $2, mno_transaction_id = $3 WHERE id = $1
-RETURNING id, application_id, tracking_number, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at
+RETURNING id, application_id, tax_head, tax_payment, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at
 `
 
 type UpdatePaymentStatusAndMnoTxParams struct {
@@ -403,7 +427,8 @@ func (q *Queries) UpdatePaymentStatusAndMnoTx(ctx context.Context, arg UpdatePay
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
-		&i.TrackingNumber,
+		&i.TaxHead,
+		&i.TaxPayment,
 		&i.Msisdn,
 		&i.Prn,
 		&i.Amount,

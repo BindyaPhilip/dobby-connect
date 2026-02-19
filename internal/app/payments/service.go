@@ -35,30 +35,23 @@ type PaymentServiceImpl interface {
 }
 
 type serviceImpl struct {
-	db            *sql.SqlDB
-	config        *config.Config
-	uraService    external.URAService
-	uraOldService external.URA
-	logger        *zap.Logger
+	db         *sql.SqlDB
+	config     *config.Config
+	uraService external.URA
+	logger     *zap.Logger
 }
 
-func NewPaymentServiceImpl(db *sql.SqlDB, config *config.Config, uraService external.URAService, uraOldService external.URA, logger *zap.Logger) PaymentServiceImpl {
+func NewPaymentServiceImpl(db *sql.SqlDB, config *config.Config, uraService external.URA, logger *zap.Logger) PaymentServiceImpl {
 	return &serviceImpl{
-		db:            db,
-		config:        config,
-		uraService:    uraService,
-		uraOldService: uraOldService,
-		logger:        logger,
+		db:         db,
+		config:     config,
+		uraService: uraService,
+		logger:     logger,
 	}
 }
 
 func (s *serviceImpl) checkPRN(ctx context.Context, prn string) (CheckPrnResponse, error) {
-	//resp, err := s.uraService.GetPrnDetails(ctx, request.Query.(string))
-	//if err != nil {
-	//	return external.PrnResponse{}, pkgErrors.InternalError[any](err, request)
-	//}
-	//return resp, nil
-	resp, err := s.uraOldService.GetPRNStatus(ctx, prn)
+	resp, err := s.uraService.GetPRNStatus(ctx, prn)
 	if err != nil {
 		return CheckPrnResponse{}, err
 	}
@@ -94,8 +87,13 @@ func (s *serviceImpl) GetPaymentPRNDetails(ctx context.Context, request httpRequ
 }
 
 func (s *serviceImpl) GeneratePRN(ctx context.Context, request PRNRequest) (GeneratePrnResponse, pkgErrors.Error) {
+	bill, err := s.db.GetBillByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return GeneratePrnResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+
 	prnRequest := external.PrnRequest{}
-	prnRequest.TaxHead = "URSB73"
+	prnRequest.TaxHead = bill.TaxHeadCode
 	prnRequest.TaxPayerName = request.TaxPayerName
 	prnRequest.ReferenceNo = request.TrackingNumber
 	prnRequest.MobileNo = request.Msisdn
@@ -104,9 +102,8 @@ func (s *serviceImpl) GeneratePRN(ctx context.Context, request PRNRequest) (Gene
 	prnRequest.PaymentMode = "ONLINE"
 	prnRequest.SRCSystem = "URSB"
 	prnRequest.PaymentType = "DT"
-	prnRequest.Amount = strconv.FormatFloat(request.Amount, 'f', 0, 64)
-	//prnResponse, err := s.uraService.GeneratePRN(ctx, prnRequest)
-	prnResponse, err := s.uraOldService.GetPRN(ctx, prnRequest)
+	prnRequest.Amount = strconv.FormatFloat(utils.NumericToFloat(bill.GrandTotal), 'f', 0, 64)
+	prnResponse, err := s.uraService.GetPRN(ctx, prnRequest)
 	if err != nil {
 		return GeneratePrnResponse{}, pkgErrors.ValidationError[any](errors.Errorf("Failed to generate PRN %w", err), request)
 	}
@@ -136,19 +133,24 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 	if err != nil {
 		return AlreadyPaidPaymentResponse{}, pkgErrors.SQLError[any](errors.New("Failed to find application"), request)
 	}
-	if app.Status != utils.ApplicationStatusDraft {
+	bill, err := qtx.GetBillByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return AlreadyPaidPaymentResponse{}, pkgErrors.SQLError[any](errors.New("Failed to find application"), request)
+	}
+	if bill.ApplicationStatus != utils.ApplicationStatusDraft {
 		return AlreadyPaidPaymentResponse{}, pkgErrors.ValidationError[any](errors.New("Application is already paid"), request)
 	}
 	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
 
 	successful := make([]GeneratePrnResponse, 0)
 	failed := make([]GeneratePrnResponse, 0)
+	prnTotal := float64(0)
 	for _, prn := range request.Prns {
 		exists, err := qtx.ExistsPaymentByPrn(ctx, prn)
 		if err != nil {
 			failed = append(failed, GeneratePrnResponse{
 				Prn:     prn,
-				Message: "Prn already used",
+				Message: err.Error(),
 			})
 		}
 		if exists {
@@ -171,16 +173,15 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 			})
 		}
 		amount, err := strconv.ParseFloat(details.Amount, 64)
-
+		prnTotal += amount
 		_, err = qtx.CreatePayment(ctx, db.CreatePaymentParams{
-			ApplicationID:  app.ID,
-			Msisdn:         prn,
-			Prn:            prn,
-			Amount:         utils.FloatToNumeric(amount),
-			TransactionID:  transactionId,
-			PaymentMethod:  "ALREADY_PAID_PRN",
-			Status:         "SUCCESS",
-			TrackingNumber: request.TrackingNumber,
+			ApplicationID: bill.ApplicationID,
+			Msisdn:        prn,
+			Prn:           prn,
+			Amount:        utils.FloatToNumeric(amount),
+			TransactionID: transactionId,
+			PaymentMethod: "ALREADY_PAID_PRN",
+			Status:        "SUCCESS",
 		})
 		if err != nil {
 			failed = append(failed, GeneratePrnResponse{
@@ -193,6 +194,11 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 			Message: "Prn successful",
 		})
 
+	}
+	if prnTotal < utils.NumericToFloat64(bill.GrandTotal) {
+		if err != nil {
+			return AlreadyPaidPaymentResponse{}, pkgErrors.ValidationError[any](errors.New("Amount on already paid prns in less than the bill total"), request)
+		}
 	}
 	err = s.HandleSuccessfulPayment(ctx, qtx, app)
 	if err != nil {
@@ -226,12 +232,11 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 	}()
 
 	qtx := s.db.WithTx(tx)
-	amount := utils.FloatToNumeric(request.Amount)
-	app, err := qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	bill, err := qtx.GetBillByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil {
-		return PaymentResponse{}, pkgErrors.SQLError[any](errors.New("Failed to find application"), request)
+		return PaymentResponse{}, pkgErrors.SQLError[any](errors.New("Failed to obtain bill for tracking number, first generate one"), request)
 	}
-	if app.Status != utils.ApplicationStatusDraft {
+	if bill.ApplicationStatus != utils.ApplicationStatusDraft {
 		return PaymentResponse{}, pkgErrors.ValidationError[any](errors.New("Application payment is already finalized"), request)
 	}
 	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
@@ -244,14 +249,13 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 		status = "PENDING"
 	}
 	payment, err := qtx.CreatePayment(ctx, db.CreatePaymentParams{
-		ApplicationID:  app.ID,
-		Msisdn:         msisdn,
-		Prn:            request.Prn,
-		Amount:         amount,
-		TransactionID:  transactionId,
-		PaymentMethod:  request.PaymentMethod,
-		Status:         status,
-		TrackingNumber: request.TrackingNumber,
+		ApplicationID: bill.ApplicationID,
+		Msisdn:        msisdn,
+		Prn:           request.Prn,
+		Amount:        bill.GrandTotal,
+		TransactionID: transactionId,
+		PaymentMethod: request.PaymentMethod,
+		Status:        status,
 	})
 
 	if err != nil {
@@ -318,7 +322,6 @@ func (s *serviceImpl) GetPaymentByTransactionID(ctx context.Context, request htt
 		"status":           payment.Status,
 		"createdAt":        payment.CreatedAt,
 		"updatedAt":        payment.UpdatedAt,
-		"trackingNumber":   payment.TrackingNumber,
 		"paymentMethod":    payment.PaymentMethod,
 		"reason":           reason,
 	}
@@ -345,7 +348,6 @@ func (s *serviceImpl) GetPaymentByApplicationId(ctx context.Context, request htt
 		"status":           payment.Status,
 		"createdAt":        payment.CreatedAt,
 		"updatedAt":        payment.UpdatedAt,
-		"trackingNumber":   payment.TrackingNumber,
 		"paymentMethod":    payment.PaymentMethod,
 		"reason":           reason,
 	}

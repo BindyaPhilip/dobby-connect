@@ -148,24 +148,24 @@ func ToTitle(name string) string {
 	return strings.TrimSuffix(name, "Id") + "ID"
 }
 
-func NumericToFloat64(n pgtype.Numeric) (float64, error) {
+func NumericToFloat64(n pgtype.Numeric) float64 {
 	if n.Status != pgtype.Present {
-		return 0, fmt.Errorf("numeric value is not present")
+		return 0
 	}
 	text, err := n.Value()
 	if err != nil {
-		return 0, fmt.Errorf("failed to get value from numeric: %w", err)
+		return 0
 	}
 	strVal, ok := text.(string)
 	if !ok {
-		return 0, fmt.Errorf("unexpected type from numeric.Value: %T", text)
+		return 0
 	}
 
 	f64, err := strconv.ParseFloat(strVal, 64)
 	if err != nil {
-		return 0, fmt.Errorf("failed to parse numeric as float64: %w", err)
+		return 0
 	}
-	return f64, nil
+	return f64
 }
 
 func ArrayContainsString(slice []string, str string) bool {

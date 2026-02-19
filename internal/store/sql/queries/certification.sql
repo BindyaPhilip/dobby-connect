@@ -61,7 +61,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                a.status
        ) ILIKE '%' || @search::text || '%'
     )
-  AND (
+  AND (a.status !='DRAFT' AND
     (NOT COALESCE(@has_status::boolean, false)
         OR (
          a.status = @status
@@ -95,7 +95,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                a.status
        ) ILIKE '%' || @search::text || '%'
     )
-  AND (
+  AND (a.status !='DRAFT' AND
     (NOT COALESCE(@has_status::boolean, false)
         OR (
          a.status = @status

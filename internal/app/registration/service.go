@@ -59,7 +59,6 @@ type RegistrationServiceImpl interface {
 	GetIndividualDetails(ctx context.Context, request httpRequests.PagedRequest) (IndividualRegistrationResponse, pkgError.Error)
 	GetPreview(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	GetForm3(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
-	GetFees(ctx context.Context, request httpRequests.PagedRequest) (FeesResponse, pkgError.Error)
 
 	StartRenewal(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
 	StartChangeOfParticulars(ctx context.Context, request httpRequests.PagedRequest) (string, pkgError.Error)
@@ -289,92 +288,6 @@ func (s service) SaveDataCollectionPurpose(ctx context.Context, request DataColl
 	}
 
 	return reg.TrackingNumber, nil
-}
-
-func (s service) GetFees(ctx context.Context, request httpRequests.PagedRequest) (FeesResponse, pkgError.Error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil {
-		return FeesResponse{}, pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
-	}
-
-	reg, err := s.canUpdate(ctx, request.TrackingNumber)
-	if err != nil {
-		return FeesResponse{}, pkgError.ValidationError[any](err, request)
-	}
-
-	fee, err := s.db.GetApplicationPricingByApplicationType(ctx, reg.ApplicationType)
-	if err != nil {
-		return FeesResponse{}, pkgError.ValidationError[any](err, request)
-	}
-
-	if reg.ApplicationType == db.ApplicationTypeREGISTRATION {
-		return FeesResponse{
-			Amount: utils.NumericToFloat(fee),
-			Years:  1,
-		}, nil
-	}
-
-	// For renewal: calculate years since last license expiry
-	lastCertificate, err := s.db.GetLastCertificateByUserID(ctx, user.ID())
-	if err != nil {
-		return FeesResponse{}, pkgError.SQLError[any](err, request)
-	}
-
-	if reg.ApplicationType == db.ApplicationTypeRENEWAL {
-		startDate := lastCertificate.ExpiryDate
-		today := time.Now()
-
-		// Calculate years since expiry
-		years := calculateYearsSinceExpiry(startDate, today)
-
-		// Ensure minimum 1 year
-		if years < 1 {
-			years = 1
-		}
-
-		amount := float64(years) * utils.NumericToFloat(fee)
-
-		return FeesResponse{
-			Amount: amount,
-			Years:  years,
-		}, nil
-	}
-	registry, err := s.db.GetRegistryEntityById(ctx, lastCertificate.RegistryID)
-	if err != nil {
-		return FeesResponse{}, pkgError.SQLError[any](err, request)
-	}
-
-	if registry.Name != reg.Name || !utils.CompareJsonStringSlices(registry.Category, reg.Category) {
-		return FeesResponse{
-			Amount: utils.NumericToFloat(fee),
-			Years:  1,
-		}, nil
-
-	}
-	return FeesResponse{
-		Amount: 0,
-		Years:  0,
-	}, nil
-}
-
-// calculateYearsSinceExpiry calculates full years between expiry date and today
-func calculateYearsSinceExpiry(expiryDate, today time.Time) int {
-	// If expiry date is in the future, return 1 year minimum
-	if expiryDate.After(today) {
-		return 1
-	}
-
-	years := today.Year() - expiryDate.Year()
-
-	// Adjust if the anniversary month/day hasn't occurred this year yet
-	todayMonth := today.Month()
-	expiryMonth := expiryDate.Month()
-
-	if todayMonth < expiryMonth || (todayMonth == expiryMonth && today.Day() < expiryDate.Day()) {
-		years--
-	}
-
-	return years
 }
 
 func (s service) createDataCollectionChanges(

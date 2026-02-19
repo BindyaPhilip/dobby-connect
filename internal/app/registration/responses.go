@@ -188,11 +188,6 @@ type DataDisclosureTransferResponse struct {
 	Countries           []DisclosureCountryAndPurposeResponse `json:"countries"`
 }
 
-type FeesResponse struct {
-	Amount float64 `json:"amount"`
-	Years  int     `json:"years"`
-}
-
 type ChangeResponse struct {
 	Section   string           `json:"section"`
 	FieldName string           `json:"fieldName"`
