@@ -1,6 +1,9 @@
 package configurations
 
-import "github.com/google/uuid"
+import (
+	"github.com/google/uuid"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
+)
 
 type ClassificationResponse struct {
 	Id          uuid.UUID     `json:"id"`
@@ -143,4 +146,29 @@ type SettingResponse struct {
 	Key   string `json:"key"`
 	Type  string `json:"type"`
 	Value string `json:"value"`
+}
+
+type TaxHeadResponse struct {
+	Id          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Code        string    `json:"code"`
+	Description string    `json:"description"`
+	Status      string    `json:"status"`
+}
+
+type ServiceResponse struct {
+	Id        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	Code      string    `json:"code"`
+	Cost      string    `json:"cost"`
+	TaxHeadId string    `json:"taxHeadId"`
+	Currency  string    `json:"currency"`
+}
+
+type ApplicationTaxHeadResponse struct {
+	Id              uuid.UUID          `json:"id"`
+	TaxHeadId       uuid.UUID          `json:"taxHeadId"`
+	ApplicationType db.ApplicationType `json:"applicationType"`
+	TaxHeadName     string             `json:"taxHeadName"`
+	TaxHeadCode     string             `json:"taxHeadCode"`
 }

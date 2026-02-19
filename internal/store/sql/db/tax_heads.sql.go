@@ -76,31 +76,81 @@ func (q *Queries) GetTaxHeadById(ctx context.Context, id uuid.UUID) (TaxHead, er
 	return i, err
 }
 
+const listApplicationTaxHeads = `-- name: ListApplicationTaxHeads :many
+SELECT ath.id, ath.tax_head_id, ath.application_type, ath.created_at, ath.updated_at, th.name as tax_head_name,th.code tax_head_code
+FROM application_tax_heads ath
+JOIN tax_heads th ON ath.tax_head_id = th.id
+WHERE (NOT COALESCE($1::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               th.code,th.name,th.description
+       ) ILIKE '%' || $2::text || '%'
+          )
+ORDER BY th.name
+`
+
+type ListApplicationTaxHeadsParams struct {
+	HasSearch bool   `json:"hasSearch"`
+	Search    string `json:"search"`
+}
+
+type ListApplicationTaxHeadsRow struct {
+	ID              uuid.UUID       `json:"id"`
+	TaxHeadID       uuid.UUID       `json:"taxHeadId"`
+	ApplicationType ApplicationType `json:"applicationType"`
+	CreatedAt       time.Time       `json:"createdAt"`
+	UpdatedAt       time.Time       `json:"updatedAt"`
+	TaxHeadName     string          `json:"taxHeadName"`
+	TaxHeadCode     string          `json:"taxHeadCode"`
+}
+
+func (q *Queries) ListApplicationTaxHeads(ctx context.Context, arg ListApplicationTaxHeadsParams) ([]ListApplicationTaxHeadsRow, error) {
+	rows, err := q.db.Query(ctx, listApplicationTaxHeads, arg.HasSearch, arg.Search)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListApplicationTaxHeadsRow
+	for rows.Next() {
+		var i ListApplicationTaxHeadsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TaxHeadID,
+			&i.ApplicationType,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.TaxHeadName,
+			&i.TaxHeadCode,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTaxHeads = `-- name: ListTaxHeads :many
 SELECT id, name, code, description, status, created_at, updated_at
 FROM tax_heads
-WHERE (
-    $1::text = '' OR
-    CONCAT(
-            name, ' ',
-            COALESCE(description, ''), ' ',
-            status
-    ) ILIKE '%' || $1::text || '%'
-    )
-  AND (
-    $2::text = '' OR
-    status = $2::text
-    )
+WHERE (NOT COALESCE($1::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               code,name,description
+       ) ILIKE '%' || $2::text || '%'
+          )
 ORDER BY name
 `
 
 type ListTaxHeadsParams struct {
-	Column1 string `json:"column1"`
-	Column2 string `json:"column2"`
+	HasSearch bool   `json:"hasSearch"`
+	Search    string `json:"search"`
 }
 
 func (q *Queries) ListTaxHeads(ctx context.Context, arg ListTaxHeadsParams) ([]TaxHead, error) {
-	rows, err := q.db.Query(ctx, listTaxHeads, arg.Column1, arg.Column2)
+	rows, err := q.db.Query(ctx, listTaxHeads, arg.HasSearch, arg.Search)
 	if err != nil {
 		return nil, err
 	}

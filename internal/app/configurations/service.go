@@ -60,6 +60,8 @@ type ServiceImp interface {
 	AddLawsForDataCollection(ctx context.Context, request LawsForDataCollectionRequest) (LawsForDataCollectionResponse, pkgErrors.Error)
 	AddDisclosurePurpose(ctx context.Context, request DisclosurePurposeRequest) (DisclosurePurposeResponse, pkgErrors.Error)
 	AddBreachType(ctx context.Context, request BreachTypeRequest) (BreachTypeResponse, pkgErrors.Error)
+	AddStamp(ctx context.Context, request Stamp) (Stamp, pkgErrors.Error)
+	AddTaxHead(ctx context.Context, request TaxHeadRequest) (TaxHeadResponse, pkgErrors.Error)
 
 	DpiaRisks(ctx context.Context, request httpRequests.PagedRequest) ([]DpiaRiskResponse, pkgErrors.Error)
 	AdequacyAssessmentSections(ctx context.Context, request httpRequests.PagedRequest) ([]AdequacyAssessmentSectionResponse, pkgErrors.Error)
@@ -67,7 +69,9 @@ type ServiceImp interface {
 	SaveSettings(ctx context.Context, request SettingsRequest) (SettingResponse, pkgErrors.Error)
 	GetStamp(ctx context.Context, request httpRequests.PagedRequest) (Stamp, pkgErrors.Error)
 
-	AddStamp(ctx context.Context, request Stamp) (Stamp, pkgErrors.Error)
+	GetTaxHeads(ctx context.Context, request httpRequests.PagedRequest) ([]TaxHeadResponse, pkgErrors.Error)
+	GetApplicationTaxHeads(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationTaxHeadResponse, pkgErrors.Error)
+	AddApplicationTaxHead(ctx context.Context, request ApplicationTaxHeadRequest) (ApplicationTaxHeadResponse, pkgErrors.Error)
 }
 
 func NewConfigurationsServiceImpl(db *sql.SqlDB, config *config.Config) ServiceImp {
@@ -142,6 +146,60 @@ func (s service) ComplaintTypes(ctx context.Context, request httpRequests.PagedR
 			Id:   i.ID,
 			Name: i.Name,
 		})
+	}
+
+	return response, nil
+}
+
+func (s service) GetTaxHeads(ctx context.Context, request httpRequests.PagedRequest) ([]TaxHeadResponse, pkgErrors.Error) {
+	data, err := s.db.ListTaxHeads(ctx, db.ListTaxHeadsParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+	})
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return []TaxHeadResponse{}, nil
+		}
+	}
+
+	response := make([]TaxHeadResponse, len(data))
+
+	for i, taxHead := range data {
+		response[i] = TaxHeadResponse{
+			Id:          taxHead.ID,
+			Name:        taxHead.Name,
+			Code:        taxHead.Code,
+			Description: taxHead.Description,
+			Status:      taxHead.Status,
+		}
+	}
+
+	return response, nil
+}
+
+func (s service) GetApplicationTaxHeads(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationTaxHeadResponse, pkgErrors.Error) {
+	data, err := s.db.ListApplicationTaxHeads(ctx, db.ListApplicationTaxHeadsParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+	})
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return []ApplicationTaxHeadResponse{}, nil
+		}
+	}
+
+	response := make([]ApplicationTaxHeadResponse, len(data))
+
+	for i, taxHead := range data {
+		response[i] = ApplicationTaxHeadResponse{
+			Id:              taxHead.ID,
+			TaxHeadId:       taxHead.TaxHeadID,
+			ApplicationType: taxHead.ApplicationType,
+			TaxHeadName:     taxHead.TaxHeadName,
+			TaxHeadCode:     taxHead.TaxHeadCode,
+		}
 	}
 
 	return response, nil
@@ -1021,6 +1079,41 @@ func (s service) AddLawsForDataCollection(ctx context.Context, request LawsForDa
 		Name:        lawsForDataCollection.Name,
 		Description: lawsForDataCollection.Description.String,
 		Status:      lawsForDataCollection.Status,
+	}, nil
+}
+
+func (s service) AddTaxHead(ctx context.Context, request TaxHeadRequest) (TaxHeadResponse, pkgErrors.Error) {
+	taxHead, err := s.db.UpsertTaxHead(ctx, db.UpsertTaxHeadParams{
+		Name:        request.Name,
+		Code:        request.Code,
+		Description: request.Description,
+		Column4:     request.Status,
+	})
+
+	if err != nil {
+		return TaxHeadResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return TaxHeadResponse{
+		Id:          taxHead.ID,
+		Name:        taxHead.Name,
+		Description: taxHead.Description,
+		Status:      taxHead.Status,
+	}, nil
+}
+
+func (s service) AddApplicationTaxHead(ctx context.Context, request ApplicationTaxHeadRequest) (ApplicationTaxHeadResponse, pkgErrors.Error) {
+	applicationTaxHead, err := s.db.UpsertApplicationTaxHead(ctx, db.UpsertApplicationTaxHeadParams{
+		ApplicationType: request.ApplicationType,
+		TaxHeadID:       utils.StringToUUID(request.TaxHeadId),
+	})
+
+	if err != nil {
+		return ApplicationTaxHeadResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return ApplicationTaxHeadResponse{
+		Id:              applicationTaxHead.ID,
+		ApplicationType: applicationTaxHead.ApplicationType,
+		TaxHeadId:       applicationTaxHead.TaxHeadID,
 	}, nil
 }
 
