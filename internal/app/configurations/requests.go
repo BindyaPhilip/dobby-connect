@@ -1,5 +1,7 @@
 package configurations
 
+import "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
+
 type ClassificationsRequest struct {
 	Id          string `json:"id"`
 	Description string `json:"description" validate:"required"`
@@ -90,6 +92,25 @@ type LawsForDataCollectionRequest struct {
 	Description string `json:"description"`
 	Status      string `json:"status"`
 }
+type TaxHeadRequest struct {
+	Name        string `json:"name"`
+	Code        string `json:"code"`
+	Description string `json:"description"`
+	Status      string `json:"status"`
+}
+
+type ApplicationTaxHeadRequest struct {
+	ApplicationType db.ApplicationType `json:"applicationType"`
+	TaxHeadId       string             `json:"taxHeadId"`
+}
+
+type ServiceRequest struct {
+	Name      string `json:"name"`
+	Code      string `json:"code"`
+	Cost      string `json:"cost"`
+	TaxHeadId string `json:"taxHeadId"`
+	Currency  string `json:"currency"`
+}
 
 type BreachTypeRequest struct {
 	Id          string `json:"id"`
@@ -121,19 +142,6 @@ type Setting struct {
 
 type SettingsRequest struct {
 	Settings []Setting `json:"settings"`
-}
-
-type TaxHeadRequest struct {
-	Name      string `json:"name"`
-	TaxHead   string `json:"taxHead"`
-	BaseValue int64  `json:"baseValue"`
-}
-type ServiceRequest struct {
-	Name      string `json:"name"`
-	Code      string `json:"code"`
-	Cost      string `json:"cost"`
-	TaxHeadId string `json:"taxHeadId"`
-	Currency  string `json:"currency"`
 }
 
 type DataCollectionFilter struct {

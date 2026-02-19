@@ -36,19 +36,25 @@ WHERE id = $1;
 -- name: ListTaxHeads :many
 SELECT *
 FROM tax_heads
-WHERE (
-    $1::text = '' OR
-    CONCAT(
-            name, ' ',
-            COALESCE(description, ''), ' ',
-            status
-    ) ILIKE '%' || $1::text || '%'
-    )
-  AND (
-    $2::text = '' OR
-    status = $2::text
-    )
+WHERE (NOT COALESCE(@has_search::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               code,name,description
+       ) ILIKE '%' || @search::text || '%'
+          )
 ORDER BY name;
+
+-- name: ListApplicationTaxHeads :many
+SELECT ath.*, th.name as tax_head_name,th.code tax_head_code
+FROM application_tax_heads ath
+JOIN tax_heads th ON ath.tax_head_id = th.id
+WHERE (NOT COALESCE(@has_search::boolean, false)
+    OR CONCAT_WS(
+               ' ',
+               th.code,th.name,th.description
+       ) ILIKE '%' || @search::text || '%'
+          )
+ORDER BY th.name;
 
 -- name: DeleteTaxHeadById :exec
 DELETE
