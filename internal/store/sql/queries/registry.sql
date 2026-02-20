@@ -45,7 +45,7 @@ RETURNING *;
 SELECT r.*,
        a.tracking_number AS tracking_number,
        CASE
-           WHEN r.status = 'DE_REGISTERED'                        THEN 'Deregistered'
+           WHEN r.status = 'DE_REGISTERED'                        THEN 'InActive'
            WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE THEN 'Active'
            WHEN c.id IS NOT NULL                                   THEN 'Expired'
            ELSE 'None'
@@ -93,7 +93,7 @@ ORDER BY
     CASE WHEN @sort_column = 'status'             AND @sort_order != 'desc' THEN r.status::text END ASC NULLS LAST,
     CASE WHEN @sort_column = 'certificateStatus'  AND @sort_order != 'desc' THEN
         CASE
-            WHEN r.status = 'DE_REGISTERED'                         THEN 'Deregistered'
+            WHEN r.status = 'DE_REGISTERED'                         THEN 'InActive'
             WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE  THEN 'Active'
             WHEN c.id IS NOT NULL                                    THEN 'Expired'
             ELSE 'None'
@@ -107,7 +107,7 @@ ORDER BY
     CASE WHEN @sort_column = 'status'             AND @sort_order = 'desc' THEN r.status::text END DESC NULLS LAST,
     CASE WHEN @sort_column = 'certificateStatus'  AND @sort_order = 'desc' THEN
         CASE
-            WHEN r.status = 'DE_REGISTERED'                         THEN 'Deregistered'
+            WHEN r.status = 'DE_REGISTERED'                         THEN 'InActive'
             WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE  THEN 'Active'
             WHEN c.id IS NOT NULL                                    THEN 'Expired'
             ELSE 'None'

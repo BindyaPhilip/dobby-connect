@@ -15,6 +15,7 @@ type RegistryResponse struct {
 	ID                 uuid.UUID     `json:"id"`
 	UserID             uuid.UUID     `json:"userId"`
 	RegistrationNumber string        `json:"registrationNumber"`
+	Type               string        `json:"type"`
 	Name               string        `json:"name"`
 	Email              string        `json:"email"`
 	Phone              string        `json:"phone"`
@@ -28,11 +29,10 @@ type RegistryResponse struct {
 	DateOfEffect       string        `json:"dateOfEffect"`
 	ApplicationID      uuid.UUID     `json:"applicationId"`
 	Status             string        `json:"status"`
-	CertificateStatus  string        `json:"cert"`
+	CertificateStatus  string        `json:"certificateStatus"`
 	CommencementDate   string        `json:"commencementDate"`
 	CreatedAt          string        `json:"createdAt"`
 	UpdatedAt          string        `json:"updatedAt"`
-	Type               string        `json:"type"`
 }
 
 type CertificateResponse struct {
