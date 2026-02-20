@@ -33,7 +33,7 @@ func NewServer(ctx context.Context, db *sql.SqlDB, logger *zap.Logger, config *c
 
 	authClient := auth.Http(nil)
 
-	handlers.NewHandler(db, logger, config, router, _transport, authClient.Middleware)
+	handlers.NewHandler(ctx, db, logger, config, router, _transport, authClient.Middleware)
 	return router
 }
 

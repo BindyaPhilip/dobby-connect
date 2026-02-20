@@ -118,26 +118,14 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 		}
 
 		res = append(res, RegistryResponse{
-			ID:                 item.ID,
-			UserID:             item.UserID,
 			RegistrationNumber: item.RegistrationNumber,
 			Name:               item.Name,
-			Email:              item.Email,
-			Phone:              item.Phone,
-			ClassificationID:   item.ClassificationID,
-			PrimaryRegulatorID: item.PrimaryRegulatorID,
 			IsBanking:          item.IsBanking,
-			VillageID:          item.VillageID,
-			StreetAddress:      item.StreetAddress,
 			Category:           categories,
-			NatureOfBusinessID: item.NatureOfBusinessID,
 			DateOfEffect:       item.DateOfEffect.Format(time.DateOnly),
-			ApplicationID:      item.ApplicationID,
 			Status:             string(item.Status),
 			CertificateStatus:  item.CertificateStatus,
 			CommencementDate:   item.CommencementDate.Format(time.DateOnly),
-			CreatedAt:          item.CreatedAt.Format(time.DateOnly),
-			UpdatedAt:          item.UpdatedAt.Format(time.DateOnly),
 			Type:               string(item.Type),
 		})
 	}
@@ -320,25 +308,13 @@ func (s service) GetUserRegistry(ctx context.Context, request httpRequests.Paged
 		return nil, pkgError.ValidationError[any](err, nil)
 	}
 	return &RegistryResponse{
-		ID:                 item.ID,
-		UserID:             item.UserID,
 		RegistrationNumber: item.RegistrationNumber,
 		Name:               item.Name,
-		Email:              item.Email,
-		Phone:              item.Phone,
-		ClassificationID:   item.ClassificationID,
-		PrimaryRegulatorID: item.PrimaryRegulatorID,
 		IsBanking:          item.IsBanking,
-		VillageID:          item.VillageID,
-		StreetAddress:      item.StreetAddress,
 		Category:           categories,
-		NatureOfBusinessID: item.NatureOfBusinessID,
 		DateOfEffect:       item.DateOfEffect.Format(time.DateOnly),
-		ApplicationID:      item.ApplicationID,
 		Status:             string(item.Status),
 		CommencementDate:   item.CommencementDate.Format(time.DateOnly),
-		CreatedAt:          item.CreatedAt.Format(time.DateOnly),
-		UpdatedAt:          item.UpdatedAt.Format(time.DateOnly),
 		Type:               string(item.Type),
 	}, nil
 }
