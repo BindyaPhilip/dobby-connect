@@ -299,7 +299,7 @@ const listRegistry = `-- name: ListRegistry :many
 SELECT r.id, r.type, r.user_id, r.id_number, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.secondary_regulator_id, r.is_banking, r.village_id, r.street_address, r.category, r.nature_of_business_id, r.date_of_effect, r.nationality_id, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at,
        a.tracking_number AS tracking_number,
        CASE
-           WHEN r.status = 'DE_REGISTERED'                        THEN 'Deregistered'
+           WHEN r.status = 'DE_REGISTERED'                        THEN 'InActive'
            WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE THEN 'Active'
            WHEN c.id IS NOT NULL                                   THEN 'Expired'
            ELSE 'None'
@@ -347,7 +347,7 @@ ORDER BY
     CASE WHEN $7 = 'status'             AND $8 != 'desc' THEN r.status::text END ASC NULLS LAST,
     CASE WHEN $7 = 'certificateStatus'  AND $8 != 'desc' THEN
         CASE
-            WHEN r.status = 'DE_REGISTERED'                         THEN 'Deregistered'
+            WHEN r.status = 'DE_REGISTERED'                         THEN 'InActive'
             WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE  THEN 'Active'
             WHEN c.id IS NOT NULL                                    THEN 'Expired'
             ELSE 'None'
@@ -361,7 +361,7 @@ ORDER BY
     CASE WHEN $7 = 'status'             AND $8 = 'desc' THEN r.status::text END DESC NULLS LAST,
     CASE WHEN $7 = 'certificateStatus'  AND $8 = 'desc' THEN
         CASE
-            WHEN r.status = 'DE_REGISTERED'                         THEN 'Deregistered'
+            WHEN r.status = 'DE_REGISTERED'                         THEN 'InActive'
             WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE  THEN 'Active'
             WHEN c.id IS NOT NULL                                    THEN 'Expired'
             ELSE 'None'
