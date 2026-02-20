@@ -1580,10 +1580,8 @@ func (s service) DeleteServiceCost(ctx context.Context, request httpRequests.Pag
 }
 
 func (s service) GetBillableServices(ctx context.Context, request BillableServiceFilter) ([]BillableServiceResponse, pkgErrors.Error) {
-	data, err := s.db.ListBillableServices(ctx, db.ListBillableServicesParams{
-		HasApplicationType: request.ApplicationType != "",
-		ApplicationType:    db.ApplicationType(request.ApplicationType),
-	})
+
+	data, err := s.db.ListBillableServices(ctx)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return []BillableServiceResponse{}, nil

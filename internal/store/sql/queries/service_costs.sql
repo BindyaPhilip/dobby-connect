@@ -46,8 +46,8 @@ SELECT bs.id,
        sc.is_surcharge
 FROM billable_services bs
          JOIN service_costs sc ON bs.service_cost_id = sc.id
-WHERE (NOT COALESCE(@has_application_type::boolean, false)
-    OR bs.application_type = @application_type)
+-- WHERE (NOT COALESCE(@has_application_type::boolean, false)
+--     OR bs.application_type = @application_type)
 ORDER BY bs.created_at DESC;
 
 -- name: GetBillableServiceById :one
