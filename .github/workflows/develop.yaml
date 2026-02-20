@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 jobs:
   api-build:
-    uses: govnet-africa/devops/.github/workflows/go-build.yaml@v4
+    uses: govnet-africa/devops/.github/workflows/go-build-migrate.yaml@v4
     with:
       service: api
       go-file: './cmd'
