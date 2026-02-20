@@ -89,15 +89,8 @@ SELECT bs.id,
        sc.is_surcharge
 FROM billable_services bs
          JOIN service_costs sc ON bs.service_cost_id = sc.id
-WHERE (NOT COALESCE($1::boolean, false)
-    OR bs.application_type = $2)
 ORDER BY bs.created_at DESC
 `
-
-type ListBillableServicesParams struct {
-	HasApplicationType bool            `json:"hasApplicationType"`
-	ApplicationType    ApplicationType `json:"applicationType"`
-}
 
 type ListBillableServicesRow struct {
 	ID              uuid.UUID       `json:"id"`
@@ -112,8 +105,11 @@ type ListBillableServicesRow struct {
 	IsSurcharge     bool            `json:"isSurcharge"`
 }
 
-func (q *Queries) ListBillableServices(ctx context.Context, arg ListBillableServicesParams) ([]ListBillableServicesRow, error) {
-	rows, err := q.db.Query(ctx, listBillableServices, arg.HasApplicationType, arg.ApplicationType)
+// WHERE (NOT COALESCE(@has_application_type::boolean, false)
+//
+//	OR bs.application_type = @application_type)
+func (q *Queries) ListBillableServices(ctx context.Context) ([]ListBillableServicesRow, error) {
+	rows, err := q.db.Query(ctx, listBillableServices)
 	if err != nil {
 		return nil, err
 	}
