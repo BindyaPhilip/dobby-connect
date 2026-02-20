@@ -89,9 +89,12 @@ INSERT INTO application_task_queue (application_id,
                                     approval_level,
                                     to_user_id,
                                     from_user_id,
-                                    status, updated_at, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, now(), now())
-RETURNING id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level
+                                    status,
+                                    is_manual,
+                                    updated_at,
+                                    created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, now(), now())
+RETURNING id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level, is_manual
 `
 
 type CreateApplicationTaskQueueParams struct {
@@ -101,6 +104,7 @@ type CreateApplicationTaskQueueParams struct {
 	ToUserID      uuid.NullUUID              `json:"toUserId"`
 	FromUserID    uuid.NullUUID              `json:"fromUserId"`
 	Status        ApplicationTaskQueueStatus `json:"status"`
+	IsManual      bool                       `json:"isManual"`
 }
 
 func (q *Queries) CreateApplicationTaskQueue(ctx context.Context, arg CreateApplicationTaskQueueParams) (ApplicationTaskQueue, error) {
@@ -111,6 +115,7 @@ func (q *Queries) CreateApplicationTaskQueue(ctx context.Context, arg CreateAppl
 		arg.ToUserID,
 		arg.FromUserID,
 		arg.Status,
+		arg.IsManual,
 	)
 	var i ApplicationTaskQueue
 	err := row.Scan(
@@ -123,6 +128,7 @@ func (q *Queries) CreateApplicationTaskQueue(ctx context.Context, arg CreateAppl
 		&i.UpdatedAt,
 		&i.ToUserID,
 		&i.ApprovalLevel,
+		&i.IsManual,
 	)
 	return i, err
 }
@@ -144,7 +150,7 @@ func (q *Queries) ExistsApplicationTaskQueueByTaskID(ctx context.Context, arg Ex
 }
 
 const findApplicationTaskQueueByID = `-- name: FindApplicationTaskQueueByID :one
-SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level
+SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level, is_manual
 FROM application_task_queue
 WHERE id = $1
 `
@@ -162,19 +168,20 @@ func (q *Queries) FindApplicationTaskQueueByID(ctx context.Context, id uuid.UUID
 		&i.UpdatedAt,
 		&i.ToUserID,
 		&i.ApprovalLevel,
+		&i.IsManual,
 	)
 	return i, err
 }
 
 const findApplicationTaskQueueByUserTypeAndStatus = `-- name: FindApplicationTaskQueueByUserTypeAndStatus :one
-SELECT atq.id, atq.application_id, atq.from_user_id, atq.type, atq.status, atq.created_at, atq.updated_at, atq.to_user_id, atq.approval_level
+SELECT atq.id, atq.application_id, atq.from_user_id, atq.type, atq.status, atq.created_at, atq.updated_at, atq.to_user_id, atq.approval_level, atq.is_manual
 FROM application_task_queue atq
          JOIN applications a ON atq.application_id = a.id
 WHERE atq.to_user_id = $1
   AND atq.status = $2
   AND atq.type = $3
   AND a.type = $4
-ORDER BY atq.created_at
+ORDER BY atq.is_manual DESC, atq.created_at ASC
 `
 
 type FindApplicationTaskQueueByUserTypeAndStatusParams struct {
@@ -202,12 +209,13 @@ func (q *Queries) FindApplicationTaskQueueByUserTypeAndStatus(ctx context.Contex
 		&i.UpdatedAt,
 		&i.ToUserID,
 		&i.ApprovalLevel,
+		&i.IsManual,
 	)
 	return i, err
 }
 
 const findQueriedTasksForApplication = `-- name: FindQueriedTasksForApplication :many
-SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level
+SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level, is_manual
 FROM application_task_queue
 WHERE status = 'QUERIED'
   AND application_id = $1
@@ -238,6 +246,7 @@ func (q *Queries) FindQueriedTasksForApplication(ctx context.Context, arg FindQu
 			&i.UpdatedAt,
 			&i.ToUserID,
 			&i.ApprovalLevel,
+			&i.IsManual,
 		); err != nil {
 			return nil, err
 		}
@@ -250,7 +259,7 @@ func (q *Queries) FindQueriedTasksForApplication(ctx context.Context, arg FindQu
 }
 
 const getUserAssignedApplicationById = `-- name: GetUserAssignedApplicationById :one
-SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level
+SELECT id, application_id, from_user_id, type, status, created_at, updated_at, to_user_id, approval_level, is_manual
 FROM application_task_queue
 WHERE application_id = $1
   AND type = $2
@@ -279,12 +288,13 @@ func (q *Queries) GetUserAssignedApplicationById(ctx context.Context, arg GetUse
 		&i.UpdatedAt,
 		&i.ToUserID,
 		&i.ApprovalLevel,
+		&i.IsManual,
 	)
 	return i, err
 }
 
 const listApplicationTaskQueueByTrackingNumber = `-- name: ListApplicationTaskQueueByTrackingNumber :many
-SELECT atq.id, atq.application_id, atq.from_user_id, atq.type, atq.status, atq.created_at, atq.updated_at, atq.to_user_id, atq.approval_level
+SELECT atq.id, atq.application_id, atq.from_user_id, atq.type, atq.status, atq.created_at, atq.updated_at, atq.to_user_id, atq.approval_level, atq.is_manual
 FROM application_task_queue atq
          JOIN applications a ON atq.application_id = a.id
 WHERE a.tracking_number = $1
@@ -309,6 +319,7 @@ func (q *Queries) ListApplicationTaskQueueByTrackingNumber(ctx context.Context, 
 			&i.UpdatedAt,
 			&i.ToUserID,
 			&i.ApprovalLevel,
+			&i.IsManual,
 		); err != nil {
 			return nil, err
 		}
@@ -321,7 +332,7 @@ func (q *Queries) ListApplicationTaskQueueByTrackingNumber(ctx context.Context, 
 }
 
 const listTasks = `-- name: ListTasks :many
-SELECT atq.id, atq.application_id, atq.from_user_id, atq.type, atq.status, atq.created_at, atq.updated_at, atq.to_user_id, atq.approval_level,
+SELECT atq.id, atq.application_id, atq.from_user_id, atq.type, atq.status, atq.created_at, atq.updated_at, atq.to_user_id, atq.approval_level, atq.is_manual,
        a.status as application_status,
        tc.name as to_user,
        fc.name as from_user,
@@ -374,6 +385,7 @@ type ListTasksRow struct {
 	UpdatedAt         time.Time                  `json:"updatedAt"`
 	ToUserID          uuid.NullUUID              `json:"toUserId"`
 	ApprovalLevel     int64                      `json:"approvalLevel"`
+	IsManual          bool                       `json:"isManual"`
 	ApplicationStatus string                     `json:"applicationStatus"`
 	ToUser            string                     `json:"toUser"`
 	FromUser          sql.NullString             `json:"fromUser"`
@@ -410,6 +422,7 @@ func (q *Queries) ListTasks(ctx context.Context, arg ListTasksParams) ([]ListTas
 			&i.UpdatedAt,
 			&i.ToUserID,
 			&i.ApprovalLevel,
+			&i.IsManual,
 			&i.ApplicationStatus,
 			&i.ToUser,
 			&i.FromUser,

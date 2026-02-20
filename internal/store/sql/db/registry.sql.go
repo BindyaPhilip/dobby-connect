@@ -330,23 +330,65 @@ WHERE (
   AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $3::timestamp)
   AND ($4::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $4::timestamp)
 ORDER BY
-    CASE
-        WHEN r.status = 'DE_REGISTERED'                        THEN 3
-        WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE THEN 1
-        WHEN c.id IS NOT NULL                                   THEN 2
-        ELSE 3
-    END,
+    -- Default certificate-status priority sort when no explicit column requested
+    CASE WHEN $7::text = '' THEN
+        CASE
+            WHEN r.status = 'DE_REGISTERED'                         THEN 3
+            WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE  THEN 1
+            WHEN c.id IS NOT NULL                                    THEN 2
+            ELSE 3
+        END
+    END ASC NULLS LAST,
+    -- Text columns ASC
+    CASE WHEN $7 = 'name'               AND $8 != 'desc' THEN r.name END ASC NULLS LAST,
+    CASE WHEN $7 = 'registrationNumber' AND $8 != 'desc' THEN r.registration_number END ASC NULLS LAST,
+    CASE WHEN $7 = 'email'              AND $8 != 'desc' THEN r.email END ASC NULLS LAST,
+    CASE WHEN $7 = 'phone'              AND $8 != 'desc' THEN r.phone END ASC NULLS LAST,
+    CASE WHEN $7 = 'status'             AND $8 != 'desc' THEN r.status::text END ASC NULLS LAST,
+    CASE WHEN $7 = 'certificateStatus'  AND $8 != 'desc' THEN
+        CASE
+            WHEN r.status = 'DE_REGISTERED'                         THEN 'Deregistered'
+            WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE  THEN 'Active'
+            WHEN c.id IS NOT NULL                                    THEN 'Expired'
+            ELSE 'None'
+        END
+    END ASC NULLS LAST,
+    -- Text columns DESC
+    CASE WHEN $7 = 'name'               AND $8 = 'desc' THEN r.name END DESC NULLS LAST,
+    CASE WHEN $7 = 'registrationNumber' AND $8 = 'desc' THEN r.registration_number END DESC NULLS LAST,
+    CASE WHEN $7 = 'email'              AND $8 = 'desc' THEN r.email END DESC NULLS LAST,
+    CASE WHEN $7 = 'phone'              AND $8 = 'desc' THEN r.phone END DESC NULLS LAST,
+    CASE WHEN $7 = 'status'             AND $8 = 'desc' THEN r.status::text END DESC NULLS LAST,
+    CASE WHEN $7 = 'certificateStatus'  AND $8 = 'desc' THEN
+        CASE
+            WHEN r.status = 'DE_REGISTERED'                         THEN 'Deregistered'
+            WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE  THEN 'Active'
+            WHEN c.id IS NOT NULL                                    THEN 'Expired'
+            ELSE 'None'
+        END
+    END DESC NULLS LAST,
+    -- Timestamp columns ASC
+    CASE WHEN $7 = 'dateOfEffect'     AND $8 != 'desc' THEN r.date_of_effect END ASC NULLS LAST,
+    CASE WHEN $7 = 'commencementDate' AND $8 != 'desc' THEN r.commencement_date END ASC NULLS LAST,
+    CASE WHEN $7 = 'createdAt'        AND $8 != 'desc' THEN r.created_at END ASC NULLS LAST,
+    -- Timestamp columns DESC
+    CASE WHEN $7 = 'dateOfEffect'     AND $8 = 'desc' THEN r.date_of_effect END DESC NULLS LAST,
+    CASE WHEN $7 = 'commencementDate' AND $8 = 'desc' THEN r.commencement_date END DESC NULLS LAST,
+    CASE WHEN $7 = 'createdAt'        AND $8 = 'desc' THEN r.created_at END DESC NULLS LAST,
+    -- Fallback
     r.created_at DESC
 LIMIT $5::int OFFSET $6::int
 `
 
 type ListRegistryParams struct {
-	Column1 string    `json:"column1"`
-	Column2 string    `json:"column2"`
-	Column3 time.Time `json:"column3"`
-	Column4 time.Time `json:"column4"`
-	Column5 int32     `json:"column5"`
-	Column6 int32     `json:"column6"`
+	Column1    string      `json:"column1"`
+	Column2    string      `json:"column2"`
+	Column3    time.Time   `json:"column3"`
+	Column4    time.Time   `json:"column4"`
+	Column5    int32       `json:"column5"`
+	Column6    int32       `json:"column6"`
+	SortColumn string      `json:"sortColumn"`
+	SortOrder  interface{} `json:"sortOrder"`
 }
 
 type ListRegistryRow struct {
@@ -385,6 +427,8 @@ func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]L
 		arg.Column4,
 		arg.Column5,
 		arg.Column6,
+		arg.SortColumn,
+		arg.SortOrder,
 	)
 	if err != nil {
 		return nil, err

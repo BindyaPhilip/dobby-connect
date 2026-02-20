@@ -4,8 +4,11 @@ INSERT INTO application_task_queue (application_id,
                                     approval_level,
                                     to_user_id,
                                     from_user_id,
-                                    status, updated_at, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, now(), now())
+                                    status,
+                                    is_manual,
+                                    updated_at,
+                                    created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, now(), now())
 RETURNING *;
 
 -- name: FindApplicationTaskQueueByUserTypeAndStatus :one
@@ -16,7 +19,7 @@ WHERE atq.to_user_id = $1
   AND atq.status = $2
   AND atq.type = $3
   AND a.type = $4
-ORDER BY atq.created_at;
+ORDER BY atq.is_manual DESC, atq.created_at ASC;
 
 -- name: FindApplicationTaskQueueByID :one
 SELECT *

@@ -76,12 +76,52 @@ WHERE (
   AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $3::timestamp)
   AND ($4::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $4::timestamp)
 ORDER BY
-    CASE
-        WHEN r.status = 'DE_REGISTERED'                        THEN 3
-        WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE THEN 1
-        WHEN c.id IS NOT NULL                                   THEN 2
-        ELSE 3
-    END,
+    -- Default certificate-status priority sort when no explicit column requested
+    CASE WHEN @sort_column::text = '' THEN
+        CASE
+            WHEN r.status = 'DE_REGISTERED'                         THEN 3
+            WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE  THEN 1
+            WHEN c.id IS NOT NULL                                    THEN 2
+            ELSE 3
+        END
+    END ASC NULLS LAST,
+    -- Text columns ASC
+    CASE WHEN @sort_column = 'name'               AND @sort_order != 'desc' THEN r.name END ASC NULLS LAST,
+    CASE WHEN @sort_column = 'registrationNumber' AND @sort_order != 'desc' THEN r.registration_number END ASC NULLS LAST,
+    CASE WHEN @sort_column = 'email'              AND @sort_order != 'desc' THEN r.email END ASC NULLS LAST,
+    CASE WHEN @sort_column = 'phone'              AND @sort_order != 'desc' THEN r.phone END ASC NULLS LAST,
+    CASE WHEN @sort_column = 'status'             AND @sort_order != 'desc' THEN r.status::text END ASC NULLS LAST,
+    CASE WHEN @sort_column = 'certificateStatus'  AND @sort_order != 'desc' THEN
+        CASE
+            WHEN r.status = 'DE_REGISTERED'                         THEN 'Deregistered'
+            WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE  THEN 'Active'
+            WHEN c.id IS NOT NULL                                    THEN 'Expired'
+            ELSE 'None'
+        END
+    END ASC NULLS LAST,
+    -- Text columns DESC
+    CASE WHEN @sort_column = 'name'               AND @sort_order = 'desc' THEN r.name END DESC NULLS LAST,
+    CASE WHEN @sort_column = 'registrationNumber' AND @sort_order = 'desc' THEN r.registration_number END DESC NULLS LAST,
+    CASE WHEN @sort_column = 'email'              AND @sort_order = 'desc' THEN r.email END DESC NULLS LAST,
+    CASE WHEN @sort_column = 'phone'              AND @sort_order = 'desc' THEN r.phone END DESC NULLS LAST,
+    CASE WHEN @sort_column = 'status'             AND @sort_order = 'desc' THEN r.status::text END DESC NULLS LAST,
+    CASE WHEN @sort_column = 'certificateStatus'  AND @sort_order = 'desc' THEN
+        CASE
+            WHEN r.status = 'DE_REGISTERED'                         THEN 'Deregistered'
+            WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE  THEN 'Active'
+            WHEN c.id IS NOT NULL                                    THEN 'Expired'
+            ELSE 'None'
+        END
+    END DESC NULLS LAST,
+    -- Timestamp columns ASC
+    CASE WHEN @sort_column = 'dateOfEffect'     AND @sort_order != 'desc' THEN r.date_of_effect END ASC NULLS LAST,
+    CASE WHEN @sort_column = 'commencementDate' AND @sort_order != 'desc' THEN r.commencement_date END ASC NULLS LAST,
+    CASE WHEN @sort_column = 'createdAt'        AND @sort_order != 'desc' THEN r.created_at END ASC NULLS LAST,
+    -- Timestamp columns DESC
+    CASE WHEN @sort_column = 'dateOfEffect'     AND @sort_order = 'desc' THEN r.date_of_effect END DESC NULLS LAST,
+    CASE WHEN @sort_column = 'commencementDate' AND @sort_order = 'desc' THEN r.commencement_date END DESC NULLS LAST,
+    CASE WHEN @sort_column = 'createdAt'        AND @sort_order = 'desc' THEN r.created_at END DESC NULLS LAST,
+    -- Fallback
     r.created_at DESC
 LIMIT $5::int OFFSET $6::int;
 

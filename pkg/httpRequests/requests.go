@@ -16,6 +16,8 @@ type PagedRequest struct {
 	CategoryId      string      `json:"categoryId"`
 	UserId          string      `json:"userId"`
 	ApplicationID   string      `json:"applicationID"`
+	SortColumn      string      `json:"sortColumn"`
+	SortOrder       string      `json:"sortOrder"`
 }
 
 type Pagination struct {
