@@ -404,7 +404,7 @@ func (w *RegistrationApprovalWorker) Work(ctx context.Context, job *river.Job[Re
 	}
 	categories := make([]string, len(dbCategories))
 	for i, cat := range dbCategories {
-		categories[i] = strings.ToTitle(strings.Replace(cat, "_", " ", 2))
+		categories[i] = utils.ToTitle(strings.ReplaceAll(cat, "_", " "))
 	}
 
 	startDate := cert.IssueDate
@@ -425,7 +425,7 @@ func (w *RegistrationApprovalWorker) Work(ctx context.Context, job *river.Job[Re
 			"registrationType":   strings.Join(categories, " / "),
 			"signatoryTitle":     "National Personal Data Protection Director",
 			"signatoryName":      a.SignatoryName,
-			"validityPeriod":     fmt.Sprintf("Valid until %s", expiryDate.Format(time.RFC1123Z)),
+			"validityPeriod":     fmt.Sprintf("%s days", int(expiryDate.Sub(startDate)/(24*time.Hour))),
 		},
 		"description": fmt.Sprintf("Data Protection and Privacy Act Certificate for %s", registration.Name),
 		"folderName":  fmt.Sprintf("PDPO-%s-%d", startDate.Month().String(), startDate.Year()),
@@ -597,7 +597,12 @@ func (w *DocumentCertificationApprovalWorker) Work(ctx context.Context, job *riv
 		return fmt.Errorf("doc cert worker: get certification: %w", err)
 	}
 
-	var fileNames []string
+	type fileToStamp struct {
+		Key      string // S3 key or storage identifier of the original file
+		FileName string // human-readable or original filename (if needed)
+	}
+
+	var fileNames []fileToStamp
 
 	if certification.CertificationType == db.CertificationTypeCERTIFICATEOFREGISTRATION {
 		certificate, err := w.db.GetActiveCertificateByRegistryID(ctx, certification.RegistryID)
@@ -607,7 +612,10 @@ func (w *DocumentCertificationApprovalWorker) Work(ctx context.Context, job *riv
 		if !certificate.Filename.Valid {
 			return fmt.Errorf("doc cert worker: certificate has no file to certify")
 		}
-		fileNames = append(fileNames, certificate.Filename.String)
+		fileNames = append(fileNames, fileToStamp{
+			Key:      "certificate",
+			FileName: certificate.Filename.String,
+		})
 	} else {
 		sections, _ := utils.JSONBToStringSlice(certification.Sections)
 		registry, err := w.db.GetRegistryEntityById(ctx, certification.RegistryID)
@@ -649,7 +657,10 @@ func (w *DocumentCertificationApprovalWorker) Work(ctx context.Context, job *riv
 				return fmt.Errorf("doc cert worker: generate section %s: %w", sec, err)
 			}
 			if secFileName != "" {
-				fileNames = append(fileNames, secFileName)
+				fileNames = append(fileNames, fileToStamp{
+					Key:      sec,
+					FileName: secFileName,
+				})
 			}
 		}
 	}
@@ -658,13 +669,13 @@ func (w *DocumentCertificationApprovalWorker) Work(ctx context.Context, job *riv
 	appFiles := make([]db.CreateAttachmentsBatchParams, len(fileNames))
 	for i, toStamp := range fileNames {
 		stampedFile, err := w.docfyService.SignDocument(ctx, external.SignDocumentRequest{
-			FileKey:      toStamp,
+			FileKey:      toStamp.FileName,
 			ResponseType: "json",
 			PropertyItems: []external.PropertyItem{
 				{
 					Type:        "sign",
 					PropertyKey: stamp.Value,
-					Position:    "TopLeft",
+					Position:    "BottomCenter",
 					Size:        5,
 				},
 			},
@@ -675,6 +686,7 @@ func (w *DocumentCertificationApprovalWorker) Work(ctx context.Context, job *riv
 		appFiles[i] = db.CreateAttachmentsBatchParams{
 			ApplicationID: a.ApplicationID,
 			FileName:      stampedFile,
+			Key:           toStamp.Key,
 			MimeType:      "pdf",
 		}
 		stampedFiles[i] = fmt.Sprintf("%s/%s", w.config.Storage.Bucket, stampedFile)
