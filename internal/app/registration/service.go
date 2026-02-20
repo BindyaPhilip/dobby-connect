@@ -1021,29 +1021,85 @@ func (s service) SaveRegistrationChanges(ctx context.Context, qtx *db.Queries, r
 				OldValue: oldCountryName,
 				NewValue: countryName,
 			})})
-	}
-
-	if !compareNullUUID(oldRegistration.VillageID, registration.VillageID) {
-		oldVillageName := ""
-		if oldRegistration.VillageID.Valid {
-			oldVillage, _ := qtx.GetAdminUnitByID(ctx, oldRegistration.VillageID.UUID)
-			oldVillageName = oldVillage.Name
-		}
-		villageName := ""
-		if registration.VillageID.Valid {
-			village, _ := qtx.GetAdminUnitByID(ctx, registration.VillageID.UUID)
-			villageName = village.Name
-		}
 
 		changes = append(changes, db.CreateChangesMadeBatchParams{
 			RegistryID:    registryId,
 			ApplicationID: registration.ApplicationID,
 			Section:       "INTRODUCTION",
-			FieldName:     "Village",
+			FieldName:     "Address",
 			Changes: s.changeMadeToJson(utils.ChangeMade{
-				OldValue: oldVillageName,
-				NewValue: villageName,
+				OldValue: utils.SQLNullStringToString(oldRegistration.Address),
+				NewValue: utils.SQLNullStringToString(registration.Address),
 			})})
+	}
+
+	if !compareNullUUID(oldRegistration.VillageID, registration.VillageID) {
+		// Default/fallback values when address cannot be loaded or was never set
+		const fallback = ""
+
+		oldAddr := addresses.AddressResponse{
+			Village:   fallback,
+			Parish:    fallback,
+			SubCounty: fallback,
+			County:    fallback,
+			District:  fallback,
+		}
+		newAddr := addresses.AddressResponse{
+			Village:   fallback,
+			Parish:    fallback,
+			SubCounty: fallback,
+			County:    fallback,
+			District:  fallback,
+		}
+
+		// Load old address (if previously set)
+		if oldRegistration.VillageID.Valid {
+			addr, err := s.addressService.GetAddressFromVillageID(
+				ctx, qtx, oldRegistration.VillageID.UUID,
+			)
+			if err != nil {
+				// You decide: log + fallback, or return error
+				// For audit trail → fallback + log is usually better
+				// log.Printf("failed to load old village address %s: %v", oldRegistration.VillageID.UUID, err)
+			} else {
+				oldAddr = addr
+			}
+		}
+
+		// Load new address (if now set)
+		if registration.VillageID.Valid {
+			addr, err := s.addressService.GetAddressFromVillageID(
+				ctx, qtx, registration.VillageID.UUID,
+			)
+			if err != nil {
+				// log.Printf("failed to load new village address %s: %v", registration.VillageID.UUID, err)
+			} else {
+				newAddr = addr
+			}
+		}
+
+		// Helper to record a change only if values differ
+		recordIfChanged := func(fieldName, oldVal, newVal string) {
+			if oldVal != newVal && (oldVal != fallback || newVal != fallback) {
+				changes = append(changes, db.CreateChangesMadeBatchParams{
+					RegistryID:    registryId,
+					ApplicationID: registration.ApplicationID,
+					Section:       "INTRODUCTION",
+					FieldName:     fieldName,
+					Changes: s.changeMadeToJson(utils.ChangeMade{
+						OldValue: oldVal,
+						NewValue: newVal,
+					}),
+				})
+			}
+		}
+
+		// Record changes — only for fields that actually changed
+		recordIfChanged("District", oldAddr.District, newAddr.District)
+		recordIfChanged("County", oldAddr.County, newAddr.County)
+		recordIfChanged("SubCounty", oldAddr.SubCounty, newAddr.SubCounty)
+		recordIfChanged("Parish", oldAddr.Parish, newAddr.Parish)
+		recordIfChanged("Village", oldAddr.Village, newAddr.Village)
 	}
 	if oldRegistration.StreetAddress != registration.StreetAddress {
 		changes = append(changes, db.CreateChangesMadeBatchParams{
