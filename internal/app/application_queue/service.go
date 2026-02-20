@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -28,6 +27,7 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 
 	"github.com/pkg/errors"
+	"github.com/riverqueue/river"
 )
 
 const (
@@ -54,13 +54,14 @@ type ApplicationQueueServiceImpl interface {
 	ReAssignApplication(ctx context.Context, request ReAssignmentRequest) (*TaskResponse, pkgError.Error)
 }
 
-func NewApplicationQueueServiceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient, addressService addresses.AddressServiceImpl) ApplicationQueueServiceImpl {
+func NewApplicationQueueServiceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient, addressService addresses.AddressServiceImpl, jobClient jobEnqueuer) ApplicationQueueServiceImpl {
 	return &service{
 		db:                 db,
 		config:             config,
 		docfyService:       docfyService,
 		notificationClient: notificationClient,
 		addressService:     addressService,
+		jobClient:          jobClient,
 	}
 }
 
@@ -70,6 +71,7 @@ type service struct {
 	docfyService       external.DocfyService
 	notificationClient external.NotificationClient
 	addressService     addresses.AddressServiceImpl
+	jobClient          jobEnqueuer
 }
 
 func (s service) GetTasks(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
@@ -647,35 +649,52 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 				return "", resultErr
 			}
 		}
+
+		var pendingJobs []river.InsertManyParams
 		if app.Type == db.ApplicationTypeCOMPLIANCE {
-			resultErr = s.approveCompliance(ctx, qtx, user, app, request)
+			resultErr, pendingJobs = s.approveCompliance(ctx, qtx, user, app, request)
 		} else if app.Type == db.ApplicationTypeCOMPLAINT {
-			resultErr = s.approveComplaint(ctx, qtx, user, app, request)
+			resultErr, pendingJobs = s.approveComplaint(ctx, qtx, user, app, request)
 		} else if app.Type == db.ApplicationTypeBREACH {
-			resultErr = s.approveBreach(ctx, qtx, user, app, request)
+			resultErr, pendingJobs = s.approveBreach(ctx, qtx, user, app, request)
 		} else if app.Type == db.ApplicationTypeREGISTRATION ||
 			app.Type == db.ApplicationTypeRENEWAL ||
 			app.Type == db.ApplicationTypeCHANGEOFPARTICULARS {
-			resultErr = s.approveRegistration(ctx, qtx, user, app, request)
+			resultErr, pendingJobs = s.approveRegistration(ctx, qtx, user, app, request)
 		} else if app.Type == db.ApplicationTypeREMEDIALACTIONPLAN {
-			resultErr = s.approveRemedialActionPlan(ctx, qtx, app, request)
+			resultErr, pendingJobs = s.approveRemedialActionPlan(ctx, qtx, app, request)
 		} else if app.Type == db.ApplicationTypeDEREGISTRATION {
-			resultErr = s.approveDeRegistration(ctx, qtx, app, request)
+			resultErr, pendingJobs = s.approveDeRegistration(ctx, qtx, app, request)
 		} else if app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT {
-			resultErr = s.approveDpia(ctx, qtx, user, app, request)
+			resultErr, pendingJobs = s.approveDpia(ctx, qtx, user, app, request)
 		} else if app.Type == db.ApplicationTypeDOCUMENTCERTIFICATION {
-			resultErr = s.approveDocumentCertification(ctx, qtx, user, app, request)
+			resultErr, pendingJobs = s.approveDocumentCertification(ctx, qtx, user, app, request)
 		} else if app.Type == db.ApplicationTypeADEQUACYASSESSMENT {
-			resultErr = s.approveAdequacyAssessment(ctx, qtx, user, app, request)
+			resultErr, pendingJobs = s.approveAdequacyAssessment(ctx, qtx, user, app, request)
 		} else if app.Type == db.ApplicationTypeAUDITS {
-			resultErr = s.approveAudit(ctx, qtx, user, app, request)
+			resultErr, pendingJobs = s.approveAudit(ctx, qtx, user, app, request)
 		} else {
 			resultErr = pkgError.ValidationError[ApprovalRequest](fmt.Errorf("unknown application type %s", app.Type), request)
 		}
 		if resultErr != nil {
 			return "", resultErr
 		}
+
+		err = tx.Commit(ctx)
+		if err != nil {
+			resultErr = pkgError.SQLError[any](err, request)
+			return "", resultErr
+		}
+
+		if len(pendingJobs) > 0 && s.jobClient != nil {
+			if _, insertErr := s.jobClient.InsertMany(ctx, pendingJobs); insertErr != nil {
+				fmt.Printf("Warning: failed to enqueue async jobs for %s: %v\n", app.TrackingNumber, insertErr)
+			}
+		}
+
+		return app.TrackingNumber, nil
 	}
+
 	err = tx.Commit(ctx)
 	if err != nil {
 		resultErr = pkgError.SQLError[any](err, request)
@@ -862,24 +881,26 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		return "", resultErr
 	}
 
-	err = s.notificationClient.Send(ctx, external.NotificationPayload{
-		Template: notificationTemplate,
-		Recipients: []external.Recipient{{
-			Email: email,
-			Phone: utils.FormatUgandanNumber(phone),
-		}},
-		Data: map[string]any{
-			"trackingNo": app.TrackingNumber,
-		},
-	})
-	if err != nil {
-		resultErr = pkgError.ValidationError[any](err, "Failed to send notification")
-		return "", resultErr
-	}
 	if err = tx.Commit(ctx); err != nil {
 		resultErr = pkgError.SQLError[any](fmt.Errorf("failed to commit transaction: %w", err), request)
 		return "", resultErr
 	}
+
+	if s.jobClient != nil {
+		if _, insertErr := s.jobClient.InsertMany(ctx, []river.InsertManyParams{{
+			Args: NotificationOnlyArgs{
+				Template: notificationTemplate,
+				Email:    email,
+				Phone:    utils.FormatUgandanNumber(phone),
+				Data: map[string]any{
+					"trackingNo": app.TrackingNumber,
+				},
+			},
+		}}); insertErr != nil {
+			fmt.Printf("Warning: failed to enqueue query notification for %s: %v\n", app.TrackingNumber, insertErr)
+		}
+	}
+
 	return app.TrackingNumber, nil
 }
 
@@ -960,65 +981,18 @@ func (s service) GetLatestQueryResponse(ctx context.Context, request httpRequest
 	}, nil
 }
 
-func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
+func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) (pkgError.Error, []river.InsertManyParams) {
 	if request.EscalateDpp {
-		return s.escalateToDpp(ctx, qtx, app, request)
+		return s.escalateToDpp(ctx, qtx, app, request), nil
 	}
-	signature, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
+	_, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)
+		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request), nil
 	}
 
-	breach, err := s.db.GetBreachByApplicationID(ctx, app.ID)
+	_, err = s.db.GetBreachByApplicationID(ctx, app.ID)
 	if err != nil {
-		return pkgError.SQLError[any](errors.New("breach not found"), request)
-	}
-
-	registry, err := s.db.GetRegistryEntityById(ctx, breach.RegistryID)
-	if err != nil {
-		return pkgError.SQLError[any](errors.New("registry not found"), request)
-	}
-	approvedAt := time.Now()
-
-	dbRecommendations, err := s.db.ListRecommendations(ctx, breach.ApplicationID)
-	if err != nil {
-		return pkgError.SQLError[any](err, request)
-	}
-	recommendations := make([]map[string]any, len(dbRecommendations))
-	for i, recommendation := range dbRecommendations {
-		recommendations[i] = map[string]any{
-			"Section":        recommendation.Section,
-			"Recommendation": recommendation.Recommendation,
-			"Position":       recommendation.Position,
-		}
-	}
-
-	fileName, err := s.docfyService.GenerateBinaryDocument(ctx,
-		"BREACH_INVESTIGATION_REPORT",
-		app.TrackingNumber,
-		map[string]any{
-			"ApprovedAt": approvedAt.Format(time.DateTime),
-			"ReportDate": approvedAt.Format(time.DateOnly),
-			"Organization": map[string]string{
-				"Name":               utils.SQLNullStringToString(breach.Name),
-				"Phone":              utils.SQLNullStringToString(breach.Phone),
-				"Email":              utils.SQLNullStringToString(breach.Email),
-				"Type":               registry.Name,
-				"RegulatorName":      registry.RegulatorName,
-				"SectorOfBusiness":   registry.Classification,
-				"RegistrationNumber": registry.RegistrationNumber,
-			},
-			"Description":     utils.SQLNullStringToString(breach.Name),
-			"Recommendations": recommendations,
-			"SignatorySignature": fmt.Sprintf(
-				"%s/storage/preview?fileName=%s",
-				s.config.App.Docfy.BaseUrl,
-				signature.FileName,
-			),
-		},
-	)
-	if err != nil {
-		return pkgError.ValidationError[any](err, request)
+		return pkgError.SQLError[any](errors.New("breach not found"), request), nil
 	}
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
@@ -1026,27 +1000,17 @@ func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.U
 		Status: utils.ApplicationStatusReviewed,
 	})
 	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
+		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request), nil
 	}
 
-	err = s.notificationClient.Send(ctx, external.NotificationPayload{
-		Template: external.TemplateBreachReviewed,
-		Recipients: []external.Recipient{{
-			Name:  utils.SQLNullStringToString(breach.Name),
-			Email: utils.SQLNullStringToString(breach.Email),
-			Phone: utils.FormatUgandanNumber(utils.SQLNullStringToString(breach.Phone)),
-		}},
-		Data: map[string]any{
-			"name": utils.SQLNullStringToString(breach.Name),
+	return nil, []river.InsertManyParams{{
+		Args: BreachApprovalArgs{
+			ApplicationID:  app.ID,
+			TrackingNumber: app.TrackingNumber,
+			UserID:         user.ID(),
+			SignatoryName:  user.FirstName,
 		},
-		Attachments: []string{
-			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),
-		},
-	})
-	if err != nil {
-		return pkgError.InternalError[any](err, request)
-	}
-	return nil
+	}}
 }
 
 func (s service) escalateToDpp(ctx context.Context, qtx *db.Queries, app db.Application, request ApprovalRequest) pkgError.Error {
@@ -1066,305 +1030,126 @@ func (s service) escalateToDpp(ctx context.Context, qtx *db.Queries, app db.Appl
 	}
 	return nil
 }
-func (s service) approveComplaint(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
+func (s service) approveComplaint(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) (pkgError.Error, []river.InsertManyParams) {
 	// Load signature
 	if request.EscalateDpp {
-		return s.escalateToDpp(ctx, qtx, app, request)
+		return s.escalateToDpp(ctx, qtx, app, request), nil
 	}
-	signature, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
+	_, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)
+		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request), nil
 	}
 
-	// Fetch complaint
-	complaint, err := qtx.GetComplaintByApplicationID(ctx, app.ID)
+	// Validate complaint exists
+	_, err = qtx.GetComplaintByApplicationID(ctx, app.ID)
 	if err != nil {
-		return pkgError.SQLError[any](errors.New("complaint not found"), request)
+		return pkgError.SQLError[any](errors.New("complaint not found"), request), nil
 	}
 
-	// Fetch person making complaint
-	person, err := qtx.GetPersonMakingComplaintByComplaintID(ctx, complaint.ID)
-	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("unable to load complainant details"), request)
-	}
-
-	var decision Decision
-	err = json.Unmarshal(complaint.Decision.Bytes, &decision)
-	resolvedIssues := make([]map[string]string, len(decision.ResolvedIssues))
-	for i, issue := range decision.ResolvedIssues {
-		resolvedIssues[i] = map[string]string{
-			"Title":                  issue.Title,
-			"ComplainantsSubmission": issue.ComplainantsSubmission,
-			"RespondentSubmission":   issue.RespondentSubmission,
-			"Determination":          issue.Determination,
-		}
-	}
-	approvalTime := time.Now()
-	fileName, err := s.docfyService.GenerateBinaryDocument(ctx,
-		"COMPLAINT_DECISION",
-		app.TrackingNumber,
-		map[string]any{
-			"Cover": map[string]string{
-				"Ref":            app.TrackingNumber,
-				"Date":           approvalTime.Format("2nd January 2006"),
-				"Recipient":      complaint.OrganizationName,
-				"AddressLine1":   utils.SQLNullStringToString(complaint.OrganizationAddress),
-				"AddressLine2":   utils.SQLNullStringToString(complaint.OrganizationAddress),
-				"Complainant":    fmt.Sprintf("%s %s", person.FirstName, person.LastName),
-				"Respondent":     complaint.OrganizationName,
-				"SignatoryName":  user.FirstName,
-				"SignatoryTitle": "National Director",
-				"CopyTo":         ComplaintCopyToList,
-			},
-			"Decision": map[string]any{
-				"ComplaintNumber":   app.TrackingNumber,
-				"Complainants":      []string{fmt.Sprintf("%s %s", person.FirstName, person.LastName)},
-				"ComplainantsCount": "one",
-				"Respondent":        complaint.OrganizationName,
-				"ComplaintDate":     complaint.CreatedAt.Format(time.DateOnly),
-				"BackgroundFacts":   decision.BackgroundFacts,
-				"Issues":            decision.Issues,
-				"ResolvedIssues":    resolvedIssues,
-				"Declarations":      decision.Declarations,
-				"Orders":            decision.Orders,
-				"AppealRights":      ComplaintAppealRights,
-				"DecisionDay":       approvalTime.Format("2"),
-				"DecisionMonth":     approvalTime.Format("January"),
-				"DecisionYear":      approvalTime.Format("2006"),
-			},
-			"SignatoryName":  user.FirstName,
-			"SignatoryTitle": "National Director",
-			"SignatorySignature": fmt.Sprintf(
-				"%s/storage/preview?fileName=%s",
-				s.config.App.Docfy.BaseUrl,
-				signature.FileName,
-			),
-		},
-	)
-
-	if err != nil {
-		return pkgError.ValidationError[any](err, request)
-	}
-
-	err = qtx.UpdateComplaintDecisionFileName(ctx, db.UpdateComplaintDecisionFileNameParams{
-		ID:               complaint.ID,
-		DecisionFilename: utils.StringToNullString(fileName),
-	})
-	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("failed to update complaint decision file"), request)
-	}
-
-	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("failed to update complaint decision"), request)
-	}
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     app.ID,
 		Status: utils.ApplicationStatusReviewed,
 	})
 	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
+		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request), nil
 	}
 
-	_ = s.notificationClient.Send(ctx, external.NotificationPayload{
-		Template: external.TemplateComplaintReviewed,
-		Recipients: []external.Recipient{{
-			Name:  fmt.Sprintf("%s %s", person.FirstName, person.LastName),
-			Email: person.EmailAddress,
-			Phone: utils.FormatUgandanNumber(person.PhoneNumber),
-		}},
-		Data: map[string]any{
-			"name": fmt.Sprintf("%s %s", person.FirstName, person.LastName),
+	return nil, []river.InsertManyParams{{
+		Args: ComplaintApprovalArgs{
+			ApplicationID:  app.ID,
+			TrackingNumber: app.TrackingNumber,
+			UserID:         user.ID(),
+			SignatoryName:  user.FirstName,
 		},
-		Attachments: []string{
-			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),
-		},
-	})
-
-	return nil
+	}}
 }
 
-func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
-	signature, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
+func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) (pkgError.Error, []river.InsertManyParams) {
+	_, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return pkgError.ValidationError[any](fmt.Errorf("no signature configured for you"), nil)
+			return pkgError.ValidationError[any](fmt.Errorf("no signature configured for you"), nil), nil
 		}
-		return pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil)
+		return pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil), nil
 	}
 
-	// Get compliance data
+	// Validate compliance exists
 	compliance, err := qtx.GetComplianceByTrackingNumber(ctx, app.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return pkgError.ValidationError[any](errors.New("compliance with tracking number not found"), app.TrackingNumber)
+			return pkgError.ValidationError[any](errors.New("compliance with tracking number not found"), app.TrackingNumber), nil
 		}
-		return pkgError.SQLError[any](err, request)
+		return pkgError.SQLError[any](err, request), nil
 	}
 
-	dbRecommendations, err := s.db.ListRecommendations(ctx, compliance.ApplicationID)
-	if err != nil {
-		return pkgError.SQLError[any](err, request)
-	}
-	recommendations := make([]map[string]any, len(dbRecommendations))
-	for i, recommendation := range dbRecommendations {
-		recommendations[i] = map[string]any{
-			"Section":        recommendation.Section,
-			"Recommendation": recommendation.Recommendation,
-			"Position":       recommendation.Position,
-		}
-	}
-	// Generate document
-	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "COMPLIANCE_REPORT", app.TrackingNumber, map[string]interface{}{
-		"Cover": map[string]interface{}{
-			"Address":     compliance.StreetAddress,
-			"CompanyName": compliance.Name,
-			"Date":        compliance.ApplicationCreatedAt.Format(time.DateOnly),
-			"Ref":         compliance.RegistrationNumber,
-		},
-		"FinancialYear":      compliance.ReportYear,
-		"OrganizationName":   compliance.Name,
-		"Sections":           recommendations,
-		"SignatoryName":      user.FirstName,
-		"SignatorySignature": fmt.Sprintf("%s/storage/preview?fileName=%s", s.config.App.Docfy.BaseUrl, signature.FileName),
-	})
-
-	if err != nil {
-		return pkgError.ValidationError[any](fmt.Errorf("failed to generate document: %w", err), request)
-	}
-
-	// Update compliance with generated file
-	_, err = qtx.UpdateComplianceFileName(ctx, db.UpdateComplianceFileNameParams{
-		ID:       compliance.ID,
-		Filename: utils.StringToNullString(fileName),
-	})
-	if err != nil {
-		return pkgError.SQLError[any](err, request)
-	}
-
-	// Final approval status update
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     compliance.ApplicationID,
 		Status: utils.ApplicationStatusReviewed,
 	})
 	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("unable to update application status: %w", err), request)
+		return pkgError.SQLError[any](fmt.Errorf("unable to update application status: %w", err), request), nil
 	}
 
-	err = s.notificationClient.Send(ctx, external.NotificationPayload{
-		Template: external.TemplateComplianceReviewed,
-		Recipients: []external.Recipient{{
-			Name:  compliance.Name,
-			Email: compliance.Email,
-			Phone: utils.FormatUgandanNumber(compliance.Phone),
-		}},
-		Data: map[string]any{
-			"name": compliance.Name,
+	return nil, []river.InsertManyParams{{
+		Args: ComplianceApprovalArgs{
+			ApplicationID:  app.ID,
+			TrackingNumber: app.TrackingNumber,
+			UserID:         user.ID(),
+			SignatoryName:  user.FirstName,
 		},
-		Attachments: []string{fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName)},
-	})
-	if err != nil {
-		return pkgError.InternalError[any](err, request)
-	}
-
-	return nil
+	}}
 }
 
-func (s service) approveDpia(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
-	signature, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
+func (s service) approveDpia(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) (pkgError.Error, []river.InsertManyParams) {
+	_, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return pkgError.ValidationError[any](fmt.Errorf("no signature configured for you"), nil)
+			return pkgError.ValidationError[any](fmt.Errorf("no signature configured for you"), nil), nil
 		}
-		return pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil)
+		return pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil), nil
 	}
 
 	dpia, err := qtx.GetDpiaFullByTrackingNumber(ctx, app.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return pkgError.ValidationError[any](errors.New("dpia with tracking number not found"), app.TrackingNumber)
+			return pkgError.ValidationError[any](errors.New("dpia with tracking number not found"), app.TrackingNumber), nil
 		}
-		return pkgError.SQLError[any](err, request)
+		return pkgError.SQLError[any](err, request), nil
 	}
 
-	dbRecommendations, err := s.db.ListRecommendations(ctx, dpia.ApplicationID)
-	if err != nil {
-		return pkgError.SQLError[any](err, request)
-	}
-	recommendations := make([]Recommendation, 0)
-	for _, recommendation := range dbRecommendations {
-		recommendations = append(recommendations, Recommendation{
-			ID:             recommendation.ID.String(),
-			Section:        recommendation.Section,
-			Recommendation: recommendation.Recommendation,
-			Position:       recommendation.Position,
-		})
-	}
-	sort.SliceStable(recommendations, func(i, j int) bool {
-		return recommendations[i].Position < recommendations[j].Position
-	})
-
-	// Generate document
-	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "DATA_PROTECTION_AND_IMPACT_ASSESSMENT_REPORT", app.TrackingNumber, map[string]interface{}{
-		"Cover": map[string]interface{}{
-			"Address":     dpia.StreetAddress,
-			"CompanyName": dpia.Name,
-			"Date":        dpia.ApplicationCreatedAt.Format(time.DateOnly),
-			"Ref":         dpia.RegistrationNumber,
-		},
-		"OrganizationName":   dpia.Name,
-		"Sections":           recommendations,
-		"SignatoryName":      user.FirstName,
-		"SignatorySignature": fmt.Sprintf("%s/storage/preview?fileName=%s", s.config.App.Docfy.BaseUrl, signature.FileName),
-	})
-	if err != nil {
-		return pkgError.ValidationError[any](fmt.Errorf("failed to generate document: %w", err), request)
-	}
-
-	// Final approval status update
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     dpia.ApplicationID,
 		Status: utils.ApplicationStatusReviewed,
 	})
 	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("unable to update application status: %w", err), request)
+		return pkgError.SQLError[any](fmt.Errorf("unable to update application status: %w", err), request), nil
 	}
 
-	err = s.notificationClient.Send(ctx, external.NotificationPayload{
-		Template: external.TemplateDpiaReviewed,
-		Recipients: []external.Recipient{{
-			Name:  dpia.Name,
-			Email: dpia.Email,
-			Phone: utils.FormatUgandanNumber(dpia.Phone),
-		}},
-		Data: map[string]any{
-			"name":       dpia.Name,
-			"trackingNo": dpia.TrackingNumber,
+	return nil, []river.InsertManyParams{{
+		Args: DpiaApprovalArgs{
+			ApplicationID:  app.ID,
+			TrackingNumber: app.TrackingNumber,
+			UserID:         user.ID(),
+			SignatoryName:  user.FirstName,
 		},
-		Attachments: []string{fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName)},
-	})
-	if err != nil {
-		return pkgError.InternalError[any](err, request)
-	}
-
-	return nil
+	}}
 }
 
-func (s service) approveDeRegistration(ctx context.Context, qtx *db.Queries, app db.Application, request ApprovalRequest) pkgError.Error {
+func (s service) approveDeRegistration(ctx context.Context, qtx *db.Queries, app db.Application, request ApprovalRequest) (pkgError.Error, []river.InsertManyParams) {
 	dr, err := s.db.GetDeRegistrationByTrackingNumber(ctx, app.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return pkgError.ValidationError[any](errors.New("DeRegistration not found"), app.TrackingNumber)
+			return pkgError.ValidationError[any](errors.New("DeRegistration not found"), app.TrackingNumber), nil
 		}
-		return pkgError.SQLError[any](fmt.Errorf("failed to get DeRegistration: %w", err), request)
+		return pkgError.SQLError[any](fmt.Errorf("failed to get DeRegistration: %w", err), request), nil
 	}
 
-	// Update application status to reviewed (final approval)
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     app.ID,
 		Status: utils.ApplicationStatusApproved,
 	})
 	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("unable to update application status to approved: %w", err), request)
+		return pkgError.SQLError[any](fmt.Errorf("unable to update application status to approved: %w", err), request), nil
 	}
 
 	_, err = qtx.UpdateRegistryStatus(ctx, db.UpdateRegistryStatusParams{
@@ -1372,65 +1157,52 @@ func (s service) approveDeRegistration(ctx context.Context, qtx *db.Queries, app
 		Status: db.RegistryStatusDEREGISTERED,
 	})
 	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("unable to deregister registry: %w", err), request)
+		return pkgError.SQLError[any](fmt.Errorf("unable to deregister registry: %w", err), request), nil
 	}
-	// Send notification outside of transaction
-	err = s.notificationClient.Send(ctx, external.NotificationPayload{
-		Template: external.TemplateDeRegistrationApproved,
-		Recipients: []external.Recipient{{
-			Name:  dr.Name,
-			Email: dr.Email,
-			Phone: utils.FormatUgandanNumber(dr.Phone),
-		}},
-		Data: map[string]any{
-			"name":           dr.Name,
-			"trackingNumber": app.TrackingNumber,
+
+	return nil, []river.InsertManyParams{{
+		Args: NotificationOnlyArgs{
+			Template: external.TemplateDeRegistrationApproved,
+			Name:     dr.Name,
+			Email:    dr.Email,
+			Phone:    dr.Phone,
+			Data: map[string]any{
+				"name":           dr.Name,
+				"trackingNumber": app.TrackingNumber,
+			},
 		},
-	})
-	if err != nil {
-		// Log but don't fail the approval if notification fails
-		fmt.Printf("Failed to send notification: %v\n", err)
-	}
-
-	return nil
-
+	}}
 }
 
-func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
-	signature, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
+func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) (pkgError.Error, []river.InsertManyParams) {
+	_, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return pkgError.ValidationError[any](fmt.Errorf("No signature configured for you! "), nil)
+			return pkgError.ValidationError[any](fmt.Errorf("No signature configured for you! "), nil), nil
 		}
-
-		return pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil)
+		return pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil), nil
 	}
-
-	// Get registration first and check for errors
 
 	registration, err := s.db.GetRegistrationByApplicationID(ctx, app.ID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return pkgError.ValidationError[any](errors.Errorf("registration with %s not found", app.ID.String()), request)
+			return pkgError.ValidationError[any](errors.Errorf("registration with %s not found", app.ID.String()), request), nil
 		}
-		return pkgError.SQLError[any](err, request)
+		return pkgError.SQLError[any](err, request), nil
 	}
 
 	startDate := time.Now()
 
 	var (
-		registryID         uuid.UUID
-		userID             uuid.UUID
-		RegistrationNumber string
+		registryID uuid.UUID
+		userID     uuid.UUID
 	)
 	name := registration.Name.(string)
-
-	notificationTemplate := external.TemplateRegistrationApproved
 
 	if app.Type == db.ApplicationTypeREGISTRATION {
 		account, err := qtx.GetAccountByApplicationID(ctx, registration.ApplicationID)
 		if err != nil {
-			return pkgError.SQLError[any](err, request) // ADD ERROR HANDLING
+			return pkgError.SQLError[any](err, request), nil
 		}
 		registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
 			ApplicationID:        registration.ApplicationID,
@@ -1452,28 +1224,19 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			CommencementDate:     startDate,
 			DateOfEffect:         startDate,
 		})
+		if err != nil {
+			return pkgError.SQLError[any](err, request), nil
+		}
 		registryID = registry.ID
 		userID = registry.UserID
-		RegistrationNumber = registry.RegistrationNumber
-
-		if err != nil {
-			return pkgError.SQLError[any](err, request)
-		}
-
 	} else {
-		if app.Type == db.ApplicationTypeCHANGEOFPARTICULARS {
-			notificationTemplate = external.TemplateChangeOfParticularsApproved
-
-		} else {
-			notificationTemplate = external.TemplateRenewalApproved
-		}
 		dbRegistry, err := qtx.GetRegistryEntityByUserId(ctx, app.UserID.UUID)
 		if err != nil {
-			return pkgError.SQLError[any](errors.New("Failed to find registry by user id"), request)
+			return pkgError.SQLError[any](errors.New("Failed to find registry by user id"), request), nil
 		}
 		last, err := qtx.GetLastCertificateByRegistryID(ctx, dbRegistry.ID)
 		if err != nil {
-			return pkgError.SQLError[any](err, request)
+			return pkgError.SQLError[any](err, request), nil
 		}
 
 		registry, err := qtx.UpdateRegistryByID(ctx, db.UpdateRegistryByIDParams{
@@ -1493,13 +1256,11 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			NatureOfBusinessID:   registration.NatureOfBusinessID,
 			ID:                   dbRegistry.ID,
 		})
+		if err != nil {
+			return pkgError.SQLError[any](err, request), nil
+		}
 		registryID = registry.ID
 		userID = registry.UserID
-		RegistrationNumber = registry.RegistrationNumber
-
-		if err != nil {
-			return pkgError.SQLError[any](err, request)
-		}
 		startDate = last.ExpiryDate
 	}
 
@@ -1508,9 +1269,9 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		Status: utils.ApplicationStatusApproved,
 	})
 	if err != nil {
-		return pkgError.SQLError[any](err, request)
+		return pkgError.SQLError[any](err, request), nil
 	}
-	// Create license record
+
 	expiryDate := startDate.AddDate(1, 0, -1)
 	license, err := qtx.CreateCertificate(ctx, db.CreateCertificateParams{
 		ApplicationID: app.ID,
@@ -1519,135 +1280,50 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		IssueDate:     startDate,
 		ExpiryDate:    expiryDate,
 	})
-
 	if err != nil {
-		return pkgError.SQLError[any](err, request)
-	}
-	dbCategories, err := utils.JSONBToStringSlice(registration.Category)
-	if err != nil {
-		return pkgError.ValidationError[any](err, request)
+		return pkgError.SQLError[any](err, request), nil
 	}
 
-	categories := make([]string, len(dbCategories))
-	for i, cat := range dbCategories {
-		categories[i] = strings.ToTitle(strings.Replace(cat, "_", " ", 2))
-	}
-
-	// Generate certificate with dynamic data
-	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "CERTIFICATE_OF_REGISTRATION", RegistrationNumber, map[string]interface{}{
-		"data": map[string]interface{}{
-			"img":         fmt.Sprintf("%s/storage/preview?fileName=%s", s.config.App.Docfy.BaseUrl, signature.FileName),
-			"actName":     "Data Protection and Privacy Act, 2019",
-			"companyName": registration.Name,
-			"issueDate": map[string]interface{}{
-				"day":     fmt.Sprintf("%d", startDate.Day()),
-				"month":   startDate.Month().String(),
-				"ordinal": utils.GetDayOrdinal(startDate.Day()),
-				"year":    fmt.Sprintf("%d", startDate.Year()),
-			},
-
-			"registrationNumber": RegistrationNumber,
-			"registrationType":   strings.Join(categories, " / "),
-			"signatoryTitle":     "National Personal Data Protection Director",
-			"signatoryName":      user.GetFirstName(),
-			"validityPeriod":     fmt.Sprintf("Valid until %s", expiryDate.Format(time.RFC1123Z)),
+	return nil, []river.InsertManyParams{{
+		Args: RegistrationApprovalArgs{
+			ApplicationID: app.ID,
+			CertificateID: license.ID,
+			UserID:        user.ID(),
+			SignatoryName: user.GetFirstName(),
+			AppType:       string(app.Type),
 		},
-		"description": fmt.Sprintf("Data Protection and Privacy Act Certificate for %s", name),
-		"folderName":  fmt.Sprintf("PDPO-%s-%d", startDate.Month().String(), startDate.Year()),
-		"formNo":      "4",
-		"meta": map[string]interface{}{
-			"certificateType": "Data Protection Registration",
-			"year":            fmt.Sprintf("%d", startDate.Year()),
-		},
-		"regulationNo": "19(2)",
-		"trackingNo":   app.TrackingNumber,
-	})
-	if err != nil {
-		return pkgError.SQLError[any](err, request)
-	}
-
-	newFileName := fmt.Sprintf("signed_%s", fileName)
-	fileName, err = s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
-		FileKey:      fileName,
-		FileName:     newFileName,
-		ResponseType: "json",
-		PropertyItems: []external.PropertyItem{
-			{
-				Type:        "qr",
-				PropertyKey: fmt.Sprintf("%s/storage/preview/%s", s.config.App.Docfy.BaseUrl, newFileName),
-				Position:    "TopRight",
-				Size:        5},
-		}})
-	if err != nil {
-		return pkgError.SQLError[any](err, request)
-	}
-
-	_, err = qtx.UpdateCertificateFileName(ctx, db.UpdateCertificateFileNameParams{
-		Filename: utils.StringToNullString(newFileName),
-		ID:       license.ID,
-	})
-	if err != nil {
-		return pkgError.SQLError[any](err, request)
-	}
-
-	err = s.notificationClient.Send(ctx, external.NotificationPayload{
-		Template: notificationTemplate,
-		Recipients: []external.Recipient{{
-			Name:  name,
-			Email: registration.Email,
-			Phone: utils.FormatUgandanNumber(registration.Phone),
-		}},
-		Data: map[string]any{
-			"name":               name,
-			"registrationNumber": RegistrationNumber,
-		},
-		Attachments: []string{fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName)},
-	})
-	if err != nil {
-		return pkgError.SQLError[any](err, request)
-	}
-	return nil
+	}}
 }
 
-func (s service) approveRemedialActionPlan(ctx context.Context, qtx *db.Queries, app db.Application, request ApprovalRequest) pkgError.Error {
+func (s service) approveRemedialActionPlan(ctx context.Context, qtx *db.Queries, app db.Application, request ApprovalRequest) (pkgError.Error, []river.InsertManyParams) {
 	rap, err := s.db.GetRemedialActionPlanByTrackingNumber(ctx, app.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return pkgError.ValidationError[any](errors.New("remedial action plan not found"), app.TrackingNumber)
-
+			return pkgError.ValidationError[any](errors.New("remedial action plan not found"), app.TrackingNumber), nil
 		}
-		return pkgError.SQLError[any](fmt.Errorf("failed to get remedial action plan: %w", err), request)
+		return pkgError.SQLError[any](fmt.Errorf("failed to get remedial action plan: %w", err), request), nil
 	}
 
-	// Update application status to reviewed (final approval)
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     app.ID,
 		Status: utils.ApplicationStatusReviewed,
 	})
 	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("unable to update application status to reviewed: %w", err), request)
+		return pkgError.SQLError[any](fmt.Errorf("unable to update application status to reviewed: %w", err), request), nil
 	}
 
-	// Send notification outside of transaction
-	err = s.notificationClient.Send(ctx, external.NotificationPayload{
-		Template: external.TemplateRemedialActionPlanReviewed,
-		Recipients: []external.Recipient{{
-			Name:  rap.Name,
-			Email: rap.Email,
-			Phone: utils.FormatUgandanNumber(rap.Phone),
-		}},
-		Data: map[string]any{
-			"name":           rap.Name,
-			"trackingNumber": app.TrackingNumber,
+	return nil, []river.InsertManyParams{{
+		Args: NotificationOnlyArgs{
+			Template: external.TemplateRemedialActionPlanReviewed,
+			Name:     rap.Name,
+			Email:    rap.Email,
+			Phone:    utils.FormatUgandanNumber(rap.Phone),
+			Data: map[string]any{
+				"name":           rap.Name,
+				"trackingNumber": app.TrackingNumber,
+			},
 		},
-	})
-	if err != nil {
-		// Log but don't fail the approval if notification fails
-		fmt.Printf("Failed to send notification: %v\n", err)
-	}
-
-	return nil
-
+	}}
 }
 
 func (s service) RespondQuery(ctx context.Context, request QueryResponseRequest) (string, pkgError.Error) {
@@ -1883,67 +1559,15 @@ func (s service) getRequiredManagerApprovalCount(applicationType db.ApplicationT
 	return 0
 }
 
-func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
-	signature, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
+func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) (pkgError.Error, []river.InsertManyParams) {
+	_, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request)
+		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request), nil
 	}
 
-	// Fetch complaint
-	adq, err := qtx.GetAdequacyAssessmentByTrackingNumber(ctx, app.TrackingNumber)
+	_, err = qtx.GetAdequacyAssessmentByTrackingNumber(ctx, app.TrackingNumber)
 	if err != nil {
-		return pkgError.SQLError[any](errors.New("adequacy assessment not found"), request)
-	}
-
-	registry, err := qtx.GetRegistryEntityById(ctx, adq.RegistryID)
-	if err != nil {
-		return pkgError.SQLError[any](errors.New("registry not found"), request)
-	}
-
-	destinationCountry, err := qtx.GetAdminUnitByID(ctx, adq.DestinationCountryID)
-	if err != nil {
-		return pkgError.SQLError[any](errors.New("destination country not found"), request)
-	}
-
-	dbRecommendations, err := s.db.ListRecommendations(ctx, adq.ApplicationID)
-	if err != nil {
-		return pkgError.SQLError[any](err, request)
-	}
-	recommendations := make([]map[string]any, len(dbRecommendations))
-	for i, recommendation := range dbRecommendations {
-		recommendations[i] = map[string]any{
-			"Section":        recommendation.Section,
-			"Recommendation": recommendation.Recommendation,
-			"Position":       recommendation.Position,
-		}
-	}
-
-	approvedAt := time.Now()
-	fileName, err := s.docfyService.GenerateBinaryDocument(ctx,
-		"LETTER_OF_NO_OBJECTION",
-		app.TrackingNumber,
-		map[string]any{
-			"Address":            registry.StreetAddress,
-			"Date":               approvedAt.Format(time.DateOnly),
-			"DestinationCountry": destinationCountry.Name,
-			"ForeignLawName":     utils.SQLNullStringToString(adq.ForeignLawName),
-			"OrganizationName":   registry.Name,
-			"Reason":             utils.SQLNullStringToString(adq.Reason),
-			"RecipientTitle":     "Director",
-			"ReferenceNumber":    registry.RegistrationNumber,
-			"RequestLetterDate":  adq.CreatedAt.Format(time.DateOnly),
-			"SignatoryName":      user.FirstName,
-			"Recommendations":    recommendations,
-			"SignatoryTitle":     "NATIONAL PERSONAL DATA PROTECTION DIRECTOR",
-			"SignatorySignature": fmt.Sprintf(
-				"%s/storage/preview?fileName=%s",
-				s.config.App.Docfy.BaseUrl,
-				signature.FileName,
-			),
-		},
-	)
-	if err != nil {
-		return pkgError.ValidationError[any](err, request)
+		return pkgError.SQLError[any](errors.New("adequacy assessment not found"), request), nil
 	}
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
@@ -1951,29 +1575,17 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 		Status: utils.ApplicationStatusReviewed,
 	})
 	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
+		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request), nil
 	}
 
-	err = s.notificationClient.Send(ctx, external.NotificationPayload{
-		Template: external.TemplateAdequacyAssessmentReviewed,
-		Recipients: []external.Recipient{{
-			Name:  registry.Name,
-			Email: registry.Email,
-			Phone: utils.FormatUgandanNumber(registry.Phone),
-		}},
-		Data: map[string]any{
-			"name":       registry.Name,
-			"trackingNo": app.TrackingNumber,
+	return nil, []river.InsertManyParams{{
+		Args: AdequacyAssessmentApprovalArgs{
+			ApplicationID:  app.ID,
+			TrackingNumber: app.TrackingNumber,
+			UserID:         user.ID(),
+			SignatoryName:  user.FirstName,
 		},
-		Attachments: []string{
-			fmt.Sprintf("%s/%s", s.config.Storage.Bucket, fileName),
-		},
-	})
-	if err != nil {
-		return pkgError.InternalError[any](err, request)
-	}
-
-	return nil
+	}}
 }
 
 func (s service) generateDataCategoriesSection(ctx context.Context, qtx *db.Queries, registration db.GetRegistrationByApplicationIDRow) (string, error) {
@@ -2276,7 +1888,7 @@ func (s service) generateRegistrationDetailsSection(ctx context.Context, qtx *db
 	classifications := make([]map[string]string, 0)
 	classificationId := registration.ClassificationID
 	for {
-		classification, err := s.db.GetClassificationById(ctx, classificationId.UUID)
+		classification, err := qtx.GetClassificationById(ctx, classificationId.UUID)
 		if err != nil {
 			return "", nil
 		}
@@ -2287,7 +1899,7 @@ func (s service) generateRegistrationDetailsSection(ctx context.Context, qtx *db
 		classificationId = utils.NullUUID(classification.ParentID.UUID)
 	}
 
-	nationality, err := s.db.GetAdminUnitByID(ctx, registration.NationalityID.UUID)
+	nationality, err := qtx.GetAdminUnitByID(ctx, registration.NationalityID.UUID)
 	if err != nil {
 		return "", err
 	}
@@ -2324,181 +1936,72 @@ func (s service) generateRegistrationDetailsSection(ctx context.Context, qtx *db
 
 }
 
-func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
-	// Fetch complaint
-	stamp, err := s.db.GetSettingByKey(ctx, utils.SettingsStamp)
+func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) (pkgError.Error, []river.InsertManyParams) {
+	_, err := qtx.GetSettingByKey(ctx, utils.SettingsStamp)
 	if err != nil {
-		return pkgError.ValidationError[any](errors.New("please upload a stamp"), request)
+		return pkgError.ValidationError[any](errors.New("please upload a stamp"), request), nil
 	}
 
-	certification, err := s.db.GetCertificationByTrackingNumber(ctx, app.TrackingNumber)
+	certification, err := qtx.GetCertificationByTrackingNumber(ctx, app.TrackingNumber)
 	if err != nil {
-		return pkgError.SQLError[any](errors.New("certification not found"), request)
+		return pkgError.SQLError[any](errors.New("certification not found"), request), nil
 	}
-
-	var fileNames []string
 
 	if certification.CertificationType == db.CertificationTypeCERTIFICATEOFREGISTRATION {
-		certificate, err := s.db.GetActiveCertificateByRegistryID(ctx, certification.RegistryID)
+		certificate, err := qtx.GetActiveCertificateByRegistryID(ctx, certification.RegistryID)
 		if err != nil {
-			return pkgError.SQLError[any](errors.New("registry not found"), request)
+			return pkgError.SQLError[any](errors.New("registry not found"), request), nil
 		}
 		if !certificate.Filename.Valid {
-			return pkgError.ValidationError[any](errors.New("Missing file to certify"), request)
-		}
-		fileNames = append(fileNames, certificate.Filename.String)
-	} else {
-		sections, _ := utils.JSONBToStringSlice(certification.Sections)
-		registry, err := qtx.GetRegistryEntityById(ctx, certification.RegistryID)
-		if err != nil {
-			return pkgError.SQLError[any](err, request)
-		}
-
-		registration, err := qtx.GetRegistrationByApplicationID(ctx, registry.ApplicationID)
-		if err != nil {
-			return pkgError.SQLError[any](err, request)
-		}
-		for _, sec := range sections {
-			fileName := ""
-			if sec == "organization_details" {
-				fileName, err = s.generateRegistrationDetailsSection(ctx, qtx, registration)
-				if err != nil {
-					return pkgError.SQLError[any](err, request)
-				}
-			} else if sec == "dpo_details" {
-				fileName, err = s.generateDpoSection(ctx, qtx, registration)
-				if err != nil {
-					return pkgError.SQLError[any](err, request)
-				}
-			} else if sec == "data_categories" {
-				fileName, err = s.generateDataCategoriesSection(ctx, qtx, registration)
-				if err != nil {
-					return pkgError.SQLError[any](err, request)
-				}
-
-			} else if sec == "children_data" {
-				fileName, err = s.generateChildrenDataSection(ctx, qtx, registration)
-				if err != nil {
-					return pkgError.SQLError[any](err, request)
-				}
-
-			} else if sec == "collection_purpose" {
-				fileName, err = s.generateDataCollectionPurpose(ctx, qtx, registration)
-				if err != nil {
-					return pkgError.SQLError[any](err, request)
-				}
-
-			} else if sec == "data_disclosure" {
-				fileName, err = s.generateDataDisclosure(ctx, qtx, registration)
-				if err != nil {
-					return pkgError.SQLError[any](err, request)
-				}
-
-			} else if sec == "security_measures" {
-				fileName, err = s.generateSecurityMeasuresSection(ctx, qtx, registration)
-				if err != nil {
-					return pkgError.SQLError[any](err, request)
-				}
-			}
-			if fileName != "" {
-				fileNames = append(fileNames, fileName)
-			}
+			return pkgError.ValidationError[any](errors.New("Missing file to certify"), request), nil
 		}
 	}
-	stampedFiles := make([]string, len(fileNames))
-	appFiles := make([]db.CreateAttachmentsBatchParams, len(fileNames))
-
-	for i, toStamp := range fileNames {
-		stampedFile, err := s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
-			FileKey:      toStamp,
-			ResponseType: "json",
-			PropertyItems: []external.PropertyItem{
-				{
-					Type:        "sign",
-					PropertyKey: stamp.Value,
-					Position:    "TopLeft",
-					Size:        5,
-				},
-			},
-		})
-		if err != nil {
-			return pkgError.ValidationError[any](errors.Errorf("FAILED TO STAMP DOCUMENT :%v", err), request)
-		}
-		appFiles[i] = db.CreateAttachmentsBatchParams{
-			ApplicationID: app.ID,
-			FileName:      stampedFile,
-			MimeType:      "pdf",
-		}
-		stampedFiles[i] = fmt.Sprintf("%s/%s", s.config.Storage.Bucket, stampedFile)
-	}
-
-	qtx.CreateAttachmentsBatch(ctx, appFiles)
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     app.ID,
 		Status: utils.ApplicationStatusApproved,
 	})
 	if err != nil {
-		return pkgError.SQLError[any](err, request)
+		return pkgError.SQLError[any](err, request), nil
 	}
 
-	err = s.notificationClient.Send(ctx, external.NotificationPayload{
-		Template: external.TemplateCertificationApproved,
-		Recipients: []external.Recipient{{
-			Name:  certification.ApplicantName,
-			Email: certification.ApplicantEmail,
-			Phone: utils.FormatUgandanNumber(certification.ApplicantPhone),
-		}},
-		Data: map[string]any{
-			"name": certification.ApplicantName,
+	return nil, []river.InsertManyParams{{
+		Args: DocumentCertificationApprovalArgs{
+			ApplicationID:  app.ID,
+			TrackingNumber: app.TrackingNumber,
 		},
-		Attachments: stampedFiles,
-	})
-	if err != nil {
-		return pkgError.InternalError[any](err, request)
-	}
-
-	return nil
+	}}
 }
 
-func (s service) approveAudit(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) pkgError.Error {
-	au, err := s.db.GetAuditByTrackingNumber(ctx, app.TrackingNumber)
+func (s service) approveAudit(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) (pkgError.Error, []river.InsertManyParams) {
+	au, err := qtx.GetAuditByTrackingNumber(ctx, app.TrackingNumber)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return pkgError.ValidationError[any](errors.New("remedial action plan not found"), app.TrackingNumber)
-
+			return pkgError.ValidationError[any](errors.New("audit not found"), app.TrackingNumber), nil
 		}
-		return pkgError.SQLError[any](fmt.Errorf("failed to get remedial action plan: %w", err), request)
+		return pkgError.SQLError[any](fmt.Errorf("failed to get audit: %w", err), request), nil
 	}
 
-	// Update application status to reviewed (final approval)
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     app.ID,
 		Status: utils.ApplicationStatusReviewed,
 	})
 	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("unable to update application status to reviewed: %w", err), request)
+		return pkgError.SQLError[any](fmt.Errorf("unable to update application status to reviewed: %w", err), request), nil
 	}
 
-	// Send notification outside of transaction
-	err = s.notificationClient.Send(ctx, external.NotificationPayload{
-		Template: external.TemplateAuditReviewed,
-		Recipients: []external.Recipient{{
-			Name:  au.Name,
-			Email: au.Email,
-			Phone: utils.FormatUgandanNumber(au.Phone),
-		}},
-		Data: map[string]any{
-			"name":           au.Name,
-			"trackingNumber": app.TrackingNumber,
+	return nil, []river.InsertManyParams{{
+		Args: NotificationOnlyArgs{
+			Template: external.TemplateAuditReviewed,
+			Name:     au.Name,
+			Email:    au.Email,
+			Phone:    utils.FormatUgandanNumber(au.Phone),
+			Data: map[string]any{
+				"name":           au.Name,
+				"trackingNumber": app.TrackingNumber,
+			},
 		},
-	})
-	if err != nil {
-		// Log but don't fail the approval if notification fails
-		fmt.Printf("Failed to send notification: %v\n", err)
-	}
-
-	return nil
+	}}
 }
 
 func (s service) ReAssignApplication(ctx context.Context, request ReAssignmentRequest) (*TaskResponse, pkgError.Error) {
