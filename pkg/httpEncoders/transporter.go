@@ -7,8 +7,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
-
 	"github.com/go-kit/kit/endpoint"
 	transport "github.com/go-kit/kit/transport/http"
 	"github.com/gookit/validate"
@@ -48,40 +46,6 @@ func paramToInt(s any) any {
 }
 
 type PagedQueryEnvelope map[string]any
-
-func (e *PagedQueryEnvelope) FromQuery(queryReader func(string) string, name string, transformers ...ParamTransformerFunc) {
-	var val string
-	if val = queryReader(name); val != "" {
-		e.ApplyTransformers(name, val, transformers...)
-	} else {
-		e.ApplyTransformers(name, nil, transformers...)
-	}
-}
-
-func (e *PagedQueryEnvelope) ApplyTransformers(name string, value any, transformers ...ParamTransformerFunc) {
-	if len(transformers) == 0 {
-		(*e)[utils.ToTitle(name)] = value
-		return
-	}
-	out := value
-	for i := range transformers {
-		out = transformers[i](out)
-	}
-	if out == nil {
-		return
-	}
-	(*e)[utils.ToTitle(name)] = out
-}
-
-func (e *PagedQueryEnvelope) FromPath(pathParams map[string]string, name string, transformers ...ParamTransformerFunc) {
-	if len(pathParams) == 0 {
-		e.ApplyTransformers(name, nil, transformers...)
-	} else if val, ok := pathParams[name]; ok && val != "" {
-		e.ApplyTransformers(name, val, transformers...)
-	} else {
-		e.ApplyTransformers(name, nil, transformers...)
-	}
-}
 
 func decodeWithDefault(value, def string) string {
 	if value == "" {

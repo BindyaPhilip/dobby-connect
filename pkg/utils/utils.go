@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
 	"log"
 	"slices"
 	"strconv"
@@ -138,14 +140,22 @@ func StringToNullTime(dateString string) sql.NullTime {
 
 	return sql.NullTime{Time: t, Valid: true} // Return a valid NullTime
 }
+func ToTitle(s string) string {
+	s = strings.ReplaceAll(s, "_", " ")
+	// Optional: start from lowercase to get consistent behavior
+	s = strings.ToLower(s)
 
-func ToTitle(name string) string {
-	if len(name) < 2 {
-		return name
-	} else if !strings.HasSuffix(name, "Id") {
-		return name
-	}
-	return strings.TrimSuffix(name, "Id") + "ID"
+	caser := cases.Title(language.English)
+	return caser.String(s)
+}
+
+func toTitle(s string) string {
+	s = strings.ReplaceAll(s, "_", " ")
+	// Optional: start from lowercase to get consistent behavior
+	s = strings.ToLower(s)
+
+	caser := cases.Title(language.English) // or language.Und, language.AmericanEnglish, etc.
+	return caser.String(s)
 }
 
 func NumericToFloat64(n pgtype.Numeric) float64 {
