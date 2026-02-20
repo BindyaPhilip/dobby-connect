@@ -1624,7 +1624,7 @@ func (s service) generateDataCategoriesSection(ctx context.Context, qtx *db.Quer
 		map[string]any{"Registration": map[string]any{
 			"TrackingNumber":             registration.TrackingNumber,
 			"DataSources":                dataSources,
-			"OtherDataSourceDescription": registration.OtherDescription,
+			"OtherDataSourceDescription": utils.SQLNullStringToString(registration.OtherDescription),
 			"DataCategories":             dataCategories,
 		},
 		},
