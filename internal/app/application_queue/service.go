@@ -974,11 +974,6 @@ func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.U
 		return pkgError.SQLError[any](errors.New("breach not found"), request)
 	}
 
-	//details, err := s.db.GetBreachDetailsByBreachID(ctx, breach.ID)
-	//if err != nil {
-	//	return pkgError.SQLError[any](errors.New("breach details not found"), request)
-	//}
-
 	registry, err := s.db.GetRegistryEntityById(ctx, breach.RegistryID)
 	if err != nil {
 		return pkgError.SQLError[any](errors.New("registry not found"), request)
