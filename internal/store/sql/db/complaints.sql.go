@@ -719,7 +719,12 @@ WHERE (NOT COALESCE($3::boolean, false)
 
   AND ($9::timestamp = '0001-01-01 00:00:00' OR c.created_at >= $9::timestamp)
   AND ($10::timestamp = '0001-01-01 00:00:00' OR c.created_at <= $10::timestamp)
-ORDER BY a.created_at DESC
+ORDER BY CASE
+             WHEN a.status = 'UNDER_REVIEW' THEN 1
+             WHEN a.status = 'QUERIED' THEN 2
+             WHEN a.status = 'SUBMITTED' THEN 3
+             ELSE 4
+             END
 LIMIT $1 OFFSET $2
 `
 

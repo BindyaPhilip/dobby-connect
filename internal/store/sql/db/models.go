@@ -1571,8 +1571,6 @@ type NewsCategory struct {
 type Payment struct {
 	ID               uuid.UUID      `json:"id"`
 	ApplicationID    uuid.UUID      `json:"applicationId"`
-	TaxHead          string         `json:"taxHead"`
-	TaxPayment       string         `json:"taxPayment"`
 	Msisdn           string         `json:"msisdn"`
 	Prn              string         `json:"prn"`
 	Amount           pgtype.Numeric `json:"amount"`

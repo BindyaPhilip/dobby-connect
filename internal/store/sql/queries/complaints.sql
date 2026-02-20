@@ -184,7 +184,12 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
 
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR c.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR c.created_at <= @end_date::timestamp)
-ORDER BY a.created_at DESC
+ORDER BY CASE
+             WHEN a.status = 'UNDER_REVIEW' THEN 1
+             WHEN a.status = 'QUERIED' THEN 2
+             WHEN a.status = 'SUBMITTED' THEN 3
+             ELSE 4
+             END
 LIMIT $1 OFFSET $2;
 
 -- name: CountComplaints :one
