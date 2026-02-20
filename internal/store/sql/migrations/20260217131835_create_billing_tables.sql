@@ -4,7 +4,7 @@ CREATE TABLE tax_heads
 (
     id          UUID PRIMARY KEY         DEFAULT gen_random_uuid(),
     name        VARCHAR(255)                           NOT NULL,
-    code        VARCHAR(10)                            NOT NULL,
+    code        VARCHAR(20)                            NOT NULL,
     description TEXT                                   NOT NULL,
     status      VARCHAR(16)                            NOT NULL DEFAULT 'ACTIVE',
     created_at  TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL,
@@ -27,7 +27,7 @@ CREATE TABLE service_costs
     id           UUID PRIMARY KEY         DEFAULT gen_random_uuid(),
     name         VARCHAR(255)                           NOT NULL,
     is_surcharge BOOLEAN                                NOT NULL DEFAULT FALSE,
-    code         VARCHAR(10)                            NOT NULL,
+    code         VARCHAR(20)                            NOT NULL,
     currency     VARCHAR(50)                            NOT NULL,
     amount       NUMERIC                                NOT NULL,
     created_at   TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL,
