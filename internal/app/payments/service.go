@@ -152,12 +152,14 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 				Prn:     prn,
 				Message: err.Error(),
 			})
+			continue
 		}
 		if exists {
 			failed = append(failed, GeneratePrnResponse{
 				Prn:     prn,
 				Message: "Prn already used",
 			})
+			continue
 		}
 		details, err := s.checkPRN(ctx, prn)
 		if err != nil {
@@ -165,14 +167,23 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 				Prn:     prn,
 				Message: "Failed to validate PRN from URA",
 			})
+			continue
 		}
 		if details.Status != "T" {
 			failed = append(failed, GeneratePrnResponse{
 				Prn:     prn,
 				Message: "Prn is invalid",
 			})
+			continue
 		}
 		amount, err := strconv.ParseFloat(details.Amount, 64)
+		if err != nil {
+			failed = append(failed, GeneratePrnResponse{
+				Prn:     prn,
+				Message: "Invalid PRN amount",
+			})
+			continue
+		}
 		prnTotal += amount
 		_, err = qtx.CreatePayment(ctx, db.CreatePaymentParams{
 			ApplicationID: bill.ApplicationID,
@@ -188,17 +199,15 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 				Prn:     prn,
 				Message: "Error creating payment",
 			})
+			continue
 		}
 		successful = append(successful, GeneratePrnResponse{
 			Prn:     prn,
 			Message: "Prn successful",
 		})
-
 	}
 	if prnTotal < utils.NumericToFloat64(bill.GrandTotal) {
-		if err != nil {
-			return AlreadyPaidPaymentResponse{}, pkgErrors.ValidationError[any](errors.New("Amount on already paid prns in less than the bill total"), request)
-		}
+		return AlreadyPaidPaymentResponse{}, pkgErrors.ValidationError[any](errors.New("Amount on already paid prns is less than the bill total"), request)
 	}
 	err = s.HandleSuccessfulPayment(ctx, qtx, app)
 	if err != nil {
@@ -390,6 +399,9 @@ func (s *serviceImpl) ListPayments(ctx context.Context, request httpRequests.Pag
 		StartDate: startDate,
 		EndDate:   endDate,
 	})
+	if err != nil {
+		return pagination, pkgErrors.SQLError[any](err, nil)
+	}
 
 	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
 	pagination.TotalRows = count

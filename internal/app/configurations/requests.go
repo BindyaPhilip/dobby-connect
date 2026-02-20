@@ -159,3 +159,22 @@ type ClassificationFilter struct {
 type Stamp struct {
 	StampFileName string `json:"stampFileName"`
 }
+
+type ServiceCostRequest struct {
+	Id          string  `json:"id"`
+	Name        string  `json:"name"`
+	Code        string  `json:"code"`
+	Currency    string  `json:"currency"`
+	Amount      float64 `json:"amount"`
+	IsSurcharge bool    `json:"isSurcharge"`
+}
+
+type BillableServiceRequest struct {
+	Id              string             `json:"id"`
+	ApplicationType db.ApplicationType `json:"applicationType"`
+	ServiceCostId   string             `json:"serviceCostId"`
+}
+
+type BillableServiceFilter struct {
+	ApplicationType string `json:"applicationType"`
+}
