@@ -425,7 +425,7 @@ func (w *RegistrationApprovalWorker) Work(ctx context.Context, job *river.Job[Re
 			"registrationType":   strings.Join(categories, " / "),
 			"signatoryTitle":     "National Personal Data Protection Director",
 			"signatoryName":      a.SignatoryName,
-			"validityPeriod":     fmt.Sprintf("%s days", int(expiryDate.Sub(startDate)/(24*time.Hour))),
+			"validityPeriod":     fmt.Sprintf("%d days", int(expiryDate.Sub(startDate)/(24*time.Hour))),
 		},
 		"description": fmt.Sprintf("Data Protection and Privacy Act Certificate for %s", registration.Name),
 		"folderName":  fmt.Sprintf("PDPO-%s-%d", startDate.Month().String(), startDate.Year()),
