@@ -1521,7 +1521,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 
 	categories := make([]string, len(dbCategories))
 	for i, cat := range dbCategories {
-		categories[i] = strings.ToLower(strings.Replace(cat, "_", " ", 2))
+		categories[i] = strings.ToTitle(strings.Replace(cat, "_", " ", 2))
 	}
 
 	// Generate certificate with dynamic data
