@@ -127,6 +127,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 			DateOfEffect:       item.DateOfEffect.Format(time.DateOnly),
 			ApplicationID:      item.ApplicationID,
 			Status:             string(item.Status),
+			CertificateStatus:  item.CertificateStatus,
 			CommencementDate:   item.CommencementDate.Format(time.DateOnly),
 			CreatedAt:          item.CreatedAt.Format(time.DateOnly),
 			UpdatedAt:          item.UpdatedAt.Format(time.DateOnly),

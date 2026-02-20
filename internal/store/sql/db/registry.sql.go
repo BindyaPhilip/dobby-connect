@@ -297,9 +297,22 @@ func (q *Queries) GetRegistryEntityByUserId(ctx context.Context, userID uuid.UUI
 
 const listRegistry = `-- name: ListRegistry :many
 SELECT r.id, r.type, r.user_id, r.id_number, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.secondary_regulator_id, r.is_banking, r.village_id, r.street_address, r.category, r.nature_of_business_id, r.date_of_effect, r.nationality_id, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at,
-       a.tracking_number as tracking_number
+       a.tracking_number AS tracking_number,
+       CASE
+           WHEN r.status = 'DE_REGISTERED'                        THEN 'Deregistered'
+           WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE THEN 'Active'
+           WHEN c.id IS NOT NULL                                   THEN 'Expired'
+           ELSE 'None'
+       END AS certificate_status
 FROM registry r
          JOIN applications a ON a.id = r.application_id
+         LEFT JOIN LATERAL (
+    SELECT id, expiry_date
+    FROM certificates
+    WHERE registry_id = r.id
+    ORDER BY created_at DESC
+    LIMIT 1
+) c ON true
 WHERE (
     $1::text = '' OR
     CONCAT_WS(
@@ -316,7 +329,14 @@ WHERE (
   AND ($2::text = '' OR a.status = $2::text)
   AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $3::timestamp)
   AND ($4::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $4::timestamp)
-ORDER BY r.created_at DESC
+ORDER BY
+    CASE
+        WHEN r.status = 'DE_REGISTERED'                        THEN 3
+        WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE THEN 1
+        WHEN c.id IS NOT NULL                                   THEN 2
+        ELSE 3
+    END,
+    r.created_at DESC
 LIMIT $5::int OFFSET $6::int
 `
 
@@ -354,6 +374,7 @@ type ListRegistryRow struct {
 	CreatedAt            time.Time        `json:"createdAt"`
 	UpdatedAt            time.Time        `json:"updatedAt"`
 	TrackingNumber       string           `json:"trackingNumber"`
+	CertificateStatus    string           `json:"certificateStatus"`
 }
 
 func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]ListRegistryRow, error) {
@@ -397,6 +418,7 @@ func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]L
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.TrackingNumber,
+			&i.CertificateStatus,
 		); err != nil {
 			return nil, err
 		}

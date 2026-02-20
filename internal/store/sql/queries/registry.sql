@@ -43,9 +43,22 @@ RETURNING *;
 
 -- name: ListRegistry :many
 SELECT r.*,
-       a.tracking_number as tracking_number
+       a.tracking_number AS tracking_number,
+       CASE
+           WHEN r.status = 'DE_REGISTERED'                        THEN 'Deregistered'
+           WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE THEN 'Active'
+           WHEN c.id IS NOT NULL                                   THEN 'Expired'
+           ELSE 'None'
+       END AS certificate_status
 FROM registry r
          JOIN applications a ON a.id = r.application_id
+         LEFT JOIN LATERAL (
+    SELECT id, expiry_date
+    FROM certificates
+    WHERE registry_id = r.id
+    ORDER BY created_at DESC
+    LIMIT 1
+) c ON true
 WHERE (
     $1::text = '' OR
     CONCAT_WS(
@@ -62,7 +75,14 @@ WHERE (
   AND ($2::text = '' OR a.status = $2::text)
   AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $3::timestamp)
   AND ($4::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $4::timestamp)
-ORDER BY r.created_at DESC
+ORDER BY
+    CASE
+        WHEN r.status = 'DE_REGISTERED'                        THEN 3
+        WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE THEN 1
+        WHEN c.id IS NOT NULL                                   THEN 2
+        ELSE 3
+    END,
+    r.created_at DESC
 LIMIT $5::int OFFSET $6::int;
 
 -- name: UpdateRegistryName :one
