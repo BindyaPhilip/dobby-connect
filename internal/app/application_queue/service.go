@@ -2444,7 +2444,7 @@ func (s service) approveDocumentCertification(ctx context.Context, qtx *db.Queri
 		Status: utils.ApplicationStatusApproved,
 	})
 	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request)
+		return pkgError.SQLError[any](err, request)
 	}
 
 	err = s.notificationClient.Send(ctx, external.NotificationPayload{
