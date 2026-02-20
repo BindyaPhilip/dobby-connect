@@ -381,6 +381,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 		ApprovalLevel: approvalLevel,
 		Status:        db.ApplicationTaskQueueStatusASSIGNED,
 		ApplicationID: pending.ApplicationID,
+		IsManual:      false,
 	})
 	if err != nil {
 		return nil, pkgError.SQLError[any](err, request)
@@ -444,6 +445,7 @@ func (s service) ManualAssignApplication(ctx context.Context, request ManualAssi
 		ApprovalLevel: pendingAction.ApprovalLevel,
 		Status:        db.ApplicationTaskQueueStatusASSIGNED,
 		ApplicationID: pendingAction.ApplicationID,
+		IsManual:      true,
 	})
 	if err != nil {
 		return nil, pkgError.SQLError[any](err, request)

@@ -88,13 +88,20 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
 	pagination.TotalRows = count
 
+	sortOrder := request.SortOrder
+	if sortOrder != "desc" {
+		sortOrder = "asc"
+	}
+
 	data, err := s.db.ListRegistry(ctx, db.ListRegistryParams{
-		Column1: request.Search,
-		Column2: request.Status,
-		Column3: startDate,
-		Column4: endDate,
-		Column5: limit,
-		Column6: (page - 1) * limit,
+		Column1:    request.Search,
+		Column2:    request.Status,
+		Column3:    startDate,
+		Column4:    endDate,
+		Column5:    limit,
+		Column6:    (page - 1) * limit,
+		SortColumn: request.SortColumn,
+		SortOrder:  sortOrder,
 	})
 
 	if err != nil {
@@ -127,6 +134,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 			DateOfEffect:       item.DateOfEffect.Format(time.DateOnly),
 			ApplicationID:      item.ApplicationID,
 			Status:             string(item.Status),
+			CertificateStatus:  item.CertificateStatus,
 			CommencementDate:   item.CommencementDate.Format(time.DateOnly),
 			CreatedAt:          item.CreatedAt.Format(time.DateOnly),
 			UpdatedAt:          item.UpdatedAt.Format(time.DateOnly),

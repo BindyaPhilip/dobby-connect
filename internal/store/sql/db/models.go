@@ -579,6 +579,7 @@ type ApplicationTaskQueue struct {
 	UpdatedAt     time.Time                  `json:"updatedAt"`
 	ToUserID      uuid.NullUUID              `json:"toUserId"`
 	ApprovalLevel int64                      `json:"approvalLevel"`
+	IsManual      bool                       `json:"isManual"`
 }
 
 type ApplicationTaxHead struct {

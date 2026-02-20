@@ -297,9 +297,22 @@ func (q *Queries) GetRegistryEntityByUserId(ctx context.Context, userID uuid.UUI
 
 const listRegistry = `-- name: ListRegistry :many
 SELECT r.id, r.type, r.user_id, r.id_number, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.secondary_regulator_id, r.is_banking, r.village_id, r.street_address, r.category, r.nature_of_business_id, r.date_of_effect, r.nationality_id, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at,
-       a.tracking_number as tracking_number
+       a.tracking_number AS tracking_number,
+       CASE
+           WHEN r.status = 'DE_REGISTERED'                        THEN 'Deregistered'
+           WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE THEN 'Active'
+           WHEN c.id IS NOT NULL                                   THEN 'Expired'
+           ELSE 'None'
+       END AS certificate_status
 FROM registry r
          JOIN applications a ON a.id = r.application_id
+         LEFT JOIN LATERAL (
+    SELECT id, expiry_date
+    FROM certificates
+    WHERE registry_id = r.id
+    ORDER BY created_at DESC
+    LIMIT 1
+) c ON true
 WHERE (
     $1::text = '' OR
     CONCAT_WS(
@@ -316,17 +329,66 @@ WHERE (
   AND ($2::text = '' OR a.status = $2::text)
   AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $3::timestamp)
   AND ($4::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $4::timestamp)
-ORDER BY r.created_at DESC
+ORDER BY
+    -- Default certificate-status priority sort when no explicit column requested
+    CASE WHEN $7::text = '' THEN
+        CASE
+            WHEN r.status = 'DE_REGISTERED'                         THEN 3
+            WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE  THEN 1
+            WHEN c.id IS NOT NULL                                    THEN 2
+            ELSE 3
+        END
+    END ASC NULLS LAST,
+    -- Text columns ASC
+    CASE WHEN $7 = 'name'               AND $8 != 'desc' THEN r.name END ASC NULLS LAST,
+    CASE WHEN $7 = 'registrationNumber' AND $8 != 'desc' THEN r.registration_number END ASC NULLS LAST,
+    CASE WHEN $7 = 'email'              AND $8 != 'desc' THEN r.email END ASC NULLS LAST,
+    CASE WHEN $7 = 'phone'              AND $8 != 'desc' THEN r.phone END ASC NULLS LAST,
+    CASE WHEN $7 = 'status'             AND $8 != 'desc' THEN r.status::text END ASC NULLS LAST,
+    CASE WHEN $7 = 'certificateStatus'  AND $8 != 'desc' THEN
+        CASE
+            WHEN r.status = 'DE_REGISTERED'                         THEN 'Deregistered'
+            WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE  THEN 'Active'
+            WHEN c.id IS NOT NULL                                    THEN 'Expired'
+            ELSE 'None'
+        END
+    END ASC NULLS LAST,
+    -- Text columns DESC
+    CASE WHEN $7 = 'name'               AND $8 = 'desc' THEN r.name END DESC NULLS LAST,
+    CASE WHEN $7 = 'registrationNumber' AND $8 = 'desc' THEN r.registration_number END DESC NULLS LAST,
+    CASE WHEN $7 = 'email'              AND $8 = 'desc' THEN r.email END DESC NULLS LAST,
+    CASE WHEN $7 = 'phone'              AND $8 = 'desc' THEN r.phone END DESC NULLS LAST,
+    CASE WHEN $7 = 'status'             AND $8 = 'desc' THEN r.status::text END DESC NULLS LAST,
+    CASE WHEN $7 = 'certificateStatus'  AND $8 = 'desc' THEN
+        CASE
+            WHEN r.status = 'DE_REGISTERED'                         THEN 'Deregistered'
+            WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE  THEN 'Active'
+            WHEN c.id IS NOT NULL                                    THEN 'Expired'
+            ELSE 'None'
+        END
+    END DESC NULLS LAST,
+    -- Timestamp columns ASC
+    CASE WHEN $7 = 'dateOfEffect'     AND $8 != 'desc' THEN r.date_of_effect END ASC NULLS LAST,
+    CASE WHEN $7 = 'commencementDate' AND $8 != 'desc' THEN r.commencement_date END ASC NULLS LAST,
+    CASE WHEN $7 = 'createdAt'        AND $8 != 'desc' THEN r.created_at END ASC NULLS LAST,
+    -- Timestamp columns DESC
+    CASE WHEN $7 = 'dateOfEffect'     AND $8 = 'desc' THEN r.date_of_effect END DESC NULLS LAST,
+    CASE WHEN $7 = 'commencementDate' AND $8 = 'desc' THEN r.commencement_date END DESC NULLS LAST,
+    CASE WHEN $7 = 'createdAt'        AND $8 = 'desc' THEN r.created_at END DESC NULLS LAST,
+    -- Fallback
+    r.created_at DESC
 LIMIT $5::int OFFSET $6::int
 `
 
 type ListRegistryParams struct {
-	Column1 string    `json:"column1"`
-	Column2 string    `json:"column2"`
-	Column3 time.Time `json:"column3"`
-	Column4 time.Time `json:"column4"`
-	Column5 int32     `json:"column5"`
-	Column6 int32     `json:"column6"`
+	Column1    string      `json:"column1"`
+	Column2    string      `json:"column2"`
+	Column3    time.Time   `json:"column3"`
+	Column4    time.Time   `json:"column4"`
+	Column5    int32       `json:"column5"`
+	Column6    int32       `json:"column6"`
+	SortColumn string      `json:"sortColumn"`
+	SortOrder  interface{} `json:"sortOrder"`
 }
 
 type ListRegistryRow struct {
@@ -354,6 +416,7 @@ type ListRegistryRow struct {
 	CreatedAt            time.Time        `json:"createdAt"`
 	UpdatedAt            time.Time        `json:"updatedAt"`
 	TrackingNumber       string           `json:"trackingNumber"`
+	CertificateStatus    string           `json:"certificateStatus"`
 }
 
 func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]ListRegistryRow, error) {
@@ -364,6 +427,8 @@ func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]L
 		arg.Column4,
 		arg.Column5,
 		arg.Column6,
+		arg.SortColumn,
+		arg.SortOrder,
 	)
 	if err != nil {
 		return nil, err
@@ -397,6 +462,7 @@ func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]L
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.TrackingNumber,
+			&i.CertificateStatus,
 		); err != nil {
 			return nil, err
 		}
