@@ -29,6 +29,8 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.GetWithQuery(group, "/complaint-types", httpEncoders.EndpointHandler(svc.ComplaintTypes))
 	_transport.GetWithQuery(group, "/tax-heads", httpEncoders.EndpointHandler(svc.GetTaxHeads))
 	_transport.GetWithQuery(group, "/application-tax-heads", httpEncoders.EndpointHandler(svc.GetApplicationTaxHeads))
+	_transport.GetWithQuery(group, "/service-costs", httpEncoders.EndpointHandler(svc.GetServiceCosts))
+	_transport.GetWithQuery(group, "/billable-services", httpEncoders.EndpointHandler[BillableServiceFilter, []BillableServiceResponse](svc.GetBillableServices))
 	_transport.GetWithQuery(group, "/nature-of-complaints", httpEncoders.EndpointHandler(svc.NatureOfComplaints))
 	_transport.GetWithQuery(group, "/settings", httpEncoders.EndpointHandler(svc.GetSettings))
 	_transport.GetWithQuery(group, "/stamp", httpEncoders.EndpointHandler(svc.GetStamp))
@@ -50,6 +52,8 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.Post(group, "/application-tax-heads", httpEncoders.EndpointHandler(svc.AddApplicationTaxHead))
 	_transport.Post(group, "/breach-types", httpEncoders.EndpointHandler(svc.AddBreachType))
 	_transport.Post(group, "/stamp", httpEncoders.EndpointHandler(svc.AddStamp))
+	_transport.Post(group, "/service-costs", httpEncoders.EndpointHandler(svc.AddServiceCost))
+	_transport.Post(group, "/billable-services", httpEncoders.EndpointHandler(svc.AddBillableService))
 
 	_transport.Delete(group, "/data-to-be-collected/{query}", httpEncoders.EndpointHandler(svc.DeleteDataToBeCollected))
 	_transport.Delete(group, "/classifications/{query}", httpEncoders.EndpointHandler(svc.DeleteClassifications))
@@ -63,6 +67,8 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.Delete(group, "/data-disclosure-purposes/{query}", httpEncoders.EndpointHandler(svc.DeleteDisclosurePurposes))
 	_transport.Delete(group, "/laws-for-data-collection/{query}", httpEncoders.EndpointHandler(svc.DeleteLawsForDataCollection))
 	_transport.Delete(group, "/breach-types/{query}", httpEncoders.EndpointHandler(svc.DeleteBreachType))
+	_transport.Delete(group, "/service-costs/{query}", httpEncoders.EndpointHandler(svc.DeleteServiceCost))
+	_transport.Delete(group, "/billable-services/{query}", httpEncoders.EndpointHandler(svc.DeleteBillableService))
 	return group
 
 }

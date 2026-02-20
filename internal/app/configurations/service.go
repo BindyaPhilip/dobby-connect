@@ -72,6 +72,14 @@ type ServiceImp interface {
 	GetTaxHeads(ctx context.Context, request httpRequests.PagedRequest) ([]TaxHeadResponse, pkgErrors.Error)
 	GetApplicationTaxHeads(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationTaxHeadResponse, pkgErrors.Error)
 	AddApplicationTaxHead(ctx context.Context, request ApplicationTaxHeadRequest) (ApplicationTaxHeadResponse, pkgErrors.Error)
+
+	GetServiceCosts(ctx context.Context, request httpRequests.PagedRequest) ([]ServiceCostResponse, pkgErrors.Error)
+	AddServiceCost(ctx context.Context, request ServiceCostRequest) (ServiceCostResponse, pkgErrors.Error)
+	DeleteServiceCost(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
+
+	GetBillableServices(ctx context.Context, request BillableServiceFilter) ([]BillableServiceResponse, pkgErrors.Error)
+	AddBillableService(ctx context.Context, request BillableServiceRequest) (BillableServiceResponse, pkgErrors.Error)
+	DeleteBillableService(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 }
 
 func NewConfigurationsServiceImpl(db *sql.SqlDB, config *config.Config) ServiceImp {
@@ -1500,4 +1508,149 @@ func (s service) resolveParent(ctx context.Context, id uuid.UUID) (Classificatio
 		Description: data.Description,
 		Id:          data.ID,
 	}, nil
+}
+
+func (s service) GetServiceCosts(ctx context.Context, request httpRequests.PagedRequest) ([]ServiceCostResponse, pkgErrors.Error) {
+	data, err := s.db.ListServiceCosts(ctx, db.ListServiceCostsParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return []ServiceCostResponse{}, nil
+		}
+		return nil, pkgErrors.SQLError[any](err, request)
+	}
+
+	response := make([]ServiceCostResponse, len(data))
+	for i, sc := range data {
+		response[i] = ServiceCostResponse{
+			Id:          sc.ID,
+			Name:        sc.Name,
+			Code:        sc.Code,
+			Currency:    sc.Currency,
+			Amount:      utils.NumericToFloat(sc.Amount),
+			IsSurcharge: sc.IsSurcharge,
+		}
+	}
+	return response, nil
+}
+
+func (s service) AddServiceCost(ctx context.Context, request ServiceCostRequest) (ServiceCostResponse, pkgErrors.Error) {
+	sc, err := s.db.UpsertServiceCost(ctx, db.UpsertServiceCostParams{
+		Name:        request.Name,
+		Code:        request.Code,
+		Currency:    request.Currency,
+		Amount:      utils.FloatToNumeric(request.Amount),
+		IsSurcharge: request.IsSurcharge,
+	})
+	if err != nil {
+		return ServiceCostResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return ServiceCostResponse{
+		Id:          sc.ID,
+		Name:        sc.Name,
+		Code:        sc.Code,
+		Currency:    sc.Currency,
+		Amount:      utils.NumericToFloat(sc.Amount),
+		IsSurcharge: sc.IsSurcharge,
+	}, nil
+}
+
+func (s service) DeleteServiceCost(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID."), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	_, err := s.db.GetServiceCostById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist"), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteServiceCostById(ctx, id)
+	if err != nil {
+		return "", pkgErrors.SQLError[any](errors.New("Failed to delete service cost"), request)
+	}
+	return "Deleted successfully", nil
+}
+
+func (s service) GetBillableServices(ctx context.Context, request BillableServiceFilter) ([]BillableServiceResponse, pkgErrors.Error) {
+	data, err := s.db.ListBillableServices(ctx, db.ListBillableServicesParams{
+		HasApplicationType: request.ApplicationType != "",
+		ApplicationType:    db.ApplicationType(request.ApplicationType),
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return []BillableServiceResponse{}, nil
+		}
+		return nil, pkgErrors.SQLError[any](err, request)
+	}
+
+	response := make([]BillableServiceResponse, len(data))
+	for i, bs := range data {
+		response[i] = BillableServiceResponse{
+			Id:              bs.ID,
+			ApplicationType: bs.ApplicationType,
+			ServiceCostId:   bs.ServiceCostID,
+			ServiceCostName: bs.ServiceCostName,
+			ServiceCostCode: bs.ServiceCostCode,
+			Amount:          utils.NumericToFloat(bs.Amount),
+			Currency:        bs.Currency,
+			IsSurcharge:     bs.IsSurcharge,
+		}
+	}
+	return response, nil
+}
+
+func (s service) AddBillableService(ctx context.Context, request BillableServiceRequest) (BillableServiceResponse, pkgErrors.Error) {
+	bs, err := s.db.UpsertBillableService(ctx, db.UpsertBillableServiceParams{
+		ApplicationType: request.ApplicationType,
+		ServiceCostID:   utils.StringToUUID(request.ServiceCostId),
+	})
+	if err != nil {
+		return BillableServiceResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+
+	sc, err := s.db.GetServiceCostById(ctx, bs.ServiceCostID)
+	if err != nil {
+		return BillableServiceResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+
+	return BillableServiceResponse{
+		Id:              bs.ID,
+		ApplicationType: bs.ApplicationType,
+		ServiceCostId:   bs.ServiceCostID,
+		ServiceCostName: sc.Name,
+		ServiceCostCode: sc.Code,
+		Amount:          utils.NumericToFloat(sc.Amount),
+		Currency:        sc.Currency,
+		IsSurcharge:     sc.IsSurcharge,
+	}, nil
+}
+
+func (s service) DeleteBillableService(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID."), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	_, err := s.db.GetBillableServiceById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist"), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteBillableServiceById(ctx, id)
+	if err != nil {
+		return "", pkgErrors.SQLError[any](errors.New("Failed to delete billable service"), request)
+	}
+	return "Deleted successfully", nil
 }

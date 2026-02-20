@@ -110,21 +110,29 @@ func (s service) GetTasks(ctx context.Context, request httpRequests.PagedRequest
 		StartDate:          startDate,
 		EndDate:            endDate,
 	})
+	if err != nil {
+		return pagination, pkgError.SQLError[any](err, nil)
+	}
 
 	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
 	pagination.TotalRows = count
 
 	data, err := s.db.ListTasks(ctx, db.ListTasksParams{
-
 		HasSearch:          request.Search != "",
 		Search:             request.Search,
 		HasStatus:          request.Status != "",
 		Status:             db.ApplicationTaskQueueStatus(request.Status),
 		HasApplicationType: request.ApplicationType != "",
 		ApplicationType:    db.ApplicationType(request.ApplicationType),
+		StartDate:          startDate,
+		EndDate:            endDate,
 		Limit:              limit,
 		Offset:             (page - 1) * limit,
 	})
+	if err != nil {
+		return pagination, pkgError.SQLError[any](err, nil)
+	}
+
 	tasks := make([]ApplicationTaskRow, len(data))
 
 	for i, task := range data {
@@ -145,10 +153,7 @@ func (s service) GetTasks(ctx context.Context, request httpRequests.PagedRequest
 		}
 	}
 
-	if err != nil {
-		return pagination, pkgError.SQLError[any](err, nil)
-	}
-	pagination.Rows = data
+	pagination.Rows = tasks
 
 	return pagination, nil
 }
@@ -191,6 +196,9 @@ func (s service) GetPendingTasks(ctx context.Context, request httpRequests.Paged
 		StartDate:          startDate,
 		EndDate:            endDate,
 	})
+	if err != nil {
+		return pagination, pkgError.SQLError[any](err, nil)
+	}
 
 	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
 	pagination.TotalRows = count
@@ -347,6 +355,10 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 			CreatedAt:      task.CreatedAt.Format(time.DateTime),
 			UpdatedAt:      task.UpdatedAt.Format(time.DateTime),
 		}, nil
+	}
+	if request.ApplicationType == db.ApplicationTypeBREACH {
+		//For breach we should not auto assign
+		return nil, nil
 	}
 
 	// --- get next pending action ---
@@ -561,7 +573,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 				Position:       recommendation.Position,
 			})
 			if err != nil {
-				resultErr = pkgError.SQLError[any](fmt.Errorf("failed to create recommendation: %w", request), nil)
+				resultErr = pkgError.SQLError[any](fmt.Errorf("failed to create recommendation"), request)
 				return "", resultErr
 			}
 		}

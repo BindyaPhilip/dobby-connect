@@ -98,7 +98,7 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 	}
 
 	defer func() {
-		if r := recover(); p != nil {
+		if r := recover(); r != nil {
 			_ = tx.Rollback(ctx)
 			p.logger.Error("Panic recovered in payment processing",
 				zap.Any("panic", r),
@@ -124,9 +124,6 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 		p.logger.Error("Failed to check transaction status",
 			zap.Error(err),
 			zap.String("transaction_id", payment.TransactionID))
-
-		// Rollback the transaction since we can't determine status
-		_ = tx.Rollback(ctx)
 		return fmt.Errorf("transaction status check failed: %w", err)
 	}
 

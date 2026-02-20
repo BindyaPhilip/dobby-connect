@@ -172,3 +172,23 @@ type ApplicationTaxHeadResponse struct {
 	TaxHeadName     string             `json:"taxHeadName"`
 	TaxHeadCode     string             `json:"taxHeadCode"`
 }
+
+type ServiceCostResponse struct {
+	Id          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Code        string    `json:"code"`
+	Currency    string    `json:"currency"`
+	Amount      float64   `json:"amount"`
+	IsSurcharge bool      `json:"isSurcharge"`
+}
+
+type BillableServiceResponse struct {
+	Id              uuid.UUID          `json:"id"`
+	ApplicationType db.ApplicationType `json:"applicationType"`
+	ServiceCostId   uuid.UUID          `json:"serviceCostId"`
+	ServiceCostName string             `json:"serviceCostName"`
+	ServiceCostCode string             `json:"serviceCostCode"`
+	Amount          float64            `json:"amount"`
+	Currency        string             `json:"currency"`
+	IsSurcharge     bool               `json:"isSurcharge"`
+}
