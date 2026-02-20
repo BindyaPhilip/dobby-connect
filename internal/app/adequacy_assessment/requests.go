@@ -3,30 +3,19 @@ package adequacy_assessment
 import "errors"
 
 type AssessmentRequirementRequest struct {
-	TrackingNumber       string `json:"trackingNumber"`
-	DestinationCountryID string `json:"destinationCountryId"`
-	LawId                string `json:"lawId"`
-	ForeignLawName       string `json:"foreignLawName"`
-	Reason               string `json:"reason"`
-	Sections             []struct {
+	TrackingNumber string `json:"trackingNumber"`
+	Sections       []struct {
 		SectionID                         string `json:"sectionId"`
+		ForeignCountryLaw                 string `json:"foreignCountryLaw"`
+		ReasonForDataTransfer             string `json:"reasonForDataTransfer"`
+		DestinationCountryID              string `json:"destinationCountryId"`
 		ApplicableSectionUgandanLaw       string `json:"applicableSectionUgandanLaw"`
 		ApplicableSectionTargetCountryLaw string `json:"applicableSectionTargetCountryLaw"`
-		DetailedComplianceAnalysis        string `json:"detailedComplianceAnalysis"`
+		Analysis                          string `json:"analysis"`
 	}
 }
 
 func (r AssessmentRequirementRequest) Validate() error {
-	if r.DestinationCountryID == "" {
-		return errors.New("destination country is required")
-	}
-
-	if r.LawId == "" {
-		return errors.New("select ugandan law to equate with")
-	}
-	if r.ForeignLawName == "" {
-		return errors.New("foreign Law Name is required")
-	}
 	if len(r.Sections) < 1 {
 		return errors.New("please submit sections")
 	}

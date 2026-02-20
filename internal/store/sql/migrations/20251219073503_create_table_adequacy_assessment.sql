@@ -18,14 +18,11 @@ CREATE TABLE adequacy_assessment
         REFERENCES applications (id) ON DELETE CASCADE ON UPDATE CASCADE,
     registry_id    UUID        NOT NULL
         REFERENCES registry (id) ON DELETE CASCADE,
-    destination_country_id UUID NOT NULL references admin_units (id) ON DELETE CASCADE,
-    law_id UUID NOT NULL references laws_for_data_collection(id) ON DELETE CASCADE,
-    foreign_law_name TEXT,
-    reason TEXT,
     created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT uq_adequacy_assessment_app_id UNIQUE (application_id)
 );
+
 
 CREATE TABLE adequacy_assessment_compliance_requirement
 (
@@ -34,9 +31,13 @@ CREATE TABLE adequacy_assessment_compliance_requirement
         REFERENCES adequacy_assessment (id) ON DELETE CASCADE,
     section_id                            UUID        NOT NULL
         REFERENCES adequacy_assessment_sections (id),
+    destination_country_id                            UUID        NOT NULL
+        REFERENCES admin_units (id),
+    foreign_country_law_name        TEXT        NOT NULL,
+    reason_for_data_transfer        TEXT        NOT NULL,
     applicable_section_ugandan_law        TEXT        NOT NULL,
     applicable_section_target_country_law TEXT        NOT NULL,
-    detailed_compliance_analysis          TEXT        NOT NULL,
+    analysis          TEXT        NOT NULL,
     created_at                            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at                            TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

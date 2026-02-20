@@ -486,24 +486,23 @@ type Account struct {
 }
 
 type AdequacyAssessment struct {
-	ID                   uuid.UUID      `json:"id"`
-	ApplicationID        uuid.UUID      `json:"applicationId"`
-	RegistryID           uuid.UUID      `json:"registryId"`
-	DestinationCountryID uuid.UUID      `json:"destinationCountryId"`
-	LawID                uuid.UUID      `json:"lawId"`
-	ForeignLawName       sql.NullString `json:"foreignLawName"`
-	Reason               sql.NullString `json:"reason"`
-	CreatedAt            time.Time      `json:"createdAt"`
-	UpdatedAt            time.Time      `json:"updatedAt"`
+	ID            uuid.UUID `json:"id"`
+	ApplicationID uuid.UUID `json:"applicationId"`
+	RegistryID    uuid.UUID `json:"registryId"`
+	CreatedAt     time.Time `json:"createdAt"`
+	UpdatedAt     time.Time `json:"updatedAt"`
 }
 
 type AdequacyAssessmentComplianceRequirement struct {
 	ID                                uuid.UUID `json:"id"`
 	AdequacyAssessmentID              uuid.UUID `json:"adequacyAssessmentId"`
 	SectionID                         uuid.UUID `json:"sectionId"`
+	DestinationCountryID              uuid.UUID `json:"destinationCountryId"`
+	ForeignCountryLawName             string    `json:"foreignCountryLawName"`
+	ReasonForDataTransfer             string    `json:"reasonForDataTransfer"`
 	ApplicableSectionUgandanLaw       string    `json:"applicableSectionUgandanLaw"`
 	ApplicableSectionTargetCountryLaw string    `json:"applicableSectionTargetCountryLaw"`
-	DetailedComplianceAnalysis        string    `json:"detailedComplianceAnalysis"`
+	Analysis                          string    `json:"analysis"`
 	CreatedAt                         time.Time `json:"createdAt"`
 	UpdatedAt                         time.Time `json:"updatedAt"`
 }
@@ -1254,7 +1253,7 @@ type DpiaConsultationAndRight struct {
 type DpiaDataProcessingContext struct {
 	ID                               uuid.UUID      `json:"id"`
 	DpiaID                           uuid.UUID      `json:"dpiaId"`
-	IndividualRelationship           string         `json:"individualRelationship"`
+	IndividualRelationship           pgtype.JSONB   `json:"individualRelationship"`
 	OtherIndividualRelationship      sql.NullString `json:"otherIndividualRelationship"`
 	IndividualDataControl            string         `json:"individualDataControl"`
 	IndividualsExpectDataUsage       bool           `json:"individualsExpectDataUsage"`

@@ -62,19 +62,19 @@ func (r NatureOfDataProcessingRequest) Validate() error {
 }
 
 type ContextOfProcessingRequest struct {
-	TrackingNumber                   string `json:"trackingNumber"`
-	IndividualRelationship           string `json:"individualRelationship"`
-	OtherIndividualRelationship      string `json:"otherIndividualRelationship"`
-	IndividualDataControl            string `json:"individualDataControl"`
-	IndividualsExpectDataUsage       bool   `json:"individualsExpectDataUsage"`
-	IncludesChildrenOrVulnerableData bool   `json:"includesChildrenOrVulnerableData"`
-	IndividualsArePaid               bool   `json:"individualsArePaid"`
-	DataAccuracyMeasures             string `json:"dataAccuracyMeasures"`
-	PriorRiskAndInnovationAssessment string `json:"priorRiskAndInnovationAssessment"`
-	IsNovelProcessing                bool   `json:"isNovelProcessing"`
-	StateOfTechnology                string `json:"stateOfTechnology"`
-	HasPublicConcern                 bool   `json:"hasPublicConcern"`
-	AdheresToApprovedCodeOfConduct   bool   `json:"adheresToApprovedCodeOfConduct"`
+	TrackingNumber                   string   `json:"trackingNumber"`
+	IndividualRelationship           []string `json:"individualRelationship"`
+	OtherIndividualRelationship      string   `json:"otherIndividualRelationship"`
+	IndividualDataControl            string   `json:"individualDataControl"`
+	IndividualsExpectDataUsage       bool     `json:"individualsExpectDataUsage"`
+	IncludesChildrenOrVulnerableData bool     `json:"includesChildrenOrVulnerableData"`
+	IndividualsArePaid               bool     `json:"individualsArePaid"`
+	DataAccuracyMeasures             string   `json:"dataAccuracyMeasures"`
+	PriorRiskAndInnovationAssessment string   `json:"priorRiskAndInnovationAssessment"`
+	IsNovelProcessing                bool     `json:"isNovelProcessing"`
+	StateOfTechnology                string   `json:"stateOfTechnology"`
+	HasPublicConcern                 bool     `json:"hasPublicConcern"`
+	AdheresToApprovedCodeOfConduct   bool     `json:"adheresToApprovedCodeOfConduct"`
 }
 
 func (r ContextOfProcessingRequest) Validate() error {

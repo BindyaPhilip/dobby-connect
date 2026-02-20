@@ -10,6 +10,7 @@ import (
 	"database/sql"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 )
 
 const getDpiaProcessingContextByTrackingNumber = `-- name: GetDpiaProcessingContextByTrackingNumber :one
@@ -80,7 +81,7 @@ RETURNING id, dpia_id, individual_relationship, other_individual_relationship, i
 
 type UpsertDpiaProcessingContextParams struct {
 	DpiaID                           uuid.UUID      `json:"dpiaId"`
-	IndividualRelationship           string         `json:"individualRelationship"`
+	IndividualRelationship           pgtype.JSONB   `json:"individualRelationship"`
 	OtherIndividualRelationship      sql.NullString `json:"otherIndividualRelationship"`
 	IndividualDataControl            string         `json:"individualDataControl"`
 	IndividualsExpectDataUsage       bool           `json:"individualsExpectDataUsage"`
