@@ -130,7 +130,7 @@ CREATE TABLE dpia_data_processing_context
         REFERENCES data_protection_impact_assessment (id)
             ON DELETE CASCADE
             ON UPDATE CASCADE,
-    individual_relationship              VARCHAR(200) NOT NULL,
+    individual_relationship              jsonb NOT NULL DEFAULT '[]',
     other_individual_relationship        TEXT,
     individual_data_control              TEXT         NOT NULL,
     individuals_expect_data_usage        BOOLEAN      NOT NULL DEFAULT false,

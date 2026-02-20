@@ -515,11 +515,6 @@ func (w *AdequacyAssessmentApprovalWorker) Work(ctx context.Context, job *river.
 		return fmt.Errorf("adequacy worker: get registry: %w", err)
 	}
 
-	destinationCountry, err := w.db.GetAdminUnitByID(ctx, adq.DestinationCountryID)
-	if err != nil {
-		return fmt.Errorf("adequacy worker: get destination country: %w", err)
-	}
-
 	dbRecommendations, err := w.db.ListRecommendations(ctx, adq.ApplicationID)
 	if err != nil {
 		return fmt.Errorf("adequacy worker: list recommendations: %w", err)
@@ -538,18 +533,15 @@ func (w *AdequacyAssessmentApprovalWorker) Work(ctx context.Context, job *river.
 		"LETTER_OF_NO_OBJECTION",
 		a.TrackingNumber,
 		map[string]any{
-			"Address":            registry.StreetAddress,
-			"Date":               approvedAt.Format(time.DateOnly),
-			"DestinationCountry": destinationCountry.Name,
-			"ForeignLawName":     utils.SQLNullStringToString(adq.ForeignLawName),
-			"OrganizationName":   registry.Name,
-			"Reason":             utils.SQLNullStringToString(adq.Reason),
-			"RecipientTitle":     "Director",
-			"ReferenceNumber":    registry.RegistrationNumber,
-			"RequestLetterDate":  adq.CreatedAt.Format(time.DateOnly),
-			"SignatoryName":      a.SignatoryName,
-			"Recommendations":    recommendations,
-			"SignatoryTitle":     "NATIONAL PERSONAL DATA PROTECTION DIRECTOR",
+			"Address":           registry.StreetAddress,
+			"Date":              approvedAt.Format(time.DateOnly),
+			"OrganizationName":  registry.Name,
+			"RecipientTitle":    "Director",
+			"ReferenceNumber":   registry.RegistrationNumber,
+			"RequestLetterDate": adq.CreatedAt.Format(time.DateOnly),
+			"SignatoryName":     a.SignatoryName,
+			"Recommendations":   recommendations,
+			"SignatoryTitle":    "NATIONAL PERSONAL DATA PROTECTION DIRECTOR",
 			"SignatorySignature": fmt.Sprintf(
 				"%s/storage/preview?fileName=%s",
 				w.config.App.Docfy.BaseUrl,
