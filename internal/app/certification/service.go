@@ -8,8 +8,6 @@ import (
 
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 
-	"github.com/jackc/pgtype"
-
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 
 	"github.com/govnet-pdpo/pdpo-core-api/auth"
@@ -26,7 +24,6 @@ import (
 )
 
 type CertificationServiceImpl interface {
-	SubmitCertification(ctx context.Context, request SubmitCertificationRequest) (string, pkgError.Error)
 	SaveCertification(ctx context.Context, request CertificationRequest) (string, pkgError.Error)
 	SaveCertificationAnonymous(ctx context.Context, request CertificationRequest) (string, pkgError.Error)
 	GetUserCertifications(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
@@ -61,7 +58,7 @@ func (s service) SaveCertificationAnonymous(ctx context.Context, request Certifi
 		return "", pkgError.NotFoundError[any](errors.New("Organization not found"), request)
 	}
 
-	return s.DoSaveCertification(ctx, registry.ID, request)
+	return s.DoSaveCertification(ctx, registry.ID, uuid.Nil, request)
 }
 
 func (s service) SaveCertification(ctx context.Context, request CertificationRequest) (string, pkgError.Error) {
@@ -75,13 +72,35 @@ func (s service) SaveCertification(ctx context.Context, request CertificationReq
 		return "", pkgError.NotFoundError[any](errors.New("Organization not found"), request)
 	}
 
-	return s.DoSaveCertification(ctx, registry.ID, request)
+	return s.DoSaveCertification(ctx, registry.ID, user.ID(), request)
 }
 
-func (s service) DoSaveCertification(ctx context.Context, registryId uuid.UUID, request CertificationRequest) (string, pkgError.Error) {
+func (s service) DoSaveCertification(ctx context.Context, registryId, userId uuid.UUID, request CertificationRequest) (string, pkgError.Error) {
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("unable to start transaction"), request)
+	}
+
+	var app db.Application
+	if request.TrackingNumber == "" {
+		app, err = s.applicationService.CreateApplication(ctx, utils.NullUUID(userId), db.ApplicationTypeDOCUMENTCERTIFICATION, "DC")
+
+	} else {
+		certification, err := s.db.GetCertificationByTrackingNumber(ctx, request.TrackingNumber)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), nil)
+			}
+		}
+
+		if certification.ApplicationStatus != utils.ApplicationStatusDraft && certification.ApplicationStatus != utils.ApplicationStatusQueried && certification.ApplicationStatus != utils.ApplicationStatusPaymentFailed {
+			return "", pkgError.ValidationError[any](errors.New(fmt.Sprintf("You can not update while the certification status is: %s", certification.ApplicationStatus)), nil)
+		}
+
+		app, err = s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	}
+	if err != nil {
+		return "", pkgError.SQLError[any](err, nil)
 	}
 
 	// Use a separate variable for transaction operations
@@ -102,18 +121,7 @@ func (s service) DoSaveCertification(ctx context.Context, registryId uuid.UUID, 
 		}
 	}()
 
-	var app db.Application
 	qtx := s.db.WithTx(tx)
-
-	if request.TrackingNumber == "" {
-		app, err = s.applicationService.CreateApplication(ctx, utils.NullUUID(uuid.Nil), db.ApplicationTypeDOCUMENTCERTIFICATION, "DC")
-
-	} else {
-		app, err = qtx.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
-	}
-	if err != nil {
-		return "", pkgError.SQLError[any](err, nil)
-	}
 
 	// Upsert main trainingAwareness record
 	_, txErr = qtx.UpsertCertification(ctx, db.UpsertCertificationParams{
@@ -281,77 +289,4 @@ func (s service) FilterCertifications(ctx context.Context, userId string, reques
 	pagination.Rows = res
 
 	return pagination, nil
-}
-
-func (s service) SubmitCertification(ctx context.Context, request SubmitCertificationRequest) (string, pkgError.Error) {
-
-	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
-
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to start transaction "), request)
-	}
-
-	defer func() {
-		if r := recover(); r != nil {
-			_ = tx.Rollback(ctx)
-			panic(r)
-		} else if err != nil {
-			fmt.Println("Rolling back transaction:", err)
-			_ = tx.Rollback(ctx)
-		}
-	}()
-
-	qtx := s.db.WithTx(tx)
-	rap, err := qtx.GetCertificationByTrackingNumber(ctx, request.TrackingNumber)
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
-	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
-		ID:     rap.ApplicationID,
-		Status: utils.ApplicationStatusSubmitted,
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-	var data pgtype.JSONB
-	data.Set(nil)
-	_, err = qtx.CreateApplicationStatus(ctx, db.CreateApplicationStatusParams{
-		ApplicationID: rap.ApplicationID,
-		Status:        utils.ApplicationStatusSubmitted,
-		Data:          data,
-		Type:          "USER",
-		UserID:        utils.NullUUID(uuid.Nil),
-		Level:         1,
-		Description:   utils.StringToNullString("Application submitted"),
-	})
-	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-	batchResults := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
-		{ApplicationID: rap.ApplicationID, UserType: "LEGAL", ApprovalLevel: 2},
-	})
-
-	// Check for errors during batch execution
-	hasError := false
-	batchResults.Query(func(i int, actions []db.PendingAction, err error) {
-		if err != nil {
-			hasError = true
-		}
-	})
-
-	if hasError {
-		return "", pkgError.SQLError[any](err, request)
-	}
-
-	// Close and check for close errors
-	if err := batchResults.Close(); err != nil {
-		return "", pkgError.SQLError[any](err, request)
-	}
-
-	err = tx.Commit(ctx)
-	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
-	}
-
-	return request.TrackingNumber, nil
 }

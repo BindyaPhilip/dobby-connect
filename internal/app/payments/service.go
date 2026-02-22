@@ -473,7 +473,7 @@ func (s *serviceImpl) HandleSuccessfulPayment(ctx context.Context, qtx *db.Queri
 	}
 
 	// Create pending actions
-	if err := s.createPendingActions(ctx, qtx, app.ID); err != nil {
+	if err := s.createPendingActions(ctx, qtx, app); err != nil {
 		return fmt.Errorf("failed creating pending actions: %w", err)
 	}
 
@@ -490,11 +490,18 @@ func (s *serviceImpl) HandleFailedPayment(ctx context.Context, qtx *db.Queries, 
 	return nil
 }
 
-func (s *serviceImpl) createPendingActions(ctx context.Context, qtx *db.Queries, applicationID uuid.UUID) error {
-	batch := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
-		{ApplicationID: applicationID, UserType: "TECHNICAL", ApprovalLevel: 1},
-		{ApplicationID: applicationID, UserType: "LEGAL", ApprovalLevel: 1},
-	})
+func (s *serviceImpl) createPendingActions(ctx context.Context, qtx *db.Queries, app db.Application) error {
+	actions := []db.CreatePendingActionsBatchParams{
+		{ApplicationID: app.ID, UserType: "TECHNICAL", ApprovalLevel: 1},
+		{ApplicationID: app.ID, UserType: "LEGAL", ApprovalLevel: 1},
+	}
+	if app.Type == db.ApplicationTypeDOCUMENTCERTIFICATION {
+		actions = []db.CreatePendingActionsBatchParams{
+			{ApplicationID: app.ID, UserType: "LEGAL", ApprovalLevel: 2},
+		}
+	}
+
+	batch := qtx.CreatePendingActionsBatch(ctx, actions)
 
 	var batchErr error
 	batch.Query(func(i int, actions []db.PendingAction, berr error) {

@@ -284,24 +284,29 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 		return "", pkgError.SQLError[any](fmt.Errorf("failed to begin tx: %w", err), request)
 	}
 
+	var pkgErr pkgError.Error
 	defer func() {
 		if err != nil {
 			_ = tx.Rollback(ctx)
 			return
+		} else if pkgErr != nil {
+			_ = tx.Rollback(ctx)
+			return
 		}
-		err = tx.Commit(ctx)
 	}()
 
 	qtx := s.db.WithTx(tx)
 	app, err := qtx.FindApplicationByID(ctx, reg.ApplicationID)
 	if err != nil {
-		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+		pkgErr = pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+		return "", pkgErr
 	}
 	if _, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		Status: "SUBMITTED",
 		ID:     app.ID,
 	}); err != nil {
-		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+		pkgErr = pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+		return "", pkgErr
 	}
 
 	var data pgtype.JSONB
@@ -315,30 +320,23 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 		Data:          data,
 		Level:         1,
 	}); err != nil {
-		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+		pkgErr = pkgError.ValidationError[any](fmt.Errorf("failed to create pending actions: %w", err), request)
+		return "", pkgErr
 	}
 
 	// batch
-	batch := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
-		{ApplicationID: app.ID, UserType: "COMPLIANCE", ApprovalLevel: 1},
-	})
-
-	errFound := false
-	batch.Query(func(i int, actions []db.PendingAction, berr error) {
-		if berr != nil {
-			errFound = true
-		}
-	})
-	if cerr := batch.Close(); cerr != nil {
-		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
-	}
-	if errFound {
-		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
-	}
-
+	_, err = qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
+		ApplicationID: app.ID, UserType: "COMPLIANCE", ApprovalLevel: 1})
 	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
+		pkgErr = pkgError.SQLError[any](err, request)
+		return "", pkgErr
 	}
+	err = tx.Commit(ctx)
+	if err != nil {
+		pkgErr = pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+		return "", pkgErr
+	}
+
 	return reg.TrackingNumber, nil
 
 }
