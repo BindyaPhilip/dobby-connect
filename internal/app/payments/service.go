@@ -499,6 +499,12 @@ func (s *serviceImpl) createPendingActions(ctx context.Context, qtx *db.Queries,
 		actions = []db.CreatePendingActionsBatchParams{
 			{ApplicationID: app.ID, UserType: "LEGAL", ApprovalLevel: 2},
 		}
+	} else if app.Type == db.ApplicationTypeCOMPLIANCE {
+		actions = []db.CreatePendingActionsBatchParams{
+			{ApplicationID: app.ID, UserType: "TECHNICAL", ApprovalLevel: 1},
+			{ApplicationID: app.ID, UserType: "LEGAL", ApprovalLevel: 1},
+			{ApplicationID: app.ID, UserType: "COMPLIANCE", ApprovalLevel: 1},
+		}
 	}
 
 	batch := qtx.CreatePendingActionsBatch(ctx, actions)
