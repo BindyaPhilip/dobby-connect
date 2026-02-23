@@ -108,16 +108,17 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 		return pagination, pkgError.SQLError[any](err, nil)
 	}
 
-	res := make([]RegistryResponse, 0)
+	res := make([]RegistryResponse, len(data))
 
-	for _, item := range data {
+	for i, item := range data {
 
 		categories, err := utils.JSONBToStringSlice(item.Category)
 		if err != nil {
 			return pagination, pkgError.ValidationError[any](err, nil)
 		}
 
-		res = append(res, RegistryResponse{
+		res[i] = RegistryResponse{
+			Id:                 item.ID,
 			TrackingNumber:     item.TrackingNumber,
 			RegistrationNumber: item.RegistrationNumber,
 			Name:               item.Name,
@@ -128,7 +129,9 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 			CertificateStatus:  item.CertificateStatus,
 			CommencementDate:   item.CommencementDate.Format(time.DateOnly),
 			Type:               string(item.Type),
-		})
+			CreatedAt:          item.CreatedAt.Format(time.DateTime),
+			UpdatedAt:          item.UpdatedAt.Format(time.DateTime),
+		}
 	}
 
 	pagination.Rows = res
@@ -309,6 +312,9 @@ func (s service) GetUserRegistry(ctx context.Context, request httpRequests.Paged
 		return nil, pkgError.ValidationError[any](err, nil)
 	}
 	return &RegistryResponse{
+		Id:                 item.ID,
+		Email:              item.Email,
+		Phone:              item.Phone,
 		TrackingNumber:     item.TrackingNumber,
 		RegistrationNumber: item.RegistrationNumber,
 		Name:               item.Name,
@@ -318,6 +324,8 @@ func (s service) GetUserRegistry(ctx context.Context, request httpRequests.Paged
 		Status:             string(item.Status),
 		CommencementDate:   item.CommencementDate.Format(time.DateOnly),
 		Type:               string(item.Type),
+		CreatedAt:          item.CreatedAt.Format(time.DateTime),
+		UpdatedAt:          item.UpdatedAt.Format(time.DateTime),
 	}, nil
 }
 
