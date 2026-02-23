@@ -6,16 +6,21 @@ import (
 )
 
 type RegistryResponse struct {
-	TrackingNumber     string   `json:"trackingNumber"`
-	RegistrationNumber string   `json:"registrationNumber"`
-	Type               string   `json:"type"`
-	Name               string   `json:"name"`
-	IsBanking          bool     `json:"isBanking"`
-	Category           []string `json:"category"`
-	DateOfEffect       string   `json:"dateOfEffect"`
-	Status             string   `json:"status"`
-	CertificateStatus  string   `json:"certificateStatus"`
-	CommencementDate   string   `json:"commencementDate"`
+	Id                 uuid.UUID `json:"id"`
+	Email              string    `json:"email"`
+	Phone              string    `json:"phone"`
+	TrackingNumber     string    `json:"trackingNumber"`
+	RegistrationNumber string    `json:"registrationNumber"`
+	Type               string    `json:"type"`
+	Name               string    `json:"name"`
+	IsBanking          bool      `json:"isBanking"`
+	Category           []string  `json:"category"`
+	DateOfEffect       string    `json:"dateOfEffect"`
+	Status             string    `json:"status"`
+	CertificateStatus  string    `json:"certificateStatus"`
+	CommencementDate   string    `json:"commencementDate"`
+	CreatedAt          string    `json:"createdAt"`
+	UpdatedAt          string    `json:"updatedAt"`
 }
 
 type CertificateResponse struct {

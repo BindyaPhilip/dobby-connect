@@ -41,7 +41,8 @@ WHERE id = $1
 RETURNING *;
 
 -- name: ListRegistry :many
-SELECT r.registration_number,
+SELECT r.id,
+       r.registration_number,
        r.name,
        r.type,
        r.status,
@@ -50,6 +51,8 @@ SELECT r.registration_number,
        r.is_banking,
        r.date_of_effect,
        a.tracking_number AS tracking_number,
+       r.created_at,
+       r.updated_at,
        CASE
            WHEN r.status = 'DE_REGISTERED' THEN 'InActive'
            WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE THEN 'Active'

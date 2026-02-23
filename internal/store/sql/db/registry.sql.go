@@ -324,7 +324,8 @@ func (q *Queries) GetRegistryEntityByUserId(ctx context.Context, userID uuid.UUI
 }
 
 const listRegistry = `-- name: ListRegistry :many
-SELECT r.registration_number,
+SELECT r.id,
+       r.registration_number,
        r.name,
        r.type,
        r.status,
@@ -333,6 +334,8 @@ SELECT r.registration_number,
        r.is_banking,
        r.date_of_effect,
        a.tracking_number AS tracking_number,
+       r.created_at,
+       r.updated_at,
        CASE
            WHEN r.status = 'DE_REGISTERED' THEN 'InActive'
            WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE THEN 'Active'
@@ -434,6 +437,7 @@ type ListRegistryParams struct {
 }
 
 type ListRegistryRow struct {
+	ID                 uuid.UUID        `json:"id"`
 	RegistrationNumber string           `json:"registrationNumber"`
 	Name               string           `json:"name"`
 	Type               RegistrationType `json:"type"`
@@ -443,6 +447,8 @@ type ListRegistryRow struct {
 	IsBanking          bool             `json:"isBanking"`
 	DateOfEffect       time.Time        `json:"dateOfEffect"`
 	TrackingNumber     string           `json:"trackingNumber"`
+	CreatedAt          time.Time        `json:"createdAt"`
+	UpdatedAt          time.Time        `json:"updatedAt"`
 	CertificateStatus  string           `json:"certificateStatus"`
 }
 
@@ -465,6 +471,7 @@ func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]L
 	for rows.Next() {
 		var i ListRegistryRow
 		if err := rows.Scan(
+			&i.ID,
 			&i.RegistrationNumber,
 			&i.Name,
 			&i.Type,
@@ -474,6 +481,8 @@ func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]L
 			&i.IsBanking,
 			&i.DateOfEffect,
 			&i.TrackingNumber,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 			&i.CertificateStatus,
 		); err != nil {
 			return nil, err
