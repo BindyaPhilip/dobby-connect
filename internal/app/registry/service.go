@@ -108,7 +108,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 		return pagination, pkgError.SQLError[any](err, nil)
 	}
 
-	res := make([]RegistryResponse, len(data))
+	res := make([]RegistryRowResponse, len(data))
 
 	for i, item := range data {
 
@@ -117,7 +117,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 			return pagination, pkgError.ValidationError[any](err, nil)
 		}
 
-		res[i] = RegistryResponse{
+		res[i] = RegistryRowResponse{
 			Id:                 item.ID,
 			TrackingNumber:     item.TrackingNumber,
 			RegistrationNumber: item.RegistrationNumber,
@@ -317,6 +317,7 @@ func (s service) GetUserRegistry(ctx context.Context, request httpRequests.Paged
 		Phone:              item.Phone,
 		TrackingNumber:     item.TrackingNumber,
 		RegistrationNumber: item.RegistrationNumber,
+		StreetAddress:      item.StreetAddress,
 		Name:               item.Name,
 		IsBanking:          item.IsBanking,
 		Category:           categories,
