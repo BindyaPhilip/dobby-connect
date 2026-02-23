@@ -5,13 +5,8 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 )
 
-type ApiResponse struct {
-	Status  int         `json:"status"`
-	Message string      `json:"message"`
-	Data    interface{} `json:"data"`
-}
-
 type RegistryResponse struct {
+	TrackingNumber     string   `json:"trackingNumber"`
 	RegistrationNumber string   `json:"registrationNumber"`
 	Type               string   `json:"type"`
 	Name               string   `json:"name"`
@@ -34,10 +29,10 @@ type CertificateResponse struct {
 	RegistrationDate   string    `json:"registrationDate"`
 	IssueDate          string    `json:"issueDate"`
 	ExpiryDate         string    `json:"expiryDate"`
-	CreatedAt          string    `json:"createdAt"`
-	UpdatedAt          string    `json:"updatedAt"`
 	Filename           string    `json:"filename"`
 	RegistrationNumber string    `json:"registrationNumber"`
+	CreatedAt          string    `json:"createdAt"`
+	UpdatedAt          string    `json:"updatedAt"`
 }
 
 type RenewCertificateResponse struct {
