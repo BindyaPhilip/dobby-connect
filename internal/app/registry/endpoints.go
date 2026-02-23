@@ -16,9 +16,9 @@ func InitializeRoutes(router *mux.Router, svc RegistryServiceImpl, _transport ht
 	_transport.GetWithQuery(group, "/user", authorize(httpEncoders.EndpointHandler(svc.GetUserRegistry)))
 	_transport.GetWithQuery(group, "/changes", authorize(httpEncoders.EndpointHandler(svc.GetChangesMade)))
 	_transport.GetWithQuery(group, "/public", httpEncoders.EndpointHandler(svc.GetRegistry))
-	_transport.GetWithQuery(group, "/licenses", authorize(httpEncoders.EndpointHandler(svc.GetCertificates)))
-	_transport.GetWithQuery(group, "/licenses/id/{query}", authorize(httpEncoders.EndpointHandler(svc.GetEntityCertificateByID)))
-	_transport.GetWithQuery(group, "/licenses/current", authorize(httpEncoders.EndpointHandler(svc.GetEntityCurrentCertificate)))
+	_transport.GetWithQuery(group, "/certificates", authorize(httpEncoders.EndpointHandler(svc.GetCertificates)))
+	_transport.GetWithQuery(group, "/certificates/id/{query}", authorize(httpEncoders.EndpointHandler(svc.GetEntityCertificateByID)))
+	_transport.GetWithQuery(group, "/certificates/current", authorize(httpEncoders.EndpointHandler(svc.GetEntityCurrentCertificate)))
 
 	return group
 }
