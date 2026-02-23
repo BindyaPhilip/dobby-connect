@@ -172,9 +172,10 @@ WHERE (
   AND ($4::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $4::timestamp);
 
 -- name: GetRegistryEntityByUserId :one
-SELECT *
-FROM registry
-WHERE user_id = $1;
+SELECT r.*, a.tracking_number
+FROM registry r
+JOIN applications a ON r.application_id = a.id
+WHERE r.user_id = $1;
 
 -- name: GetRegistryEntityById :one
 SELECT r.*, c.description as classification, rg.name as regulator_name

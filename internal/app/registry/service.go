@@ -118,6 +118,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 		}
 
 		res = append(res, RegistryResponse{
+			TrackingNumber:     item.TrackingNumber,
 			RegistrationNumber: item.RegistrationNumber,
 			Name:               item.Name,
 			IsBanking:          item.IsBanking,
@@ -308,6 +309,7 @@ func (s service) GetUserRegistry(ctx context.Context, request httpRequests.Paged
 		return nil, pkgError.ValidationError[any](err, nil)
 	}
 	return &RegistryResponse{
+		TrackingNumber:     item.TrackingNumber,
 		RegistrationNumber: item.RegistrationNumber,
 		Name:               item.Name,
 		IsBanking:          item.IsBanking,
