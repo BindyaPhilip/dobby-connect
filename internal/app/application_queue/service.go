@@ -1540,7 +1540,6 @@ func (s service) getRequiredManagerApprovalCount(applicationType db.ApplicationT
 	if applicationType == db.ApplicationTypeRENEWAL ||
 		applicationType == db.ApplicationTypeREGISTRATION ||
 		applicationType == db.ApplicationTypeDEREGISTRATION ||
-		applicationType == db.ApplicationTypeDOCUMENTCERTIFICATION ||
 		applicationType == db.ApplicationTypeCHANGEOFPARTICULARS ||
 		applicationType == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT ||
 		applicationType == db.ApplicationTypeBREACH {
@@ -1552,7 +1551,7 @@ func (s service) getRequiredManagerApprovalCount(applicationType db.ApplicationT
 		return 3
 	}
 
-	if applicationType == db.ApplicationTypeCOMPLAINT || applicationType == db.ApplicationTypeADEQUACYASSESSMENT || applicationType == db.ApplicationTypeAUDITS {
+	if applicationType == db.ApplicationTypeCOMPLAINT || applicationType == db.ApplicationTypeADEQUACYASSESSMENT || applicationType == db.ApplicationTypeAUDITS || applicationType == db.ApplicationTypeDOCUMENTCERTIFICATION {
 		return 1
 	}
 
