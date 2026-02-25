@@ -3,6 +3,7 @@ package configurations
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -115,8 +116,34 @@ func (s service) AddStamp(ctx context.Context, request Stamp) (Stamp, pkgErrors.
 }
 
 func (s service) SaveSettings(ctx context.Context, request SettingsRequest) (SettingResponse, pkgErrors.Error) {
-	//TODO implement me
-	panic("implement me")
+
+	// --- begin tx ---
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return SettingResponse{}, pkgErrors.InternalError[any](fmt.Errorf("failed to start transaction"), request)
+	}
+
+	qtx := s.db.WithTx(tx)
+
+	// rollback on error
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+	for _, s := range request.Settings {
+		_, err = qtx.CreateSystemSetting(ctx, db.CreateSystemSettingParams{
+			Type:  s.Type,
+			Key:   s.Key,
+			Value: s.Value,
+		})
+	}
+	err = tx.Commit(ctx)
+	if err != nil {
+		return SettingResponse{}, pkgErrors.SQLError[any](errors.New("Unable to commit transaction "), request)
+	}
+
+	return SettingResponse{}, nil
 }
 
 func (s service) GetSettings(ctx context.Context, request httpRequests.PagedRequest) ([]SettingResponse, pkgErrors.Error) {
