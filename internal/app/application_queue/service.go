@@ -680,19 +680,14 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			return "", resultErr
 		}
 
-		err = tx.Commit(ctx)
-		if err != nil {
-			resultErr = pkgError.SQLError[any](err, request)
-			return "", resultErr
-		}
-
 		if len(pendingJobs) > 0 && s.jobClient != nil {
-			if _, insertErr := s.jobClient.InsertMany(ctx, pendingJobs); insertErr != nil {
-				fmt.Printf("Warning: failed to enqueue async jobs for %s: %v\n", app.TrackingNumber, insertErr)
+			if _, err = s.jobClient.InsertMany(ctx, pendingJobs); err != nil {
+				resultErr = pkgError.ValidationError[ApprovalRequest](errors.Errorf("Warning: failed to enqueue async jobs for %s: %v\n", app.TrackingNumber, err), request)
+				if resultErr != nil {
+					return "", resultErr
+				}
 			}
 		}
-
-		return app.TrackingNumber, nil
 	}
 
 	err = tx.Commit(ctx)
@@ -881,13 +876,8 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		return "", resultErr
 	}
 
-	if err = tx.Commit(ctx); err != nil {
-		resultErr = pkgError.SQLError[any](fmt.Errorf("failed to commit transaction: %w", err), request)
-		return "", resultErr
-	}
-
 	if s.jobClient != nil {
-		if _, insertErr := s.jobClient.InsertMany(ctx, []river.InsertManyParams{{
+		if _, err = s.jobClient.InsertMany(ctx, []river.InsertManyParams{{
 			Args: NotificationOnlyArgs{
 				Template: notificationTemplate,
 				Email:    email,
@@ -896,9 +886,15 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 					"trackingNo": app.TrackingNumber,
 				},
 			},
-		}}); insertErr != nil {
-			fmt.Printf("Warning: failed to enqueue query notification for %s: %v\n", app.TrackingNumber, insertErr)
+		}}); err != nil {
+
+			resultErr = pkgError.InternalError[any](fmt.Errorf("Warning: failed to enqueue query notification for %s: %v\n", app.TrackingNumber, err), request)
+			return "", resultErr
 		}
+	}
+	if err = tx.Commit(ctx); err != nil {
+		resultErr = pkgError.SQLError[any](fmt.Errorf("failed to commit transaction: %w", err), request)
+		return "", resultErr
 	}
 
 	return app.TrackingNumber, nil
