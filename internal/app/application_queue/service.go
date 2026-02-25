@@ -358,7 +358,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 			UpdatedAt:      task.UpdatedAt.Format(time.DateTime),
 		}, nil
 	}
-	if request.ApplicationType == db.ApplicationTypeBREACH || request.ApplicationType == db.ApplicationTypeCOMPLAINT {
+	if request.UserType != db.ApplicationTaskQueueTypeDIRECTOR && (request.ApplicationType == db.ApplicationTypeBREACH || request.ApplicationType == db.ApplicationTypeCOMPLAINT) {
 		//For breach or complaint we should not auto assign
 		return nil, nil
 	}
