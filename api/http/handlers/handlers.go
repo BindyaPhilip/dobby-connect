@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/gorilla/mux"
 	"github.com/govnet-pdpo/pdpo-core-api/api/http/middleware"
@@ -78,7 +79,8 @@ func NewHandler(ctx context.Context, db *sql.SqlDB, logger *zap.Logger, config *
 	if err != nil {
 		logger.Warn("River queue unavailable; async jobs will be skipped", zap.Error(err))
 	}
-
+	fmt.Println("RIVER CLIENT IS ")
+	fmt.Println(riverClient)
 	handler := &Handler{
 		AttachmentsService:        attachmentService,
 		ApplicationService:        applicationService,
