@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgtype"
@@ -534,23 +533,19 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 		return "", pkgError.SQLError[string](err, request)
 	}
 
-	var addr addresses.AddressResponse
+	var addr string
 	if person.VillageID.Valid {
-		addr, err = s.addressService.GetAddressFromVillageID(ctx, s.db.Queries, person.VillageID.UUID)
+		addr, err = s.addressService.GetAddressStringFromVillageID(ctx, s.db.Queries, person.VillageID.UUID)
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.New("Error fetching person address"), request)
 		}
-		addr.Address = person.Street
 	} else {
 		country, err := s.db.GetAdminUnitByID(ctx, person.CountryID)
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.New("Error fetching country"), request)
 		}
-		addr = addresses.AddressResponse{
-			CountryId: person.CountryID.String(),
-			Country:   country.Name,
-			Address:   utils.SQLNullStringToString(person.Address),
-		}
+		addr = fmt.Sprintf("%s %s", country.Name, utils.SQLNullStringToString(person.Address))
+
 	}
 
 	dataCollections, err := qtx.GetPersonalDataAffectedByComplaintID(ctx, complaint.ID)
@@ -558,42 +553,60 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 		return "", pkgError.SQLError[string](err, request)
 	}
 
-	affectedData := make([]map[string]any, 0)
-	for _, dc := range dataCollections {
+	affectedData := make([]map[string]any, len(dataCollections))
+	for i, dc := range dataCollections {
 		options, err := utils.JSONBToStringSlice(dc.Options)
 		if err != nil {
 			return "", pkgError.InternalError[string](err, request)
 		}
-		affectedData = append(affectedData, map[string]any{"Name": dc.Name, "Options": options})
+		affectedData[i] = map[string]any{"Name": dc.Name, "Options": options}
 	}
 
-	// Construct the JSON body
-	body := map[string]interface{}{
-		"Date":           time.Now().Format(time.DateOnly),
-		"TrackingNumber": complaint.TrackingNumber,
-		"Complainant": map[string]interface{}{
-			"Name":       fmt.Sprintf("%s %s", person.FirstName, person.LastName),
-			"IsCustomer": complaint.IsCustomer,
-			"Phone":      person.PhoneNumber,
-			"Address": map[string]string{
-				"Country":   strings.ToLower(addr.Country),
-				"District":  addr.District,
-				"County":    addr.County,
-				"SubCounty": addr.SubCounty,
-				"Parish":    addr.Parish,
-				"Village":   addr.Village,
-				"Address":   addr.Address},
-		},
-		"Organization": map[string]string{
-			"Name":    complaint.OrganizationName,
-			"Email":   utils.SQLNullStringToString(complaint.OrganizationEmail),
-			"Address": utils.SQLNullStringToString(complaint.OrganizationAddress),
-			"Phone":   utils.SQLNullStringToString(complaint.OrganizationPhone),
-		},
-		"AffectedData": affectedData,
+	dbNatures, _ := s.db.ListComplaintNaturesByComplaintId(ctx, complaint.ID)
+
+	natures := make([]string, len(dbNatures))
+
+	types := make([]map[string]string, 0)
+	typeSet := make(map[string]struct{}) // dedup set
+
+	for i, dn := range dbNatures {
+
+		natures[i] = dn.Name
+
+		if _, exists := typeSet[dn.TypeName]; !exists {
+
+			typeSet[dn.TypeName] = struct{}{}
+
+			types = append(types, map[string]string{
+				"Name": dn.TypeName,
+			})
+		}
 	}
 
-	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "COMPLAINT_LETTER", request.TrackingNumber, body)
+	complaintData := map[string]any{
+		"Complaint": map[string]any{
+			"Date":           complaint.CreatedAt.Format(time.RFC1123Z),
+			"TrackingNumber": complaint.TrackingNumber,
+			"Description":    utils.SQLNullStringToString(complaint.Description),
+			"Types":          types,
+			"Natures":        natures,
+			"AffectedData":   affectedData,
+			"Complainant": map[string]any{
+				"Name":       fmt.Sprintf("%s %s", person.FirstName, person.LastName),
+				"IsCustomer": complaint.IsCustomer,
+				"Phone":      person.PhoneNumber,
+				"Email":      person.EmailAddress,
+				"Address":    addr,
+			},
+			"Organization": map[string]string{
+				"Name":    complaint.OrganizationName,
+				"Email":   utils.SQLNullStringToString(complaint.OrganizationEmail),
+				"Address": utils.SQLNullStringToString(complaint.OrganizationAddress),
+				"Phone":   utils.SQLNullStringToString(complaint.OrganizationPhone),
+			}},
+	}
+
+	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "COMPLAINT_LETTER", request.TrackingNumber, complaintData)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
