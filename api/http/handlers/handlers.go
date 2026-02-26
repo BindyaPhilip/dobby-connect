@@ -76,6 +76,7 @@ func NewHandler(ctx context.Context, db *sql.SqlDB, logger *zap.Logger, config *
 
 	riverClient, err := applicationqueue.InitRiver(ctx, config, db, docfy, notify, addressService)
 	if err != nil {
+		fmt.Println(err)
 		fmt.Println("River queue unavailable; async jobs will be skipped")
 		logger.Debug("River queue unavailable; async jobs will be skipped", zap.Error(err))
 	}
