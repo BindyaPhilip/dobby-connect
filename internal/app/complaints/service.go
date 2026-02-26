@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgtype"
@@ -28,6 +29,37 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/jackc/pgx/v4"
 )
+
+func formatDate(t time.Time) string {
+
+	day := t.Day()
+
+	return fmt.Sprintf(
+		"%d%s %s %d",
+		day,
+		ordinalSuffix(day),
+		t.Format("January"),
+		t.Year(),
+	)
+}
+
+func ordinalSuffix(day int) string {
+
+	if day >= 11 && day <= 13 {
+		return "th"
+	}
+
+	switch day % 10 {
+	case 1:
+		return "st"
+	case 2:
+		return "nd"
+	case 3:
+		return "rd"
+	default:
+		return "th"
+	}
+}
 
 type ComplaintsServiceImpl interface {
 	CreateComplaint(ctx context.Context, request CreateComplaintRequest) (string, pkgError.Error)
@@ -585,14 +617,15 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 
 	complaintData := map[string]any{
 		"Complaint": map[string]any{
-			"Date":           complaint.CreatedAt.Format(time.RFC1123Z),
+			"Date":           formatDate(complaint.CreatedAt),
 			"TrackingNumber": complaint.TrackingNumber,
 			"Description":    utils.SQLNullStringToString(complaint.Description),
 			"Types":          types,
 			"Natures":        natures,
 			"AffectedData":   affectedData,
 			"Complainant": map[string]any{
-				"Name":       fmt.Sprintf("%s %s", person.FirstName, person.LastName),
+				"Name":       strings.ToUpper(fmt.Sprintf("%s %s", person.FirstName, person.LastName)),
+				"Signature":  strings.ToLower(fmt.Sprintf("%s %s", person.FirstName, person.LastName)),
 				"IsCustomer": complaint.IsCustomer,
 				"Phone":      person.PhoneNumber,
 				"Email":      person.EmailAddress,
