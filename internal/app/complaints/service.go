@@ -591,6 +591,10 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 		if err != nil {
 			return "", pkgError.InternalError[string](err, request)
 		}
+		name := dc.Name
+		if name == "Other" {
+			name = fmt.Sprintf("%s (%s)", name, utils.SQLNullStringToString(dc.OtherDataCategory))
+		}
 		affectedData[i] = map[string]any{"Name": dc.Name, "Options": options}
 	}
 
@@ -602,9 +606,11 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 	typeSet := make(map[string]struct{}) // dedup set
 
 	for i, dn := range dbNatures {
-
-		natures[i] = dn.Name
-
+		if dn.Name == "Other" {
+			natures[i] = fmt.Sprintf("%s (%s)", dn.Name, utils.SQLNullStringToString(dn.OtherNatureDescription))
+		} else {
+			natures[i] = dn.Name
+		}
 		if _, exists := typeSet[dn.TypeName]; !exists {
 
 			typeSet[dn.TypeName] = struct{}{}

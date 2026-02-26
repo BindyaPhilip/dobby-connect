@@ -67,7 +67,6 @@ func InitRiver(
 	if err != nil {
 		return nil, fmt.Errorf("river: create client: %w", err)
 	}
-	fmt.Println(client)
 	if err = client.Start(ctx); err != nil {
 		return nil, fmt.Errorf("river: start client: %w", err)
 	}

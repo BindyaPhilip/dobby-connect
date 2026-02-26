@@ -787,7 +787,6 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 					OldValue: oldDpo.YearsOfExperience,
 					NewValue: request.YearsOfExperience}),
 			})
-			fmt.Println("Years of experience changed")
 		}
 		oldMemberships, err := qtx.ListDPOMembershipsByDPO(ctx, oldDpo.ID)
 
@@ -813,7 +812,6 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 					OldValue: oldMembershipName,
 					NewValue: newMembershipName}),
 			})
-			fmt.Println("Memberships changes")
 		}
 
 		oldCertifications, _ := qtx.ListDPOCertificationsByDPO(ctx, oldDpo.ID)
@@ -837,7 +835,6 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 					OldValue: oldCertificationName,
 					NewValue: newCertificationName}),
 			})
-			fmt.Println("Certifications changes")
 
 		}
 
@@ -862,9 +859,7 @@ func (s service) SaveDpoDetails(ctx context.Context, request DpoDetailsRequest) 
 					OldValue: oldCertificationName,
 					NewValue: newCertificationName}),
 			})
-			fmt.Println("Qualifications changed")
 		}
-		fmt.Println(changes)
 		batch := qtx.CreateChangesMadeBatch(ctx, changes)
 		var batchErr error
 		batch.Query(func(i int, actions []db.ChangesMade, berr error) {
