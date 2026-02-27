@@ -7,7 +7,7 @@ import (
 type AutoAssignmentRequest struct {
 	ApplicationType db.ApplicationType          `json:"applicationType"`
 	UserType        db.ApplicationTaskQueueType `json:"userType"`
-	ApprovalLevel   int64                       `json:"approvalLevel"`
+	ApprovalLevel   string                      `json:"approvalLevel"`
 }
 
 type ManualAssignmentRequest struct {
