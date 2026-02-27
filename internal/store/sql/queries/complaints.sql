@@ -1,6 +1,7 @@
 -- name: UpsertComplaint :one
 INSERT INTO complaints (application_id,
                         organization_id,
+                        description,
                         organization_name,
                         organization_email,
                         organization_address,
@@ -18,15 +19,15 @@ INSERT INTO complaints (application_id,
 VALUES ($1, $2, $3, $4,
         $5, $6, $7, $8,
         $9, $10, $11,
-        $12, $13, $14,
+        $12, $13, $14, $15,
         now(), now())
 ON CONFLICT (application_id)
-    DO UPDATE SET
-                  organization_id              = EXCLUDED.organization_id,
+    DO UPDATE SET organization_id              = EXCLUDED.organization_id,
                   organization_name            = EXCLUDED.organization_name,
                   organization_email           = EXCLUDED.organization_email,
                   organization_address         = EXCLUDED.organization_address,
                   organization_phone           = EXCLUDED.organization_phone,
+                  description                  = EXCLUDED.description,
                   is_customer                  = EXCLUDED.is_customer,
                   complained_before            = EXCLUDED.complained_before,
                   previous_tracking_number     = EXCLUDED.previous_tracking_number,
@@ -170,11 +171,11 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
        ) ILIKE '%' || @search::text || '%'
     )
-  AND (
-    (NOT COALESCE(@has_status::boolean, false)
-        OR (
-         a.status = @status
-         ))
+  AND (a.status != 'DRAFT' AND
+       (NOT COALESCE(@has_status::boolean, false)
+           OR (
+            a.status = @status
+            ))
     )
   AND (NOT COALESCE(@has_user_id::boolean, false)
     OR (
@@ -183,7 +184,12 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
 
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR c.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR c.created_at <= @end_date::timestamp)
-ORDER BY a.created_at DESC
+ORDER BY CASE
+             WHEN a.status = 'UNDER_REVIEW' THEN 1
+             WHEN a.status = 'QUERIED' THEN 2
+             WHEN a.status = 'SUBMITTED' THEN 3
+             ELSE 4
+             END
 LIMIT $1 OFFSET $2;
 
 -- name: CountComplaints :one
@@ -202,11 +208,11 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
        ) ILIKE '%' || @search::text || '%'
     )
-  AND (
-    (NOT COALESCE(@has_status::boolean, false)
-        OR (
-         a.status = @status
-         ))
+  AND (a.status != 'DRAFT' AND
+       (NOT COALESCE(@has_status::boolean, false)
+           OR (
+            a.status = @status
+            ))
     )
   AND (NOT COALESCE(@has_organization_id::boolean, false)
     OR (
@@ -260,11 +266,11 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
        ) ILIKE '%' || @search::text || '%'
     )
-  AND (
-    (NOT COALESCE(@has_status::boolean, false)
-        OR (
-         a.status = @status
-         ))
+  AND (a.status != 'DRAFT' AND
+       (NOT COALESCE(@has_status::boolean, false)
+           OR (
+            a.status = @status
+            ))
     )
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR c.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR c.created_at <= @end_date::timestamp)
@@ -287,11 +293,11 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                pmc.first_name, pmc.last_name, pmc.email_address, pmc.phone_number
        ) ILIKE '%' || @search::text || '%'
     )
-  AND (
-    (NOT COALESCE(@has_status::boolean, false)
-        OR (
-         a.status = @status
-         ))
+  AND (a.status != 'DRAFT' AND
+       (NOT COALESCE(@has_status::boolean, false)
+           OR (
+            a.status = @status
+            ))
     )
   AND (NOT COALESCE(@has_organization_id::boolean, false)
     OR (
@@ -311,7 +317,7 @@ FROM complaint_natures
 WHERE complaint_id = $1;
 
 -- name: ListComplaintNaturesByComplaintId :many
-SELECT cn.*, nc.name,ct.name as type_name, nc.complaint_type_id
+SELECT cn.*, nc.name, ct.name as type_name, nc.complaint_type_id
 FROM complaint_natures cn
          JOIN nature_of_complaints nc on cn.nature_id = nc.id
          JOIN complaint_types ct on ct.id = nc.complaint_type_id

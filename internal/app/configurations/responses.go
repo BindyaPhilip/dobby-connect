@@ -1,6 +1,9 @@
 package configurations
 
-import "github.com/google/uuid"
+import (
+	"github.com/google/uuid"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
+)
 
 type ClassificationResponse struct {
 	Id          uuid.UUID     `json:"id"`
@@ -140,4 +143,52 @@ type CountryResponse struct {
 }
 
 type SettingResponse struct {
+	Key   string `json:"key"`
+	Type  string `json:"type"`
+	Value string `json:"value"`
+}
+
+type TaxHeadResponse struct {
+	Id          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Code        string    `json:"code"`
+	Description string    `json:"description"`
+	Status      string    `json:"status"`
+}
+
+type ServiceResponse struct {
+	Id        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	Code      string    `json:"code"`
+	Cost      string    `json:"cost"`
+	TaxHeadId string    `json:"taxHeadId"`
+	Currency  string    `json:"currency"`
+}
+
+type ApplicationTaxHeadResponse struct {
+	Id              uuid.UUID          `json:"id"`
+	TaxHeadId       uuid.UUID          `json:"taxHeadId"`
+	ApplicationType db.ApplicationType `json:"applicationType"`
+	TaxHeadName     string             `json:"taxHeadName"`
+	TaxHeadCode     string             `json:"taxHeadCode"`
+}
+
+type ServiceCostResponse struct {
+	Id          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Code        string    `json:"code"`
+	Currency    string    `json:"currency"`
+	Amount      float64   `json:"amount"`
+	IsSurcharge bool      `json:"isSurcharge"`
+}
+
+type BillableServiceResponse struct {
+	Id              uuid.UUID          `json:"id"`
+	ApplicationType db.ApplicationType `json:"applicationType"`
+	ServiceCostId   uuid.UUID          `json:"serviceCostId"`
+	ServiceCostName string             `json:"serviceCostName"`
+	ServiceCostCode string             `json:"serviceCostCode"`
+	Amount          float64            `json:"amount"`
+	Currency        string             `json:"currency"`
+	IsSurcharge     bool               `json:"isSurcharge"`
 }

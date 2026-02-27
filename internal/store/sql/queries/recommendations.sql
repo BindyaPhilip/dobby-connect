@@ -9,7 +9,7 @@ ON CONFLICT (application_id, section)
 RETURNING *;
 
 -- name: ListRecommendations :many
-SELECT * FROM recommendations WHERE application_id = $1;
+SELECT * FROM recommendations WHERE application_id = $1 ORDER BY position;
 
 
 

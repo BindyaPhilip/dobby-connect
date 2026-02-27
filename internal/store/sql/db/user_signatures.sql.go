@@ -12,67 +12,50 @@ import (
 )
 
 const createUserSignature = `-- name: CreateUserSignature :one
-WITH deactivated AS (
-    UPDATE user_signatures
-        SET status = 'INACTIVE'
-        WHERE user_id = $1 AND status = 'ACTIVE'
-)
-INSERT INTO user_signatures (
-    user_id,
-    file_name,
-    status
-)
-VALUES (
-           $1, $2, COALESCE($3, 'ACTIVE')
-       )
-ON CONFLICT (file_name) DO UPDATE
-    SET
-        status = EXCLUDED.status,
+INSERT INTO user_signatures (user_id,
+                             file_name)
+VALUES ($1, $2)
+ON CONFLICT (user_id) DO UPDATE
+    SET file_name  = excluded.file_name,
         updated_at = CURRENT_TIMESTAMP
-RETURNING id, user_id, file_name, status, created_at, updated_at
+RETURNING id, user_id, file_name, created_at, updated_at
 `
 
 type CreateUserSignatureParams struct {
-	UserID   uuid.UUID   `json:"userId"`
-	FileName string      `json:"fileName"`
-	Column3  interface{} `json:"column3"`
+	UserID   uuid.UUID `json:"userId"`
+	FileName string    `json:"fileName"`
 }
 
 func (q *Queries) CreateUserSignature(ctx context.Context, arg CreateUserSignatureParams) (UserSignature, error) {
-	row := q.db.QueryRow(ctx, createUserSignature, arg.UserID, arg.FileName, arg.Column3)
+	row := q.db.QueryRow(ctx, createUserSignature, arg.UserID, arg.FileName)
 	var i UserSignature
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
 		&i.FileName,
-		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
 	return i, err
 }
 
-const findActiveSignaturesByUserId = `-- name: FindActiveSignaturesByUserId :one
-SELECT
-    id,
-    user_id,
-    file_name,
-    status,
-    created_at,
-    updated_at
+const findUserSignatureByUserId = `-- name: FindUserSignatureByUserId :one
+SELECT id,
+       user_id,
+       file_name,
+       created_at,
+       updated_at
 FROM user_signatures
 WHERE user_id = $1
-  AND status = 'ACTIVE' limit 1
 `
 
-func (q *Queries) FindActiveSignaturesByUserId(ctx context.Context, userID uuid.UUID) (UserSignature, error) {
-	row := q.db.QueryRow(ctx, findActiveSignaturesByUserId, userID)
+func (q *Queries) FindUserSignatureByUserId(ctx context.Context, userID uuid.UUID) (UserSignature, error) {
+	row := q.db.QueryRow(ctx, findUserSignatureByUserId, userID)
 	var i UserSignature
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
 		&i.FileName,
-		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

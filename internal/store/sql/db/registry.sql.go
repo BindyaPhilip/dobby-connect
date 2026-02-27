@@ -15,8 +15,7 @@ import (
 )
 
 const createRegistry = `-- name: CreateRegistry :one
-INSERT INTO registry (
-                      user_id,
+INSERT INTO registry (user_id,
                       type,
                       name,
                       email,
@@ -34,7 +33,7 @@ INSERT INTO registry (
                       application_id,
                       status,
                       commencement_date)
-VALUES ($1,$2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
 RETURNING id, type, user_id, id_number, registration_number, name, email, phone, classification_id, primary_regulator_id, secondary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, nationality_id, application_id, status, commencement_date, created_at, updated_at
 `
 
@@ -190,7 +189,7 @@ func (q *Queries) GetRegistryByRegistrationNumber(ctx context.Context, registrat
 }
 
 const getRegistryEntityById = `-- name: GetRegistryEntityById :one
-SELECT r.id, r.type, r.user_id, r.id_number, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.secondary_regulator_id, r.is_banking, r.village_id, r.street_address, r.category, r.nature_of_business_id, r.date_of_effect, r.nationality_id, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at,c.description as classification,rg.name as regulator_name
+SELECT r.id, r.type, r.user_id, r.id_number, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.secondary_regulator_id, r.is_banking, r.village_id, r.street_address, r.category, r.nature_of_business_id, r.date_of_effect, r.nationality_id, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at, c.description as classification, rg.name as regulator_name
 FROM registry r
          JOIN classifications c ON c.id = r.classification_id
          JOIN regulators rg ON rg.id = r.primary_regulator_id
@@ -259,77 +258,13 @@ func (q *Queries) GetRegistryEntityById(ctx context.Context, id uuid.UUID) (GetR
 }
 
 const getRegistryEntityByUserId = `-- name: GetRegistryEntityByUserId :one
-SELECT id, type, user_id, id_number, registration_number, name, email, phone, classification_id, primary_regulator_id, secondary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, nationality_id, application_id, status, commencement_date, created_at, updated_at
-FROM registry
-WHERE user_id = $1
-`
-
-func (q *Queries) GetRegistryEntityByUserId(ctx context.Context, userID uuid.UUID) (Registry, error) {
-	row := q.db.QueryRow(ctx, getRegistryEntityByUserId, userID)
-	var i Registry
-	err := row.Scan(
-		&i.ID,
-		&i.Type,
-		&i.UserID,
-		&i.IDNumber,
-		&i.RegistrationNumber,
-		&i.Name,
-		&i.Email,
-		&i.Phone,
-		&i.ClassificationID,
-		&i.PrimaryRegulatorID,
-		&i.SecondaryRegulatorID,
-		&i.IsBanking,
-		&i.VillageID,
-		&i.StreetAddress,
-		&i.Category,
-		&i.NatureOfBusinessID,
-		&i.DateOfEffect,
-		&i.NationalityID,
-		&i.ApplicationID,
-		&i.Status,
-		&i.CommencementDate,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
-const listRegistry = `-- name: ListRegistry :many
-SELECT r.id, r.type, r.user_id, r.id_number, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.secondary_regulator_id, r.is_banking, r.village_id, r.street_address, r.category, r.nature_of_business_id, r.date_of_effect, r.nationality_id, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at,
-       a.tracking_number as tracking_number
+SELECT r.id, r.type, r.user_id, r.id_number, r.registration_number, r.name, r.email, r.phone, r.classification_id, r.primary_regulator_id, r.secondary_regulator_id, r.is_banking, r.village_id, r.street_address, r.category, r.nature_of_business_id, r.date_of_effect, r.nationality_id, r.application_id, r.status, r.commencement_date, r.created_at, r.updated_at, a.tracking_number
 FROM registry r
-         JOIN applications a ON a.id = r.application_id
-WHERE (
-    $1::text = '' OR
-    CONCAT_WS(
-            ' ',
-            r.name,
-            r.email,
-            r.phone,
-            r.street_address,
-            r.category,
-            r.registration_number,
-            a.tracking_number
-    ) ILIKE '%' || $1::text || '%'
-    )
-  AND ($2::text = '' OR a.status = $2::text)
-  AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $3::timestamp)
-  AND ($4::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $4::timestamp)
-ORDER BY r.created_at DESC
-LIMIT $5::int OFFSET $6::int
+JOIN applications a ON r.application_id = a.id
+WHERE r.user_id = $1
 `
 
-type ListRegistryParams struct {
-	Column1 string    `json:"column1"`
-	Column2 string    `json:"column2"`
-	Column3 time.Time `json:"column3"`
-	Column4 time.Time `json:"column4"`
-	Column5 int32     `json:"column5"`
-	Column6 int32     `json:"column6"`
-}
-
-type ListRegistryRow struct {
+type GetRegistryEntityByUserIdRow struct {
 	ID                   uuid.UUID        `json:"id"`
 	Type                 RegistrationType `json:"type"`
 	UserID               uuid.UUID        `json:"userId"`
@@ -356,6 +291,167 @@ type ListRegistryRow struct {
 	TrackingNumber       string           `json:"trackingNumber"`
 }
 
+func (q *Queries) GetRegistryEntityByUserId(ctx context.Context, userID uuid.UUID) (GetRegistryEntityByUserIdRow, error) {
+	row := q.db.QueryRow(ctx, getRegistryEntityByUserId, userID)
+	var i GetRegistryEntityByUserIdRow
+	err := row.Scan(
+		&i.ID,
+		&i.Type,
+		&i.UserID,
+		&i.IDNumber,
+		&i.RegistrationNumber,
+		&i.Name,
+		&i.Email,
+		&i.Phone,
+		&i.ClassificationID,
+		&i.PrimaryRegulatorID,
+		&i.SecondaryRegulatorID,
+		&i.IsBanking,
+		&i.VillageID,
+		&i.StreetAddress,
+		&i.Category,
+		&i.NatureOfBusinessID,
+		&i.DateOfEffect,
+		&i.NationalityID,
+		&i.ApplicationID,
+		&i.Status,
+		&i.CommencementDate,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.TrackingNumber,
+	)
+	return i, err
+}
+
+const listRegistry = `-- name: ListRegistry :many
+SELECT r.id,
+       r.registration_number,
+       r.name,
+       r.type,
+       r.status,
+       r.category,
+       r.commencement_date,
+       r.is_banking,
+       r.date_of_effect,
+       a.tracking_number AS tracking_number,
+       r.created_at,
+       r.updated_at,
+       CASE
+           WHEN r.status = 'DE_REGISTERED' THEN 'InActive'
+           WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE THEN 'Active'
+           WHEN c.id IS NOT NULL THEN 'Expired'
+           ELSE 'None'
+           END           AS certificate_status
+FROM registry r
+         JOIN applications a ON a.id = r.application_id
+         LEFT JOIN LATERAL (
+    SELECT id, expiry_date
+    FROM certificates
+    WHERE registry_id = r.id
+    ORDER BY created_at DESC
+    LIMIT 1
+    ) c ON true
+WHERE (
+    $1::text = '' OR
+    CONCAT_WS(
+            ' ',
+            r.name,
+            r.email,
+            r.phone,
+            r.street_address,
+            r.category,
+            r.registration_number,
+            a.tracking_number
+    ) ILIKE '%' || $1::text || '%'
+    )
+  AND ($2::text = '' OR a.status = $2::text)
+  AND ($3::timestamp = '0001-01-01 00:00:00' OR r.created_at >= $3::timestamp)
+  AND ($4::timestamp = '0001-01-01 00:00:00' OR r.created_at <= $4::timestamp)
+ORDER BY
+    -- Default certificate-status priority sort when no explicit column requested
+    CASE
+        WHEN $7::text = '' THEN
+            CASE
+                WHEN r.status = 'DE_REGISTERED' THEN 3
+                WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE THEN 1
+                WHEN c.id IS NOT NULL THEN 2
+                ELSE 3
+                END
+        END ASC NULLS LAST,
+    -- Text columns ASC
+    CASE WHEN $7 = 'name' AND $8 != 'desc' THEN r.name END ASC NULLS LAST,
+    CASE
+        WHEN $7 = 'registrationNumber' AND $8 != 'desc'
+            THEN r.registration_number END ASC NULLS LAST,
+    CASE WHEN $7 = 'email' AND $8 != 'desc' THEN r.email END ASC NULLS LAST,
+    CASE WHEN $7 = 'phone' AND $8 != 'desc' THEN r.phone END ASC NULLS LAST,
+    CASE WHEN $7 = 'status' AND $8 != 'desc' THEN r.status::text END ASC NULLS LAST,
+    CASE
+        WHEN $7 = 'certificateStatus' AND $8 != 'desc' THEN
+            CASE
+                WHEN r.status = 'DE_REGISTERED' THEN 'InActive'
+                WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE THEN 'Active'
+                WHEN c.id IS NOT NULL THEN 'Expired'
+                ELSE 'None'
+                END
+        END ASC NULLS LAST,
+    -- Text columns DESC
+    CASE WHEN $7 = 'name' AND $8 = 'desc' THEN r.name END DESC NULLS LAST,
+    CASE
+        WHEN $7 = 'registrationNumber' AND $8 = 'desc'
+            THEN r.registration_number END DESC NULLS LAST,
+    CASE WHEN $7 = 'email' AND $8 = 'desc' THEN r.email END DESC NULLS LAST,
+    CASE WHEN $7 = 'phone' AND $8 = 'desc' THEN r.phone END DESC NULLS LAST,
+    CASE WHEN $7 = 'status' AND $8 = 'desc' THEN r.status::text END DESC NULLS LAST,
+    CASE
+        WHEN $7 = 'certificateStatus' AND $8 = 'desc' THEN
+            CASE
+                WHEN r.status = 'DE_REGISTERED' THEN 'InActive'
+                WHEN c.id IS NOT NULL AND c.expiry_date >= CURRENT_DATE THEN 'Active'
+                WHEN c.id IS NOT NULL THEN 'Expired'
+                ELSE 'None'
+                END
+        END DESC NULLS LAST,
+    -- Timestamp columns ASC
+    CASE WHEN $7 = 'dateOfEffect' AND $8 != 'desc' THEN r.date_of_effect END ASC NULLS LAST,
+    CASE WHEN $7 = 'commencementDate' AND $8 != 'desc' THEN r.commencement_date END ASC NULLS LAST,
+    CASE WHEN $7 = 'createdAt' AND $8 != 'desc' THEN r.created_at END ASC NULLS LAST,
+    -- Timestamp columns DESC
+    CASE WHEN $7 = 'dateOfEffect' AND $8 = 'desc' THEN r.date_of_effect END DESC NULLS LAST,
+    CASE WHEN $7 = 'commencementDate' AND $8 = 'desc' THEN r.commencement_date END DESC NULLS LAST,
+    CASE WHEN $7 = 'createdAt' AND $8 = 'desc' THEN r.created_at END DESC NULLS LAST,
+    -- Fallback
+    r.created_at DESC
+LIMIT $5::int OFFSET $6::int
+`
+
+type ListRegistryParams struct {
+	Column1    string      `json:"column1"`
+	Column2    string      `json:"column2"`
+	Column3    time.Time   `json:"column3"`
+	Column4    time.Time   `json:"column4"`
+	Column5    int32       `json:"column5"`
+	Column6    int32       `json:"column6"`
+	SortColumn string      `json:"sortColumn"`
+	SortOrder  interface{} `json:"sortOrder"`
+}
+
+type ListRegistryRow struct {
+	ID                 uuid.UUID        `json:"id"`
+	RegistrationNumber string           `json:"registrationNumber"`
+	Name               string           `json:"name"`
+	Type               RegistrationType `json:"type"`
+	Status             RegistryStatus   `json:"status"`
+	Category           pgtype.JSONB     `json:"category"`
+	CommencementDate   time.Time        `json:"commencementDate"`
+	IsBanking          bool             `json:"isBanking"`
+	DateOfEffect       time.Time        `json:"dateOfEffect"`
+	TrackingNumber     string           `json:"trackingNumber"`
+	CreatedAt          time.Time        `json:"createdAt"`
+	UpdatedAt          time.Time        `json:"updatedAt"`
+	CertificateStatus  string           `json:"certificateStatus"`
+}
+
 func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]ListRegistryRow, error) {
 	rows, err := q.db.Query(ctx, listRegistry,
 		arg.Column1,
@@ -364,6 +460,8 @@ func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]L
 		arg.Column4,
 		arg.Column5,
 		arg.Column6,
+		arg.SortColumn,
+		arg.SortOrder,
 	)
 	if err != nil {
 		return nil, err
@@ -374,29 +472,18 @@ func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]L
 		var i ListRegistryRow
 		if err := rows.Scan(
 			&i.ID,
-			&i.Type,
-			&i.UserID,
-			&i.IDNumber,
 			&i.RegistrationNumber,
 			&i.Name,
-			&i.Email,
-			&i.Phone,
-			&i.ClassificationID,
-			&i.PrimaryRegulatorID,
-			&i.SecondaryRegulatorID,
-			&i.IsBanking,
-			&i.VillageID,
-			&i.StreetAddress,
-			&i.Category,
-			&i.NatureOfBusinessID,
-			&i.DateOfEffect,
-			&i.NationalityID,
-			&i.ApplicationID,
+			&i.Type,
 			&i.Status,
+			&i.Category,
 			&i.CommencementDate,
+			&i.IsBanking,
+			&i.DateOfEffect,
+			&i.TrackingNumber,
 			&i.CreatedAt,
 			&i.UpdatedAt,
-			&i.TrackingNumber,
+			&i.CertificateStatus,
 		); err != nil {
 			return nil, err
 		}
@@ -451,21 +538,21 @@ func (q *Queries) ListRegistryCount(ctx context.Context, arg ListRegistryCountPa
 
 const updateRegistryByID = `-- name: UpdateRegistryByID :one
 UPDATE registry
-SET name                  = $2,
-    email                 = $3,
-    phone                 = $4,
-    classification_id     = $5,
-    primary_regulator_id  = $6,
-    is_banking            = $7,
-    village_id            = $8,
-    street_address        = $9,
-    category              = $10,
-    nature_of_business_id = $11,
-    application_id        = $12,
-    status                = $13,
-    nationality_id                = $14,
-    secondary_regulator_id                = $15,
-    updated_at            = CURRENT_TIMESTAMP
+SET name                   = $2,
+    email                  = $3,
+    phone                  = $4,
+    classification_id      = $5,
+    primary_regulator_id   = $6,
+    is_banking             = $7,
+    village_id             = $8,
+    street_address         = $9,
+    category               = $10,
+    nature_of_business_id  = $11,
+    application_id         = $12,
+    status                 = $13,
+    nationality_id         = $14,
+    secondary_regulator_id = $15,
+    updated_at             = CURRENT_TIMESTAMP
 WHERE id = $1
 RETURNING id, type, user_id, id_number, registration_number, name, email, phone, classification_id, primary_regulator_id, secondary_regulator_id, is_banking, village_id, street_address, category, nature_of_business_id, date_of_effect, nationality_id, application_id, status, commencement_date, created_at, updated_at
 `

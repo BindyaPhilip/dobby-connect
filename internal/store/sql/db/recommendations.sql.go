@@ -12,7 +12,7 @@ import (
 )
 
 const listRecommendations = `-- name: ListRecommendations :many
-SELECT id, application_id, section, recommendation, position, created_at, updated_at FROM recommendations WHERE application_id = $1
+SELECT id, application_id, section, recommendation, position, created_at, updated_at FROM recommendations WHERE application_id = $1 ORDER BY position
 `
 
 func (q *Queries) ListRecommendations(ctx context.Context, applicationID uuid.UUID) ([]Recommendation, error) {

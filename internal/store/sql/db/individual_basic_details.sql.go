@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/google/uuid"
 )
@@ -28,13 +29,13 @@ func (q *Queries) ExistsIndividualBasicDetailByRegistrationNumber(ctx context.Co
 }
 
 const findIndividualByIdNumber = `-- name: FindIndividualByIdNumber :one
-SELECT
-    id,
-    id_number,
-    id_type,
-    first_name,
-    last_name,
-    registration_id
+SELECT id,
+       id_number,
+       id_type,
+       first_name,
+       middle_name,
+       last_name,
+       registration_id
 FROM individual_basic_details
 WHERE id_number = $1
 `
@@ -47,6 +48,7 @@ func (q *Queries) FindIndividualByIdNumber(ctx context.Context, idNumber string)
 		&i.IDNumber,
 		&i.IDType,
 		&i.FirstName,
+		&i.MiddleName,
 		&i.LastName,
 		&i.RegistrationID,
 	)
@@ -54,13 +56,13 @@ func (q *Queries) FindIndividualByIdNumber(ctx context.Context, idNumber string)
 }
 
 const findIndividualByRegistrationId = `-- name: FindIndividualByRegistrationId :one
-SELECT
-    id,
-    id_number,
-    id_type,
-    first_name,
-    last_name,
-    registration_id
+SELECT id,
+       id_number,
+       id_type,
+       first_name,
+       middle_name,
+       last_name,
+       registration_id
 FROM individual_basic_details
 WHERE registration_id = $1
 `
@@ -73,6 +75,7 @@ func (q *Queries) FindIndividualByRegistrationId(ctx context.Context, registrati
 		&i.IDNumber,
 		&i.IDType,
 		&i.FirstName,
+		&i.MiddleName,
 		&i.LastName,
 		&i.RegistrationID,
 	)
@@ -80,28 +83,28 @@ func (q *Queries) FindIndividualByRegistrationId(ctx context.Context, registrati
 }
 
 const upsertIndividualBasicDetails = `-- name: UpsertIndividualBasicDetails :one
-INSERT INTO individual_basic_details (
-    id_number,
-    id_type,
-    first_name,
-    last_name,
-    registration_id
-) VALUES (
-             $1, $2, $3, $4, $5
-         ) ON CONFLICT (registration_id) DO UPDATE SET
-           id_number=excluded.id_number,
-           id_type = excluded.id_type,
-           first_name = excluded.first_name,
-           last_name  = excluded.last_name
-RETURNING id, id_number, id_type, first_name, last_name, registration_id
+INSERT INTO individual_basic_details (id_number,
+                                      id_type,
+                                      first_name,
+                                      middle_name,
+                                      last_name,
+                                      registration_id)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (registration_id) DO UPDATE SET id_number=excluded.id_number,
+                                            id_type = excluded.id_type,
+                                            first_name = excluded.first_name,
+                                            middle_name = excluded.middle_name,
+                                            last_name = excluded.last_name
+RETURNING id, id_number, id_type, first_name, middle_name, last_name, registration_id
 `
 
 type UpsertIndividualBasicDetailsParams struct {
-	IDNumber       string    `json:"idNumber"`
-	IDType         string    `json:"idType"`
-	FirstName      string    `json:"firstName"`
-	LastName       string    `json:"lastName"`
-	RegistrationID uuid.UUID `json:"registrationId"`
+	IDNumber       string         `json:"idNumber"`
+	IDType         string         `json:"idType"`
+	FirstName      string         `json:"firstName"`
+	MiddleName     sql.NullString `json:"middleName"`
+	LastName       string         `json:"lastName"`
+	RegistrationID uuid.UUID      `json:"registrationId"`
 }
 
 func (q *Queries) UpsertIndividualBasicDetails(ctx context.Context, arg UpsertIndividualBasicDetailsParams) (IndividualBasicDetail, error) {
@@ -109,6 +112,7 @@ func (q *Queries) UpsertIndividualBasicDetails(ctx context.Context, arg UpsertIn
 		arg.IDNumber,
 		arg.IDType,
 		arg.FirstName,
+		arg.MiddleName,
 		arg.LastName,
 		arg.RegistrationID,
 	)
@@ -118,6 +122,7 @@ func (q *Queries) UpsertIndividualBasicDetails(ctx context.Context, arg UpsertIn
 		&i.IDNumber,
 		&i.IDType,
 		&i.FirstName,
+		&i.MiddleName,
 		&i.LastName,
 		&i.RegistrationID,
 	)

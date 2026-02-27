@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/jackc/pgx/v4"
 	"math"
 	"time"
+
+	"github.com/jackc/pgx/v4"
 
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 
@@ -29,7 +30,7 @@ type RegistryServiceImpl interface {
 	GetEntityCertificateByID(ctx context.Context, request httpRequests.PagedRequest) (*CertificateResponse, pkgError.Error)
 	GetEntityCurrentCertificate(ctx context.Context, request httpRequests.PagedRequest) (*CertificateResponse, pkgError.Error)
 	GetUserRegistry(ctx context.Context, request httpRequests.PagedRequest) (*RegistryResponse, pkgError.Error)
-	GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) (utils.SectionsChangesMade, pkgError.Error)
+	GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) ([]ChangeResponse, pkgError.Error)
 }
 
 func NewRegistryServiceImpl(db *internalSql.SqlDB, config *config.Config, logger *zap.Logger,
@@ -87,50 +88,50 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
 	pagination.TotalRows = count
 
+	sortOrder := request.SortOrder
+	if sortOrder != "desc" {
+		sortOrder = "asc"
+	}
+
 	data, err := s.db.ListRegistry(ctx, db.ListRegistryParams{
-		Column1: request.Search,
-		Column2: request.Status,
-		Column3: startDate,
-		Column4: endDate,
-		Column5: limit,
-		Column6: (page - 1) * limit,
+		Column1:    request.Search,
+		Column2:    request.Status,
+		Column3:    startDate,
+		Column4:    endDate,
+		Column5:    limit,
+		Column6:    (page - 1) * limit,
+		SortColumn: request.SortColumn,
+		SortOrder:  sortOrder,
 	})
 
 	if err != nil {
 		return pagination, pkgError.SQLError[any](err, nil)
 	}
 
-	res := make([]RegistryResponse, 0)
+	res := make([]RegistryRowResponse, len(data))
 
-	for _, item := range data {
+	for i, item := range data {
 
 		categories, err := utils.JSONBToStringSlice(item.Category)
 		if err != nil {
 			return pagination, pkgError.ValidationError[any](err, nil)
 		}
 
-		res = append(res, RegistryResponse{
-			ID:                 item.ID,
-			UserID:             item.UserID,
+		res[i] = RegistryRowResponse{
+			Id:                 item.ID,
+			TrackingNumber:     item.TrackingNumber,
 			RegistrationNumber: item.RegistrationNumber,
 			Name:               item.Name,
-			Email:              item.Email,
-			Phone:              item.Phone,
-			ClassificationID:   item.ClassificationID,
-			PrimaryRegulatorID: item.PrimaryRegulatorID,
 			IsBanking:          item.IsBanking,
-			VillageID:          item.VillageID,
-			StreetAddress:      item.StreetAddress,
 			Category:           categories,
-			NatureOfBusinessID: item.NatureOfBusinessID,
 			DateOfEffect:       item.DateOfEffect.Format(time.DateOnly),
-			ApplicationID:      item.ApplicationID,
 			Status:             string(item.Status),
+			CertificateStatus:  item.CertificateStatus,
 			CommencementDate:   item.CommencementDate.Format(time.DateOnly),
-			CreatedAt:          item.CreatedAt.Format(time.DateOnly),
-			UpdatedAt:          item.UpdatedAt.Format(time.DateOnly),
 			Type:               string(item.Type),
-		})
+			CreatedAt:          item.CreatedAt.Format(time.DateTime),
+			UpdatedAt:          item.UpdatedAt.Format(time.DateTime),
+		}
 	}
 
 	pagination.Rows = res
@@ -311,47 +312,56 @@ func (s service) GetUserRegistry(ctx context.Context, request httpRequests.Paged
 		return nil, pkgError.ValidationError[any](err, nil)
 	}
 	return &RegistryResponse{
-		ID:                 item.ID,
-		UserID:             item.UserID,
-		RegistrationNumber: item.RegistrationNumber,
-		Name:               item.Name,
+		Id:                 item.ID,
 		Email:              item.Email,
 		Phone:              item.Phone,
-		ClassificationID:   item.ClassificationID,
-		PrimaryRegulatorID: item.PrimaryRegulatorID,
-		IsBanking:          item.IsBanking,
-		VillageID:          item.VillageID,
+		TrackingNumber:     item.TrackingNumber,
+		RegistrationNumber: item.RegistrationNumber,
 		StreetAddress:      item.StreetAddress,
+		Name:               item.Name,
+		IsBanking:          item.IsBanking,
 		Category:           categories,
-		NatureOfBusinessID: item.NatureOfBusinessID,
 		DateOfEffect:       item.DateOfEffect.Format(time.DateOnly),
-		ApplicationID:      item.ApplicationID,
 		Status:             string(item.Status),
 		CommencementDate:   item.CommencementDate.Format(time.DateOnly),
-		CreatedAt:          item.CreatedAt.Format(time.DateOnly),
-		UpdatedAt:          item.UpdatedAt.Format(time.DateOnly),
 		Type:               string(item.Type),
+		CreatedAt:          item.CreatedAt.Format(time.DateTime),
+		UpdatedAt:          item.UpdatedAt.Format(time.DateTime),
 	}, nil
 }
 
-func (s service) GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) (utils.SectionsChangesMade, pkgError.Error) {
+func (s service) GetChangesMade(ctx context.Context, request httpRequests.PagedRequest) ([]ChangeResponse, pkgError.Error) {
 	var user = auth.User{}
 	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		return utils.SectionsChangesMade{}, pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
+		return nil, pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
 	}
 	registry, err := s.db.GetRegistryEntityByUserId(ctx, user.ID())
 	if err != nil {
-		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+		return nil, pkgError.ValidationError[any](fmt.Errorf("user has no registered entity"), nil)
 	}
-	dbChanges, err := s.db.GetChangesMadeByRegistryID(ctx, registry.ID)
+	changes, err := s.db.GetChangesMadeByRegistryIDAndApplicationId(ctx, db.GetChangesMadeByRegistryIDAndApplicationIdParams{
+		RegistryID:    registry.ID,
+		ApplicationID: registry.ApplicationID,
+	})
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, pkgError.SQLError[any](err, request)
+	}
 
-		return utils.SectionsChangesMade{}, pkgError.SQLError[any](err, nil)
+	resp := make([]ChangeResponse, len(changes))
+	for i, ch := range changes {
+		chm := utils.ChangeMade{}
+		err = json.Unmarshal(ch.Changes.Bytes, &chm)
+		if err != nil {
+			return nil, pkgError.ValidationError[any](err, request)
+		}
+		resp[i] = ChangeResponse{
+			Section:   ch.Section,
+			FieldName: ch.FieldName,
+			Changes:   chm,
+		}
 	}
-	var sections utils.SectionsChangesMade
-	err = json.Unmarshal(dbChanges.Changes.Bytes, &sections)
-	if err != nil {
-		return utils.SectionsChangesMade{}, nil
-	}
-	return sections, nil
+	return resp, nil
 }

@@ -40,6 +40,7 @@ type RegistrationResponse struct {
 	AddressDescription    string                                  `json:"addressDescription"`
 	Address               addresses.AddressResponse               `json:"address"`
 	NationalityId         string                                  `json:"nationalityId"`
+	Nationality           string                                  `json:"nationality"`
 	StreetAddress         string                                  `json:"streetAddress"`
 	Category              []string                                `json:"category"`
 	NatureOfBusinessId    string                                  `json:"natureOfBusinessId"`
@@ -141,11 +142,12 @@ type EntityRegistrationResponse struct {
 }
 
 type IndividualRegistrationResponse struct {
-	ID        string `json:"id"`
-	IdNumber  string `json:"idNumber" validate:"required"`
-	IdType    string `json:"idType" validate:"required"`
-	FirstName string `json:"firstName" validate:"required"`
-	LastName  string `json:"lastName" validate:"required"`
+	ID         string `json:"id"`
+	IdNumber   string `json:"idNumber"`
+	IdType     string `json:"idType"`
+	FirstName  string `json:"firstName"`
+	MiddleName string `json:"middleName"`
+	LastName   string `json:"lastName"`
 }
 
 type DataCategoryResponse struct {
@@ -162,19 +164,21 @@ type ChildrenDataCategoryResponse struct {
 }
 
 type DisclosureBodyAndPurposeResponse struct {
-	ID          string `json:"id"`
-	BodyID      string `json:"bodyId"`
-	BodyName    string `json:"bodyName"`
-	PurposeID   string `json:"purposeId"`
-	PurposeName string `json:"purposeName"`
+	ID               uuid.UUID `json:"id"`
+	BodyID           uuid.UUID `json:"bodyId"`
+	BodyName         string    `json:"bodyName"`
+	OtherBodyName    string    `json:"otherBodyName"`
+	PurposeID        uuid.UUID `json:"purposeId"`
+	PurposeName      string    `json:"purposeName"`
+	OtherPurposeName string    `json:"OtherPurposeName"`
 }
 
 type DisclosureCountryAndPurposeResponse struct {
-	ID          string `json:"id"`
-	CountryID   string `json:"countryId"`
-	CountryName string `json:"countryName"`
-	Description string `json:"description"`
-	Purpose     string `json:"purpose"`
+	ID          uuid.UUID `json:"id"`
+	CountryID   uuid.UUID `json:"countryId"`
+	CountryName string    `json:"countryName"`
+	Description string    `json:"description"`
+	Purpose     string    `json:"purpose"`
 }
 
 type DataDisclosureTransferResponse struct {
@@ -184,7 +188,8 @@ type DataDisclosureTransferResponse struct {
 	Countries           []DisclosureCountryAndPurposeResponse `json:"countries"`
 }
 
-type FeesResponse struct {
-	Amount float64 `json:"amount"`
-	Years  int     `json:"years"`
+type ChangeResponse struct {
+	Section   string           `json:"section"`
+	FieldName string           `json:"fieldName"`
+	Changes   utils.ChangeMade `json:"changes"`
 }

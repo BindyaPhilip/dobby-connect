@@ -219,7 +219,7 @@ const getRegistrationByTrackingNumber = `-- name: GetRegistrationByTrackingNumbe
 SELECT r.id           AS id,
        a.id           AS application_id,
        CASE
-           WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
+           WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.middle_name || ' ' || i.last_name
            WHEN r.type = 'ENTITY' THEN e.organisation_name
            END        AS name,
        CASE
@@ -233,7 +233,7 @@ SELECT r.id           AS id,
        r.other_description,
        r.classification_id,
        r.nationality_id,
-
+        au.name as nationality,
        cl.description as classification,
        r.primary_regulator_id,
        r.secondary_regulator_id,
@@ -256,6 +256,7 @@ SELECT r.id           AS id,
        a.updated_at   AS application_updated_at
 FROM registrations r
          JOIN applications a ON a.id = r.application_id
+         LEFT JOIN admin_units au ON au.id = r.nationality_id
          LEFT JOIN regulators pr ON pr.id = r.primary_regulator_id
          LEFT JOIN regulators sr ON sr.id = r.secondary_regulator_id
          LEFT JOIN classifications cl ON cl.id = r.classification_id
@@ -277,6 +278,7 @@ type GetRegistrationByTrackingNumberRow struct {
 	OtherDescription       sql.NullString   `json:"otherDescription"`
 	ClassificationID       uuid.NullUUID    `json:"classificationId"`
 	NationalityID          uuid.NullUUID    `json:"nationalityId"`
+	Nationality            sql.NullString   `json:"nationality"`
 	Classification         sql.NullString   `json:"classification"`
 	PrimaryRegulatorID     uuid.NullUUID    `json:"primaryRegulatorId"`
 	SecondaryRegulatorID   uuid.NullUUID    `json:"secondaryRegulatorId"`
@@ -314,6 +316,7 @@ func (q *Queries) GetRegistrationByTrackingNumber(ctx context.Context, trackingN
 		&i.OtherDescription,
 		&i.ClassificationID,
 		&i.NationalityID,
+		&i.Nationality,
 		&i.Classification,
 		&i.PrimaryRegulatorID,
 		&i.SecondaryRegulatorID,
@@ -374,7 +377,7 @@ WHERE (NOT COALESCE($3::boolean, false)
     OR CONCAT_WS(
                ' ',
                CASE
-                   WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.last_name
+                   WHEN r.type = 'INDIVIDUAL' THEN i.first_name || ' ' || i.middle_name || ' ' || i.last_name
                    WHEN r.type = 'ENTITY' THEN e.organisation_name
                    END,
                r.email,
@@ -390,7 +393,7 @@ WHERE (NOT COALESCE($3::boolean, false)
     OR (
            a.type = $6
            ))
-  AND (
+  AND (a.status !='DRAFT' AND
     (NOT COALESCE($7::boolean, false)
         OR (
          a.status = $8
@@ -528,7 +531,7 @@ WHERE (NOT COALESCE($1::boolean, false)
     OR (
            a.type = $4
            ))
-  AND (
+  AND (a.status !='DRAFT' AND
     (NOT COALESCE($5::boolean, false)
         OR (
          a.status = $6

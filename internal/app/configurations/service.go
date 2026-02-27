@@ -3,6 +3,7 @@ package configurations
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -12,7 +13,6 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/jackc/pgx/v4"
-	errors2 "github.com/pkg/errors"
 )
 
 type ServiceImp interface {
@@ -61,9 +61,26 @@ type ServiceImp interface {
 	AddLawsForDataCollection(ctx context.Context, request LawsForDataCollectionRequest) (LawsForDataCollectionResponse, pkgErrors.Error)
 	AddDisclosurePurpose(ctx context.Context, request DisclosurePurposeRequest) (DisclosurePurposeResponse, pkgErrors.Error)
 	AddBreachType(ctx context.Context, request BreachTypeRequest) (BreachTypeResponse, pkgErrors.Error)
+	AddStamp(ctx context.Context, request Stamp) (Stamp, pkgErrors.Error)
+	AddTaxHead(ctx context.Context, request TaxHeadRequest) (TaxHeadResponse, pkgErrors.Error)
 
 	DpiaRisks(ctx context.Context, request httpRequests.PagedRequest) ([]DpiaRiskResponse, pkgErrors.Error)
 	AdequacyAssessmentSections(ctx context.Context, request httpRequests.PagedRequest) ([]AdequacyAssessmentSectionResponse, pkgErrors.Error)
+
+	SaveSettings(ctx context.Context, request SettingsRequest) (SettingResponse, pkgErrors.Error)
+	GetStamp(ctx context.Context, request httpRequests.PagedRequest) (Stamp, pkgErrors.Error)
+
+	GetTaxHeads(ctx context.Context, request httpRequests.PagedRequest) ([]TaxHeadResponse, pkgErrors.Error)
+	GetApplicationTaxHeads(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationTaxHeadResponse, pkgErrors.Error)
+	AddApplicationTaxHead(ctx context.Context, request ApplicationTaxHeadRequest) (ApplicationTaxHeadResponse, pkgErrors.Error)
+
+	GetServiceCosts(ctx context.Context, request httpRequests.PagedRequest) ([]ServiceCostResponse, pkgErrors.Error)
+	AddServiceCost(ctx context.Context, request ServiceCostRequest) (ServiceCostResponse, pkgErrors.Error)
+	DeleteServiceCost(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
+
+	GetBillableServices(ctx context.Context, request BillableServiceFilter) ([]BillableServiceResponse, pkgErrors.Error)
+	AddBillableService(ctx context.Context, request BillableServiceRequest) (BillableServiceResponse, pkgErrors.Error)
+	DeleteBillableService(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error)
 }
 
 func NewConfigurationsServiceImpl(db *sql.SqlDB, config *config.Config) ServiceImp {
@@ -78,16 +95,81 @@ type service struct {
 	config *config.Config
 }
 
+func (s service) GetStamp(ctx context.Context, request httpRequests.PagedRequest) (Stamp, pkgErrors.Error) {
+	stamp, err := s.db.GetSettingByKey(ctx, utils.SettingsStamp)
+	if err != nil {
+		return Stamp{}, nil
+	}
+	return Stamp{StampFileName: stamp.Value}, nil
+}
+
+func (s service) AddStamp(ctx context.Context, request Stamp) (Stamp, pkgErrors.Error) {
+	stamp, err := s.db.CreateSystemSetting(ctx, db.CreateSystemSettingParams{
+		Type:  "string",
+		Value: request.StampFileName,
+		Key:   utils.SettingsStamp,
+	})
+	if err != nil {
+		return Stamp{}, nil
+	}
+	return Stamp{StampFileName: stamp.Value}, nil
+}
+
+func (s service) SaveSettings(ctx context.Context, request SettingsRequest) (SettingResponse, pkgErrors.Error) {
+
+	// --- begin tx ---
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return SettingResponse{}, pkgErrors.InternalError[any](fmt.Errorf("failed to start transaction"), request)
+	}
+
+	qtx := s.db.WithTx(tx)
+
+	// rollback on error
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+	for _, s := range request.Settings {
+		_, err = qtx.CreateSystemSetting(ctx, db.CreateSystemSettingParams{
+			Type:  s.Type,
+			Key:   s.Key,
+			Value: s.Value,
+		})
+	}
+	err = tx.Commit(ctx)
+	if err != nil {
+		return SettingResponse{}, pkgErrors.SQLError[any](errors.New("Unable to commit transaction "), request)
+	}
+
+	return SettingResponse{}, nil
+}
+
 func (s service) GetSettings(ctx context.Context, request httpRequests.PagedRequest) ([]SettingResponse, pkgErrors.Error) {
-	//TODO implement me
-	panic("implement me")
+	data, err := s.db.ListSettings(ctx, db.ListSettingsParams{
+		Limit:  1000,
+		Offset: 0,
+	})
+	if err != nil {
+		return []SettingResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	settings := make([]SettingResponse, len(data))
+	for i, sett := range data {
+		settings[i] = SettingResponse{
+			Key:   sett.Key,
+			Type:  sett.Type,
+			Value: sett.Value,
+		}
+	}
+	return settings, nil
 }
 
 func (s service) ComplaintTypes(ctx context.Context, request httpRequests.PagedRequest) ([]ComplaintTypeResponse, pkgErrors.Error) {
 	data, err := s.db.ListComplaintTypes(ctx)
 
 	if err != nil {
-		if errors2.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return []ComplaintTypeResponse{}, nil
 		}
 	}
@@ -104,6 +186,60 @@ func (s service) ComplaintTypes(ctx context.Context, request httpRequests.PagedR
 	return response, nil
 }
 
+func (s service) GetTaxHeads(ctx context.Context, request httpRequests.PagedRequest) ([]TaxHeadResponse, pkgErrors.Error) {
+	data, err := s.db.ListTaxHeads(ctx, db.ListTaxHeadsParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+	})
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return []TaxHeadResponse{}, nil
+		}
+	}
+
+	response := make([]TaxHeadResponse, len(data))
+
+	for i, taxHead := range data {
+		response[i] = TaxHeadResponse{
+			Id:          taxHead.ID,
+			Name:        taxHead.Name,
+			Code:        taxHead.Code,
+			Description: taxHead.Description,
+			Status:      taxHead.Status,
+		}
+	}
+
+	return response, nil
+}
+
+func (s service) GetApplicationTaxHeads(ctx context.Context, request httpRequests.PagedRequest) ([]ApplicationTaxHeadResponse, pkgErrors.Error) {
+	data, err := s.db.ListApplicationTaxHeads(ctx, db.ListApplicationTaxHeadsParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+	})
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return []ApplicationTaxHeadResponse{}, nil
+		}
+	}
+
+	response := make([]ApplicationTaxHeadResponse, len(data))
+
+	for i, taxHead := range data {
+		response[i] = ApplicationTaxHeadResponse{
+			Id:              taxHead.ID,
+			TaxHeadId:       taxHead.TaxHeadID,
+			ApplicationType: taxHead.ApplicationType,
+			TaxHeadName:     taxHead.TaxHeadName,
+			TaxHeadCode:     taxHead.TaxHeadCode,
+		}
+	}
+
+	return response, nil
+}
+
 func (s service) NatureOfComplaints(ctx context.Context, request NatureOfComplaintFilter) ([]NatureOfComplaintResponse, pkgErrors.Error) {
 	data, err := s.db.ListNatureOfComplaints(ctx, db.ListNatureOfComplaintsParams{
 		HasSearch:          request.Search != "",
@@ -113,7 +249,7 @@ func (s service) NatureOfComplaints(ctx context.Context, request NatureOfComplai
 	})
 
 	if err != nil {
-		if errors2.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return []NatureOfComplaintResponse{}, nil
 		}
 	}
@@ -167,7 +303,7 @@ func (s service) AdequacyAssessmentSections(ctx context.Context, request httpReq
 		Column2: status,
 	})
 	if err != nil {
-		if errors2.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return []AdequacyAssessmentSectionResponse{}, nil
 		}
 	}
@@ -196,7 +332,7 @@ func (s service) DpiaRisks(ctx context.Context, request httpRequests.PagedReques
 		Column2: status,
 	})
 	if err != nil {
-		if errors2.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return []DpiaRiskResponse{}, nil
 		}
 	}
@@ -282,7 +418,7 @@ func (s service) BreachTypes(ctx context.Context, request httpRequests.PagedRequ
 	})
 
 	if err != nil {
-		if errors2.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return []BreachTypeResponse{}, nil
 		}
 	}
@@ -981,6 +1117,41 @@ func (s service) AddLawsForDataCollection(ctx context.Context, request LawsForDa
 	}, nil
 }
 
+func (s service) AddTaxHead(ctx context.Context, request TaxHeadRequest) (TaxHeadResponse, pkgErrors.Error) {
+	taxHead, err := s.db.UpsertTaxHead(ctx, db.UpsertTaxHeadParams{
+		Name:        request.Name,
+		Code:        request.Code,
+		Description: request.Description,
+		Column4:     request.Status,
+	})
+
+	if err != nil {
+		return TaxHeadResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return TaxHeadResponse{
+		Id:          taxHead.ID,
+		Name:        taxHead.Name,
+		Description: taxHead.Description,
+		Status:      taxHead.Status,
+	}, nil
+}
+
+func (s service) AddApplicationTaxHead(ctx context.Context, request ApplicationTaxHeadRequest) (ApplicationTaxHeadResponse, pkgErrors.Error) {
+	applicationTaxHead, err := s.db.UpsertApplicationTaxHead(ctx, db.UpsertApplicationTaxHeadParams{
+		ApplicationType: request.ApplicationType,
+		TaxHeadID:       utils.StringToUUID(request.TaxHeadId),
+	})
+
+	if err != nil {
+		return ApplicationTaxHeadResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return ApplicationTaxHeadResponse{
+		Id:              applicationTaxHead.ID,
+		ApplicationType: applicationTaxHead.ApplicationType,
+		TaxHeadId:       applicationTaxHead.TaxHeadID,
+	}, nil
+}
+
 func (s service) AddDisclosurePurpose(ctx context.Context, request DisclosurePurposeRequest) (DisclosurePurposeResponse, pkgErrors.Error) {
 	var disclosurePurpose db.DisclosurePurpose
 	var err error
@@ -1017,7 +1188,7 @@ func (s service) LawsForDataCollection(ctx context.Context, request httpRequests
 	})
 
 	if err != nil {
-		if errors2.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return []LawsForDataCollectionResponse{}, nil
 		}
 	}
@@ -1364,4 +1535,147 @@ func (s service) resolveParent(ctx context.Context, id uuid.UUID) (Classificatio
 		Description: data.Description,
 		Id:          data.ID,
 	}, nil
+}
+
+func (s service) GetServiceCosts(ctx context.Context, request httpRequests.PagedRequest) ([]ServiceCostResponse, pkgErrors.Error) {
+	data, err := s.db.ListServiceCosts(ctx, db.ListServiceCostsParams{
+		HasSearch: request.Search != "",
+		Search:    request.Search,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return []ServiceCostResponse{}, nil
+		}
+		return nil, pkgErrors.SQLError[any](err, request)
+	}
+
+	response := make([]ServiceCostResponse, len(data))
+	for i, sc := range data {
+		response[i] = ServiceCostResponse{
+			Id:          sc.ID,
+			Name:        sc.Name,
+			Code:        sc.Code,
+			Currency:    sc.Currency,
+			Amount:      utils.NumericToFloat(sc.Amount),
+			IsSurcharge: sc.IsSurcharge,
+		}
+	}
+	return response, nil
+}
+
+func (s service) AddServiceCost(ctx context.Context, request ServiceCostRequest) (ServiceCostResponse, pkgErrors.Error) {
+	sc, err := s.db.UpsertServiceCost(ctx, db.UpsertServiceCostParams{
+		Name:        request.Name,
+		Code:        request.Code,
+		Currency:    request.Currency,
+		Amount:      utils.FloatToNumeric(request.Amount),
+		IsSurcharge: request.IsSurcharge,
+	})
+	if err != nil {
+		return ServiceCostResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+	return ServiceCostResponse{
+		Id:          sc.ID,
+		Name:        sc.Name,
+		Code:        sc.Code,
+		Currency:    sc.Currency,
+		Amount:      utils.NumericToFloat(sc.Amount),
+		IsSurcharge: sc.IsSurcharge,
+	}, nil
+}
+
+func (s service) DeleteServiceCost(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID."), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	_, err := s.db.GetServiceCostById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist"), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteServiceCostById(ctx, id)
+	if err != nil {
+		return "", pkgErrors.SQLError[any](errors.New("Failed to delete service cost"), request)
+	}
+	return "Deleted successfully", nil
+}
+
+func (s service) GetBillableServices(ctx context.Context, request BillableServiceFilter) ([]BillableServiceResponse, pkgErrors.Error) {
+
+	data, err := s.db.ListBillableServices(ctx)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return []BillableServiceResponse{}, nil
+		}
+		return nil, pkgErrors.SQLError[any](err, request)
+	}
+
+	response := make([]BillableServiceResponse, len(data))
+	for i, bs := range data {
+		response[i] = BillableServiceResponse{
+			Id:              bs.ID,
+			ApplicationType: bs.ApplicationType,
+			ServiceCostId:   bs.ServiceCostID,
+			ServiceCostName: bs.ServiceCostName,
+			ServiceCostCode: bs.ServiceCostCode,
+			Amount:          utils.NumericToFloat(bs.Amount),
+			Currency:        bs.Currency,
+			IsSurcharge:     bs.IsSurcharge,
+		}
+	}
+	return response, nil
+}
+
+func (s service) AddBillableService(ctx context.Context, request BillableServiceRequest) (BillableServiceResponse, pkgErrors.Error) {
+	bs, err := s.db.UpsertBillableService(ctx, db.UpsertBillableServiceParams{
+		ApplicationType: request.ApplicationType,
+		ServiceCostID:   utils.StringToUUID(request.ServiceCostId),
+	})
+	if err != nil {
+		return BillableServiceResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+
+	sc, err := s.db.GetServiceCostById(ctx, bs.ServiceCostID)
+	if err != nil {
+		return BillableServiceResponse{}, pkgErrors.SQLError[any](err, request)
+	}
+
+	return BillableServiceResponse{
+		Id:              bs.ID,
+		ApplicationType: bs.ApplicationType,
+		ServiceCostId:   bs.ServiceCostID,
+		ServiceCostName: sc.Name,
+		ServiceCostCode: sc.Code,
+		Amount:          utils.NumericToFloat(sc.Amount),
+		Currency:        sc.Currency,
+		IsSurcharge:     sc.IsSurcharge,
+	}, nil
+}
+
+func (s service) DeleteBillableService(ctx context.Context, request httpRequests.PagedRequest) (string, pkgErrors.Error) {
+	idString := request.Query.(string)
+	if idString == "" {
+		return "", pkgErrors.ValidationError[any](errors.New("Provide item ID."), request.Query)
+	}
+
+	id := utils.StringToUUID(idString)
+	_, err := s.db.GetBillableServiceById(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgErrors.ValidationError[any](errors.New("Item does not exist"), idString)
+		}
+		return "", pkgErrors.ValidationError[any](err, idString)
+	}
+
+	err = s.db.DeleteBillableServiceById(ctx, id)
+	if err != nil {
+		return "", pkgErrors.SQLError[any](errors.New("Failed to delete billable service"), request)
+	}
+	return "Deleted successfully", nil
 }

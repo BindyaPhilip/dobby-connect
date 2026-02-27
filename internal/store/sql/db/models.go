@@ -486,24 +486,23 @@ type Account struct {
 }
 
 type AdequacyAssessment struct {
-	ID                   uuid.UUID      `json:"id"`
-	ApplicationID        uuid.UUID      `json:"applicationId"`
-	RegistryID           uuid.UUID      `json:"registryId"`
-	DestinationCountryID uuid.UUID      `json:"destinationCountryId"`
-	LawID                uuid.UUID      `json:"lawId"`
-	ForeignLawName       sql.NullString `json:"foreignLawName"`
-	Reason               sql.NullString `json:"reason"`
-	CreatedAt            time.Time      `json:"createdAt"`
-	UpdatedAt            time.Time      `json:"updatedAt"`
+	ID            uuid.UUID `json:"id"`
+	ApplicationID uuid.UUID `json:"applicationId"`
+	RegistryID    uuid.UUID `json:"registryId"`
+	CreatedAt     time.Time `json:"createdAt"`
+	UpdatedAt     time.Time `json:"updatedAt"`
 }
 
 type AdequacyAssessmentComplianceRequirement struct {
 	ID                                uuid.UUID `json:"id"`
 	AdequacyAssessmentID              uuid.UUID `json:"adequacyAssessmentId"`
 	SectionID                         uuid.UUID `json:"sectionId"`
+	DestinationCountryID              uuid.UUID `json:"destinationCountryId"`
+	ForeignCountryLawName             string    `json:"foreignCountryLawName"`
+	ReasonForDataTransfer             string    `json:"reasonForDataTransfer"`
 	ApplicableSectionUgandanLaw       string    `json:"applicableSectionUgandanLaw"`
 	ApplicableSectionTargetCountryLaw string    `json:"applicableSectionTargetCountryLaw"`
-	DetailedComplianceAnalysis        string    `json:"detailedComplianceAnalysis"`
+	Analysis                          string    `json:"analysis"`
 	CreatedAt                         time.Time `json:"createdAt"`
 	UpdatedAt                         time.Time `json:"updatedAt"`
 }
@@ -557,14 +556,6 @@ type ApplicationAttachment struct {
 	UpdatedAt     time.Time      `json:"updatedAt"`
 }
 
-type ApplicationPricing struct {
-	ID              uuid.UUID       `json:"id"`
-	ApplicationType ApplicationType `json:"applicationType"`
-	Price           pgtype.Numeric  `json:"price"`
-	CreatedAt       time.Time       `json:"createdAt"`
-	UpdatedAt       time.Time       `json:"updatedAt"`
-}
-
 type ApplicationStatus struct {
 	ID            uuid.UUID      `json:"id"`
 	ApplicationID uuid.UUID      `json:"applicationId"`
@@ -587,6 +578,15 @@ type ApplicationTaskQueue struct {
 	UpdatedAt     time.Time                  `json:"updatedAt"`
 	ToUserID      uuid.NullUUID              `json:"toUserId"`
 	ApprovalLevel int64                      `json:"approvalLevel"`
+	IsManual      bool                       `json:"isManual"`
+}
+
+type ApplicationTaxHead struct {
+	ID              uuid.UUID       `json:"id"`
+	TaxHeadID       uuid.UUID       `json:"taxHeadId"`
+	ApplicationType ApplicationType `json:"applicationType"`
+	CreatedAt       time.Time       `json:"createdAt"`
+	UpdatedAt       time.Time       `json:"updatedAt"`
 }
 
 type ApplicationsTrackingMetum struct {
@@ -779,6 +779,37 @@ type AuthUserProfile struct {
 	UpdatedAt  time.Time      `json:"updatedAt"`
 }
 
+type Bill struct {
+	ID            uuid.UUID      `json:"id"`
+	ApplicationID uuid.UUID      `json:"applicationId"`
+	Currency      string         `json:"currency"`
+	Rate          float64        `json:"rate"`
+	TaxHeadID     uuid.UUID      `json:"taxHeadId"`
+	GrandTotal    pgtype.Numeric `json:"grandTotal"`
+	CreatedAt     time.Time      `json:"createdAt"`
+	UpdatedAt     time.Time      `json:"updatedAt"`
+}
+
+type BillItem struct {
+	ID        uuid.UUID      `json:"id"`
+	BillID    uuid.UUID      `json:"billId"`
+	Name      string         `json:"name"`
+	Code      string         `json:"code"`
+	Quantity  int64          `json:"quantity"`
+	UnitCost  pgtype.Numeric `json:"unitCost"`
+	Total     pgtype.Numeric `json:"total"`
+	CreatedAt time.Time      `json:"createdAt"`
+	UpdatedAt time.Time      `json:"updatedAt"`
+}
+
+type BillableService struct {
+	ID              uuid.UUID       `json:"id"`
+	ApplicationType ApplicationType `json:"applicationType"`
+	ServiceCostID   uuid.UUID       `json:"serviceCostId"`
+	CreatedAt       time.Time       `json:"createdAt"`
+	UpdatedAt       time.Time       `json:"updatedAt"`
+}
+
 type Breach struct {
 	ID               uuid.UUID      `json:"id"`
 	ApplicationID    uuid.UUID      `json:"applicationId"`
@@ -889,6 +920,8 @@ type ChangesMade struct {
 	ID            uuid.UUID    `json:"id"`
 	RegistryID    uuid.UUID    `json:"registryId"`
 	ApplicationID uuid.UUID    `json:"applicationId"`
+	Section       string       `json:"section"`
+	FieldName     string       `json:"fieldName"`
 	Changes       pgtype.JSONB `json:"changes"`
 	CreatedAt     time.Time    `json:"createdAt"`
 	UpdatedAt     time.Time    `json:"updatedAt"`
@@ -916,6 +949,7 @@ type Complaint struct {
 	ID                         uuid.UUID      `json:"id"`
 	ApplicationID              uuid.UUID      `json:"applicationId"`
 	OrganizationID             uuid.NullUUID  `json:"organizationId"`
+	Description                sql.NullString `json:"description"`
 	OrganizationName           string         `json:"organizationName"`
 	OrganizationEmail          sql.NullString `json:"organizationEmail"`
 	OrganizationAddress        sql.NullString `json:"organizationAddress"`
@@ -1219,7 +1253,7 @@ type DpiaConsultationAndRight struct {
 type DpiaDataProcessingContext struct {
 	ID                               uuid.UUID      `json:"id"`
 	DpiaID                           uuid.UUID      `json:"dpiaId"`
-	IndividualRelationship           string         `json:"individualRelationship"`
+	IndividualRelationship           pgtype.JSONB   `json:"individualRelationship"`
 	OtherIndividualRelationship      sql.NullString `json:"otherIndividualRelationship"`
 	IndividualDataControl            string         `json:"individualDataControl"`
 	IndividualsExpectDataUsage       bool           `json:"individualsExpectDataUsage"`
@@ -1431,12 +1465,13 @@ type EntityBasicDetail struct {
 }
 
 type IndividualBasicDetail struct {
-	ID             uuid.UUID `json:"id"`
-	IDNumber       string    `json:"idNumber"`
-	IDType         string    `json:"idType"`
-	FirstName      string    `json:"firstName"`
-	LastName       string    `json:"lastName"`
-	RegistrationID uuid.UUID `json:"registrationId"`
+	ID             uuid.UUID      `json:"id"`
+	IDNumber       string         `json:"idNumber"`
+	IDType         string         `json:"idType"`
+	FirstName      string         `json:"firstName"`
+	MiddleName     sql.NullString `json:"middleName"`
+	LastName       string         `json:"lastName"`
+	RegistrationID uuid.UUID      `json:"registrationId"`
 }
 
 type InformationCenterCategory struct {
@@ -1535,7 +1570,6 @@ type NewsCategory struct {
 type Payment struct {
 	ID               uuid.UUID      `json:"id"`
 	ApplicationID    uuid.UUID      `json:"applicationId"`
-	TrackingNumber   string         `json:"trackingNumber"`
 	Msisdn           string         `json:"msisdn"`
 	Prn              string         `json:"prn"`
 	Amount           pgtype.Numeric `json:"amount"`
@@ -1685,12 +1719,14 @@ type RegistrationDataCollectionPurpose struct {
 }
 
 type RegistrationDisclosure struct {
-	ID                  uuid.UUID    `json:"id"`
-	RegistrationID      uuid.UUID    `json:"registrationId"`
-	DisclosureBodyID    uuid.UUID    `json:"disclosureBodyId"`
-	DisclosurePurposeID uuid.UUID    `json:"disclosurePurposeId"`
-	CreatedAt           sql.NullTime `json:"createdAt"`
-	UpdatedAt           sql.NullTime `json:"updatedAt"`
+	ID                     uuid.UUID      `json:"id"`
+	RegistrationID         uuid.UUID      `json:"registrationId"`
+	DisclosureBodyID       uuid.UUID      `json:"disclosureBodyId"`
+	OtherDisclosureBody    sql.NullString `json:"otherDisclosureBody"`
+	DisclosurePurposeID    uuid.UUID      `json:"disclosurePurposeId"`
+	OtherDisclosurePurpose sql.NullString `json:"otherDisclosurePurpose"`
+	CreatedAt              sql.NullTime   `json:"createdAt"`
+	UpdatedAt              sql.NullTime   `json:"updatedAt"`
 }
 
 type Registry struct {
@@ -1751,6 +1787,17 @@ type RemedialActionPlan struct {
 	UpdatedAt       time.Time       `json:"updatedAt"`
 }
 
+type ServiceCost struct {
+	ID          uuid.UUID      `json:"id"`
+	Name        string         `json:"name"`
+	IsSurcharge bool           `json:"isSurcharge"`
+	Code        string         `json:"code"`
+	Currency    string         `json:"currency"`
+	Amount      pgtype.Numeric `json:"amount"`
+	CreatedAt   time.Time      `json:"createdAt"`
+	UpdatedAt   time.Time      `json:"updatedAt"`
+}
+
 type Setting struct {
 	ID        uuid.UUID `json:"id"`
 	Key       string    `json:"key"`
@@ -1769,6 +1816,16 @@ type StaffTrainingsConducted struct {
 	EvidencePath           sql.NullString `json:"evidencePath"`
 }
 
+type TaxHead struct {
+	ID          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Code        string    `json:"code"`
+	Description string    `json:"description"`
+	Status      string    `json:"status"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+}
+
 type ThirdPartyTraining struct {
 	ID                  uuid.UUID      `json:"id"`
 	TrainingAwarenessID uuid.UUID      `json:"trainingAwarenessId"`
@@ -1782,7 +1839,6 @@ type UserSignature struct {
 	ID        uuid.UUID    `json:"id"`
 	UserID    uuid.UUID    `json:"userId"`
 	FileName  string       `json:"fileName"`
-	Status    string       `json:"status"`
 	CreatedAt sql.NullTime `json:"createdAt"`
 	UpdatedAt sql.NullTime `json:"updatedAt"`
 }

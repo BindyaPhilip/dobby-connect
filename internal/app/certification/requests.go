@@ -16,7 +16,3 @@ type CertificationRequest struct {
 	RegistrationDate   string               `json:"registrationDate"`
 	Purpose            string               `json:"purpose"`
 }
-
-type SubmitCertificationRequest struct {
-	TrackingNumber string `json:"trackingNumber"`
-}

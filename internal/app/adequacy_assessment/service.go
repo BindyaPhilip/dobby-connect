@@ -96,23 +96,21 @@ func (s service) GetRequirements(ctx context.Context, request httpRequests.Paged
 		sections = append(sections, ComplianceRequirementSections{
 			ID:                                dbSection.ID,
 			SectionID:                         dbSection.SectionID,
-			SectionDescription:                dbSection.Description,
+			SectionName:                       dbSection.SectionName,
+			ForeignCountryLaw:                 dbSection.ForeignCountryLawName,
+			ReasonForDataTransfer:             dbSection.ReasonForDataTransfer,
+			DestinationCountryID:              dbSection.DestinationCountryID,
+			DestinationCountry:                dbSection.DestinationCountry,
 			ApplicableSectionUgandanLaw:       dbSection.ApplicableSectionUgandanLaw,
 			ApplicableSectionTargetCountryLaw: dbSection.ApplicableSectionTargetCountryLaw,
-			DetailedComplianceAnalysis:        dbSection.DetailedComplianceAnalysis,
+			Analysis:                          dbSection.Analysis,
 		})
 	}
 	return AssessmentRequirementResponse{
-		TrackingNumber:       adq.TrackingNumber,
-		Sections:             sections,
-		DestinationCountryID: adq.DestinationCountryID.String(),
-		DestinationCountry:   adq.DestinationCountry,
-		LawId:                adq.LawID.String(),
-		LawName:              adq.LawName,
-		ForeignLawName:       utils.SQLNullStringToString(adq.ForeignLawName),
-		Reason:               utils.SQLNullStringToString(adq.Reason),
-		CreatedAt:            adq.CreatedAt.Format(time.DateTime),
-		UpdatedAt:            adq.UpdatedAt.Format(time.DateTime),
+		TrackingNumber: adq.TrackingNumber,
+		Sections:       sections,
+		CreatedAt:      adq.CreatedAt.Format(time.DateTime),
+		UpdatedAt:      adq.UpdatedAt.Format(time.DateTime),
 	}, nil
 }
 
@@ -163,17 +161,6 @@ func (s service) SaveRequirements(ctx context.Context, request AssessmentRequire
 		registryID = ads.RegistryID
 		trackingNumber = ads.TrackingNumber
 	}
-	lawId := utils.StringToUUID(request.LawId)
-	law, err := s.db.GetLawForDataCollectionById(ctx, lawId)
-	if err != nil {
-		return "", pkgError.ValidationError[AssessmentRequirementRequest](errors.New("Invalid law id"), request)
-	}
-
-	destinationCountryId := utils.StringToUUID(request.DestinationCountryID)
-	err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, destinationCountryId, "COUNTRY")
-	if err != nil {
-		return "", pkgError.ValidationError[AssessmentRequirementRequest](err, request)
-	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
@@ -190,12 +177,8 @@ func (s service) SaveRequirements(ctx context.Context, request AssessmentRequire
 
 	qtx := s.db.WithTx(tx)
 	ads, err := qtx.UpsertAdequacyAssessment(ctx, db.UpsertAdequacyAssessmentParams{
-		ApplicationID:        appID,
-		RegistryID:           registryID,
-		LawID:                law.ID,
-		DestinationCountryID: destinationCountryId,
-		ForeignLawName:       utils.StringToNullString(request.ForeignLawName),
-		Reason:               utils.StringToNullString(request.Reason),
+		ApplicationID: appID,
+		RegistryID:    registryID,
 	})
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
@@ -210,12 +193,20 @@ func (s service) SaveRequirements(ctx context.Context, request AssessmentRequire
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.Errorf("Section at position %d is invalid: %w", position, err), request)
 		}
+		err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, utils.StringToUUID(sec.DestinationCountryID), "COUNTRY")
+		if err != nil {
+			return "", pkgError.ValidationError[AssessmentRequirementRequest](err, request)
+		}
+
 		_, err = qtx.CreateAdequacyAssessmentComplianceRequirement(ctx, db.CreateAdequacyAssessmentComplianceRequirementParams{
 			AdequacyAssessmentID:              ads.ID,
 			SectionID:                         section.ID,
+			DestinationCountryID:              utils.StringToUUID(sec.DestinationCountryID),
+			ForeignCountryLawName:             sec.ForeignCountryLaw,
+			ReasonForDataTransfer:             sec.ReasonForDataTransfer,
 			ApplicableSectionUgandanLaw:       sec.ApplicableSectionUgandanLaw,
 			ApplicableSectionTargetCountryLaw: sec.ApplicableSectionTargetCountryLaw,
-			DetailedComplianceAnalysis:        sec.DetailedComplianceAnalysis,
+			Analysis:                          sec.Analysis,
 		})
 		if err != nil {
 			return "", pkgError.SQLError[any](errors.Errorf("Failed to save compliance requirement at position %d:%w", position, err), request)
@@ -293,24 +284,29 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 		return "", pkgError.SQLError[any](fmt.Errorf("failed to begin tx: %w", err), request)
 	}
 
+	var pkgErr pkgError.Error
 	defer func() {
 		if err != nil {
 			_ = tx.Rollback(ctx)
 			return
+		} else if pkgErr != nil {
+			_ = tx.Rollback(ctx)
+			return
 		}
-		err = tx.Commit(ctx)
 	}()
 
 	qtx := s.db.WithTx(tx)
 	app, err := qtx.FindApplicationByID(ctx, reg.ApplicationID)
 	if err != nil {
-		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+		pkgErr = pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+		return "", pkgErr
 	}
 	if _, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		Status: "SUBMITTED",
 		ID:     app.ID,
 	}); err != nil {
-		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+		pkgErr = pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+		return "", pkgErr
 	}
 
 	var data pgtype.JSONB
@@ -324,30 +320,23 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 		Data:          data,
 		Level:         1,
 	}); err != nil {
-		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+		pkgErr = pkgError.ValidationError[any](fmt.Errorf("failed to create pending actions: %w", err), request)
+		return "", pkgErr
 	}
 
 	// batch
-	batch := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
-		{ApplicationID: app.ID, UserType: "COMPLIANCE", ApprovalLevel: 1},
-	})
-
-	errFound := false
-	batch.Query(func(i int, actions []db.PendingAction, berr error) {
-		if berr != nil {
-			errFound = true
-		}
-	})
-	if cerr := batch.Close(); cerr != nil {
-		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
-	}
-	if errFound {
-		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
-	}
-
+	_, err = qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
+		ApplicationID: app.ID, UserType: "COMPLIANCE", ApprovalLevel: 1})
 	if err != nil {
-		return "", pkgError.SQLError[any](err, request)
+		pkgErr = pkgError.SQLError[any](err, request)
+		return "", pkgErr
 	}
+	err = tx.Commit(ctx)
+	if err != nil {
+		pkgErr = pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+		return "", pkgErr
+	}
+
 	return reg.TrackingNumber, nil
 
 }
@@ -423,23 +412,19 @@ func (s service) FilterAdequacyAssessmentApplications(ctx context.Context, userI
 
 	for _, item := range data {
 		res = append(res, AdequacyAssessmentRowResponse{
-			ID:                   item.ID,
-			TrackingNumber:       item.TrackingNumber,
-			ApplicationID:        item.ApplicationID,
-			ApplicationStatus:    item.ApplicationStatus,
-			RegistryID:           item.RegistryID,
-			Handlers:             item.Handlers,
-			DestinationCountryID: item.DestinationCountryID.String(),
-			LawId:                item.LawID.String(),
-			ForeignLawName:       utils.SQLNullStringToString(item.ForeignLawName),
-			Reason:               utils.SQLNullStringToString(item.Reason),
-			Name:                 item.Name,
-			Email:                item.Email,
-			Phone:                item.Phone,
-			Address:              item.StreetAddress,
-			VillageID:            item.VillageID,
-			CreatedAt:            item.ApplicationCreatedAt.Format(time.DateTime),
-			UpdatedAt:            item.ApplicationUpdatedAt.Format(time.DateTime),
+			ID:                item.ID,
+			TrackingNumber:    item.TrackingNumber,
+			ApplicationID:     item.ApplicationID,
+			ApplicationStatus: item.ApplicationStatus,
+			RegistryID:        item.RegistryID,
+			Handlers:          item.Handlers,
+			Name:              item.Name,
+			Email:             item.Email,
+			Phone:             item.Phone,
+			Address:           item.StreetAddress,
+			VillageID:         item.VillageID,
+			CreatedAt:         item.ApplicationCreatedAt.Format(time.DateTime),
+			UpdatedAt:         item.ApplicationUpdatedAt.Format(time.DateTime),
 		})
 	}
 

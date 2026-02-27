@@ -25,6 +25,7 @@ CREATE TABLE complaints
         ON DELETE CASCADE ON UPDATE CASCADE,
     organization_id              UUID REFERENCES registry (id)
         ON DELETE SET NULL ON UPDATE CASCADE,
+    description                  TEXT,
     organization_name            VARCHAR(255)                   NOT NULL,
     organization_email           VARCHAR(255),
     organization_address         VARCHAR(255),
@@ -46,16 +47,16 @@ CREATE TABLE complaints
 
 CREATE TABLE complaint_natures
 (
-    id           UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
+    id                       UUID PRIMARY KEY     DEFAULT gen_random_uuid(),
 
-    complaint_id UUID         NOT NULL REFERENCES complaints (id)
+    complaint_id             UUID        NOT NULL REFERENCES complaints (id)
         ON DELETE CASCADE ON UPDATE CASCADE,
 
-    nature_id    UUID         NOT NULL REFERENCES nature_of_complaints (id)
+    nature_id                UUID        NOT NULL REFERENCES nature_of_complaints (id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
     other_nature_description TEXT,
-    created_at   TIMESTAMPTZ  NOT NULL DEFAULT now(),
-    updated_at   TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    created_at               TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at               TIMESTAMPTZ NOT NULL DEFAULT now(),
 
     UNIQUE (complaint_id, nature_id)
 );
@@ -66,23 +67,24 @@ ALTER TABLE complaints
 
 
 
-CREATE TABLE complaint_personal_data_affected (
-                                            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+CREATE TABLE complaint_personal_data_affected
+(
+    id                  UUID PRIMARY KEY      DEFAULT gen_random_uuid(),
 
-                                            complaint_id UUID NOT NULL REFERENCES complaints(id)
-                                                ON DELETE CASCADE ON UPDATE CASCADE,
+    complaint_id        UUID         NOT NULL REFERENCES complaints (id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
 
-                                            data_collection_id UUID NOT NULL REFERENCES data_collections(id)
-                                                ON DELETE RESTRICT ON UPDATE CASCADE,
+    data_collection_id  UUID         NOT NULL REFERENCES data_collections (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
 
-                                            name VARCHAR(255) NOT NULL,
-                                            options JSONB NOT NULL,
+    name                VARCHAR(255) NOT NULL,
+    options             JSONB        NOT NULL,
     other_data_category TEXT,
 
-                                            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-                                            updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_at          TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    updated_at          TIMESTAMPTZ  NOT NULL DEFAULT now(),
 
-                                            UNIQUE (complaint_id, data_collection_id)
+    UNIQUE (complaint_id, data_collection_id)
 );
 
 
@@ -93,32 +95,45 @@ VALUES ('3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3', 'Violation or Infringement of th
         'Processing personal data without appropriate security measures (Form 6)');
 
 
-INSERT INTO nature_of_complaints (id,complaint_type_id, name)
-VALUES
-    (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3','Unlawful obtaining and disclosing of personal data'),
-    (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3','Unlawful destruction, deletion or alteration of personal data'),
-    (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3','Sale of personal data'),
-    (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3','Processing of personal data without consent'),
-    (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3','Processing of personal data for direct marketing'),
-    (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3','Collection of excessive or irrelevant personal data'),
-    (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3','Collection of personal data without a lawful basis'),
-    (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3','Processing personal data for purposes other than those originally specified'),
-    (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3','Failure to honour a request for deletion of personal data'),
-    (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3','Failure to honour a request for access of personal data'),
-    (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3','Failure to register with PDPO Processing of children’s personal data without consent of the parent/guardian'),
-    (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3','Processing of information as a result of automated decision without human involvement'),
-    (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3','Processing personal data in a country without adequate measures for its protection'),
-    (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3','Other'),
-    (gen_random_uuid(), 'add5c7e8-512e-42fc-887f-7fa77fa3667f','Failure to rectify inaccurate personal data'),
-    (gen_random_uuid(), 'add5c7e8-512e-42fc-887f-7fa77fa3667f','Disclosure of inaccurate personal data to a third party'),
-    (gen_random_uuid(), 'add5c7e8-512e-42fc-887f-7fa77fa3667f','Failure to verify personal data'),
-    (gen_random_uuid(), 'add5c7e8-512e-42fc-887f-7fa77fa3667f','Failure to notify third parties of rectification'),
-    (gen_random_uuid(), 'add5c7e8-512e-42fc-887f-7fa77fa3667f','Other'),
-    (gen_random_uuid(), '58cdddc5-1db3-4f58-8cf4-72490aaafa3f','Failure to implement adequate technical and organisational security measures'),
-    (gen_random_uuid(), '58cdddc5-1db3-4f58-8cf4-72490aaafa3f','Failure to restrict access to personal data'),
-    (gen_random_uuid(), '58cdddc5-1db3-4f58-8cf4-72490aaafa3f','Failure to protect personal data during transmission'),
-    (gen_random_uuid(), '58cdddc5-1db3-4f58-8cf4-72490aaafa3f','Failure to safeguard personal data against loss or damage'),
-    (gen_random_uuid(), '58cdddc5-1db3-4f58-8cf4-72490aaafa3f','Other');
+INSERT INTO nature_of_complaints (id, complaint_type_id, name)
+VALUES (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3',
+        'Unlawful obtaining and disclosing of personal data'),
+       (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3',
+        'Unlawful destruction, deletion or alteration of personal data'),
+       (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3', 'Sale of personal data'),
+       (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3', 'Processing of personal data without consent'),
+       (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3', 'Processing of personal data for direct marketing'),
+       (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3',
+        'Collection of excessive or irrelevant personal data'),
+       (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3',
+        'Collection of personal data without a lawful basis'),
+       (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3',
+        'Processing personal data for purposes other than those originally specified'),
+       (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3',
+        'Failure to honour a request for deletion of personal data'),
+       (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3',
+        'Failure to honour a request for access of personal data'),
+       (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3',
+        'Failure to register with PDPO Processing of children’s personal data without consent of the parent/guardian'),
+       (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3',
+        'Processing of information as a result of automated decision without human involvement'),
+       (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3',
+        'Processing personal data in a country without adequate measures for its protection'),
+       (gen_random_uuid(), '3aeb9b48-4e4b-4f39-95ff-be5db97bd5b3', 'Other'),
+       (gen_random_uuid(), 'add5c7e8-512e-42fc-887f-7fa77fa3667f', 'Failure to rectify inaccurate personal data'),
+       (gen_random_uuid(), 'add5c7e8-512e-42fc-887f-7fa77fa3667f',
+        'Disclosure of inaccurate personal data to a third party'),
+       (gen_random_uuid(), 'add5c7e8-512e-42fc-887f-7fa77fa3667f', 'Failure to verify personal data'),
+       (gen_random_uuid(), 'add5c7e8-512e-42fc-887f-7fa77fa3667f', 'Failure to notify third parties of rectification'),
+       (gen_random_uuid(), 'add5c7e8-512e-42fc-887f-7fa77fa3667f', 'Other'),
+       (gen_random_uuid(), '58cdddc5-1db3-4f58-8cf4-72490aaafa3f',
+        'Failure to implement adequate technical and organisational security measures'),
+       (gen_random_uuid(), '58cdddc5-1db3-4f58-8cf4-72490aaafa3f', 'Failure to restrict access to personal data'),
+       (gen_random_uuid(), '58cdddc5-1db3-4f58-8cf4-72490aaafa3f',
+        'Failure to protect personal data during transmission'),
+       (gen_random_uuid(), '58cdddc5-1db3-4f58-8cf4-72490aaafa3f',
+        'Failure to safeguard personal data against loss or damage'),
+       (gen_random_uuid(), '58cdddc5-1db3-4f58-8cf4-72490aaafa3f', 'Other');
 -- +goose StatementEnd
 
 -- +goose Down

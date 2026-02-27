@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
 	"log"
 	"slices"
 	"strconv"
@@ -18,12 +20,11 @@ import (
 type NotificationTemplate string
 
 const (
-	LicenseApplicationStatus NotificationTemplate = "pdpo.application.status"
-)
-
-const (
 	StatusActive   string = "ACTIVE"
 	StatusInActive string = "INACTIVE"
+
+	SettingsStamp string = "stamp"
+	SettingsSeal  string = "seal"
 
 	ApplicationStatusDraft              string = "DRAFT"
 	ApplicationStatusSubmitted          string = "SUBMITTED"
@@ -139,34 +140,42 @@ func StringToNullTime(dateString string) sql.NullTime {
 
 	return sql.NullTime{Time: t, Valid: true} // Return a valid NullTime
 }
+func ToTitle(s string) string {
+	s = strings.ReplaceAll(s, "_", " ")
+	// Optional: start from lowercase to get consistent behavior
+	s = strings.ToLower(s)
 
-func ToTitle(name string) string {
-	if len(name) < 2 {
-		return name
-	} else if !strings.HasSuffix(name, "Id") {
-		return name
-	}
-	return strings.TrimSuffix(name, "Id") + "ID"
+	caser := cases.Title(language.English)
+	return caser.String(s)
 }
 
-func NumericToFloat64(n pgtype.Numeric) (float64, error) {
+func toTitle(s string) string {
+	s = strings.ReplaceAll(s, "_", " ")
+	// Optional: start from lowercase to get consistent behavior
+	s = strings.ToLower(s)
+
+	caser := cases.Title(language.English) // or language.Und, language.AmericanEnglish, etc.
+	return caser.String(s)
+}
+
+func NumericToFloat64(n pgtype.Numeric) float64 {
 	if n.Status != pgtype.Present {
-		return 0, fmt.Errorf("numeric value is not present")
+		return 0
 	}
 	text, err := n.Value()
 	if err != nil {
-		return 0, fmt.Errorf("failed to get value from numeric: %w", err)
+		return 0
 	}
 	strVal, ok := text.(string)
 	if !ok {
-		return 0, fmt.Errorf("unexpected type from numeric.Value: %T", text)
+		return 0
 	}
 
 	f64, err := strconv.ParseFloat(strVal, 64)
 	if err != nil {
-		return 0, fmt.Errorf("failed to parse numeric as float64: %w", err)
+		return 0
 	}
-	return f64, nil
+	return f64
 }
 
 func ArrayContainsString(slice []string, str string) bool {
@@ -348,9 +357,8 @@ type SectionChangeMade struct {
 }
 
 type ChangeMade struct {
-	FieldName string      `json:"fieldName"`
-	OldValue  interface{} `json:"oldValue"`
-	NewValue  interface{} `json:"newValue"`
+	OldValue interface{} `json:"oldValue"`
+	NewValue interface{} `json:"newValue"`
 }
 
 type SectionsChangesMade struct {

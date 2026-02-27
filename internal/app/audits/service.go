@@ -81,7 +81,7 @@ func (s service) GetSections(ctx context.Context, request AuditFilter) ([]AuditS
 		HasScope:  request.Scope != "",
 		Scope:     request.Scope,
 	})
-	sections := make([]AuditSectionResponse, 0)
+	sections := make([]AuditSectionResponse, len(dbSections))
 	if err != nil {
 		return sections, pkgError.SQLError[any](err, request)
 	}

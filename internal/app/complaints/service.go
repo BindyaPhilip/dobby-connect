@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgtype"
@@ -28,6 +29,37 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/jackc/pgx/v4"
 )
+
+func formatDate(t time.Time) string {
+
+	day := t.Day()
+
+	return fmt.Sprintf(
+		"%d%s %s %d",
+		day,
+		ordinalSuffix(day),
+		t.Format("January"),
+		t.Year(),
+	)
+}
+
+func ordinalSuffix(day int) string {
+
+	if day >= 11 && day <= 13 {
+		return "th"
+	}
+
+	switch day % 10 {
+	case 1:
+		return "st"
+	case 2:
+		return "nd"
+	case 3:
+		return "rd"
+	default:
+		return "th"
+	}
+}
 
 type ComplaintsServiceImpl interface {
 	CreateComplaint(ctx context.Context, request CreateComplaintRequest) (string, pkgError.Error)
@@ -96,10 +128,6 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 	}
 
 	var app db.Application
-	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
-	if err != nil {
-		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
-	}
 
 	if request.TrackingNumber != "" {
 		app, err = s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
@@ -113,6 +141,11 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 			return "", pkgError.SQLError[CreateComplaintRequest](err, request)
 		}
 	}
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
+	}
+
 	defer func() {
 		if r := recover(); r != nil {
 			_ = tx.Rollback(ctx)
@@ -127,6 +160,7 @@ func (s service) CreateComplaint(ctx context.Context, request CreateComplaintReq
 	cp, err := qtx.UpsertComplaint(ctx, db.UpsertComplaintParams{
 		ApplicationID:              app.ID,
 		OrganizationID:             orgID,
+		Description:                utils.StringToNullString(request.Description),
 		OrganizationName:           utils.SQLNullStringToString(orgName),
 		OrganizationEmail:          orgEmail,
 		OrganizationAddress:        orgAddress,
@@ -202,6 +236,7 @@ func (s service) GetComplaint(ctx context.Context, request httpRequests.PagedReq
 		ID:                         complaint.ID,
 		ApplicationID:              complaint.ApplicationID,
 		TrackingNumber:             complaint.TrackingNumber,
+		Description:                utils.SQLNullStringToString(complaint.Description),
 		Natures:                    natures,
 		OrganizationID:             complaint.OrganizationID.UUID,
 		OrganizationName:           complaint.OrganizationName,
@@ -299,7 +334,7 @@ func (s service) GetPersonMakingComplaint(ctx context.Context, request httpReque
 	}
 	var addr addresses.AddressResponse
 	if person.VillageID.Valid {
-		addr, err = s.addressService.GetAddressFromVillageID(ctx, person.VillageID.UUID)
+		addr, err = s.addressService.GetAddressFromVillageID(ctx, s.db.Queries, person.VillageID.UUID)
 		if err != nil {
 			return PersonMakingComplaintResponse{}, pkgError.SQLError[any](errors.New("Error fetching person address"), request)
 		}
@@ -530,41 +565,87 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 		return "", pkgError.SQLError[string](err, request)
 	}
 
+	var addr string
+	if person.VillageID.Valid {
+		addr, err = s.addressService.GetAddressStringFromVillageID(ctx, s.db.Queries, person.VillageID.UUID)
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New("Error fetching person address"), request)
+		}
+	} else {
+		country, err := s.db.GetAdminUnitByID(ctx, person.CountryID)
+		if err != nil {
+			return "", pkgError.SQLError[any](errors.New("Error fetching country"), request)
+		}
+		addr = fmt.Sprintf("%s %s", country.Name, utils.SQLNullStringToString(person.Address))
+
+	}
+
 	dataCollections, err := qtx.GetPersonalDataAffectedByComplaintID(ctx, complaint.ID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return "", pkgError.SQLError[string](err, request)
 	}
 
-	affectedData := make([]map[string]any, 0)
-	for _, dc := range dataCollections {
+	affectedData := make([]map[string]any, len(dataCollections))
+	for i, dc := range dataCollections {
 		options, err := utils.JSONBToStringSlice(dc.Options)
 		if err != nil {
 			return "", pkgError.InternalError[string](err, request)
 		}
-		affectedData = append(affectedData, map[string]any{"Name": dc.Name, "Options": options})
+		name := dc.Name
+		if name == "Other" {
+			name = fmt.Sprintf("%s (%s)", name, utils.SQLNullStringToString(dc.OtherDataCategory))
+		}
+		affectedData[i] = map[string]any{"Name": dc.Name, "Options": options}
 	}
 
-	// Construct the JSON body
-	body := map[string]interface{}{
-		"Date": time.Now().Format(time.DateOnly),
-		"Complainant": map[string]interface{}{
-			"Reason":         "HANDLING OF MY PERSONAL DATA IN YOUR POSSESSION",
-			"Name":           fmt.Sprintf("%s %s", person.FirstName, person.LastName),
-			"Address":        person.Street,
+	dbNatures, _ := s.db.ListComplaintNaturesByComplaintId(ctx, complaint.ID)
+
+	natures := make([]string, len(dbNatures))
+
+	types := make([]map[string]string, 0)
+	typeSet := make(map[string]struct{}) // dedup set
+
+	for i, dn := range dbNatures {
+		if dn.Name == "Other" {
+			natures[i] = fmt.Sprintf("%s (%s)", dn.Name, utils.SQLNullStringToString(dn.OtherNatureDescription))
+		} else {
+			natures[i] = dn.Name
+		}
+		if _, exists := typeSet[dn.TypeName]; !exists {
+
+			typeSet[dn.TypeName] = struct{}{}
+
+			types = append(types, map[string]string{
+				"Name": dn.TypeName,
+			})
+		}
+	}
+
+	complaintData := map[string]any{
+		"Complaint": map[string]any{
+			"Date":           formatDate(complaint.CreatedAt),
 			"TrackingNumber": complaint.TrackingNumber,
-			"Occupation": func() string {
-				if complaint.IsCustomer {
-					return "customer"
-				} else {
-					return "not a customer"
-				}
-			}(),
-			"Phone": person.PhoneNumber,
-		},
-		"AffectedData": affectedData,
+			"Description":    utils.SQLNullStringToString(complaint.Description),
+			"Types":          types,
+			"Natures":        natures,
+			"AffectedData":   affectedData,
+			"Complainant": map[string]any{
+				"Name":       strings.ToUpper(fmt.Sprintf("%s %s", person.FirstName, person.LastName)),
+				"Signature":  strings.ToLower(fmt.Sprintf("%s %s", person.FirstName, person.LastName)),
+				"IsCustomer": complaint.IsCustomer,
+				"Phone":      person.PhoneNumber,
+				"Email":      person.EmailAddress,
+				"Address":    addr,
+			},
+			"Organization": map[string]string{
+				"Name":    complaint.OrganizationName,
+				"Email":   utils.SQLNullStringToString(complaint.OrganizationEmail),
+				"Address": utils.SQLNullStringToString(complaint.OrganizationAddress),
+				"Phone":   utils.SQLNullStringToString(complaint.OrganizationPhone),
+			}},
 	}
 
-	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "COMPLAINT_LETTER", request.TrackingNumber, body)
+	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "COMPLAINT_LETTER", request.TrackingNumber, complaintData)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
@@ -835,7 +916,7 @@ func (s service) EscalateComplaint(ctx context.Context, request SubmitComplaintR
 	}
 
 	if complaint.ApplicationStatus != utils.ApplicationStatusSentToOrganization {
-		return "", pkgError.ValidationError[any](errors.New("complaint can't be escalated"), request)
+		return "", pkgError.ValidationError[any](errors.New("complaint already escalated"), request)
 	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())

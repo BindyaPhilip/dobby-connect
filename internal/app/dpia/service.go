@@ -208,10 +208,11 @@ func (s service) GetContextOfProcessing(ctx context.Context, request httpRequest
 			return ContextOfProcessingResponse{}, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", request.TrackingNumber)), nil)
 		}
 	}
+	rels, _ := utils.JSONBToStringSlice(processingContext.IndividualRelationship)
 
 	return ContextOfProcessingResponse{
 		Id:                               processingContext.ID,
-		IndividualRelationship:           processingContext.IndividualRelationship,
+		IndividualRelationship:           rels,
 		OtherIndividualRelationship:      utils.SQLNullStringToString(processingContext.OtherIndividualRelationship),
 		IndividualDataControl:            processingContext.IndividualDataControl,
 		IndividualsExpectDataUsage:       processingContext.IndividualsExpectDataUsage,
@@ -594,7 +595,7 @@ func (s service) SaveContextOfProcessing(ctx context.Context, request ContextOfP
 
 	_, err = s.db.UpsertDpiaProcessingContext(ctx, db.UpsertDpiaProcessingContextParams{
 		DpiaID:                           dpia.ID,
-		IndividualRelationship:           request.IndividualRelationship,
+		IndividualRelationship:           utils.StringSliceToJsonB(request.IndividualRelationship),
 		OtherIndividualRelationship:      utils.StringToNullString(request.OtherIndividualRelationship),
 		IndividualDataControl:            request.IndividualDataControl,
 		IndividualsExpectDataUsage:       request.IndividualsExpectDataUsage,

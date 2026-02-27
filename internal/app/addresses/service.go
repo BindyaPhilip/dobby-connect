@@ -4,36 +4,35 @@ import (
 	"context"
 	"strings"
 
+	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
+
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
-	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 )
 
 type AddressServiceImpl interface {
-	GetAddressFromVillageID(ctx context.Context, villageID uuid.UUID) (AddressResponse, pkgError.Error)
-	GetAddressStringFromVillageID(ctx context.Context, villageID uuid.UUID) (string, pkgError.Error)
+	GetAddressFromVillageID(ctx context.Context, qtx *db.Queries, villageID uuid.UUID) (AddressResponse, pkgError.Error)
+	GetAddressStringFromVillageID(ctx context.Context, qtx *db.Queries, villageID uuid.UUID) (string, pkgError.Error)
 }
 
-func NewAddressServiceImpl(db *internalSql.SqlDB, config *config.Config) AddressServiceImpl {
+func NewAddressServiceImpl(config *config.Config) AddressServiceImpl {
 
 	return &service{
-		db:     db,
 		config: config,
 	}
 }
 
 type service struct {
-	db     *internalSql.SqlDB
 	config *config.Config
 }
 
-func (s service) GetAddressFromVillageID(ctx context.Context, villageID uuid.UUID) (AddressResponse, pkgError.Error) {
+func (s service) GetAddressFromVillageID(ctx context.Context, qtx *db.Queries, villageID uuid.UUID) (AddressResponse, pkgError.Error) {
 	vID := villageID
 	address := AddressResponse{}
 
 	for {
-		au, err := s.db.GetAdminUnitByID(ctx, vID)
+		au, err := qtx.GetAdminUnitByID(ctx, vID)
 		if err != nil {
 			return AddressResponse{}, pkgError.ValidationError[any](err, nil)
 		}
@@ -69,12 +68,12 @@ func (s service) GetAddressFromVillageID(ctx context.Context, villageID uuid.UUI
 	return address, nil
 }
 
-func (s service) GetAddressStringFromVillageID(ctx context.Context, villageID uuid.UUID) (string, pkgError.Error) {
+func (s service) GetAddressStringFromVillageID(ctx context.Context, qtx *db.Queries, villageID uuid.UUID) (string, pkgError.Error) {
 	vID := villageID
 	address := make([]string, 0)
 
 	for {
-		au, err := s.db.GetAdminUnitByID(ctx, vID)
+		au, err := qtx.GetAdminUnitByID(ctx, vID)
 		if err != nil {
 			return "", pkgError.ValidationError[any](err, nil)
 		}

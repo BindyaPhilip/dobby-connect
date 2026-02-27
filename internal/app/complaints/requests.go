@@ -29,6 +29,7 @@ type CreateComplaintRequest struct {
 	OrganizationEmail          string           `json:"organizationEmail"`
 	OrganizationPhone          string           `json:"organizationPhone"`
 	OrganizationAddress        string           `json:"organizationAddress"`
+	Description                string           `json:"description"`
 }
 
 func (r CreateComplaintRequest) Validate() error {
@@ -46,14 +47,8 @@ func (r CreateComplaintRequest) Validate() error {
 		if strings.TrimSpace(r.OrganizationName) == "" {
 			return fmt.Errorf("organization_name is required when registry_id is not provided")
 		}
-		if strings.TrimSpace(r.OrganizationEmail) == "" {
-			return fmt.Errorf("organization_email is required when registry_id is not provided")
-		}
 		if strings.TrimSpace(r.OrganizationAddress) == "" {
 			return fmt.Errorf("organization_address is required when registry_id is not provided")
-		}
-		if strings.TrimSpace(r.OrganizationPhone) == "" {
-			return fmt.Errorf("organization_phone is required when registry_id is not provided")
 		}
 	}
 	return nil

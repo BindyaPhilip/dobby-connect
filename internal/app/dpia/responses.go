@@ -59,7 +59,7 @@ type NatureOfDataProcessingResponse struct {
 
 type ContextOfProcessingResponse struct {
 	Id                               uuid.UUID `json:"id"`
-	IndividualRelationship           string    `json:"individualRelationship"`
+	IndividualRelationship           []string  `json:"individualRelationship"`
 	OtherIndividualRelationship      string    `json:"otherIndividualRelationship"`
 	IndividualDataControl            string    `json:"individualDataControl"`
 	IndividualsExpectDataUsage       bool      `json:"individualsExpectDataUsage"`

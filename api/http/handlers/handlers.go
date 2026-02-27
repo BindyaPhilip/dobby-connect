@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"context"
+	"fmt"
 	"github.com/gorilla/mux"
 	"github.com/govnet-pdpo/pdpo-core-api/api/http/middleware"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -12,6 +14,7 @@ import (
 	applicationqueue "github.com/govnet-pdpo/pdpo-core-api/internal/app/application_queue"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
 	audit "github.com/govnet-pdpo/pdpo-core-api/internal/app/audits"
+	"github.com/govnet-pdpo/pdpo-core-api/internal/app/billing"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/breach"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/certification"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/complaints"
@@ -36,6 +39,8 @@ import (
 )
 
 type Handler struct {
+	AttachmentsService        attachments.AttachmentServiceImpl
+	BillingService            billing.BillingServiceImpl
 	RegistrationService       registration.RegistrationServiceImpl
 	ConfigurationsService     configurations.ServiceImp
 	ComplianceService         compliance.ComplianceServiceImpl
@@ -61,28 +66,35 @@ type Handler struct {
 	MediaService              media.ServiceImp
 }
 
-func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
+func NewHandler(ctx context.Context, db *sql.SqlDB, logger *zap.Logger, config *config.Config, router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
 	docfy := external.NewDocfyService(config.App.Docfy.BaseUrl)
 	notify := external.NewNotificationClient(config.App.Notify.BaseUrl)
 	applicationService := application.NewApplicationServiceImpl(db, config)
-	addressService := addresses.NewAddressServiceImpl(db, config)
+	addressService := addresses.NewAddressServiceImpl(config)
 	attachmentService := attachments.NewAttachmentServiceImpl(db, config)
-	uraService := external.NewURAClient(config, logger)
 	uraOldService := external.NewURAOldClient(config, logger)
 
+	riverClient, err := applicationqueue.InitRiver(ctx, config, db, docfy, notify, addressService)
+	if err != nil {
+		fmt.Println(err)
+		fmt.Println("River queue unavailable; async jobs will be skipped")
+		logger.Debug("River queue unavailable; async jobs will be skipped", zap.Error(err))
+	}
 	handler := &Handler{
+		AttachmentsService:        attachmentService,
 		ApplicationService:        applicationService,
+		BillingService:            billing.NewBillingServiceImpl(db, config),
 		RegistryService:           registry.NewRegistryServiceImpl(db, config, logger, applicationService),
 		ComplianceService:         compliance.NewComplianceServiceImpl(db, config, applicationService, docfy, notify),
 		RegistrationService:       registration.NewRegistrationServiceImpl(db, config, applicationService, addressService, attachmentService, docfy),
 		ConfigurationsService:     configurations.NewConfigurationsServiceImpl(db, config),
-		PaymentsService:           payments.NewPaymentServiceImpl(db, config, uraService, uraOldService, logger),
+		PaymentsService:           payments.NewPaymentServiceImpl(db, config, uraOldService, logger),
 		UserService:               user.NewUserServiceImpl(db, config),
 		InformationCenterService:  information_centers.NewInformationCentersServiceImpl(db, config),
 		NewsService:               news.NewNewsServiceImpl(db, config),
 		AccountService:            accounts.NewAccountServiceImpl(db, config),
 		TrackingService:           tracking.NewTrackingServiceImpl(db, config, logger),
-		ApplicationQueueService:   applicationqueue.NewApplicationQueueServiceServiceImpl(db, config, docfy, notify),
+		ApplicationQueueService:   applicationqueue.NewApplicationQueueServiceServiceImpl(db, config, docfy, notify, addressService, riverClient),
 		ComplaintService:          complaints.NewComplaintsServiceImpl(db, config, addressService, applicationService, docfy, notify, attachmentService),
 		BreachService:             breach.NewBreachServiceImpl(db, config, docfy, notify, applicationService, attachmentService),
 		RemedialActionPlanService: remedial_action.NewRemedialActionPlanServiceImpl(db, config, applicationService, docfy, notify),
@@ -102,6 +114,7 @@ func NewHandler(db *sql.SqlDB, logger *zap.Logger, config *config.Config, router
 func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) {
 	// init routes
 	application.InitializeRoutes(router, h.ApplicationService, _transport, authorize)
+	attachments.InitializeRoutes(router, h.AttachmentsService, _transport, authorize)
 	compliance.InitializeRoutes(router, h.ComplianceService, _transport, authorize)
 	dashboard.InitializeRoutes(router, h.DashboardService, _transport, authorize)
 	registration.InitializeRoutes(router, h.RegistrationService, _transport, authorize)
@@ -124,6 +137,7 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	audit.InitializeRoutes(router, h.AuditService, _transport, authorize)
 	investigations.InitializeRoutes(router, h.InvestigationService, _transport, authorize)
 	media.InitializeRoutes(router, h.MediaService, _transport, authorize)
+	billing.InitializeRoutes(router, h.BillingService, _transport, authorize)
 }
 
 func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config, paymentService payments.PaymentServiceImpl) {

@@ -5,7 +5,9 @@ CREATE TABLE registration_disclosure
     id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     registration_id       UUID NOT NULL,
     disclosure_body_id    UUID NOT NULL,
+    other_disclosure_body TEXT,
     disclosure_purpose_id UUID NOT NULL,
+    other_disclosure_purpose TEXT,
     created_at            TIMESTAMP        DEFAULT CURRENT_TIMESTAMP,
     updated_at            TIMESTAMP        DEFAULT CURRENT_TIMESTAMP,
 
