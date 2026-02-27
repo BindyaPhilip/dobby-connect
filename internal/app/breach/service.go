@@ -193,6 +193,7 @@ func (s service) SaveBreachDetailsAndSubjects(ctx context.Context, request Breac
 	// Upsert breach_details
 	err = qtx.UpsertBreachDetails(ctx, db.UpsertBreachDetailsParams{
 		BreachID:                  breach.ID,
+		DataSources:               utils.StringSliceToJsonB(request.DataSubjects),
 		BreachDate:                utils.StringToTime(request.BreachDate),
 		Details:                   request.Details,
 		LikelyCauses:              utils.StringToNullString(request.LikelyCauses),
@@ -201,6 +202,8 @@ func (s service) SaveBreachDetailsAndSubjects(ctx context.Context, request Breac
 		AwarenessMethod:           utils.StringToNullString(request.AwarenessMethod),
 		AwarenessDetails:          utils.StringToNullString(request.AwarenessDetails),
 		IndividualsComplained:     request.IndividualsComplained,
+		HasMediaCoverage:          request.HasMediaCoverage,
+		MediaCoverageLink:         utils.StringToNullString(request.MediaCoverageLink),
 		ComplaintDetails:          utils.StringToNullString(request.ComplaintDetails),
 		ReportedToAuthorities:     request.ReportedToAuthorities,
 	})

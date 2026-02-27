@@ -859,6 +859,8 @@ type BreachDetail struct {
 	LikelyCauses              sql.NullString `json:"likelyCauses"`
 	AffectedDataSubjectsCount int32          `json:"affectedDataSubjectsCount"`
 	IndividualsAware          bool           `json:"individualsAware"`
+	HasMediaCoverage          bool           `json:"hasMediaCoverage"`
+	MediaCoverageLink         sql.NullString `json:"mediaCoverageLink"`
 	AwarenessMethod           sql.NullString `json:"awarenessMethod"`
 	AwarenessDetails          sql.NullString `json:"awarenessDetails"`
 	IndividualsComplained     bool           `json:"individualsComplained"`
