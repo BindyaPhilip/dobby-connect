@@ -254,6 +254,7 @@ SELECT b.id,
        r.street_address,
        r.phone,
        r.village_id,
+       b.report,
        b.created_at,
        b.updated_at
 FROM breaches b
@@ -274,6 +275,7 @@ type GetBreachByApplicationIDRow struct {
 	StreetAddress     sql.NullString `json:"streetAddress"`
 	Phone             sql.NullString `json:"phone"`
 	VillageID         uuid.NullUUID  `json:"villageId"`
+	Report            pgtype.JSONB   `json:"report"`
 	CreatedAt         time.Time      `json:"createdAt"`
 	UpdatedAt         time.Time      `json:"updatedAt"`
 }
@@ -293,10 +295,41 @@ func (q *Queries) GetBreachByApplicationID(ctx context.Context, applicationID uu
 		&i.StreetAddress,
 		&i.Phone,
 		&i.VillageID,
+		&i.Report,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const updateBreachReport = `-- name: UpdateBreachReport :exec
+UPDATE breaches
+SET report = $2
+WHERE id = $1
+`
+
+type UpdateBreachReportParams struct {
+	ID     uuid.UUID    `json:"id"`
+	Report pgtype.JSONB `json:"report"`
+}
+
+func (q *Queries) UpdateBreachReport(ctx context.Context, arg UpdateBreachReportParams) error {
+	_, err := q.db.Exec(ctx, updateBreachReport, arg.ID, arg.Report)
+	return err
+}
+
+const getBreachReportByTrackingNumber = `-- name: GetBreachReportByTrackingNumber :one
+SELECT b.report
+FROM breaches b
+         JOIN applications a ON b.application_id = a.id
+WHERE a.tracking_number = $1
+`
+
+func (q *Queries) GetBreachReportByTrackingNumber(ctx context.Context, trackingNumber string) (pgtype.JSONB, error) {
+	row := q.db.QueryRow(ctx, getBreachReportByTrackingNumber, trackingNumber)
+	var report pgtype.JSONB
+	err := row.Scan(&report)
+	return report, err
 }
 
 const getBreachByTrackingNumber = `-- name: GetBreachByTrackingNumber :one

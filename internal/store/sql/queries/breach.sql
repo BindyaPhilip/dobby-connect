@@ -46,12 +46,24 @@ SELECT b.id,
        r.street_address,
        r.phone,
        r.village_id,
+       b.report,
        b.created_at,
        b.updated_at
 FROM breaches b
          JOIN applications a ON b.application_id = a.id
          LEFT JOIN registry r ON b.registry_id = r.id
 WHERE b.application_id = $1;
+
+-- name: UpdateBreachReport :exec
+UPDATE breaches
+SET report = $2
+WHERE id = $1;
+
+-- name: GetBreachReportByTrackingNumber :one
+SELECT b.report
+FROM breaches b
+         JOIN applications a ON b.application_id = a.id
+WHERE a.tracking_number = $1;
 
 
 -- name: UpsertBreachDetails :exec

@@ -817,6 +817,7 @@ type Breach struct {
 	OtherDescription sql.NullString `json:"otherDescription"`
 	Gravity          float64        `json:"gravity"`
 	RegistryID       uuid.UUID      `json:"registryId"`
+	Report           pgtype.JSONB   `json:"report"`
 	CreatedAt        time.Time      `json:"createdAt"`
 	UpdatedAt        time.Time      `json:"updatedAt"`
 }

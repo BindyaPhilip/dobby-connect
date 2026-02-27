@@ -114,3 +114,16 @@ type BreachConsequenceTypeResponse struct {
 	Description string `json:"description"`
 	CreatedAt   string `json:"createdAt"`
 }
+
+type BreachReportResponse struct {
+	Background               string   `json:"background"`
+	InvestigationSummary     string   `json:"investigationSummary"`
+	PotentialRiskAssessment  string   `json:"potentialRiskAssessment"`
+	PotentialHarmsAssessment string   `json:"potentialHarmsAssessment"`
+	ConsequencesAssessment   string   `json:"consequencesAssessment"`
+	DataSecurityBreach       string   `json:"dataSecurityBreach"`
+	BreachCauses             []string `json:"breachCauses"`
+	ActionsTaken             []string `json:"actionsTaken"`
+	SubjectNotification      string   `json:"subjectNotification"`
+	Conclusion               string   `json:"conclusion"`
+}

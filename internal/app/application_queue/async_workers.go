@@ -14,6 +14,7 @@ import (
 	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
+	"github.com/jackc/pgtype"
 	"github.com/riverqueue/river"
 )
 
@@ -67,11 +68,6 @@ func (w *BreachApprovalWorker) Work(ctx context.Context, job *river.Job[BreachAp
 		return fmt.Errorf("breach worker: get breach: %w", err)
 	}
 
-	registry, err := w.db.GetRegistryEntityById(ctx, breach.RegistryID)
-	if err != nil {
-		return fmt.Errorf("breach worker: get registry: %w", err)
-	}
-
 	dbRecommendations, err := w.db.ListRecommendations(ctx, breach.ApplicationID)
 	if err != nil {
 		return fmt.Errorf("breach worker: list recommendations: %w", err)
@@ -85,23 +81,40 @@ func (w *BreachApprovalWorker) Work(ctx context.Context, job *river.Job[BreachAp
 		}
 	}
 
+	var report BreachReport
+	if breach.Report.Status == pgtype.Present {
+		if err = json.Unmarshal(breach.Report.Bytes, &report); err != nil {
+			return fmt.Errorf("breach worker: unmarshal report: %w", err)
+		}
+	}
+
 	approvedAt := time.Now()
 	fileName, err := w.docfyService.GenerateBinaryDocument(ctx,
 		"BREACH_INVESTIGATION_REPORT",
 		a.TrackingNumber,
 		map[string]any{
-			"ApprovedAt": approvedAt.Format(time.DateTime),
-			"ReportDate": approvedAt.Format(time.DateOnly),
-			"Organization": map[string]string{
-				"Name":               utils.SQLNullStringToString(breach.Name),
-				"Phone":              utils.SQLNullStringToString(breach.Phone),
-				"Email":              utils.SQLNullStringToString(breach.Email),
-				"Type":               registry.Name,
-				"RegulatorName":      registry.RegulatorName,
-				"SectorOfBusiness":   registry.Classification,
-				"RegistrationNumber": registry.RegistrationNumber,
+			"ApprovalDate": utils.FormatDate(approvedAt),
+			"Entity": map[string]string{
+				"Name": utils.SQLNullStringToString(breach.Name),
 			},
-			"Description":     utils.SQLNullStringToString(breach.Name),
+			"Breach": map[string]string{
+				"Background":               report.Background,
+				"PotentialRiskAssessment":  report.PotentialRiskAssessment,
+				"PotentialHarmsAssessment": report.PotentialHarmsAssessment,
+				"ConsequencesAssessment":   report.ConsequencesAssessment,
+			},
+			"Investigation": map[string]string{
+				"Summary": report.InvestigationSummary,
+			},
+			"Findings": map[string]any{
+				"DataSecurityBreach": report.DataSecurityBreach,
+				"BreachCauses":       report.BreachCauses,
+				"ActionsTaken":       report.ActionsTaken,
+			},
+			"Data": map[string]string{
+				"SubjectNotification": report.SubjectNotification,
+			},
+			"Conclusion":      report.Conclusion,
 			"Recommendations": recommendations,
 			"SignatorySignature": fmt.Sprintf(
 				"%s/storage/preview?fileName=%s",
