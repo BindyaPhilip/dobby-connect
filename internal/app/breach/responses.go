@@ -59,6 +59,8 @@ type GetBreachDetailsAndSubjectsResponse struct {
 	ReportedToAuthorities bool                               `json:"reportedToAuthorities"`
 	Gravity               float64                            `json:"gravity"`
 	DataSubjects          []string                           `json:"dataSubjects"`
+	HasMediaCoverage      bool                               `json:"hasMediaCoverage"`
+	MediaCoverageLink     string                             `json:"mediaCoverageLink"`
 	PersonalDataAffected  []utils.SingleDataCategoryResponse `json:"personalDataAffected"`
 }
 
