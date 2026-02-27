@@ -26,11 +26,11 @@ WHERE (NOT COALESCE($1::boolean, false)
                r.name, r.email, r.street_address, r.phone
        ) ILIKE '%' || $2::text || '%'
     )
-  AND (a.status !='DRAFT' AND
-    (NOT COALESCE($3::boolean, false)
-        OR (
-         a.status = $4
-         ))
+  AND (a.status != 'DRAFT' AND
+       (NOT COALESCE($3::boolean, false)
+           OR (
+            a.status = $4
+            ))
     )
   AND (
     (NOT COALESCE($5::boolean, false)
@@ -82,11 +82,11 @@ WHERE (NOT COALESCE($1::boolean, false)
                r.name, r.email, r.street_address, r.phone
        ) ILIKE '%' || $2::text || '%'
     )
-  AND (a.status !='DRAFT' AND
-    (NOT COALESCE($3::boolean, false)
-        OR (
-         a.status = $4
-         ))
+  AND (a.status != 'DRAFT' AND
+       (NOT COALESCE($3::boolean, false)
+           OR (
+            a.status = $4
+            ))
     )
 
   AND ($5::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $5::timestamp)
@@ -173,8 +173,9 @@ func (q *Queries) CreateBreachDataCollection(ctx context.Context, arg CreateBrea
 }
 
 const createBreachPotentialHarm = `-- name: CreateBreachPotentialHarm :one
-INSERT INTO breach_potential_harms (breach_id, harm_id,scale, submitted_by_first_name, submitted_by_last_name, created_at)
-VALUES ($1, $2, $3, $4,$5, now())
+INSERT INTO breach_potential_harms (breach_id, harm_id, scale, submitted_by_first_name, submitted_by_last_name,
+                                    created_at)
+VALUES ($1, $2, $3, $4, $5, now())
 RETURNING id, breach_id, harm_id, scale, submitted_by_first_name, submitted_by_last_name, created_at, updated_at
 `
 
@@ -253,6 +254,7 @@ SELECT b.id,
        r.street_address,
        r.phone,
        r.village_id,
+       b.report,
        b.created_at,
        b.updated_at
 FROM breaches b
@@ -273,6 +275,7 @@ type GetBreachByApplicationIDRow struct {
 	StreetAddress     sql.NullString `json:"streetAddress"`
 	Phone             sql.NullString `json:"phone"`
 	VillageID         uuid.NullUUID  `json:"villageId"`
+	Report            pgtype.JSONB   `json:"report"`
 	CreatedAt         time.Time      `json:"createdAt"`
 	UpdatedAt         time.Time      `json:"updatedAt"`
 }
@@ -292,10 +295,41 @@ func (q *Queries) GetBreachByApplicationID(ctx context.Context, applicationID uu
 		&i.StreetAddress,
 		&i.Phone,
 		&i.VillageID,
+		&i.Report,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const updateBreachReport = `-- name: UpdateBreachReport :exec
+UPDATE breaches
+SET report = $2
+WHERE id = $1
+`
+
+type UpdateBreachReportParams struct {
+	ID     uuid.UUID    `json:"id"`
+	Report pgtype.JSONB `json:"report"`
+}
+
+func (q *Queries) UpdateBreachReport(ctx context.Context, arg UpdateBreachReportParams) error {
+	_, err := q.db.Exec(ctx, updateBreachReport, arg.ID, arg.Report)
+	return err
+}
+
+const getBreachReportByTrackingNumber = `-- name: GetBreachReportByTrackingNumber :one
+SELECT b.report
+FROM breaches b
+         JOIN applications a ON b.application_id = a.id
+WHERE a.tracking_number = $1
+`
+
+func (q *Queries) GetBreachReportByTrackingNumber(ctx context.Context, trackingNumber string) (pgtype.JSONB, error) {
+	row := q.db.QueryRow(ctx, getBreachReportByTrackingNumber, trackingNumber)
+	var report pgtype.JSONB
+	err := row.Scan(&report)
+	return report, err
 }
 
 const getBreachByTrackingNumber = `-- name: GetBreachByTrackingNumber :one
@@ -368,7 +402,7 @@ func (q *Queries) GetBreachByTrackingNumber(ctx context.Context, trackingNumber 
 const getBreachConsequenceTypeById = `-- name: GetBreachConsequenceTypeById :one
 SELECT id, description, type, created_at, updated_at
 FROM breach_consequence_types
-WHERE id= $1
+WHERE id = $1
 `
 
 func (q *Queries) GetBreachConsequenceTypeById(ctx context.Context, id uuid.UUID) (BreachConsequenceType, error) {
@@ -421,7 +455,7 @@ SELECT bc.id,
        bc.breach_id,
        bc.consequence_type_id,
        ctype.description AS consequence_type_description,
-       ctype.type AS consequence_type_type,
+       ctype.type        AS consequence_type_type,
        bc.notes,
        bc.created_at,
        bc.updated_at
@@ -517,7 +551,7 @@ func (q *Queries) GetBreachDataCollectionsByBreachID(ctx context.Context, breach
 }
 
 const getBreachDetailsByApplicationId = `-- name: GetBreachDetailsByApplicationId :one
-SELECT bd.id, bd.breach_id, bd.breach_date, bd.data_sources, bd.other_description, bd.details, bd.likely_causes, bd.affected_data_subjects_count, bd.individuals_aware, bd.awareness_method, bd.awareness_details, bd.individuals_complained, bd.complaint_details, bd.reported_to_authorities, bd.created_at, bd.updated_at
+SELECT bd.id, bd.breach_id, bd.breach_date, bd.data_sources, bd.other_description, bd.details, bd.likely_causes, bd.affected_data_subjects_count, bd.individuals_aware, bd.has_media_coverage, bd.media_coverage_link, bd.awareness_method, bd.awareness_details, bd.individuals_complained, bd.complaint_details, bd.reported_to_authorities, bd.created_at, bd.updated_at
 FROM breach_details bd
          JOIN breaches b ON bd.breach_id = b.id
 WHERE b.application_id = $1
@@ -536,6 +570,8 @@ func (q *Queries) GetBreachDetailsByApplicationId(ctx context.Context, applicati
 		&i.LikelyCauses,
 		&i.AffectedDataSubjectsCount,
 		&i.IndividualsAware,
+		&i.HasMediaCoverage,
+		&i.MediaCoverageLink,
 		&i.AwarenessMethod,
 		&i.AwarenessDetails,
 		&i.IndividualsComplained,
@@ -548,7 +584,7 @@ func (q *Queries) GetBreachDetailsByApplicationId(ctx context.Context, applicati
 }
 
 const getBreachDetailsByTrackingNumber = `-- name: GetBreachDetailsByTrackingNumber :one
-SELECT bd.id, bd.breach_id, bd.breach_date, bd.data_sources, bd.other_description, bd.details, bd.likely_causes, bd.affected_data_subjects_count, bd.individuals_aware, bd.awareness_method, bd.awareness_details, bd.individuals_complained, bd.complaint_details, bd.reported_to_authorities, bd.created_at, bd.updated_at
+SELECT bd.id, bd.breach_id, bd.breach_date, bd.data_sources, bd.other_description, bd.details, bd.likely_causes, bd.affected_data_subjects_count, bd.individuals_aware, bd.has_media_coverage, bd.media_coverage_link, bd.awareness_method, bd.awareness_details, bd.individuals_complained, bd.complaint_details, bd.reported_to_authorities, bd.created_at, bd.updated_at
 FROM breach_details bd
          JOIN breaches b ON bd.breach_id = b.id
          JOIN applications a ON b.application_id = a.id
@@ -568,6 +604,8 @@ func (q *Queries) GetBreachDetailsByTrackingNumber(ctx context.Context, tracking
 		&i.LikelyCauses,
 		&i.AffectedDataSubjectsCount,
 		&i.IndividualsAware,
+		&i.HasMediaCoverage,
+		&i.MediaCoverageLink,
 		&i.AwarenessMethod,
 		&i.AwarenessDetails,
 		&i.IndividualsComplained,
@@ -850,11 +888,11 @@ WHERE (NOT COALESCE($3::boolean, false)
                r.name, r.email, r.street_address, r.phone
        ) ILIKE '%' || $4::text || '%'
     )
-  AND (a.status !='DRAFT' AND
-    (NOT COALESCE($5::boolean, false)
-        OR (
-         a.status = $6
-         ))
+  AND (a.status != 'DRAFT' AND
+       (NOT COALESCE($5::boolean, false)
+           OR (
+            a.status = $6
+            ))
     )
   AND (
     (NOT COALESCE($7::boolean, false)
@@ -982,11 +1020,11 @@ WHERE (NOT COALESCE($3::boolean, false)
                r.name, r.email, r.street_address, r.phone
        ) ILIKE '%' || $4::text || '%'
     )
-  AND (a.status !='DRAFT' AND
-    (NOT COALESCE($5::boolean, false)
-        OR (
-         a.status = $6
-         ))
+  AND (a.status != 'DRAFT' AND
+       (NOT COALESCE($5::boolean, false)
+           OR (
+            a.status = $6
+            ))
     )
   AND ($7::timestamp = '0001-01-01 00:00:00' OR b.created_at >= $7::timestamp)
   AND ($8::timestamp = '0001-01-01 00:00:00' OR b.created_at <= $8::timestamp)
@@ -1153,6 +1191,9 @@ func (q *Queries) UpsertBreach(ctx context.Context, arg UpsertBreachParams) (Bre
 const upsertBreachDetails = `-- name: UpsertBreachDetails :exec
 INSERT INTO breach_details (breach_id,
                             breach_date,
+                            data_sources,
+                            has_media_coverage,
+                            media_coverage_link,
                             details,
                             likely_causes,
                             affected_data_subjects_count,
@@ -1164,10 +1205,13 @@ INSERT INTO breach_details (breach_id,
                             reported_to_authorities,
                             created_at,
                             updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now(), now())
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, now(), now())
 ON CONFLICT (breach_id)
     DO UPDATE SET breach_date                  = EXCLUDED.breach_date,
+                  data_sources                 = EXCLUDED.data_sources,
                   details                      = EXCLUDED.details,
+                  has_media_coverage = EXCLUDED.has_media_coverage,
+                  media_coverage_link = EXCLUDED.media_coverage_link,
                   likely_causes                = EXCLUDED.likely_causes,
                   affected_data_subjects_count = EXCLUDED.affected_data_subjects_count,
                   individuals_aware            = EXCLUDED.individuals_aware,
@@ -1182,6 +1226,9 @@ ON CONFLICT (breach_id)
 type UpsertBreachDetailsParams struct {
 	BreachID                  uuid.UUID      `json:"breachId"`
 	BreachDate                time.Time      `json:"breachDate"`
+	DataSources               pgtype.JSONB   `json:"dataSources"`
+	HasMediaCoverage          bool           `json:"hasMediaCoverage"`
+	MediaCoverageLink         sql.NullString `json:"mediaCoverageLink"`
 	Details                   string         `json:"details"`
 	LikelyCauses              sql.NullString `json:"likelyCauses"`
 	AffectedDataSubjectsCount int32          `json:"affectedDataSubjectsCount"`
@@ -1197,6 +1244,9 @@ func (q *Queries) UpsertBreachDetails(ctx context.Context, arg UpsertBreachDetai
 	_, err := q.db.Exec(ctx, upsertBreachDetails,
 		arg.BreachID,
 		arg.BreachDate,
+		arg.DataSources,
+		arg.HasMediaCoverage,
+		arg.MediaCoverageLink,
 		arg.Details,
 		arg.LikelyCauses,
 		arg.AffectedDataSubjectsCount,

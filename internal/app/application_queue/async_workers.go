@@ -14,6 +14,7 @@ import (
 	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
+	"github.com/jackc/pgtype"
 	"github.com/riverqueue/river"
 )
 
@@ -67,11 +68,6 @@ func (w *BreachApprovalWorker) Work(ctx context.Context, job *river.Job[BreachAp
 		return fmt.Errorf("breach worker: get breach: %w", err)
 	}
 
-	registry, err := w.db.GetRegistryEntityById(ctx, breach.RegistryID)
-	if err != nil {
-		return fmt.Errorf("breach worker: get registry: %w", err)
-	}
-
 	dbRecommendations, err := w.db.ListRecommendations(ctx, breach.ApplicationID)
 	if err != nil {
 		return fmt.Errorf("breach worker: list recommendations: %w", err)
@@ -85,23 +81,40 @@ func (w *BreachApprovalWorker) Work(ctx context.Context, job *river.Job[BreachAp
 		}
 	}
 
+	var report BreachReport
+	if breach.Report.Status == pgtype.Present {
+		if err = json.Unmarshal(breach.Report.Bytes, &report); err != nil {
+			return fmt.Errorf("breach worker: unmarshal report: %w", err)
+		}
+	}
+
 	approvedAt := time.Now()
 	fileName, err := w.docfyService.GenerateBinaryDocument(ctx,
 		"BREACH_INVESTIGATION_REPORT",
 		a.TrackingNumber,
 		map[string]any{
-			"ApprovedAt": approvedAt.Format(time.DateTime),
-			"ReportDate": approvedAt.Format(time.DateOnly),
-			"Organization": map[string]string{
-				"Name":               utils.SQLNullStringToString(breach.Name),
-				"Phone":              utils.SQLNullStringToString(breach.Phone),
-				"Email":              utils.SQLNullStringToString(breach.Email),
-				"Type":               registry.Name,
-				"RegulatorName":      registry.RegulatorName,
-				"SectorOfBusiness":   registry.Classification,
-				"RegistrationNumber": registry.RegistrationNumber,
+			"ApprovalDate": utils.FormatDate(approvedAt),
+			"Entity": map[string]string{
+				"Name": utils.SQLNullStringToString(breach.Name),
 			},
-			"Description":     utils.SQLNullStringToString(breach.Name),
+			"Breach": map[string]string{
+				"Background":               report.Background,
+				"PotentialRiskAssessment":  report.PotentialRiskAssessment,
+				"PotentialHarmsAssessment": report.PotentialHarmsAssessment,
+				"ConsequencesAssessment":   report.ConsequencesAssessment,
+			},
+			"Investigation": map[string]string{
+				"Summary": report.InvestigationSummary,
+			},
+			"Findings": map[string]any{
+				"DataSecurityBreach": report.DataSecurityBreach,
+				"BreachCauses":       report.BreachCauses,
+				"ActionsTaken":       report.ActionsTaken,
+			},
+			"Data": map[string]string{
+				"SubjectNotification": report.SubjectNotification,
+			},
+			"Conclusion":      report.Conclusion,
 			"Recommendations": recommendations,
 			"SignatorySignature": fmt.Sprintf(
 				"%s/storage/preview?fileName=%s",
@@ -168,46 +181,56 @@ func (w *ComplaintApprovalWorker) Work(ctx context.Context, job *river.Job[Compl
 		}
 	}
 
+	dbNatures, _ := w.db.ListComplaintNaturesByComplaintId(ctx, complaint.ID)
+
+	natures := make([]string, len(dbNatures))
+
+	types := make([]string, 0)
+	typeSet := make(map[string]struct{}) // dedup set
+
+	for i, dn := range dbNatures {
+		if dn.Name == "Other" {
+			natures[i] = fmt.Sprintf("%s (%s)", dn.Name, utils.SQLNullStringToString(dn.OtherNatureDescription))
+		} else {
+			natures[i] = dn.Name
+		}
+		if _, exists := typeSet[dn.TypeName]; !exists {
+			typeSet[dn.TypeName] = struct{}{}
+			types = append(types, strings.ToTitle(dn.TypeName))
+		}
+	}
+
 	approvalTime := time.Now()
 	fileName, err := w.docfyService.GenerateBinaryDocument(ctx,
 		"COMPLAINT_DECISION",
 		a.TrackingNumber,
 		map[string]any{
-			"Cover": map[string]string{
-				"Ref":            a.TrackingNumber,
-				"Date":           approvalTime.Format("2nd January 2006"),
-				"Recipient":      complaint.OrganizationName,
-				"AddressLine1":   utils.SQLNullStringToString(complaint.OrganizationAddress),
-				"AddressLine2":   utils.SQLNullStringToString(complaint.OrganizationAddress),
-				"Complainant":    fmt.Sprintf("%s %s", person.FirstName, person.LastName),
-				"Respondent":     complaint.OrganizationName,
-				"SignatoryName":  a.SignatoryName,
-				"SignatoryTitle": "National Director",
-				"CopyTo":         ComplaintCopyToList,
+			"TrackingNumber": a.TrackingNumber,
+			"ComplaintTypes": strings.Join(types, ","),
+			"Description":    complaint.Description,
+			"ComplaintDate":  utils.FormatDate(complaint.CreatedAt),
+			"ApprovalDate":   utils.FormatDate(approvalTime),
+			"Complainant":    fmt.Sprintf("%s %s", person.FirstName, person.LastName),
+			"Respondent": map[string]string{
+				"Name":    complaint.OrganizationName,
+				"Address": utils.SQLNullStringToString(complaint.OrganizationAddress),
 			},
 			"Decision": map[string]any{
-				"ComplaintNumber":   a.TrackingNumber,
-				"Complainants":      []string{fmt.Sprintf("%s %s", person.FirstName, person.LastName)},
-				"ComplainantsCount": "one",
-				"Respondent":        complaint.OrganizationName,
-				"ComplaintDate":     complaint.CreatedAt.Format(time.DateOnly),
-				"BackgroundFacts":   decision.BackgroundFacts,
-				"Issues":            decision.Issues,
-				"ResolvedIssues":    resolvedIssues,
-				"Declarations":      decision.Declarations,
-				"Orders":            decision.Orders,
-				"AppealRights":      ComplaintAppealRights,
-				"DecisionDay":       approvalTime.Format("2"),
-				"DecisionMonth":     approvalTime.Format("January"),
-				"DecisionYear":      approvalTime.Format("2006"),
+				"Summary":         decision.Summary,
+				"BackgroundFacts": decision.BackgroundFacts,
+				"Issues":          decision.Issues,
+				"ResolvedIssues":  resolvedIssues,
+				"Declarations":    decision.Declarations,
+				"Orders":          decision.Orders,
 			},
-			"SignatoryName":  a.SignatoryName,
-			"SignatoryTitle": "National Director",
-			"SignatorySignature": fmt.Sprintf(
-				"%s/storage/preview?fileName=%s",
-				w.config.App.Docfy.BaseUrl,
-				signature.FileName,
-			),
+			"Signatory": map[string]string{
+				"Name":  a.SignatoryName,
+				"Title": "NATIONAL PERSONAL DATA PROTECTION DIRECTOR",
+				"Signature": fmt.Sprintf(
+					"%s/storage/preview?fileName=%s",
+					w.config.App.Docfy.BaseUrl,
+					signature.FileName,
+				)},
 		},
 	)
 	if err != nil {

@@ -30,37 +30,6 @@ import (
 	"github.com/jackc/pgx/v4"
 )
 
-func formatDate(t time.Time) string {
-
-	day := t.Day()
-
-	return fmt.Sprintf(
-		"%d%s %s %d",
-		day,
-		ordinalSuffix(day),
-		t.Format("January"),
-		t.Year(),
-	)
-}
-
-func ordinalSuffix(day int) string {
-
-	if day >= 11 && day <= 13 {
-		return "th"
-	}
-
-	switch day % 10 {
-	case 1:
-		return "st"
-	case 2:
-		return "nd"
-	case 3:
-		return "rd"
-	default:
-		return "th"
-	}
-}
-
 type ComplaintsServiceImpl interface {
 	CreateComplaint(ctx context.Context, request CreateComplaintRequest) (string, pkgError.Error)
 	GetComplaint(ctx context.Context, request httpRequests.PagedRequest) (ComplaintResponse, pkgError.Error)
@@ -595,7 +564,7 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 		if name == "Other" {
 			name = fmt.Sprintf("%s (%s)", name, utils.SQLNullStringToString(dc.OtherDataCategory))
 		}
-		affectedData[i] = map[string]any{"Name": dc.Name, "Options": options}
+		affectedData[i] = map[string]any{"Name": name, "Options": options}
 	}
 
 	dbNatures, _ := s.db.ListComplaintNaturesByComplaintId(ctx, complaint.ID)
@@ -623,7 +592,7 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 
 	complaintData := map[string]any{
 		"Complaint": map[string]any{
-			"Date":           formatDate(complaint.CreatedAt),
+			"Date":           utils.FormatDate(complaint.CreatedAt),
 			"TrackingNumber": complaint.TrackingNumber,
 			"Description":    utils.SQLNullStringToString(complaint.Description),
 			"Types":          types,

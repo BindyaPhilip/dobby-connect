@@ -30,12 +30,6 @@ import (
 	"github.com/riverqueue/river"
 )
 
-const (
-	ComplaintCopyToList = "Attorney General, Minister of ICT and National Guidance, Deputy Attorney General, Solicitor General, Permanent Secretary, Ministry of ICT and National Guidance, Chairperson Board of Directors, NITA–U, Executive Director, NITA–U, Complainants"
-
-	ComplaintAppealRights = `Any party aggrieved by this decision may appeal to the Minister of ICT and National Guidance within thirty (30) days from the date of the notice of this decision, as stipulated in Regulation 46 of the Data Protection and Privacy Regulations.`
-)
-
 type ApplicationQueueServiceImpl interface {
 	AutoAssignApplication(ctx context.Context, request AutoAssignmentRequest) (*TaskResponse, pkgError.Error)
 	ManualAssignApplication(ctx context.Context, request ManualAssignmentRequest) (*TaskResponse, pkgError.Error)
@@ -358,7 +352,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 			UpdatedAt:      task.UpdatedAt.Format(time.DateTime),
 		}, nil
 	}
-	if request.UserType != db.ApplicationTaskQueueTypeDIRECTOR && (request.ApplicationType == db.ApplicationTypeBREACH || request.ApplicationType == db.ApplicationTypeCOMPLAINT) {
+	if request.UserType != db.ApplicationTaskQueueTypeDIRECTOR && approvalLevel == 1 && (request.ApplicationType == db.ApplicationTypeBREACH || request.ApplicationType == db.ApplicationTypeCOMPLAINT) {
 		//For breach or complaint we should not auto assign
 		return nil, nil
 	}
@@ -986,9 +980,20 @@ func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.U
 		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request), nil
 	}
 
-	_, err = s.db.GetBreachByApplicationID(ctx, app.ID)
+	breach, err := qtx.GetBreachByApplicationID(ctx, app.ID)
 	if err != nil {
 		return pkgError.SQLError[any](errors.New("breach not found"), request), nil
+	}
+
+	reportData, err := json.Marshal(request.BreachReport)
+	if err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("failed to marshal breach report: %w", err), request), nil
+	}
+	if err = qtx.UpdateBreachReport(ctx, db.UpdateBreachReportParams{
+		ID:     breach.ID,
+		Report: utils.ByteArrayToJsonB(reportData),
+	}); err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("failed to save breach report: %w", err), request), nil
 	}
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{

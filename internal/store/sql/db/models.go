@@ -817,6 +817,7 @@ type Breach struct {
 	OtherDescription sql.NullString `json:"otherDescription"`
 	Gravity          float64        `json:"gravity"`
 	RegistryID       uuid.UUID      `json:"registryId"`
+	Report           pgtype.JSONB   `json:"report"`
 	CreatedAt        time.Time      `json:"createdAt"`
 	UpdatedAt        time.Time      `json:"updatedAt"`
 }
@@ -859,6 +860,8 @@ type BreachDetail struct {
 	LikelyCauses              sql.NullString `json:"likelyCauses"`
 	AffectedDataSubjectsCount int32          `json:"affectedDataSubjectsCount"`
 	IndividualsAware          bool           `json:"individualsAware"`
+	HasMediaCoverage          bool           `json:"hasMediaCoverage"`
+	MediaCoverageLink         sql.NullString `json:"mediaCoverageLink"`
 	AwarenessMethod           sql.NullString `json:"awarenessMethod"`
 	AwarenessDetails          sql.NullString `json:"awarenessDetails"`
 	IndividualsComplained     bool           `json:"individualsComplained"`

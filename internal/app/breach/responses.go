@@ -59,6 +59,8 @@ type GetBreachDetailsAndSubjectsResponse struct {
 	ReportedToAuthorities bool                               `json:"reportedToAuthorities"`
 	Gravity               float64                            `json:"gravity"`
 	DataSubjects          []string                           `json:"dataSubjects"`
+	HasMediaCoverage      bool                               `json:"hasMediaCoverage"`
+	MediaCoverageLink     string                             `json:"mediaCoverageLink"`
 	PersonalDataAffected  []utils.SingleDataCategoryResponse `json:"personalDataAffected"`
 }
 
@@ -111,4 +113,17 @@ type BreachConsequenceTypeResponse struct {
 	Type        string `json:"type"`
 	Description string `json:"description"`
 	CreatedAt   string `json:"createdAt"`
+}
+
+type BreachReportResponse struct {
+	Background               string   `json:"background"`
+	InvestigationSummary     string   `json:"investigationSummary"`
+	PotentialRiskAssessment  string   `json:"potentialRiskAssessment"`
+	PotentialHarmsAssessment string   `json:"potentialHarmsAssessment"`
+	ConsequencesAssessment   string   `json:"consequencesAssessment"`
+	DataSecurityBreach       string   `json:"dataSecurityBreach"`
+	BreachCauses             []string `json:"breachCauses"`
+	ActionsTaken             []string `json:"actionsTaken"`
+	SubjectNotification      string   `json:"subjectNotification"`
+	Conclusion               string   `json:"conclusion"`
 }

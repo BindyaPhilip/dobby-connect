@@ -22,6 +22,8 @@ type BreachDetailsAndSubjectsRequest struct {
 	AwarenessMethod       string                            `json:"awarenessMethod"`
 	AwarenessDetails      string                            `json:"awarenessDetails"`
 	IndividualsComplained bool                              `json:"individualsComplained"`
+	HasMediaCoverage      bool                              `json:"hasMediaCoverage"`
+	MediaCoverageLink     string                            `json:"mediaCoverageLink"`
 	ComplaintDetails      string                            `json:"complaintDetails"`
 	ReportedToAuthorities bool                              `json:"reportedToAuthorities"`
 	DataSubjects          []string                          `json:"dataSubjects"`
