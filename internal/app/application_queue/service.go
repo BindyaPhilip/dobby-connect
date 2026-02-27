@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"strconv"
 	"strings"
 	"time"
 
@@ -281,7 +280,7 @@ func (s service) GetAllTasks(ctx context.Context, request httpRequests.PagedRequ
 }
 func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignmentRequest) (*TaskResponse, pkgError.Error) {
 	// --- validate inputs ---
-	if request.ApplicationType == "" || request.ApprovalLevel == "" || request.UserType == "" {
+	if request.ApplicationType == "" || request.ApprovalLevel < 1 || request.UserType == "" {
 		return nil, pkgError.ValidationError[any](errors.New("missing required fields"), request)
 	}
 
@@ -305,13 +304,6 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 			_ = tx.Rollback(ctx)
 		}
 	}()
-
-	// --- parse level ---
-	approvalLevel, convErr := strconv.ParseInt(request.ApprovalLevel, 10, 64)
-	if convErr != nil {
-		err = convErr
-		return nil, pkgError.ValidationError[any](fmt.Errorf("approval level must be integer"), request)
-	}
 
 	// --- existing assigned task ---
 	task, err := qtx.FindApplicationTaskQueueByUserTypeAndStatus(ctx, db.FindApplicationTaskQueueByUserTypeAndStatusParams{
@@ -352,7 +344,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 			UpdatedAt:      task.UpdatedAt.Format(time.DateTime),
 		}, nil
 	}
-	if request.UserType != db.ApplicationTaskQueueTypeDIRECTOR && (request.ApplicationType == db.ApplicationTypeBREACH || request.ApplicationType == db.ApplicationTypeCOMPLAINT) {
+	if request.ApprovalLevel == 1 && (request.ApplicationType == db.ApplicationTypeBREACH || request.ApplicationType == db.ApplicationTypeCOMPLAINT) {
 		//For breach or complaint we should not auto assign
 		return nil, nil
 	}
@@ -360,7 +352,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	// --- get next pending action ---
 	pending, err := qtx.GetEarliestPendingActions(ctx, db.GetEarliestPendingActionsParams{
 		Type:          request.ApplicationType,
-		ApprovalLevel: approvalLevel,
+		ApprovalLevel: request.ApprovalLevel,
 		UserType:      string(request.UserType),
 	})
 	if err != nil {
@@ -374,7 +366,7 @@ func (s service) AutoAssignApplication(ctx context.Context, request AutoAssignme
 	newTask, err := qtx.CreateApplicationTaskQueue(ctx, db.CreateApplicationTaskQueueParams{
 		ToUserID:      utils.NullUUID(user.ID()),
 		Type:          request.UserType,
-		ApprovalLevel: approvalLevel,
+		ApprovalLevel: request.ApprovalLevel,
 		Status:        db.ApplicationTaskQueueStatusASSIGNED,
 		ApplicationID: pending.ApplicationID,
 		IsManual:      false,
