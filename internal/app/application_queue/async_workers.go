@@ -192,7 +192,7 @@ func (w *ComplaintApprovalWorker) Work(ctx context.Context, job *river.Job[Compl
 			},
 			"Signatory": map[string]string{
 				"Name":  a.SignatoryName,
-				"Title": "National Director",
+				"Title": "NATIONAL PERSONAL DATA PROTECTION DIRECTOR",
 				"Signature": fmt.Sprintf(
 					"%s/storage/preview?fileName=%s",
 					w.config.App.Docfy.BaseUrl,
