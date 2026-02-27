@@ -595,7 +595,7 @@ func (s service) Submit(ctx context.Context, request SubmitComplaintRequest) (st
 		if name == "Other" {
 			name = fmt.Sprintf("%s (%s)", name, utils.SQLNullStringToString(dc.OtherDataCategory))
 		}
-		affectedData[i] = map[string]any{"Name": dc.Name, "Options": options}
+		affectedData[i] = map[string]any{"Name": name, "Options": options}
 	}
 
 	dbNatures, _ := s.db.ListComplaintNaturesByComplaintId(ctx, complaint.ID)

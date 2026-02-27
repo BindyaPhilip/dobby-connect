@@ -44,6 +44,7 @@ type ResolvedIssue struct {
 }
 
 type Decision struct {
+	Summary         string          `json:"summary"`
 	BackgroundFacts []string        `json:"backgroundFacts"`
 	Issues          []string        `json:"issues"`
 	ResolvedIssues  []ResolvedIssue `json:"resolvedIssues"`
