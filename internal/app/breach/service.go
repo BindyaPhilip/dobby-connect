@@ -298,6 +298,8 @@ func (s service) GetBreachDetailsAndSubjects(ctx context.Context, request httpRe
 		ComplaintDetails:      utils.SQLNullStringToString(details.ComplaintDetails),
 		ReportedToAuthorities: details.ReportedToAuthorities,
 		PersonalDataAffected:  personalData,
+		HasMediaCoverage:      details.HasMediaCoverage,
+		MediaCoverageLink:     utils.SQLNullStringToString(details.MediaCoverageLink),
 	}
 
 	return resp, nil
