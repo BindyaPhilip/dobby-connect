@@ -7,6 +7,7 @@ CREATE TABLE breaches
     application_id    UUID                           NOT NULL REFERENCES applications (id)
         ON DELETE CASCADE ON UPDATE CASCADE,
     data_sources      jsonb,
+
     other_description VARCHAR(200),
     gravity FLOAT NOT NULL DEFAULT 0,
     registry_id       UUID                           NOT NULL REFERENCES registry (id),
@@ -114,6 +115,8 @@ CREATE TABLE breach_details (
                                 likely_causes TEXT,
                                 affected_data_subjects_count INTEGER NOT NULL CHECK (affected_data_subjects_count >= 0),
                                 individuals_aware BOOLEAN NOT NULL DEFAULT FALSE,
+                                has_media_coverage BOOLEAN NOT NULL DEFAULT FALSE,
+                                media_coverage_link TEXT,
                                 awareness_method VARCHAR(50),
                                 awareness_details TEXT,
                                 individuals_complained BOOLEAN NOT NULL DEFAULT FALSE,

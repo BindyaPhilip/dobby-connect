@@ -57,6 +57,9 @@ WHERE b.application_id = $1;
 -- name: UpsertBreachDetails :exec
 INSERT INTO breach_details (breach_id,
                             breach_date,
+                            data_sources,
+                            has_media_coverage,
+                            media_coverage_link,
                             details,
                             likely_causes,
                             affected_data_subjects_count,
@@ -68,10 +71,13 @@ INSERT INTO breach_details (breach_id,
                             reported_to_authorities,
                             created_at,
                             updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now(), now())
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, now(), now())
 ON CONFLICT (breach_id)
     DO UPDATE SET breach_date                  = EXCLUDED.breach_date,
+                  data_sources                 = EXCLUDED.data_sources,
                   details                      = EXCLUDED.details,
+                  has_media_coverage = EXCLUDED.has_media_coverage,
+                  media_coverage_link = EXCLUDED.media_coverage_link,
                   likely_causes                = EXCLUDED.likely_causes,
                   affected_data_subjects_count = EXCLUDED.affected_data_subjects_count,
                   individuals_aware            = EXCLUDED.individuals_aware,
@@ -178,7 +184,7 @@ SELECT bc.id,
        bc.breach_id,
        bc.consequence_type_id,
        ctype.description AS consequence_type_description,
-       ctype.type AS consequence_type_type,
+       ctype.type        AS consequence_type_type,
        bc.notes,
        bc.created_at,
        bc.updated_at
@@ -190,8 +196,9 @@ WHERE a.tracking_number = $1
 ORDER BY bc.created_at;
 
 -- name: CreateBreachPotentialHarm :one
-INSERT INTO breach_potential_harms (breach_id, harm_id,scale, submitted_by_first_name, submitted_by_last_name, created_at)
-VALUES ($1, $2, $3, $4,$5, now())
+INSERT INTO breach_potential_harms (breach_id, harm_id, scale, submitted_by_first_name, submitted_by_last_name,
+                                    created_at)
+VALUES ($1, $2, $3, $4, $5, now())
 RETURNING *;
 
 
@@ -257,7 +264,7 @@ ORDER BY created_at;
 -- name: GetBreachConsequenceTypeById :one
 SELECT *
 FROM breach_consequence_types
-WHERE id= $1;
+WHERE id = $1;
 
 -- name: ListBreaches :many
 SELECT b.*,
@@ -282,11 +289,11 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                r.name, r.email, r.street_address, r.phone
        ) ILIKE '%' || @search::text || '%'
     )
-  AND (a.status !='DRAFT' AND
-    (NOT COALESCE(@has_status::boolean, false)
-        OR (
-         a.status = @status
-         ))
+  AND (a.status != 'DRAFT' AND
+       (NOT COALESCE(@has_status::boolean, false)
+           OR (
+            a.status = @status
+            ))
     )
   AND (
     (NOT COALESCE(@has_user_id::boolean, false)
@@ -311,11 +318,11 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                r.name, r.email, r.street_address, r.phone
        ) ILIKE '%' || @search::text || '%'
     )
-  AND (a.status !='DRAFT' AND
-    (NOT COALESCE(@has_status::boolean, false)
-        OR (
-         a.status = @status
-         ))
+  AND (a.status != 'DRAFT' AND
+       (NOT COALESCE(@has_status::boolean, false)
+           OR (
+            a.status = @status
+            ))
     )
   AND (
     (NOT COALESCE(@has_user_id::boolean, false)
@@ -354,11 +361,11 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                r.name, r.email, r.street_address, r.phone
        ) ILIKE '%' || @search::text || '%'
     )
-  AND (a.status !='DRAFT' AND
-    (NOT COALESCE(@has_status::boolean, false)
-        OR (
-         a.status = @status
-         ))
+  AND (a.status != 'DRAFT' AND
+       (NOT COALESCE(@has_status::boolean, false)
+           OR (
+            a.status = @status
+            ))
     )
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR b.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR b.created_at <= @end_date::timestamp)
@@ -378,11 +385,11 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
                r.name, r.email, r.street_address, r.phone
        ) ILIKE '%' || @search::text || '%'
     )
-  AND (a.status !='DRAFT' AND
-    (NOT COALESCE(@has_status::boolean, false)
-        OR (
-         a.status = @status
-         ))
+  AND (a.status != 'DRAFT' AND
+       (NOT COALESCE(@has_status::boolean, false)
+           OR (
+            a.status = @status
+            ))
     )
 
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR b.created_at >= @start_date::timestamp)
