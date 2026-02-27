@@ -47,6 +47,7 @@ type BreachServiceImpl interface {
 	GetUserBreaches(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	ListBreachesUnderInvestigation(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	Submit(ctx context.Context, request SubmitBreachRequest) (string, pkgError.Error)
+	GetBreachReport(ctx context.Context, request httpRequests.PagedRequest) (BreachReportResponse, pkgError.Error)
 }
 
 func NewBreachServiceImpl(db *internalSql.SqlDB, config *config.Config,
@@ -926,4 +927,27 @@ func (s service) Submit(ctx context.Context, request SubmitBreachRequest) (strin
 	}
 
 	return updatedApp.TrackingNumber, nil
+}
+
+func (s service) GetBreachReport(ctx context.Context, request httpRequests.PagedRequest) (BreachReportResponse, pkgError.Error) {
+	if strings.TrimSpace(request.TrackingNumber) == "" {
+		return BreachReportResponse{}, pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), nil)
+	}
+
+	reportJSON, err := s.db.GetBreachReportByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return BreachReportResponse{}, pkgError.NotFoundError[any](fmt.Errorf("breach not found"), request)
+		}
+		return BreachReportResponse{}, pkgError.SQLError[any](err, request)
+	}
+
+	var report BreachReportResponse
+	if reportJSON.Status == 2 { // pgtype.Present == 2
+		if err = json.Unmarshal(reportJSON.Bytes, &report); err != nil {
+			return BreachReportResponse{}, pkgError.InternalError[any](fmt.Errorf("failed to parse breach report"), nil)
+		}
+	}
+
+	return report, nil
 }

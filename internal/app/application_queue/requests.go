@@ -59,12 +59,26 @@ type Recommendation struct {
 	Position       int64  `json:"position"`
 }
 
+type BreachReport struct {
+	Background               string   `json:"background"`
+	InvestigationSummary     string   `json:"investigationSummary"`
+	PotentialRiskAssessment  string   `json:"potentialRiskAssessment"`
+	PotentialHarmsAssessment string   `json:"potentialHarmsAssessment"`
+	ConsequencesAssessment   string   `json:"consequencesAssessment"`
+	DataSecurityBreach       string   `json:"dataSecurityBreach"`
+	BreachCauses             []string `json:"breachCauses"`
+	ActionsTaken             []string `json:"actionsTaken"`
+	SubjectNotification      string   `json:"subjectNotification"`
+	Conclusion               string   `json:"conclusion"`
+}
+
 type ApprovalRequest struct {
 	TaskID          string           `json:"taskId"`
 	Comment         string           `json:"comment"`
 	EscalateDpp     bool             `json:"escalateDpp"`
 	Decision        Decision         `json:"decision,omitempty"`
 	Recommendations []Recommendation `json:"recommendations,omitempty"`
+	BreachReport    BreachReport     `json:"breachReport,omitempty"`
 }
 
 type QueryResponseRequest struct {

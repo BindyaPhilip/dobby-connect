@@ -29,6 +29,7 @@ func InitializeRoutes(router *mux.Router, svc BreachServiceImpl, _transport http
 	_transport.GetWithQuery(group, "/attachments", authorize(httpEncoders.EndpointHandler(svc.GetAttachments)))
 	_transport.GetWithQuery(group, "/harms", authorize(httpEncoders.EndpointHandler(svc.GetPotentialHarms)))
 	_transport.GetWithQuery(group, "/consequences-type-list", authorize(httpEncoders.EndpointHandler(svc.GetBreachConsequenceTypes)))
+	_transport.GetWithQuery(group, "/report", authorize(httpEncoders.EndpointHandler(svc.GetBreachReport)))
 
 	return group
 }

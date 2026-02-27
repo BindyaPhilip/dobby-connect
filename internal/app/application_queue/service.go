@@ -980,9 +980,20 @@ func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.U
 		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request), nil
 	}
 
-	_, err = s.db.GetBreachByApplicationID(ctx, app.ID)
+	breach, err := qtx.GetBreachByApplicationID(ctx, app.ID)
 	if err != nil {
 		return pkgError.SQLError[any](errors.New("breach not found"), request), nil
+	}
+
+	reportData, err := json.Marshal(request.BreachReport)
+	if err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("failed to marshal breach report: %w", err), request), nil
+	}
+	if err = qtx.UpdateBreachReport(ctx, db.UpdateBreachReportParams{
+		ID:     breach.ID,
+		Report: utils.ByteArrayToJsonB(reportData),
+	}); err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("failed to save breach report: %w", err), request), nil
 	}
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
