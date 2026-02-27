@@ -178,6 +178,36 @@ func NumericToFloat64(n pgtype.Numeric) float64 {
 	return f64
 }
 
+func FormatDate(t time.Time) string {
+
+	day := t.Day()
+
+	return fmt.Sprintf(
+		"%d%s %s %d",
+		day,
+		ordinalSuffix(day),
+		t.Format("January"),
+		t.Year(),
+	)
+}
+
+func ordinalSuffix(day int) string {
+
+	if day >= 11 && day <= 13 {
+		return "th"
+	}
+
+	switch day % 10 {
+	case 1:
+		return "st"
+	case 2:
+		return "nd"
+	case 3:
+		return "rd"
+	default:
+		return "th"
+	}
+}
 func ArrayContainsString(slice []string, str string) bool {
 	return slices.Contains(slice, str)
 }

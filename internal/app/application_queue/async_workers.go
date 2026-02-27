@@ -168,15 +168,35 @@ func (w *ComplaintApprovalWorker) Work(ctx context.Context, job *river.Job[Compl
 		}
 	}
 
+	dbNatures, _ := w.db.ListComplaintNaturesByComplaintId(ctx, complaint.ID)
+
+	natures := make([]string, len(dbNatures))
+
+	types := make([]string, 0)
+	typeSet := make(map[string]struct{}) // dedup set
+
+	for i, dn := range dbNatures {
+		if dn.Name == "Other" {
+			natures[i] = fmt.Sprintf("%s (%s)", dn.Name, utils.SQLNullStringToString(dn.OtherNatureDescription))
+		} else {
+			natures[i] = dn.Name
+		}
+		if _, exists := typeSet[dn.TypeName]; !exists {
+			typeSet[dn.TypeName] = struct{}{}
+			types = append(types, strings.ToTitle(dn.TypeName))
+		}
+	}
+
 	approvalTime := time.Now()
 	fileName, err := w.docfyService.GenerateBinaryDocument(ctx,
 		"COMPLAINT_DECISION",
 		a.TrackingNumber,
 		map[string]any{
 			"TrackingNumber": a.TrackingNumber,
+			"ComplaintTypes": strings.Join(types, ","),
 			"Description":    complaint.Description,
-			"ComplaintDate":  complaint.CreatedAt.Format(time.DateOnly),
-			"ApprovalDate":   approvalTime.Format("2nd January 2006"),
+			"ComplaintDate":  utils.FormatDate(complaint.CreatedAt),
+			"ApprovalDate":   utils.FormatDate(approvalTime),
 			"Complainant":    fmt.Sprintf("%s %s", person.FirstName, person.LastName),
 			"Respondent": map[string]string{
 				"Name":    complaint.OrganizationName,
