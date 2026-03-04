@@ -1399,5 +1399,27 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
 	}
 
+	notificationPayload := external.NotificationPayload{
+		Template:  external.TemplateAuditReviewed,
+		MessageID: nil,
+		Recipients: []external.Recipient{{
+			Email: compliance.Email,
+			Phone: utils.FormatUgandanNumber(compliance.Phone),
+			Name:  compliance.Name,
+		}},
+		Data: map[string]any{
+			"name":           compliance.Name,
+			"trackingNumber": request.TrackingNumber,
+		},
+	}
+
+	go func() {
+		bgCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		if err := s.notificationClient.Send(bgCtx, notificationPayload); err != nil {
+			fmt.Println("Error sending notification: ", err)
+		}
+	}()
+
 	return request.TrackingNumber, nil
 }
