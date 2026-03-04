@@ -31,7 +31,6 @@ func main() {
 
 	// read the config yaml
 	cfg, err := config.LoadFile("config.yaml")
-	log.Printf("using dsn: %s", cfg.Storage.DSN)
 	if err != nil {
 		log.Printf("error occurred while reading config file %s", err.Error())
 		os.Exit(1)
