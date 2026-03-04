@@ -27,6 +27,8 @@ import (
 // @description	API For PDPO
 // @termsOfService	http://swagger.io/terms/
 func main() {
+	
+
 	// read the config yaml
 	cfg, err := config.LoadFile("config.yaml")
 	if err != nil {

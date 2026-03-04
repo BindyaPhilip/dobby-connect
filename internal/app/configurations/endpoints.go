@@ -54,6 +54,7 @@ func InitializeRoutes(router *mux.Router, svc ServiceImp, _transport httpEncoder
 	_transport.Post(group, "/stamp", httpEncoders.EndpointHandler(svc.AddStamp))
 	_transport.Post(group, "/service-costs", httpEncoders.EndpointHandler(svc.AddServiceCost))
 	_transport.Post(group, "/billable-services", httpEncoders.EndpointHandler(svc.AddBillableService))
+	_transport.Post(group, "/settings", httpEncoders.EndpointHandler(svc.SaveSettings))
 
 	_transport.Delete(group, "/data-to-be-collected/{query}", httpEncoders.EndpointHandler(svc.DeleteDataToBeCollected))
 	_transport.Delete(group, "/classifications/{query}", httpEncoders.EndpointHandler(svc.DeleteClassifications))
