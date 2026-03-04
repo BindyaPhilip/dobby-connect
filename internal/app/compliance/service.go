@@ -1413,6 +1413,8 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 		},
 	}
 
+	fmt.Println(fmt.Sprintf("Sending notification to\n %v", notificationPayload))
+
 	go func() {
 		bgCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
