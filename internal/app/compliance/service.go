@@ -1400,7 +1400,7 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 	}
 
 	notificationPayload := external.NotificationPayload{
-		Template:  external.TemplateAuditReviewed,
+		Template:  external.TemplateComplianceQueried,
 		MessageID: nil,
 		Recipients: []external.Recipient{{
 			Email: compliance.Email,
@@ -1412,8 +1412,6 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 			"trackingNumber": request.TrackingNumber,
 		},
 	}
-
-	fmt.Println(fmt.Sprintf("Sending notification to\n %v", notificationPayload))
 
 	go func() {
 		bgCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
