@@ -1326,10 +1326,12 @@ func (s service) FilterCompliances(ctx context.Context, userId uuid.UUID, reques
 }
 
 func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceRequest) (string, pkgError.Error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		return "", pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
+
+	user, err := utils.ResolveUser(ctx)
+	if err != nil {
+		return "", pkgError.ValidationError[SubmitComplianceRequest](err, request)
 	}
+
 	compliance, err := s.canUpdate(ctx, request.TrackingNumber)
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
@@ -1403,23 +1405,17 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 		Template:  external.TemplateComplianceQueried,
 		MessageID: nil,
 		Recipients: []external.Recipient{{
-			Email: compliance.Email,
-			Phone: utils.FormatUgandanNumber(compliance.Phone),
-			Name:  compliance.Name,
+			Email: user.Email,
+			Phone: utils.FormatUgandanNumber(user.GetPhone()),
+			Name:  user.GetFullName(),
 		}},
 		Data: map[string]any{
-			"name":           compliance.Name,
+			"name":           user.GetFullName(),
 			"trackingNumber": request.TrackingNumber,
 		},
 	}
 
-	go func() {
-		bgCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		if err := s.notificationClient.Send(bgCtx, notificationPayload); err != nil {
-			fmt.Println("Error sending notification: ", err)
-		}
-	}()
+	s.notificationClient.AttemptSendingLater(notificationPayload)
 
 	return request.TrackingNumber, nil
 }

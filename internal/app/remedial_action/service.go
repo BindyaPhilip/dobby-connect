@@ -16,7 +16,6 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/external"
 	"github.com/pkg/errors"
 
-	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
 	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
@@ -421,9 +420,15 @@ func (s service) FilterDpiaRemedialAction(ctx context.Context, userId string, re
 }
 
 func (s service) SubmitRemedialActionPlan(ctx context.Context, request SubmitRemedialActionPlanRequest) (string, pkgError.Error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		return "", pkgError.InternalError[any](fmt.Errorf("User making request not autenticated. "), nil)
+
+	user, err := utils.ResolveUser(ctx)
+	if err != nil {
+		return "", pkgError.InternalError[any](fmt.Errorf(err.Error()), request)
+	}
+
+	rap, err := s.db.GetRemedialActionPlanByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
 	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
@@ -443,10 +448,6 @@ func (s service) SubmitRemedialActionPlan(ctx context.Context, request SubmitRem
 	}()
 
 	qtx := s.db.WithTx(tx)
-	rap, err := qtx.GetRemedialActionPlanByTrackingNumber(ctx, request.TrackingNumber)
-	if err != nil {
-		return "", pkgError.ValidationError[any](err, request)
-	}
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     rap.ApplicationID,
 		Status: utils.ApplicationStatusSubmitted,
@@ -499,6 +500,22 @@ func (s service) SubmitRemedialActionPlan(ctx context.Context, request SubmitRem
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
 	}
+
+	notificationPayload := external.NotificationPayload{
+		Template:  external.TemplateComplianceQueried,
+		MessageID: nil,
+		Recipients: []external.Recipient{{
+			Email: user.Email,
+			Phone: utils.FormatUgandanNumber(user.GetPhone()),
+			Name:  user.GetFullName(),
+		}},
+		Data: map[string]any{
+			"name":           user.GetFullName(),
+			"trackingNumber": request.TrackingNumber,
+		},
+	}
+
+	s.notificationClient.AttemptSendingLater(notificationPayload)
 
 	return request.TrackingNumber, nil
 }

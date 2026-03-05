@@ -6,6 +6,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/govnet-pdpo/pdpo-core-api/external"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/adminunitcache"
 
 	"github.com/google/uuid"
@@ -279,6 +280,18 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
+
+	user, err := utils.ResolveUser(ctx)
+	if err != nil {
+		return "", pkgError.ValidationError[any](err, request)
+	}
+
+	app, err := s.db.FindApplicationByID(ctx, reg.ApplicationID)
+	if err != nil {
+		pkgErr := pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+		return "", pkgErr
+	}
+
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("failed to begin tx: %w", err), request)
@@ -296,11 +309,6 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 	}()
 
 	qtx := s.db.WithTx(tx)
-	app, err := qtx.FindApplicationByID(ctx, reg.ApplicationID)
-	if err != nil {
-		pkgErr = pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
-		return "", pkgErr
-	}
 	if _, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		Status: "SUBMITTED",
 		ID:     app.ID,
@@ -336,6 +344,23 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 		pkgErr = pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
 		return "", pkgErr
 	}
+
+	notificationPayload := external.NotificationPayload{
+		Template:  external.TemplateComplianceQueried,
+		MessageID: nil,
+		Recipients: []external.Recipient{{
+			Email: user.Email,
+			Phone: utils.FormatUgandanNumber(user.GetPhone()),
+			Name:  user.GetFullName(),
+		}},
+		Data: map[string]any{
+			"name":           user.GetFullName(),
+			"trackingNumber": request.TrackingNumber,
+		},
+	}
+
+	notificationClient := external.NewNotificationClient(s.config.App.Notify.BaseUrl)
+	notificationClient.AttemptSendingLater(notificationPayload)
 
 	return reg.TrackingNumber, nil
 

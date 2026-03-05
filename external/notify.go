@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -77,8 +78,19 @@ type notificationClient struct {
 	baseUrl string
 }
 
+func (c *notificationClient) AttemptSendingLater(notificationPayload NotificationPayload) {
+	go func() {
+		bgCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		if err := c.Send(bgCtx, notificationPayload); err != nil {
+			fmt.Println("Error sending notification: ", err)
+		}
+	}()
+}
+
 type NotificationClient interface {
 	Send(ctx context.Context, payload NotificationPayload) error
+	AttemptSendingLater(payload NotificationPayload)
 }
 
 func NewNotificationClient(baseUrl string) NotificationClient {
