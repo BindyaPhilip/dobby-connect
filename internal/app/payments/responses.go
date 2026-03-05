@@ -42,6 +42,12 @@ type PaymentResponse struct {
 	TransactionId string `json:"transactionId"`
 }
 
+type CancelPaymentResponse struct {
+	TransactionId string `json:"transactionId"`
+	Status        string `json:"status"`
+	Message       string `json:"message"`
+}
+
 type PaymentRowResponse struct {
 	Id               uuid.UUID `json:"id"`
 	TrackingNumber   string    `json:"trackingNumber"`

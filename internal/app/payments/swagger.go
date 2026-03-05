@@ -26,6 +26,18 @@ func _() {}
 // @Router			/payments/make [post]
 func _() {}
 
+// @Summary		Cancel Payment
+// @Description	Cancel a pending or initiated payment by transaction ID
+// @Tags			Payments
+// @Accept			json
+// @Produce		json
+// @Param			request	body		CancelPaymentRequest	true	"Cancellation request data"
+// @Success		200		{object}	CancelPaymentResponse	"Payment cancelled successfully"
+// @Failure		400		{object}	map[string]string		"Invalid request or validation error"
+// @Failure		500		{object}	map[string]string		"Internal server error"
+// @Router			/payments/cancel [post]
+func _() {}
+
 // @Summary		Get Payment by Transaction ID
 // @Description	Retrieve payment details by transaction ID
 // @Tags			Payments
