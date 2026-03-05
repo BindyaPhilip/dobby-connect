@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/govnet-pdpo/pdpo-core-api/config"
+	"github.com/govnet-pdpo/pdpo-core-api/external"
 	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
@@ -88,5 +89,29 @@ func (s service) SubmitDppReport(ctx context.Context, request ReportRequest) (st
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
+
+	user, err := utils.ResolveUser(ctx)
+	if err != nil {
+		fmt.Println(err.Error())
+		return app.TrackingNumber, nil
+	}
+
+	notificationPayload := external.NotificationPayload{
+		Template:  external.TemplateComplianceQueried,
+		MessageID: nil,
+		Recipients: []external.Recipient{{
+			Email: user.Email,
+			Phone: utils.FormatUgandanNumber(user.GetPhone()),
+			Name:  user.GetFullName(),
+		}},
+		Data: map[string]any{
+			"name":           user.GetFullName(),
+			"trackingNumber": request.TrackingNumber,
+		},
+	}
+
+	notificationClient := external.NewNotificationClient(s.config.App.Notify.BaseUrl)
+	notificationClient.AttemptSendingLater(notificationPayload)
+
 	return app.TrackingNumber, nil
 }

@@ -3029,10 +3029,12 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil {
-		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
+
+	user, err := utils.ResolveUser(ctx)
+	if err != nil {
+		return "", pkgError.SQLError[SubmitRequest](err, request)
 	}
+
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("failed to begin tx: %w", err), request)
@@ -3091,6 +3093,24 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
+
+	notificationPayload := external.NotificationPayload{
+		Template:  external.TemplateComplianceQueried,
+		MessageID: nil,
+		Recipients: []external.Recipient{{
+			Email: user.Email,
+			Phone: utils.FormatUgandanNumber(user.GetPhone()),
+			Name:  user.GetFullName(),
+		}},
+		Data: map[string]any{
+			"name":           user.GetFullName(),
+			"trackingNumber": request.TrackingNumber,
+		},
+	}
+
+	notificationClient := external.NewNotificationClient(s.config.App.Notify.BaseUrl)
+	notificationClient.AttemptSendingLater(notificationPayload)
+
 	return reg.TrackingNumber, nil
 
 }

@@ -867,6 +867,11 @@ func (s service) Submit(ctx context.Context, request SubmitBreachRequest) (strin
 		return "", pkgError.SQLError[string](err, request.TrackingNumber)
 	}
 
+	user, err := utils.ResolveUser(ctx)
+	if err != nil {
+		return "", pkgError.ValidationError[SubmitBreachRequest](err, request)
+	}
+
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "",
@@ -936,6 +941,22 @@ func (s service) Submit(ctx context.Context, request SubmitBreachRequest) (strin
 			pkgError.SQLError[SubmitBreachRequest](
 				errors.New("unable to commit transaction"), request)
 	}
+
+	notificationPayload := external.NotificationPayload{
+		Template:  external.TemplateComplianceQueried,
+		MessageID: nil,
+		Recipients: []external.Recipient{{
+			Email: user.Email,
+			Phone: utils.FormatUgandanNumber(user.GetPhone()),
+			Name:  user.GetFullName(),
+		}},
+		Data: map[string]any{
+			"name":           user.GetFullName(),
+			"trackingNumber": request.TrackingNumber,
+		},
+	}
+
+	s.notificationClient.AttemptSendingLater(notificationPayload)
 
 	return updatedApp.TrackingNumber, nil
 }
