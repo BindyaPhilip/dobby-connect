@@ -34,6 +34,10 @@ func (r PaymentRequest) Validate() error {
 	return nil
 }
 
+type CancelPaymentRequest struct {
+	TransactionId string `json:"transactionId" validate:"required"`
+}
+
 type PRNRequest struct {
 	TrackingNumber string `json:"trackingNumber"`
 	TaxPayerName   string `json:"taxPayerName"`

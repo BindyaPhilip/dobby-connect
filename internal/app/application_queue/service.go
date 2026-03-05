@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"log"
 
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/addresses"
 
@@ -694,6 +695,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 }
 
 func (s service) QueryApplication(ctx context.Context, request QueryApplicationRequest) (string, pkgError.Error) {
+	log.Println("ENTERED QueryApplication")
 	var user auth.User
 	if err := user.ContextLoad(ctx); err != nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)

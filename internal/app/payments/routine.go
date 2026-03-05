@@ -112,6 +112,15 @@ func (p *paymentRoutine) processSinglePayment(ctx context.Context, payment db.Pa
 	qtx := p.db.WithTx(tx)
 	billio := external.NewBillioService(p.config, p.logger)
 
+	currentPayment, err := qtx.FindPaymentByTransactionId(ctx, payment.TransactionID)
+	if err != nil {
+		return fmt.Errorf("failed to refresh payment: %w", err)
+	}
+	if currentPayment.Status == "CANCELLED" {
+		return tx.Commit(ctx)
+	}
+	payment = currentPayment
+
 	// Check context before making external call
 	select {
 	case <-ctx.Done():

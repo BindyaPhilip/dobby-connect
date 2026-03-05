@@ -26,6 +26,7 @@ type PaymentServiceImpl interface {
 	GeneratePRN(ctx context.Context, request PRNRequest) (GeneratePrnResponse, pkgErrors.Error)
 	AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrnRequest) (AlreadyPaidPaymentResponse, pkgErrors.Error)
 	MakePayment(ctx context.Context, request PaymentRequest) (PaymentResponse, pkgErrors.Error)
+	CancelPayment(ctx context.Context, request CancelPaymentRequest) (CancelPaymentResponse, pkgErrors.Error)
 	GetPaymentByTransactionID(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
 	GetPaymentPRNDetails(ctx context.Context, request httpRequests.PagedRequest) (CheckPrnResponse, pkgErrors.Error)
 	ListPayments(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgErrors.Error)
@@ -310,6 +311,57 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 		TransactionId: transactionId,
 	}, nil
 
+}
+
+func (s *serviceImpl) CancelPayment(ctx context.Context, request CancelPaymentRequest) (CancelPaymentResponse, pkgErrors.Error) {
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return CancelPaymentResponse{}, pkgErrors.SQLError[any](fmt.Errorf("failed to begin tx: %w", err), request)
+	}
+
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback(ctx)
+			return
+		}
+		err = tx.Commit(ctx)
+	}()
+
+	qtx := s.db.WithTx(tx)
+	payment, err := qtx.FindPaymentByTransactionId(ctx, request.TransactionId)
+	if err != nil {
+		return CancelPaymentResponse{}, pkgErrors.SQLError[CancelPaymentRequest](err, request)
+	}
+
+	switch payment.Status {
+	case "SUCCESS":
+		return CancelPaymentResponse{}, pkgErrors.ValidationError[CancelPaymentRequest](errors.New("payment already completed"), request)
+	case "FAILED":
+		return CancelPaymentResponse{}, pkgErrors.ValidationError[CancelPaymentRequest](errors.New("payment already failed"), request)
+	case "CANCELLED":
+		return CancelPaymentResponse{
+			TransactionId: request.TransactionId,
+			Status:        "CANCELLED",
+			Message:       "payment already cancelled",
+		}, nil
+	}
+
+	if payment.Status != "INITIATED" && payment.Status != "PENDING" && payment.Status != "SENT" {
+		return CancelPaymentResponse{}, pkgErrors.ValidationError[CancelPaymentRequest](errors.Errorf("payment cannot be cancelled in status %s", payment.Status), request)
+	}
+
+	if _, err = qtx.UpdatePaymentStatus(ctx, db.UpdatePaymentStatusParams{
+		Status: "CANCELLED",
+		ID:     payment.ID,
+	}); err != nil {
+		return CancelPaymentResponse{}, pkgErrors.SQLError[CancelPaymentRequest](err, request)
+	}
+
+	return CancelPaymentResponse{
+		TransactionId: request.TransactionId,
+		Status:        "CANCELLED",
+		Message:       "payment cancelled successfully",
+	}, nil
 }
 
 func (s *serviceImpl) GetPaymentByTransactionID(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error) {
