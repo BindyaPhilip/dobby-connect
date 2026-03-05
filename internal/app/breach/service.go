@@ -153,7 +153,9 @@ func (s service) GetBreachByTrackingNumber(ctx context.Context, request httpRequ
 		ApplicationID:     item.ApplicationID,
 		ApplicationStatus: item.ApplicationStatus,
 		RegistryID:        item.RegistryID,
-		Gravity:           item.Gravity,
+		IdentifiersScale:  item.IdentifiersScale,
+		HarmsScale:        item.HarmsScale,
+		Gravity:           item.IdentifiersScale + item.HarmsScale,
 		Name:              item.Name,
 		Email:             item.Email,
 		Phone:             item.Phone,
@@ -537,16 +539,21 @@ func (s service) SaveBreachPotentialHarms(ctx context.Context, request BreachPot
 		}
 	}
 
-	if utils.ArrayContainsString(allOptions, "Name") {
+	if utils.ArrayContainsString(allOptions, "First Name") {
 		scale = 1
 	}
-
-	if utils.ArrayContainsString(allOptions, "Name") &&
+	if utils.ArrayContainsString(allOptions, "First Name") &&
+		utils.ArrayContainsString(allOptions, "Last Name") {
+		scale = 2
+	}
+	if utils.ArrayContainsString(allOptions, "First Name") &&
+		utils.ArrayContainsString(allOptions, "Last Name") &&
 		utils.ArrayContainsString(allOptions, "Date of Birth") {
 		scale = 3
 	}
 
-	if utils.ArrayContainsString(allOptions, "Name") &&
+	if utils.ArrayContainsString(allOptions, "First Name") &&
+		utils.ArrayContainsString(allOptions, "Last Name") &&
 		utils.ArrayContainsString(allOptions, "Date of Birth") &&
 		(utils.ArrayContainsString(allOptions, "Racial or ethnic origin") ||
 			utils.ArrayContainsString(allOptions, "Genetic data") ||
@@ -562,8 +569,8 @@ func (s service) SaveBreachPotentialHarms(ctx context.Context, request BreachPot
 	}
 
 	_, err = qtx.UpdateBreachGravityById(ctx, db.UpdateBreachGravityByIdParams{
-		ID:    breach.ID,
-		Scale: scale,
+		ID:               breach.ID,
+		IdentifiersScale: scale,
 	})
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.Errorf("Unable to update breach gravity:%w", err), request)
@@ -746,7 +753,9 @@ func (s service) FilterBreaches(ctx context.Context, userId uuid.UUID, request h
 			ApplicationStatus: item.ApplicationStatus,
 			RegistryID:        item.RegistryID,
 			Handlers:          item.Handlers,
-			Gravity:           item.Gravity,
+			IdentifiersScale:  item.IdentifiersScale,
+			HarmsScale:        item.HarmsScale,
+			Gravity:           item.IdentifiersScale + item.HarmsScale,
 			Name:              item.Name,
 			Email:             item.Email,
 			Phone:             item.Phone,
@@ -826,7 +835,9 @@ func (s service) ListBreachesUnderInvestigation(ctx context.Context, request htt
 			ApplicationStatus: item.ApplicationStatus,
 			RegistryID:        item.RegistryID,
 			Handlers:          item.Handlers,
-			Gravity:           item.Gravity,
+			IdentifiersScales: item.IdentifiersScale,
+			HarmsScale:        item.HarmsScale,
+			Gravity:           item.IdentifiersScale + item.HarmsScale,
 			Name:              item.Name,
 			Email:             item.Email,
 			Phone:             item.Phone,

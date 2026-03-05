@@ -9,7 +9,8 @@ CREATE TABLE breaches
     data_sources      jsonb,
 
     other_description VARCHAR(200),
-    gravity FLOAT NOT NULL DEFAULT 0,
+    identifiers_scale BIGINT NOT NULL DEFAULT 0,
+    harms_scale BIGINT NOT NULL DEFAULT 0,
     registry_id       UUID                           NOT NULL REFERENCES registry (id),
     created_at        TIMESTAMPTZ      DEFAULT NOW() NOT NULL,
     updated_at        TIMESTAMPTZ      DEFAULT NOW() NOT NULL,

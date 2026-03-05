@@ -248,7 +248,8 @@ SELECT b.id,
        a.status as application_status,
        b.application_id,
        b.registry_id,
-       b.gravity,
+       b.identifiers_scale,
+       b.harms_scale,
        r.name,
        r.email,
        r.street_address,
@@ -269,7 +270,8 @@ type GetBreachByApplicationIDRow struct {
 	ApplicationStatus string         `json:"applicationStatus"`
 	ApplicationID     uuid.UUID      `json:"applicationId"`
 	RegistryID        uuid.UUID      `json:"registryId"`
-	Gravity           float64        `json:"gravity"`
+	IdentifiersScale  int64          `json:"identifiersScale"`
+	HarmsScale        int64          `json:"harmsScale"`
 	Name              sql.NullString `json:"name"`
 	Email             sql.NullString `json:"email"`
 	StreetAddress     sql.NullString `json:"streetAddress"`
@@ -289,7 +291,8 @@ func (q *Queries) GetBreachByApplicationID(ctx context.Context, applicationID uu
 		&i.ApplicationStatus,
 		&i.ApplicationID,
 		&i.RegistryID,
-		&i.Gravity,
+		&i.IdentifiersScale,
+		&i.HarmsScale,
 		&i.Name,
 		&i.Email,
 		&i.StreetAddress,
@@ -302,43 +305,14 @@ func (q *Queries) GetBreachByApplicationID(ctx context.Context, applicationID uu
 	return i, err
 }
 
-const updateBreachReport = `-- name: UpdateBreachReport :exec
-UPDATE breaches
-SET report = $2
-WHERE id = $1
-`
-
-type UpdateBreachReportParams struct {
-	ID     uuid.UUID    `json:"id"`
-	Report pgtype.JSONB `json:"report"`
-}
-
-func (q *Queries) UpdateBreachReport(ctx context.Context, arg UpdateBreachReportParams) error {
-	_, err := q.db.Exec(ctx, updateBreachReport, arg.ID, arg.Report)
-	return err
-}
-
-const getBreachReportByTrackingNumber = `-- name: GetBreachReportByTrackingNumber :one
-SELECT b.report
-FROM breaches b
-         JOIN applications a ON b.application_id = a.id
-WHERE a.tracking_number = $1
-`
-
-func (q *Queries) GetBreachReportByTrackingNumber(ctx context.Context, trackingNumber string) (pgtype.JSONB, error) {
-	row := q.db.QueryRow(ctx, getBreachReportByTrackingNumber, trackingNumber)
-	var report pgtype.JSONB
-	err := row.Scan(&report)
-	return report, err
-}
-
 const getBreachByTrackingNumber = `-- name: GetBreachByTrackingNumber :one
 SELECT b.id,
        a.tracking_number,
        a.status as application_status,
        b.application_id,
        b.registry_id,
-       b.gravity,
+       b.identifiers_scale,
+       b.harms_scale,
        r.name,
        r.email,
        r.street_address,
@@ -362,7 +336,8 @@ type GetBreachByTrackingNumberRow struct {
 	ApplicationStatus string         `json:"applicationStatus"`
 	ApplicationID     uuid.UUID      `json:"applicationId"`
 	RegistryID        uuid.UUID      `json:"registryId"`
-	Gravity           float64        `json:"gravity"`
+	IdentifiersScale  int64          `json:"identifiersScale"`
+	HarmsScale        int64          `json:"harmsScale"`
 	Name              string         `json:"name"`
 	Email             string         `json:"email"`
 	StreetAddress     string         `json:"streetAddress"`
@@ -384,7 +359,8 @@ func (q *Queries) GetBreachByTrackingNumber(ctx context.Context, trackingNumber 
 		&i.ApplicationStatus,
 		&i.ApplicationID,
 		&i.RegistryID,
-		&i.Gravity,
+		&i.IdentifiersScale,
+		&i.HarmsScale,
 		&i.Name,
 		&i.Email,
 		&i.StreetAddress,
@@ -716,6 +692,20 @@ func (q *Queries) GetBreachPotentialHarmsWithDetailsByBreachID(ctx context.Conte
 	return items, nil
 }
 
+const getBreachReportByTrackingNumber = `-- name: GetBreachReportByTrackingNumber :one
+SELECT b.report
+FROM breaches b
+         JOIN applications a ON b.application_id = a.id
+WHERE a.tracking_number = $1
+`
+
+func (q *Queries) GetBreachReportByTrackingNumber(ctx context.Context, trackingNumber string) (pgtype.JSONB, error) {
+	row := q.db.QueryRow(ctx, getBreachReportByTrackingNumber, trackingNumber)
+	var report pgtype.JSONB
+	err := row.Scan(&report)
+	return report, err
+}
+
 const getContainmentRecoveryByBreachID = `-- name: GetContainmentRecoveryByBreachID :one
 SELECT id, breach_id, measures_before_breach, preventive_measures, remedial_actions, minimized_effect_taken, minimized_effect_details, data_recovered, data_recovery_details, created_at, updated_at
 FROM containment_recovery
@@ -742,7 +732,7 @@ func (q *Queries) GetContainmentRecoveryByBreachID(ctx context.Context, breachID
 }
 
 const getContainmentRecoveryByTrackingNumber = `-- name: GetContainmentRecoveryByTrackingNumber :one
-SELECT cr.id, breach_id, measures_before_breach, preventive_measures, remedial_actions, minimized_effect_taken, minimized_effect_details, data_recovered, data_recovery_details, cr.created_at, cr.updated_at, b.id, application_id, data_sources, other_description, gravity, registry_id, b.created_at, b.updated_at, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
+SELECT cr.id, breach_id, measures_before_breach, preventive_measures, remedial_actions, minimized_effect_taken, minimized_effect_details, data_recovered, data_recovery_details, cr.created_at, cr.updated_at, b.id, application_id, data_sources, other_description, identifiers_scale, harms_scale, registry_id, b.created_at, b.updated_at, report, a.id, tracking_number, type, status, a.created_at, a.updated_at, user_id
 FROM containment_recovery cr
          JOIN breaches b ON cr.breach_id = b.id
          JOIN applications a ON b.application_id = a.id
@@ -765,10 +755,12 @@ type GetContainmentRecoveryByTrackingNumberRow struct {
 	ApplicationID          uuid.UUID       `json:"applicationId"`
 	DataSources            pgtype.JSONB    `json:"dataSources"`
 	OtherDescription       sql.NullString  `json:"otherDescription"`
-	Gravity                float64         `json:"gravity"`
+	IdentifiersScale       int64           `json:"identifiersScale"`
+	HarmsScale             int64           `json:"harmsScale"`
 	RegistryID             uuid.UUID       `json:"registryId"`
 	CreatedAt_2            time.Time       `json:"createdAt2"`
 	UpdatedAt_2            time.Time       `json:"updatedAt2"`
+	Report                 pgtype.JSONB    `json:"report"`
 	ID_3                   uuid.UUID       `json:"id3"`
 	TrackingNumber         string          `json:"trackingNumber"`
 	Type                   ApplicationType `json:"type"`
@@ -797,10 +789,12 @@ func (q *Queries) GetContainmentRecoveryByTrackingNumber(ctx context.Context, tr
 		&i.ApplicationID,
 		&i.DataSources,
 		&i.OtherDescription,
-		&i.Gravity,
+		&i.IdentifiersScale,
+		&i.HarmsScale,
 		&i.RegistryID,
 		&i.CreatedAt_2,
 		&i.UpdatedAt_2,
+		&i.Report,
 		&i.ID_3,
 		&i.TrackingNumber,
 		&i.Type,
@@ -866,7 +860,7 @@ func (q *Queries) GetPotentialHarms(ctx context.Context) ([]PotentialHarm, error
 }
 
 const listBreaches = `-- name: ListBreaches :many
-SELECT b.id, b.application_id, b.data_sources, b.other_description, b.gravity, b.registry_id, b.created_at, b.updated_at,
+SELECT b.id, b.application_id, b.data_sources, b.other_description, b.identifiers_scale, b.harms_scale, b.registry_id, b.created_at, b.updated_at, b.report,
        r.name,
        r.email,
        r.street_address,
@@ -924,10 +918,12 @@ type ListBreachesRow struct {
 	ApplicationID        uuid.UUID      `json:"applicationId"`
 	DataSources          pgtype.JSONB   `json:"dataSources"`
 	OtherDescription     sql.NullString `json:"otherDescription"`
-	Gravity              float64        `json:"gravity"`
+	IdentifiersScale     int64          `json:"identifiersScale"`
+	HarmsScale           int64          `json:"harmsScale"`
 	RegistryID           uuid.UUID      `json:"registryId"`
 	CreatedAt            time.Time      `json:"createdAt"`
 	UpdatedAt            time.Time      `json:"updatedAt"`
+	Report               pgtype.JSONB   `json:"report"`
 	Name                 string         `json:"name"`
 	Email                string         `json:"email"`
 	StreetAddress        string         `json:"streetAddress"`
@@ -966,10 +962,12 @@ func (q *Queries) ListBreaches(ctx context.Context, arg ListBreachesParams) ([]L
 			&i.ApplicationID,
 			&i.DataSources,
 			&i.OtherDescription,
-			&i.Gravity,
+			&i.IdentifiersScale,
+			&i.HarmsScale,
 			&i.RegistryID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Report,
 			&i.Name,
 			&i.Email,
 			&i.StreetAddress,
@@ -993,7 +991,7 @@ func (q *Queries) ListBreaches(ctx context.Context, arg ListBreachesParams) ([]L
 }
 
 const listBreachesUnderInvestigation = `-- name: ListBreachesUnderInvestigation :many
-SELECT b.id, b.application_id, b.data_sources, b.other_description, b.gravity, b.registry_id, b.created_at, b.updated_at,
+SELECT b.id, b.application_id, b.data_sources, b.other_description, b.identifiers_scale, b.harms_scale, b.registry_id, b.created_at, b.updated_at, b.report,
        r.name,
        r.email,
        r.street_address,
@@ -1048,10 +1046,12 @@ type ListBreachesUnderInvestigationRow struct {
 	ApplicationID        uuid.UUID      `json:"applicationId"`
 	DataSources          pgtype.JSONB   `json:"dataSources"`
 	OtherDescription     sql.NullString `json:"otherDescription"`
-	Gravity              float64        `json:"gravity"`
+	IdentifiersScale     int64          `json:"identifiersScale"`
+	HarmsScale           int64          `json:"harmsScale"`
 	RegistryID           uuid.UUID      `json:"registryId"`
 	CreatedAt            time.Time      `json:"createdAt"`
 	UpdatedAt            time.Time      `json:"updatedAt"`
+	Report               pgtype.JSONB   `json:"report"`
 	Name                 string         `json:"name"`
 	Email                string         `json:"email"`
 	StreetAddress        string         `json:"streetAddress"`
@@ -1091,10 +1091,12 @@ func (q *Queries) ListBreachesUnderInvestigation(ctx context.Context, arg ListBr
 			&i.ApplicationID,
 			&i.DataSources,
 			&i.OtherDescription,
-			&i.Gravity,
+			&i.IdentifiersScale,
+			&i.HarmsScale,
 			&i.RegistryID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Report,
 			&i.Name,
 			&i.Email,
 			&i.StreetAddress,
@@ -1122,37 +1124,54 @@ func (q *Queries) ListBreachesUnderInvestigation(ctx context.Context, arg ListBr
 
 const updateBreachGravityById = `-- name: UpdateBreachGravityById :one
 UPDATE breaches
-SET gravity =
-        $2
-            + COALESCE(
-                (SELECT AVG(bh.scale)
-                 FROM breach_potential_harms bh
-                 WHERE bh.breach_id = breaches.id),
-                0
-              )
+SET identifiers_scale =$2,
+    harms_scale= COALESCE(
+            (SELECT AVG(bh.scale)
+             FROM breach_potential_harms bh
+             WHERE bh.breach_id = breaches.id),
+            0
+                 )
 WHERE breaches.id = $1
-RETURNING id, application_id, data_sources, other_description, gravity, registry_id, created_at, updated_at
+RETURNING id, application_id, data_sources, other_description, identifiers_scale, harms_scale, registry_id, created_at, updated_at, report
 `
 
 type UpdateBreachGravityByIdParams struct {
-	ID    uuid.UUID `json:"id"`
-	Scale int64     `json:"scale"`
+	ID               uuid.UUID `json:"id"`
+	IdentifiersScale int64     `json:"identifiersScale"`
 }
 
 func (q *Queries) UpdateBreachGravityById(ctx context.Context, arg UpdateBreachGravityByIdParams) (Breach, error) {
-	row := q.db.QueryRow(ctx, updateBreachGravityById, arg.ID, arg.Scale)
+	row := q.db.QueryRow(ctx, updateBreachGravityById, arg.ID, arg.IdentifiersScale)
 	var i Breach
 	err := row.Scan(
 		&i.ID,
 		&i.ApplicationID,
 		&i.DataSources,
 		&i.OtherDescription,
-		&i.Gravity,
+		&i.IdentifiersScale,
+		&i.HarmsScale,
 		&i.RegistryID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Report,
 	)
 	return i, err
+}
+
+const updateBreachReport = `-- name: UpdateBreachReport :exec
+UPDATE breaches
+SET report = $2
+WHERE id = $1
+`
+
+type UpdateBreachReportParams struct {
+	ID     uuid.UUID    `json:"id"`
+	Report pgtype.JSONB `json:"report"`
+}
+
+func (q *Queries) UpdateBreachReport(ctx context.Context, arg UpdateBreachReportParams) error {
+	_, err := q.db.Exec(ctx, updateBreachReport, arg.ID, arg.Report)
+	return err
 }
 
 const upsertBreach = `-- name: UpsertBreach :one
@@ -1164,7 +1183,7 @@ VALUES ($1, $2,
         now(), now())
 ON CONFLICT (application_id)
     DO UPDATE SET updated_at = now()
-RETURNING id, application_id, data_sources, other_description, gravity, registry_id, created_at, updated_at
+RETURNING id, application_id, data_sources, other_description, identifiers_scale, harms_scale, registry_id, created_at, updated_at, report
 `
 
 type UpsertBreachParams struct {
@@ -1180,10 +1199,12 @@ func (q *Queries) UpsertBreach(ctx context.Context, arg UpsertBreachParams) (Bre
 		&i.ApplicationID,
 		&i.DataSources,
 		&i.OtherDescription,
-		&i.Gravity,
+		&i.IdentifiersScale,
+		&i.HarmsScale,
 		&i.RegistryID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Report,
 	)
 	return i, err
 }
@@ -1210,8 +1231,8 @@ ON CONFLICT (breach_id)
     DO UPDATE SET breach_date                  = EXCLUDED.breach_date,
                   data_sources                 = EXCLUDED.data_sources,
                   details                      = EXCLUDED.details,
-                  has_media_coverage = EXCLUDED.has_media_coverage,
-                  media_coverage_link = EXCLUDED.media_coverage_link,
+                  has_media_coverage           = EXCLUDED.has_media_coverage,
+                  media_coverage_link          = EXCLUDED.media_coverage_link,
                   likely_causes                = EXCLUDED.likely_causes,
                   affected_data_subjects_count = EXCLUDED.affected_data_subjects_count,
                   individuals_aware            = EXCLUDED.individuals_aware,
