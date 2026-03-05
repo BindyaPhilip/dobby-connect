@@ -3,6 +3,7 @@ package remedial_action
 import (
 	"context"
 	"fmt"
+	"github.com/jackc/pgx/v4"
 	"math"
 	"time"
 
@@ -22,7 +23,6 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
-	"github.com/jackc/pgx/v4"
 )
 
 type RemedialActionPlanServiceImpl interface {

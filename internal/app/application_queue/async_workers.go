@@ -68,19 +68,6 @@ func (w *BreachApprovalWorker) Work(ctx context.Context, job *river.Job[BreachAp
 		return fmt.Errorf("breach worker: get breach: %w", err)
 	}
 
-	dbRecommendations, err := w.db.ListRecommendations(ctx, breach.ApplicationID)
-	if err != nil {
-		return fmt.Errorf("breach worker: list recommendations: %w", err)
-	}
-	recommendations := make([]map[string]any, len(dbRecommendations))
-	for i, r := range dbRecommendations {
-		recommendations[i] = map[string]any{
-			"Section":        r.Section,
-			"Recommendation": r.Recommendation,
-			"Position":       r.Position,
-		}
-	}
-
 	var report BreachReport
 	if breach.Report.Status == pgtype.Present {
 		if err = json.Unmarshal(breach.Report.Bytes, &report); err != nil {
@@ -115,7 +102,7 @@ func (w *BreachApprovalWorker) Work(ctx context.Context, job *river.Job[BreachAp
 				"SubjectNotification": report.SubjectNotification,
 			},
 			"Conclusion":      report.Conclusion,
-			"Recommendations": recommendations,
+			"Recommendations": report.Recommendations,
 			"SignatorySignature": fmt.Sprintf(
 				"%s/storage/preview?fileName=%s",
 				w.config.App.Docfy.BaseUrl,
