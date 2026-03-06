@@ -17,7 +17,6 @@ import (
 	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 )
 
-
 type BillingServiceImpl interface {
 	GenerateBill(ctx context.Context, request httpRequests.PagedRequest) (BillResponse, pkgError.Error)
 	GeneratePublicBill(ctx context.Context, request httpRequests.PagedRequest) (BillResponse, pkgError.Error)
@@ -257,8 +256,7 @@ func calculateYearsSinceExpiry(expiryDate, today time.Time) int {
 	return years
 }
 
-
-//handle generation of bill from the public 
+// handle generation of bill from the public
 func (s service) GeneratePublicBill(ctx context.Context, request httpRequests.PagedRequest) (BillResponse, pkgError.Error) {
 	existingBill, err := s.db.GetBillByTrackingNumber(ctx, request.TrackingNumber)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
@@ -324,9 +322,8 @@ func (s service) GeneratePublicBill(ctx context.Context, request httpRequests.Pa
 
 	qtx := s.db.WithTx(tx)
 	quantity := int64(1)
-	hasSurCharge := false
 
- 	if app.Type == db.ApplicationTypeDOCUMENTCERTIFICATION {
+	if app.Type == db.ApplicationTypeDOCUMENTCERTIFICATION {
 		item, err := s.db.GetCertificationByTrackingNumber(ctx, request.TrackingNumber)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -347,7 +344,7 @@ func (s service) GeneratePublicBill(ctx context.Context, request httpRequests.Pa
 	// ────────────────────────────────────────────────
 	serviceCosts, err := qtx.GetServiceCostsByApplicationType(ctx, db.GetServiceCostsByApplicationTypeParams{
 		ApplicationType: app.Type,
-		HasSurcharge:    hasSurCharge,
+		HasSurcharge:    false,
 	})
 	if err != nil {
 		return BillResponse{}, pkgError.SQLError[any](err, request)

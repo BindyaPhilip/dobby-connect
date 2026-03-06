@@ -22,7 +22,8 @@ CREATE INDEX idx_data_collections_options ON data_collections USING gin (options
 
 INSERT INTO data_collections (id, name, description, options, status, selection_type, position, scope)
 VALUES (gen_random_uuid(), 'Identifiers', 'Information that directly identifies a person or can be used to distinguish them from others. This includes personal details, official identifiers, contact information, and numbers assigned to an individual by government or financial institutions.', '[
-  "Name",
+  "First Name",
+  "Last Name",
   "Nationality",
   "Marital Status",
   "Email Address",

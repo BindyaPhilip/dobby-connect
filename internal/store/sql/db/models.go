@@ -815,11 +815,12 @@ type Breach struct {
 	ApplicationID    uuid.UUID      `json:"applicationId"`
 	DataSources      pgtype.JSONB   `json:"dataSources"`
 	OtherDescription sql.NullString `json:"otherDescription"`
-	Gravity          float64        `json:"gravity"`
+	IdentifiersScale int64          `json:"identifiersScale"`
+	HarmsScale       int64          `json:"harmsScale"`
 	RegistryID       uuid.UUID      `json:"registryId"`
-	Report           pgtype.JSONB   `json:"report"`
 	CreatedAt        time.Time      `json:"createdAt"`
 	UpdatedAt        time.Time      `json:"updatedAt"`
+	Report           pgtype.JSONB   `json:"report"`
 }
 
 type BreachConsequence struct {

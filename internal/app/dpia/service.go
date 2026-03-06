@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/auth"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
+	"github.com/govnet-pdpo/pdpo-core-api/external"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/application"
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/attachments"
 	internalSql "github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
@@ -783,6 +784,12 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
+
+	app, err := s.db.FindApplicationByID(ctx, reg.ApplicationID)
+	if err != nil {
+		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
+	}
+
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("failed to begin tx: %w", err), request)
@@ -797,10 +804,6 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 	}()
 
 	qtx := s.db.WithTx(tx)
-	app, err := qtx.FindApplicationByID(ctx, reg.ApplicationID)
-	if err != nil {
-		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
-	}
 	if _, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		Status: "SUBMITTED",
 		ID:     app.ID,
@@ -844,6 +847,30 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
+
+	user, err := utils.ResolveUser(ctx)
+	if err != nil {
+		fmt.Println(err.Error())
+		return reg.TrackingNumber, nil
+	}
+
+	notificationPayload := external.NotificationPayload{
+		Template:  external.TemplateComplianceQueried,
+		MessageID: nil,
+		Recipients: []external.Recipient{{
+			Email: user.Email,
+			Phone: utils.FormatUgandanNumber(user.GetPhone()),
+			Name:  user.GetFullName(),
+		}},
+		Data: map[string]any{
+			"name":           user.GetFullName(),
+			"trackingNumber": request.TrackingNumber,
+		},
+	}
+
+	notificationClient := external.NewNotificationClient(s.config.App.Notify.BaseUrl)
+	notificationClient.AttemptSendingLater(notificationPayload)
+
 	return reg.TrackingNumber, nil
 
 }

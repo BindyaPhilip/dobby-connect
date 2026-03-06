@@ -70,6 +70,7 @@ type BreachReport struct {
 	ActionsTaken             []string `json:"actionsTaken"`
 	SubjectNotification      string   `json:"subjectNotification"`
 	Conclusion               string   `json:"conclusion"`
+	Recommendations          []string `json:"recommendations"`
 }
 
 type ApprovalRequest struct {

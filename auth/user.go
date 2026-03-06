@@ -21,6 +21,8 @@ type UserData struct {
 	Groups      []string          `json:"groups,omitempty"`
 	Permissions []string          `json:"permissions,omitempty"`
 	FirstName   string            `json:"firstName,omitempty"`
+	LastName    string            `json:"lastName,omitempty"`
+	MiddleName  string            `json:"middleName,omitempty"`
 	SessionID   *uuid.UUID        `json:"ssid,omitempty"`
 	CreatedAt   *time.Time        `json:"createdAt,omitempty"`
 	DisabledAt  *time.Time        `json:"disabledAt,omitempty"`
@@ -120,6 +122,18 @@ type User struct {
 	Claims *Claims
 }
 
+func (u *User) GetMiddleName() string {
+	return u.MiddleName
+}
+
+func (u *User) GetLastName() string {
+	return u.FirstName
+}
+
+func (u *User) GetFullName() string {
+	return u.GetLastName() + " " + u.GetFirstName() + " " + u.GetMiddleName()
+}
+
 func (u *User) ContextKey() any {
 	return User{}
 }
@@ -148,8 +162,11 @@ type SessionUser interface {
 	GetGroups() []string
 	GetPermissions() []string
 	GetFirstName() string
+	GetLastName() string
+	GetMiddleName() string
 	GetUsername() string
 	GetPhone() string
+	GetFullName() string
 }
 
 func GetSessionUser(ctx context.Context) (user SessionUser, err error) {

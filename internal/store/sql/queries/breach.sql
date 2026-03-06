@@ -16,7 +16,8 @@ SELECT b.id,
        a.status as application_status,
        b.application_id,
        b.registry_id,
-       b.gravity,
+       b.identifiers_scale,
+       b.harms_scale,
        r.name,
        r.email,
        r.street_address,
@@ -40,7 +41,8 @@ SELECT b.id,
        a.status as application_status,
        b.application_id,
        b.registry_id,
-       b.gravity,
+       b.identifiers_scale,
+       b.harms_scale,
        r.name,
        r.email,
        r.street_address,
@@ -88,8 +90,8 @@ ON CONFLICT (breach_id)
     DO UPDATE SET breach_date                  = EXCLUDED.breach_date,
                   data_sources                 = EXCLUDED.data_sources,
                   details                      = EXCLUDED.details,
-                  has_media_coverage = EXCLUDED.has_media_coverage,
-                  media_coverage_link = EXCLUDED.media_coverage_link,
+                  has_media_coverage           = EXCLUDED.has_media_coverage,
+                  media_coverage_link          = EXCLUDED.media_coverage_link,
                   likely_causes                = EXCLUDED.likely_causes,
                   affected_data_subjects_count = EXCLUDED.affected_data_subjects_count,
                   individuals_aware            = EXCLUDED.individuals_aware,
@@ -246,14 +248,13 @@ WHERE a.tracking_number = $1;
 
 -- name: UpdateBreachGravityById :one
 UPDATE breaches
-SET gravity =
-        $2
-            + COALESCE(
-                (SELECT AVG(bh.scale)
-                 FROM breach_potential_harms bh
-                 WHERE bh.breach_id = breaches.id),
-                0
-              )
+SET identifiers_scale =$2,
+    harms_scale= COALESCE(
+            (SELECT AVG(bh.scale)
+             FROM breach_potential_harms bh
+             WHERE bh.breach_id = breaches.id),
+            0
+                 )
 WHERE breaches.id = $1
 RETURNING *;
 

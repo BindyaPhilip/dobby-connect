@@ -16,7 +16,9 @@ type BreachResponse struct {
 	Email             string      `json:"email"`
 	Address           string      `json:"address"`
 	Phone             string      `json:"phone"`
-	Gravity           float64     `json:"gravity"`
+	IdentifiersScale  int64       `json:"identifiersScale"`
+	HarmsScale        int64       `json:"harmsScale"`
+	Gravity           int64       `json:"gravity"`
 	VillageID         uuid.UUID   `json:"villageId"`
 	Comment           string      `json:"comment"`
 	DppComment        string      `json:"dppComment"`
@@ -36,7 +38,9 @@ type BreachUnderInvestigationResponse struct {
 	Email             string      `json:"email"`
 	Address           string      `json:"address"`
 	Phone             string      `json:"phone"`
-	Gravity           float64     `json:"gravity"`
+	IdentifiersScales int64       `json:"identifiersScales"`
+	HarmsScale        int64       `json:"harmsScale"`
+	Gravity           int64       `json:"gravity"`
 	VillageID         uuid.UUID   `json:"villageId"`
 	Comment           string      `json:"comment"`
 	DppComment        string      `json:"dppComment"`
@@ -57,7 +61,9 @@ type GetBreachDetailsAndSubjectsResponse struct {
 	IndividualsComplained bool                               `json:"individualsComplained"`
 	ComplaintDetails      string                             `json:"complaintDetails,omitempty"`
 	ReportedToAuthorities bool                               `json:"reportedToAuthorities"`
-	Gravity               float64                            `json:"gravity"`
+	IdentifierScale       int64                              `json:"identifierScale"`
+	HarmsScale            int64                              `json:"harmsScale"`
+	Gravity               int64                              `json:"gravity"`
 	DataSubjects          []string                           `json:"dataSubjects"`
 	HasMediaCoverage      bool                               `json:"hasMediaCoverage"`
 	MediaCoverageLink     string                             `json:"mediaCoverageLink"`
