@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"time"
+	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -29,6 +30,7 @@ type service struct {
 
 func (s service) GetSignature(context context.Context, request httpRequests.PagedRequest) (SignatureResponse, pkgError.Error) {
 	userIdStr := request.UserId
+	fmt.Println(`userIdStr := request.UserId`)
 	if userIdStr == "" {
 		return SignatureResponse{}, pkgError.ValidationError[any](errors.New("userId is required"), request)
 	}
