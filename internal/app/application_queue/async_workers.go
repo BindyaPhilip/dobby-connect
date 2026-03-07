@@ -507,6 +507,53 @@ type AdequacyAssessmentApprovalWorker struct {
 	workerDeps
 }
 
+type adequacyTransferDetail struct {
+	DestinationCountry string
+	ForeignCountryLaw  string
+	PurposeOfTransfer  string
+}
+
+func buildAdequacyTransferDetails(rows []db.ListAdequacyAssessmentComplianceRequirementByIDRow) []map[string]string {
+	seen := make(map[adequacyTransferDetail]struct{})
+	details := make([]adequacyTransferDetail, 0)
+
+	for _, row := range rows {
+		item := adequacyTransferDetail{
+			DestinationCountry: row.DestinationCountry,
+			ForeignCountryLaw:  row.ForeignCountryLawName,
+			PurposeOfTransfer:  row.ReasonForDataTransfer,
+		}
+
+		if _, exists := seen[item]; exists {
+			continue
+		}
+
+		seen[item] = struct{}{}
+		details = append(details, item)
+	}
+
+	sort.Slice(details, func(i, j int) bool {
+		if details[i].DestinationCountry != details[j].DestinationCountry {
+			return details[i].DestinationCountry < details[j].DestinationCountry
+		}
+		if details[i].ForeignCountryLaw != details[j].ForeignCountryLaw {
+			return details[i].ForeignCountryLaw < details[j].ForeignCountryLaw
+		}
+		return details[i].PurposeOfTransfer < details[j].PurposeOfTransfer
+	})
+
+	result := make([]map[string]string, len(details))
+	for i, item := range details {
+		result[i] = map[string]string{
+			"DestinationCountry": item.DestinationCountry,
+			"ForeignCountryLaw":  item.ForeignCountryLaw,
+			"PurposeOfTransfer":  item.PurposeOfTransfer,
+		}
+	}
+
+	return result
+}
+
 func (w *AdequacyAssessmentApprovalWorker) Work(ctx context.Context, job *river.Job[AdequacyAssessmentApprovalArgs]) error {
 	a := job.Args
 
@@ -538,20 +585,27 @@ func (w *AdequacyAssessmentApprovalWorker) Work(ctx context.Context, job *river.
 		}
 	}
 
+	dbRequirements, err := w.db.ListAdequacyAssessmentComplianceRequirementByID(ctx, adq.ID)
+	if err != nil {
+		return fmt.Errorf("adequacy worker: list compliance requirements: %w", err)
+	}
+	transferDetails := buildAdequacyTransferDetails(dbRequirements)
+
 	approvedAt := time.Now()
 	fileName, err := w.docfyService.GenerateBinaryDocument(ctx,
 		"LETTER_OF_NO_OBJECTION",
 		a.TrackingNumber,
 		map[string]any{
-			"Address":           registry.StreetAddress,
-			"Date":              approvedAt.Format(time.DateOnly),
-			"OrganizationName":  registry.Name,
-			"RecipientTitle":    "Director",
-			"ReferenceNumber":   registry.RegistrationNumber,
-			"RequestLetterDate": adq.CreatedAt.Format(time.DateOnly),
-			"SignatoryName":     a.SignatoryName,
-			"Recommendations":   recommendations,
-			"SignatoryTitle":    "NATIONAL PERSONAL DATA PROTECTION DIRECTOR",
+			"Address":            registry.StreetAddress,
+			"Date":               approvedAt.Format(time.DateOnly),
+			"OrganizationName":   registry.Name,
+			"RecipientTitle":     "Director",
+			"ReferenceNumber":    registry.RegistrationNumber,
+			"RequestLetterDate":  adq.CreatedAt.Format(time.DateOnly),
+			"TransferDetails":    transferDetails,
+			"SignatoryName":      a.SignatoryName,
+			"Recommendations":    recommendations,
+			"SignatoryTitle":     "NATIONAL PERSONAL DATA PROTECTION DIRECTOR",
 			"SignatorySignature": fmt.Sprintf(
 				"%s/storage/preview?fileName=%s",
 				w.config.App.Docfy.BaseUrl,
@@ -577,6 +631,7 @@ func (w *AdequacyAssessmentApprovalWorker) Work(ctx context.Context, job *river.
 		Attachments: []string{fmt.Sprintf("%s/%s", w.config.Storage.Bucket, fileName)},
 	})
 }
+
 
 // -- DocumentCertificationApprovalWorker --
 
