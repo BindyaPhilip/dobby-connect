@@ -4,11 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"math"
 	"strconv"
 	"strings"
 	"time"
-	"log"
 
 	"github.com/govnet-pdpo/pdpo-core-api/internal/app/addresses"
 
@@ -1292,7 +1292,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			ApplicationID: app.ID,
 			CertificateID: license.ID,
 			UserID:        user.ID(),
-			SignatoryName: user.GetFirstName(),
+			SignatoryName: user.GetFullName(),
 			AppType:       string(app.Type),
 		},
 	}}
