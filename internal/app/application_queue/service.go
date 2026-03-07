@@ -676,6 +676,8 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			return "", resultErr
 		}
 
+		fmt.Println(fmt.Printf("Pending jobs\n: %+v\n\n", pendingJobs))
+
 		if len(pendingJobs) > 0 && s.jobClient != nil {
 			if _, err = s.jobClient.InsertMany(ctx, pendingJobs); err != nil {
 				resultErr = pkgError.ValidationError[ApprovalRequest](errors.Errorf("Warning: failed to enqueue async jobs for %s: %v\n", app.TrackingNumber, err), request)
