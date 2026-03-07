@@ -385,12 +385,12 @@ func (w *DpiaApprovalWorker) Work(ctx context.Context, job *river.Job[DpiaApprov
 
 // -- RegistrationApprovalWorker --
 
-type RegistrationApprovalWorker struct {
+/*type RegistrationApprovalWorker struct {
 	river.WorkerDefaults[RegistrationApprovalArgs]
 	workerDeps
-}
+}*/
 
-func (w *RegistrationApprovalWorker) Work(ctx context.Context, job *river.Job[RegistrationApprovalArgs]) error {
+/*func (w *RegistrationApprovalWorker) Work(ctx context.Context, job *river.Job[RegistrationApprovalArgs]) error {
 	a := job.Args
 
 	signature, err := w.db.FindUserSignatureByUserId(ctx, a.UserID)
@@ -498,7 +498,7 @@ func (w *RegistrationApprovalWorker) Work(ctx context.Context, job *river.Job[Re
 		},
 		Attachments: []string{fmt.Sprintf("%s/%s", w.config.Storage.Bucket, signedFileName)},
 	})
-}
+}*/
 
 // -- AdequacyAssessmentApprovalWorker --
 
