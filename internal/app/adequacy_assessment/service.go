@@ -92,24 +92,53 @@ func (s service) GetRequirements(ctx context.Context, request httpRequests.Paged
 		return AssessmentRequirementResponse{}, pkgError.SQLError[any](err, request)
 	}
 
-	sections := make([]ComplianceRequirementSections, 0)
-	for _, dbSection := range dbSections {
-		sections = append(sections, ComplianceRequirementSections{
-			ID:                                dbSection.ID,
-			SectionID:                         dbSection.SectionID,
-			SectionName:                       dbSection.SectionName,
-			ForeignCountryLaw:                 dbSection.ForeignCountryLawName,
-			ReasonForDataTransfer:             dbSection.ReasonForDataTransfer,
-			DestinationCountryID:              dbSection.DestinationCountryID,
-			DestinationCountry:                dbSection.DestinationCountry,
-			ApplicableSectionUgandanLaw:       dbSection.ApplicableSectionUgandanLaw,
-			ApplicableSectionTargetCountryLaw: dbSection.ApplicableSectionTargetCountryLaw,
-			Analysis:                          dbSection.Analysis,
-		})
+	type countryRequirementKey struct {
+		DestinationCountryID  uuid.UUID
+		DestinationCountry    string
+		ForeignCountryLaw     string
+		ReasonForDataTransfer string
 	}
+
+	requirements := make([]CountryRequirementResponse, 0)
+	requirementIndexes := make(map[countryRequirementKey]int)
+
+	for _, dbSection := range dbSections {
+		key := countryRequirementKey{
+			DestinationCountryID:  dbSection.DestinationCountryID,
+			DestinationCountry:    dbSection.DestinationCountry,
+			ForeignCountryLaw:     dbSection.ForeignCountryLawName,
+			ReasonForDataTransfer: dbSection.ReasonForDataTransfer,
+		}
+
+		requirementIndex, exists := requirementIndexes[key]
+		if !exists {
+			requirementIndex = len(requirements)
+			requirementIndexes[key] = requirementIndex
+			requirements = append(requirements, CountryRequirementResponse{
+				DestinationCountryID:  dbSection.DestinationCountryID,
+				DestinationCountry:    dbSection.DestinationCountry,
+				ForeignCountryLaw:     dbSection.ForeignCountryLawName,
+				ReasonForDataTransfer: dbSection.ReasonForDataTransfer,
+				RequirementDetails:    make([]RequirementDetailResponse, 0),
+			})
+		}
+
+		requirements[requirementIndex].RequirementDetails = append(
+			requirements[requirementIndex].RequirementDetails,
+			RequirementDetailResponse{
+				ID:                                dbSection.ID,
+				SectionID:                         dbSection.SectionID,
+				SectionName:                       dbSection.SectionName,
+				ApplicableSectionUgandanLaw:       dbSection.ApplicableSectionUgandanLaw,
+				ApplicableSectionTargetCountryLaw: dbSection.ApplicableSectionTargetCountryLaw,
+				Analysis:                          dbSection.Analysis,
+			},
+		)
+	}
+
 	return AssessmentRequirementResponse{
 		TrackingNumber: adq.TrackingNumber,
-		Sections:       sections,
+		Requirements:   requirements,
 		CreatedAt:      adq.CreatedAt.Format(time.DateTime),
 		UpdatedAt:      adq.UpdatedAt.Format(time.DateTime),
 	}, nil
@@ -134,22 +163,31 @@ func (s service) SaveRequirements(ctx context.Context, request AssessmentRequire
 	if err != nil {
 		return "", pkgError.ValidationError[any](err, request)
 	}
-	var user = auth.User{}
+
+	var user auth.User
 	if err := user.ContextLoad(ctx); err != nil {
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authorized"), nil)
 	}
+
 	var appID, registryID uuid.UUID
 	var trackingNumber string
+
 	if request.TrackingNumber == "" {
-		var err error
-		app, err := s.applicationService.CreateApplication(ctx, utils.NullUUID(user.ID()), db.ApplicationTypeADEQUACYASSESSMENT, "AS")
+		app, err := s.applicationService.CreateApplication(
+			ctx,
+			utils.NullUUID(user.ID()),
+			db.ApplicationTypeADEQUACYASSESSMENT,
+			"AS",
+		)
 		if err != nil {
 			return "", pkgError.SQLError[any](err, nil)
 		}
+
 		registry, err := s.db.GetRegistryEntityByUserId(ctx, user.ID())
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
+
 		appID = app.ID
 		trackingNumber = app.TrackingNumber
 		registryID = registry.ID
@@ -158,6 +196,7 @@ func (s service) SaveRequirements(ctx context.Context, request AssessmentRequire
 		if err != nil {
 			return "", pkgError.SQLError[any](err, request)
 		}
+
 		appID = ads.ApplicationID
 		registryID = ads.RegistryID
 		trackingNumber = ads.TrackingNumber
@@ -171,12 +210,11 @@ func (s service) SaveRequirements(ctx context.Context, request AssessmentRequire
 	defer func() {
 		if err != nil {
 			_ = tx.Rollback(ctx)
-			return
 		}
-		err = tx.Commit(ctx)
 	}()
 
 	qtx := s.db.WithTx(tx)
+
 	ads, err := qtx.UpsertAdequacyAssessment(ctx, db.UpsertAdequacyAssessmentParams{
 		ApplicationID: appID,
 		RegistryID:    registryID,
@@ -184,39 +222,64 @@ func (s service) SaveRequirements(ctx context.Context, request AssessmentRequire
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
+
 	err = qtx.DeleteAdequacyAssessmentComplianceRequirement(ctx, ads.ID)
 	if err != nil {
 		return "", pkgError.SQLError[any](err, request)
 	}
 
-	for position, sec := range request.Sections {
-		section, err := qtx.GetAdequacyAssessmentSectionById(ctx, utils.StringToUUID(sec.SectionID))
+	for requirementPosition, requirement := range request.Requirements {
+		destinationCountryID := utils.StringToUUID(requirement.DestinationCountryID)
+
+		err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, destinationCountryID, "COUNTRY")
 		if err != nil {
-			return "", pkgError.SQLError[any](errors.Errorf("Section at position %d is invalid: %w", position, err), request)
-		}
-		err = adminunitcache.CacheAdminUnit(ctx, s.db, s.config, utils.StringToUUID(sec.DestinationCountryID), "COUNTRY")
-		if err != nil {
-			return "", pkgError.ValidationError[AssessmentRequirementRequest](err, request)
+			return "", pkgError.ValidationError[AssessmentRequirementRequest](
+				errors.Errorf("destination country at requirement position %d is invalid: %w", requirementPosition, err),
+				request,
+			)
 		}
 
-		_, err = qtx.CreateAdequacyAssessmentComplianceRequirement(ctx, db.CreateAdequacyAssessmentComplianceRequirementParams{
-			AdequacyAssessmentID:              ads.ID,
-			SectionID:                         section.ID,
-			DestinationCountryID:              utils.StringToUUID(sec.DestinationCountryID),
-			ForeignCountryLawName:             sec.ForeignCountryLaw,
-			ReasonForDataTransfer:             sec.ReasonForDataTransfer,
-			ApplicableSectionUgandanLaw:       sec.ApplicableSectionUgandanLaw,
-			ApplicableSectionTargetCountryLaw: sec.ApplicableSectionTargetCountryLaw,
-			Analysis:                          sec.Analysis,
-		})
-		if err != nil {
-			return "", pkgError.SQLError[any](errors.Errorf("Failed to save compliance requirement at position %d:%w", position, err), request)
-		}
+		for detailPosition, detail := range requirement.RequirementDetails {
+			section, err := qtx.GetAdequacyAssessmentSectionById(ctx, utils.StringToUUID(detail.SectionID))
+			if err != nil {
+				return "", pkgError.SQLError[any](
+					errors.Errorf(
+						"section at requirement position %d detail position %d is invalid: %w",
+						requirementPosition,
+						detailPosition,
+						err,
+					),
+					request,
+				)
+			}
 
+			_, err = qtx.CreateAdequacyAssessmentComplianceRequirement(ctx, db.CreateAdequacyAssessmentComplianceRequirementParams{
+				AdequacyAssessmentID:              ads.ID,
+				SectionID:                         section.ID,
+				DestinationCountryID:              destinationCountryID,
+				ForeignCountryLawName:             requirement.ForeignCountryLaw,
+				ReasonForDataTransfer:             requirement.ReasonForDataTransfer,
+				ApplicableSectionUgandanLaw:       detail.ApplicableSectionUgandanLaw,
+				ApplicableSectionTargetCountryLaw: detail.ApplicableSectionTargetCountryLaw,
+				Analysis:                          detail.Analysis,
+			})
+			if err != nil {
+				return "", pkgError.SQLError[any](
+					errors.Errorf(
+						"failed to save compliance requirement at requirement position %d detail position %d: %w",
+						requirementPosition,
+						detailPosition,
+						err,
+					),
+					request,
+				)
+			}
+		}
 	}
+
 	err = tx.Commit(ctx)
 	if err != nil {
-		return "", pkgError.SQLError[any](errors.New("Unable to commit transaction "), request)
+		return "", pkgError.SQLError[any](errors.New("unable to commit transaction"), request)
 	}
 
 	return trackingNumber, nil
