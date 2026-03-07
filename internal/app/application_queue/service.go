@@ -3,6 +3,7 @@ package applicationqueue
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"math"
@@ -27,8 +28,6 @@ import (
 	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql/db"
 	pkgError "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
-
-	"github.com/pkg/errors"
 	"github.com/riverqueue/river"
 )
 
@@ -485,6 +484,16 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
 	}
 
+	account, err := s.db.GetAccountByUserID(ctx, user.ID())
+	if err != nil {
+
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", pkgError.ValidationError[ApprovalRequest](fmt.Errorf("could not determine account details"), request)
+		}
+
+		return "", pkgError.ValidationError[ApprovalRequest](err, request)
+	}
+
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
@@ -657,7 +666,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		} else if app.Type == db.ApplicationTypeREGISTRATION ||
 			app.Type == db.ApplicationTypeRENEWAL ||
 			app.Type == db.ApplicationTypeCHANGEOFPARTICULARS {
-			resultErr, props := s.approveRegistration(ctx, qtx, user, app, request)
+			resultErr, props := s.approveRegistration(ctx, qtx, account, app, request)
 
 			if resultErr != nil {
 				return "", resultErr
@@ -1223,8 +1232,13 @@ func (s service) approveDeRegistration(ctx context.Context, qtx *db.Queries, app
 	}}
 }
 
-func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) (pkgError.Error, RegistrationApprovalArgs) {
-	_, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
+func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, account db.GetAccountByUserIDRow, app db.Application, request ApprovalRequest) (pkgError.Error, RegistrationApprovalArgs) {
+	_, err := qtx.FindUserSignatureByUserId(ctx, account.UserID)
+
+	officerName := account.Name.String
+	if !account.Name.Valid {
+		officerName = account.FirstName.String + " " + account.LastName.String
+	}
 
 	var registrationResp RegistrationApprovalArgs
 
@@ -1238,7 +1252,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 	registration, err := s.db.GetRegistrationByApplicationID(ctx, app.ID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return pkgError.ValidationError[any](errors.Errorf("registration with %s not found", app.ID.String()), request), registrationResp
+			return pkgError.ValidationError[any](fmt.Errorf("registration with %s not found", app.ID.String()), request), registrationResp
 		}
 		return pkgError.SQLError[any](err, request), registrationResp
 	}
@@ -1339,20 +1353,10 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 	return nil, RegistrationApprovalArgs{
 		ApplicationID: app.ID,
 		CertificateID: license.ID,
-		UserID:        user.ID(),
-		SignatoryName: user.GetFullName(),
+		UserID:        account.UserID,
+		SignatoryName: officerName,
 		AppType:       string(app.Type),
 	}
-
-	/*return nil, []river.InsertManyParams{{
-		Args: RegistrationApprovalArgs{
-			ApplicationID: app.ID,
-			CertificateID: license.ID,
-			UserID:        user.ID(),
-			SignatoryName: user.GetFullName(),
-			AppType:       string(app.Type),
-		},
-	}}*/
 }
 
 func (s service) approveRemedialActionPlan(ctx context.Context, qtx *db.Queries, app db.Application, request ApprovalRequest) (pkgError.Error, []river.InsertManyParams) {
