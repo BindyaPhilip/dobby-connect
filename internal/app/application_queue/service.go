@@ -489,22 +489,8 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
 	}
 	var resultErr pkgError.Error
-	defer func() {
-		if p := recover(); p != nil {
-			fmt.Printf("Error while approving task: \n%v\n\n", p)
-			_ = tx.Rollback(ctx)
-			panic(p)
-		} else if err != nil {
-			_ = tx.Rollback(ctx)
-		} else if resultErr != nil {
-			_ = tx.Rollback(ctx)
-		}
-	}()
-
-	qtx := s.db.WithTx(tx)
-
 	//fetch task
-	task, err := qtx.FindApplicationTaskQueueByID(ctx, utils.StringToUUID(request.TaskID))
+	task, err := s.db.FindApplicationTaskQueueByID(ctx, utils.StringToUUID(request.TaskID))
 	if err != nil {
 		resultErr = pkgError.SQLError[any](fmt.Errorf("task not found"), request)
 		return "", resultErr
@@ -515,7 +501,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 	}
 
 	//check if already approved
-	exists, err := qtx.ExistsApplicationTaskQueueByTaskID(ctx, db.ExistsApplicationTaskQueueByTaskIDParams{
+	exists, err := s.db.ExistsApplicationTaskQueueByTaskID(ctx, db.ExistsApplicationTaskQueueByTaskIDParams{
 		ID:     task.ID,
 		Status: db.ApplicationTaskQueueStatusAPPROVED,
 	})
@@ -529,11 +515,30 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 	}
 
 	// fetch application
-	app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
+	app, err := s.db.FindApplicationByID(ctx, task.ApplicationID)
 	if err != nil {
 		resultErr = pkgError.SQLError[any](err, request)
 		return "", resultErr
 	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			fmt.Printf("error at approval of task: \n%v\n\n", r)
+			_ = tx.Rollback(ctx)
+			var errMsg string
+			switch x := r.(type) {
+			case string:
+				errMsg = x
+			case error:
+				errMsg = x.Error()
+			default:
+				errMsg = fmt.Sprintf("%v", x)
+			}
+			resultErr = pkgError.InternalError[any](fmt.Errorf("PANIC in ApproveTask: %s", errMsg), nil)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
 
 	//update status under review
 	if app.Status == utils.ApplicationStatusSubmitted {
@@ -676,16 +681,11 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			return "", resultErr
 		}
 
-		for i, job := range pendingJobs {
-
-			if job.Args == nil {
-				return "", pkgError.ValidationError[ApprovalRequest](fmt.Errorf("args missing at index: %d", i), request)
-			}
-
-			fmt.Printf("Job %d kind: %s\n", i, job.Args.Kind())
-
+		for i := range pendingJobs {
 			if pendingJobs[i].InsertOpts == nil {
-				pendingJobs[i].InsertOpts = &river.InsertOpts{}
+				pendingJobs[i].InsertOpts = &river.InsertOpts{
+					Queue: river.QueueDefault,
+				}
 			}
 		}
 
