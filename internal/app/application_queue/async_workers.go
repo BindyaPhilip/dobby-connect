@@ -400,11 +400,12 @@ func (w *DpiaApprovalWorker) Work(ctx context.Context, job *river.Job[DpiaApprov
 
 type RegistrationApprovalWorker struct {
 	river.WorkerDefaults[RegistrationApprovalArgs]
-	workerDeps
+	workerDeps workerDeps
 }
 
-func (w *RegistrationApprovalWorker) Work(ctx context.Context, job *river.Job[RegistrationApprovalArgs]) error {
+func (ww *RegistrationApprovalWorker) Work(ctx context.Context, job *river.Job[RegistrationApprovalArgs]) error {
 	a := job.Args
+	w := ww.workerDeps
 
 	signature, err := w.db.FindUserSignatureByUserId(ctx, a.UserID)
 	if err != nil {
