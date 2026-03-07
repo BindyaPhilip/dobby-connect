@@ -529,6 +529,33 @@ func (s *serviceImpl) HandleSuccessfulPayment(ctx context.Context, qtx *db.Queri
 		return fmt.Errorf("failed creating pending actions: %w", err)
 	}
 
+	if !app.UserID.Valid {
+		return nil
+	}
+
+	userAccount, err := s.db.GetAccountByUserID(ctx, app.UserID.UUID)
+	if err != nil {
+		fmt.Println(fmt.Sprintf("failed getting account by user id: %s %v", app.UserID.UUID, err))
+		return nil
+	}
+
+	notificationPayload := external.NotificationPayload{
+		Template:  external.TemplateComplianceQueried,
+		MessageID: nil,
+		Recipients: []external.Recipient{{
+			Email: userAccount.Email,
+			Phone: utils.FormatUgandanNumber(userAccount.Phone),
+			Name:  userAccount.Name.String,
+		}},
+		Data: map[string]any{
+			"name":           userAccount.Name.String,
+			"trackingNumber": app.TrackingNumber,
+		},
+	}
+
+	notificationClient := external.NewNotificationClient(s.config.App.Notify.BaseUrl)
+	notificationClient.AttemptSendingLater(notificationPayload)
+
 	return nil
 }
 
