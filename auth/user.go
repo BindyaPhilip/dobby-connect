@@ -127,7 +127,7 @@ func (u *User) GetName() string {
 }
 
 func (u *User) GetLastName() string {
-	return u.FirstName
+	return u.LastName
 }
 
 func (u *User) GetFullName() string {
@@ -136,7 +136,7 @@ func (u *User) GetFullName() string {
 		return u.GetName()
 	}
 
-	return u.GetLastName() + " " + u.GetFirstName()
+	return u.GetFirstName() + " " + u.GetLastName()
 }
 
 func (u *User) ContextKey() any {
