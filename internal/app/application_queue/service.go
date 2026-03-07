@@ -491,6 +491,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 	var resultErr pkgError.Error
 	defer func() {
 		if p := recover(); p != nil {
+			fmt.Println(fmt.Printf("PANIC in ApproveTask:\n%v", p))
 			_ = tx.Rollback(ctx)
 			panic(p)
 		} else if err != nil {
