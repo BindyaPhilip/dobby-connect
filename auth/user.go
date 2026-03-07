@@ -22,7 +22,7 @@ type UserData struct {
 	Permissions []string          `json:"permissions,omitempty"`
 	FirstName   string            `json:"firstName,omitempty"`
 	LastName    string            `json:"lastName,omitempty"`
-	MiddleName  string            `json:"middleName,omitempty"`
+	Name        string            `json:"name,omitempty"`
 	SessionID   *uuid.UUID        `json:"ssid,omitempty"`
 	CreatedAt   *time.Time        `json:"createdAt,omitempty"`
 	DisabledAt  *time.Time        `json:"disabledAt,omitempty"`
@@ -122,8 +122,8 @@ type User struct {
 	Claims *Claims
 }
 
-func (u *User) GetMiddleName() string {
-	return u.MiddleName
+func (u *User) GetName() string {
+	return u.Name
 }
 
 func (u *User) GetLastName() string {
@@ -131,7 +131,12 @@ func (u *User) GetLastName() string {
 }
 
 func (u *User) GetFullName() string {
-	return u.GetLastName() + " " + u.GetFirstName() + " " + u.GetMiddleName()
+
+	if u.GetName() != "" {
+		return u.GetName()
+	}
+
+	return u.GetLastName() + " " + u.GetFirstName()
 }
 
 func (u *User) ContextKey() any {
@@ -163,7 +168,7 @@ type SessionUser interface {
 	GetPermissions() []string
 	GetFirstName() string
 	GetLastName() string
-	GetMiddleName() string
+	GetName() string
 	GetUsername() string
 	GetPhone() string
 	GetFullName() string
