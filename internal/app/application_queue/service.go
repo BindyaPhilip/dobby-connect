@@ -664,10 +664,14 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			}
 
 			go func() {
-				bgCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-				defer cancel()
-				s.FinalizeRegistration(bgCtx, props)
+				s.FinalizeRegistration(context.Background(), props)
 			}()
+
+			err = tx.Commit(ctx)
+			if err != nil {
+				resultErr = pkgError.SQLError[any](err, request)
+				return "", resultErr
+			}
 
 			return app.TrackingNumber, nil
 		} else if app.Type == db.ApplicationTypeREMEDIALACTIONPLAN {
