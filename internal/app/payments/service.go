@@ -550,6 +550,7 @@ func (s *serviceImpl) HandleSuccessfulPayment(ctx context.Context, qtx *db.Queri
 		Data: map[string]any{
 			"name":           userAccount.Name.String,
 			"trackingNumber": app.TrackingNumber,
+			"trackingNo":     app.TrackingNumber,
 		},
 	}
 
