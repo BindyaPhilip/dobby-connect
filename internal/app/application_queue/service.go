@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"math"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"time"
@@ -489,8 +490,22 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
 	}
 	var resultErr pkgError.Error
+	defer func() {
+		if p := recover(); p != nil {
+			fmt.Printf("Error while approving task: \n%v\n\n", p)
+			_ = tx.Rollback(ctx)
+			panic(p)
+		} else if err != nil {
+			_ = tx.Rollback(ctx)
+		} else if resultErr != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+
 	//fetch task
-	task, err := s.db.FindApplicationTaskQueueByID(ctx, utils.StringToUUID(request.TaskID))
+	task, err := qtx.FindApplicationTaskQueueByID(ctx, utils.StringToUUID(request.TaskID))
 	if err != nil {
 		resultErr = pkgError.SQLError[any](fmt.Errorf("task not found"), request)
 		return "", resultErr
@@ -501,7 +516,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 	}
 
 	//check if already approved
-	exists, err := s.db.ExistsApplicationTaskQueueByTaskID(ctx, db.ExistsApplicationTaskQueueByTaskIDParams{
+	exists, err := qtx.ExistsApplicationTaskQueueByTaskID(ctx, db.ExistsApplicationTaskQueueByTaskIDParams{
 		ID:     task.ID,
 		Status: db.ApplicationTaskQueueStatusAPPROVED,
 	})
@@ -515,30 +530,11 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 	}
 
 	// fetch application
-	app, err := s.db.FindApplicationByID(ctx, task.ApplicationID)
+	app, err := qtx.FindApplicationByID(ctx, task.ApplicationID)
 	if err != nil {
 		resultErr = pkgError.SQLError[any](err, request)
 		return "", resultErr
 	}
-
-	defer func() {
-		if r := recover(); r != nil {
-			fmt.Printf("error at approval of task: \n%v\n\n", r)
-			_ = tx.Rollback(ctx)
-			var errMsg string
-			switch x := r.(type) {
-			case string:
-				errMsg = x
-			case error:
-				errMsg = x.Error()
-			default:
-				errMsg = fmt.Sprintf("%v", x)
-			}
-			resultErr = pkgError.InternalError[any](fmt.Errorf("PANIC in ApproveTask: %s", errMsg), nil)
-		}
-	}()
-
-	qtx := s.db.WithTx(tx)
 
 	//update status under review
 	if app.Status == utils.ApplicationStatusSubmitted {
@@ -661,7 +657,19 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		} else if app.Type == db.ApplicationTypeREGISTRATION ||
 			app.Type == db.ApplicationTypeRENEWAL ||
 			app.Type == db.ApplicationTypeCHANGEOFPARTICULARS {
-			resultErr, pendingJobs = s.approveRegistration(ctx, qtx, user, app, request)
+			resultErr, props := s.approveRegistration(ctx, qtx, user, app, request)
+
+			if resultErr != nil {
+				return "", resultErr
+			}
+
+			go func() {
+				bgCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				defer cancel()
+				s.FinalizeRegistration(bgCtx, props)
+			}()
+
+			return app.TrackingNumber, nil
 		} else if app.Type == db.ApplicationTypeREMEDIALACTIONPLAN {
 			resultErr, pendingJobs = s.approveRemedialActionPlan(ctx, qtx, app, request)
 		} else if app.Type == db.ApplicationTypeDEREGISTRATION {
@@ -689,14 +697,34 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			}
 		}
 
-		if len(pendingJobs) > 0 && s.jobClient != nil {
+		/*if len(pendingJobs) > 0 && s.jobClient != nil {
 			if _, err = s.jobClient.InsertMany(ctx, pendingJobs); err != nil {
 				resultErr = pkgError.ValidationError[ApprovalRequest](errors.Errorf("Warning: failed to enqueue async jobs for %s: %v\n", app.TrackingNumber, err), request)
 				if resultErr != nil {
 					return "", resultErr
 				}
 			}
+		}*/
+
+		if len(pendingJobs) > 0 && s.jobClient != nil {
+			func() {
+				defer func() {
+					if r := recover(); r != nil {
+						fmt.Printf("PANIC in InsertMany: %v\n%s\n", r, debug.Stack())
+						resultErr = pkgError.InternalError[ApprovalRequest](fmt.Errorf("failed to enqueue async jobs"), request)
+					}
+				}()
+
+				if _, err = s.jobClient.InsertMany(ctx, pendingJobs); err != nil {
+					fmt.Printf("ERROR inserting jobs: %v\n", err)
+					resultErr = pkgError.InternalError[ApprovalRequest](fmt.Errorf("failed to enqueue async jobs: %w", err), request)
+				}
+			}()
+			if resultErr != nil {
+				return "", resultErr
+			}
 		}
+
 	}
 
 	err = tx.Commit(ctx)
@@ -1191,21 +1219,24 @@ func (s service) approveDeRegistration(ctx context.Context, qtx *db.Queries, app
 	}}
 }
 
-func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) (pkgError.Error, []river.InsertManyParams) {
+func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) (pkgError.Error, RegistrationApprovalArgs) {
 	_, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
+
+	var registrationResp RegistrationApprovalArgs
+
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return pkgError.ValidationError[any](fmt.Errorf("No signature configured for you! "), nil), nil
+			return pkgError.ValidationError[any](fmt.Errorf("No signature configured for you! "), nil), registrationResp
 		}
-		return pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil), nil
+		return pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil), registrationResp
 	}
 
 	registration, err := s.db.GetRegistrationByApplicationID(ctx, app.ID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return pkgError.ValidationError[any](errors.Errorf("registration with %s not found", app.ID.String()), request), nil
+			return pkgError.ValidationError[any](errors.Errorf("registration with %s not found", app.ID.String()), request), registrationResp
 		}
-		return pkgError.SQLError[any](err, request), nil
+		return pkgError.SQLError[any](err, request), registrationResp
 	}
 
 	startDate := time.Now()
@@ -1219,7 +1250,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 	if app.Type == db.ApplicationTypeREGISTRATION {
 		account, err := qtx.GetAccountByApplicationID(ctx, registration.ApplicationID)
 		if err != nil {
-			return pkgError.SQLError[any](err, request), nil
+			return pkgError.SQLError[any](err, request), registrationResp
 		}
 		registry, err := qtx.CreateRegistry(ctx, db.CreateRegistryParams{
 			ApplicationID:        registration.ApplicationID,
@@ -1242,18 +1273,18 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			DateOfEffect:         startDate,
 		})
 		if err != nil {
-			return pkgError.SQLError[any](err, request), nil
+			return pkgError.SQLError[any](err, request), registrationResp
 		}
 		registryID = registry.ID
 		userID = registry.UserID
 	} else {
 		dbRegistry, err := qtx.GetRegistryEntityByUserId(ctx, app.UserID.UUID)
 		if err != nil {
-			return pkgError.SQLError[any](errors.New("Failed to find registry by user id"), request), nil
+			return pkgError.SQLError[any](errors.New("Failed to find registry by user id"), request), registrationResp
 		}
 		last, err := qtx.GetLastCertificateByRegistryID(ctx, dbRegistry.ID)
 		if err != nil {
-			return pkgError.SQLError[any](err, request), nil
+			return pkgError.SQLError[any](err, request), registrationResp
 		}
 
 		registry, err := qtx.UpdateRegistryByID(ctx, db.UpdateRegistryByIDParams{
@@ -1274,7 +1305,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			ID:                   dbRegistry.ID,
 		})
 		if err != nil {
-			return pkgError.SQLError[any](err, request), nil
+			return pkgError.SQLError[any](err, request), registrationResp
 		}
 		registryID = registry.ID
 		userID = registry.UserID
@@ -1286,7 +1317,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		Status: utils.ApplicationStatusApproved,
 	})
 	if err != nil {
-		return pkgError.SQLError[any](err, request), nil
+		return pkgError.SQLError[any](err, request), registrationResp
 	}
 
 	expiryDate := startDate.AddDate(1, 0, -1)
@@ -1298,10 +1329,18 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		ExpiryDate:    expiryDate,
 	})
 	if err != nil {
-		return pkgError.SQLError[any](err, request), nil
+		return pkgError.SQLError[any](err, request), registrationResp
 	}
 
-	return nil, []river.InsertManyParams{{
+	return nil, RegistrationApprovalArgs{
+		ApplicationID: app.ID,
+		CertificateID: license.ID,
+		UserID:        user.ID(),
+		SignatoryName: user.GetFullName(),
+		AppType:       string(app.Type),
+	}
+
+	/*return nil, []river.InsertManyParams{{
 		Args: RegistrationApprovalArgs{
 			ApplicationID: app.ID,
 			CertificateID: license.ID,
@@ -1309,7 +1348,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 			SignatoryName: user.GetFullName(),
 			AppType:       string(app.Type),
 		},
-	}}
+	}}*/
 }
 
 func (s service) approveRemedialActionPlan(ctx context.Context, qtx *db.Queries, app db.Application, request ApprovalRequest) (pkgError.Error, []river.InsertManyParams) {
@@ -2018,6 +2057,119 @@ func (s service) approveAudit(ctx context.Context, qtx *db.Queries, user auth.Us
 			},
 		},
 	}}
+}
+
+func (s service) FinalizeRegistration(ctx context.Context, a RegistrationApprovalArgs) {
+
+	signature, err := s.db.FindUserSignatureByUserId(ctx, a.UserID)
+	if err != nil {
+		fmt.Printf("registration worker: find signature: %v", err)
+	}
+
+	cert, err := s.db.GetCertificateByID(ctx, a.CertificateID)
+	if err != nil {
+		fmt.Printf("registration worker: get certificate: %v", err)
+	}
+
+	registration, err := s.db.GetRegistrationByApplicationID(ctx, a.ApplicationID)
+	if err != nil {
+		fmt.Printf("registration worker: get registration: %v", err)
+	}
+
+	dbCategories, err := utils.JSONBToStringSlice(registration.Category)
+	if err != nil {
+		fmt.Printf("registration worker: parse categories: %v", err)
+	}
+	categories := make([]string, len(dbCategories))
+	for i, cat := range dbCategories {
+		categories[i] = utils.ToTitle(strings.ReplaceAll(cat, "_", " "))
+	}
+
+	startDate := cert.IssueDate
+	expiryDate := cert.ExpiryDate
+
+	fileName, err := s.docfyService.GenerateBinaryDocument(ctx, "CERTIFICATE_OF_REGISTRATION", cert.RegistrationNumber, map[string]any{
+		"data": map[string]any{
+			"img":         fmt.Sprintf("%s/storage/preview?fileName=%s", s.config.App.Docfy.BaseUrl, signature.FileName),
+			"actName":     "Data Protection and Privacy Act, 2019",
+			"companyName": registration.Name,
+			"issueDate": map[string]any{
+				"day":     fmt.Sprintf("%d", startDate.Day()),
+				"month":   startDate.Month().String(),
+				"ordinal": utils.GetDayOrdinal(startDate.Day()),
+				"year":    fmt.Sprintf("%d", startDate.Year()),
+			},
+			"registrationNumber": cert.RegistrationNumber,
+			"registrationType":   strings.Join(categories, " / "),
+			"signatoryTitle":     "National Personal Data Protection Director",
+			"signatoryName":      a.SignatoryName,
+			"validityPeriod":     fmt.Sprintf("%d days", int(expiryDate.Sub(startDate)/(24*time.Hour))),
+		},
+		"description": fmt.Sprintf("Data Protection and Privacy Act Certificate for %s", registration.Name),
+		"folderName":  fmt.Sprintf("PDPO-%s-%d", startDate.Month().String(), startDate.Year()),
+		"formNo":      "4",
+		"meta": map[string]any{
+			"certificateType": "Data Protection Registration",
+			"year":            fmt.Sprintf("%d", startDate.Year()),
+		},
+		"regulationNo": "19(2)",
+		"trackingNo":   registration.TrackingNumber,
+	})
+	if err != nil {
+		fmt.Printf("registration worker: generate certificate: %v", err)
+	}
+
+	newFileName := fmt.Sprintf("signed_%s", fileName)
+	signedFileName, err := s.docfyService.SignDocument(ctx, external.SignDocumentRequest{
+		FileKey:      fileName,
+		FileName:     newFileName,
+		ResponseType: "json",
+		PropertyItems: []external.PropertyItem{
+			{
+				Type:        "qr",
+				PropertyKey: fmt.Sprintf("%s/storage/preview/%s", s.config.App.Docfy.BaseUrl, newFileName),
+				Position:    "TopRight",
+				Size:        5,
+			},
+		},
+	})
+	if err != nil {
+		fmt.Printf("registration worker: sign certificate: %v", err)
+	}
+
+	if _, err = s.db.UpdateCertificateFileName(ctx, db.UpdateCertificateFileNameParams{
+		Filename: utils.StringToNullString(newFileName),
+		ID:       a.CertificateID,
+	}); err != nil {
+		fmt.Printf("registration worker: update certificate filename: %v", err)
+	}
+
+	notificationTemplate := external.TemplateRegistrationApproved
+	switch a.AppType {
+	case string(db.ApplicationTypeCHANGEOFPARTICULARS):
+		notificationTemplate = external.TemplateChangeOfParticularsApproved
+	case string(db.ApplicationTypeRENEWAL):
+		notificationTemplate = external.TemplateRenewalApproved
+	}
+
+	name := registration.Name.(string)
+	err = s.notificationClient.Send(ctx, external.NotificationPayload{
+		Template: notificationTemplate,
+		Recipients: []external.Recipient{{
+			Name:  name,
+			Email: registration.Email,
+			Phone: utils.FormatUgandanNumber(registration.Phone),
+		}},
+		Data: map[string]any{
+			"name":               name,
+			"registrationNumber": cert.RegistrationNumber,
+		},
+		Attachments: []string{fmt.Sprintf("%s/%s", s.config.Storage.Bucket, signedFileName)},
+	})
+
+	if err != nil {
+		fmt.Printf("registration worker: send notification: %v", err)
+	}
 }
 
 func (s service) ReAssignApplication(ctx context.Context, request ReAssignmentRequest) (*TaskResponse, pkgError.Error) {
