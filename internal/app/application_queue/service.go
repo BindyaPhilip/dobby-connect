@@ -491,6 +491,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 	var resultErr pkgError.Error
 	defer func() {
 		if p := recover(); p != nil {
+			fmt.Printf("Error while approving task: \n%v\n\n", p)
 			_ = tx.Rollback(ctx)
 			panic(p)
 		} else if err != nil {
@@ -675,13 +676,18 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			return "", resultErr
 		}
 
-		for i := range pendingJobs {
+		for i, job := range pendingJobs {
+
+			if job.Args == nil {
+				return "", pkgError.ValidationError[ApprovalRequest](fmt.Errorf("args missing at index: %d", i), request)
+			}
+
+			fmt.Printf("Job %d kind: %s\n", i, job.Args.Kind())
+
 			if pendingJobs[i].InsertOpts == nil {
 				pendingJobs[i].InsertOpts = &river.InsertOpts{}
 			}
 		}
-
-		fmt.Println(fmt.Printf("Pending jobs\n: %+v\n\n", pendingJobs))
 
 		if len(pendingJobs) > 0 && s.jobClient != nil {
 			if _, err = s.jobClient.InsertMany(ctx, pendingJobs); err != nil {
