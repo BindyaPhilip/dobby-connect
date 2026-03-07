@@ -1,24 +1,44 @@
 package adequacy_assessment
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
+
+type RequirementDetail struct {
+	SectionID                         string `json:"sectionId"`
+	ApplicableSectionUgandanLaw       string `json:"applicableSectionUgandanLaw"`
+	ApplicableSectionTargetCountryLaw string `json:"applicableSectionTargetCountryLaw"`
+	Analysis                          string `json:"analysis"`
+}
+
+type CountryRequirement struct {
+	DestinationCountryID  string              `json:"destinationCountryId"`
+	ForeignCountryLaw     string              `json:"foreignCountryLaw"`
+	ReasonForDataTransfer string              `json:"reasonForDataTransfer"`
+	RequirementDetails    []RequirementDetail `json:"requirementDetails"`
+}
 
 type AssessmentRequirementRequest struct {
-	TrackingNumber string `json:"trackingNumber"`
-	Sections       []struct {
-		SectionID                         string `json:"sectionId"`
-		ForeignCountryLaw                 string `json:"foreignCountryLaw"`
-		ReasonForDataTransfer             string `json:"reasonForDataTransfer"`
-		DestinationCountryID              string `json:"destinationCountryId"`
-		ApplicableSectionUgandanLaw       string `json:"applicableSectionUgandanLaw"`
-		ApplicableSectionTargetCountryLaw string `json:"applicableSectionTargetCountryLaw"`
-		Analysis                          string `json:"analysis"`
-	}
+	TrackingNumber string               `json:"trackingNumber"`
+	Requirements   []CountryRequirement `json:"requirements"`
 }
 
 func (r AssessmentRequirementRequest) Validate() error {
-	if len(r.Sections) < 1 {
-		return errors.New("please submit sections")
+	if len(r.Requirements) < 1 {
+		return errors.New("please submit requirements")
 	}
+
+	for i, requirement := range r.Requirements {
+		if requirement.DestinationCountryID == "" {
+			return fmt.Errorf("destinationCountryId is required for requirement at position %d", i)
+		}
+
+		if len(requirement.RequirementDetails) < 1 {
+			return fmt.Errorf("please submit requirementDetails for requirement at position %d", i)
+		}
+	}
+
 	return nil
 }
 
