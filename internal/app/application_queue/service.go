@@ -491,7 +491,6 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 	var resultErr pkgError.Error
 	defer func() {
 		if p := recover(); p != nil {
-			fmt.Println(fmt.Printf("PANIC in ApproveTask:\n%v", p))
 			_ = tx.Rollback(ctx)
 			panic(p)
 		} else if err != nil {
@@ -674,6 +673,12 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		}
 		if resultErr != nil {
 			return "", resultErr
+		}
+
+		for i := range pendingJobs {
+			if pendingJobs[i].InsertOpts == nil {
+				pendingJobs[i].InsertOpts = &river.InsertOpts{}
+			}
 		}
 
 		fmt.Println(fmt.Printf("Pending jobs\n: %+v\n\n", pendingJobs))
