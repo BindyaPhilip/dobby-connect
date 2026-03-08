@@ -519,16 +519,6 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		return "", pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
 	}
 
-	account, err := s.db.GetAccountByUserID(ctx, user.ID())
-	if err != nil {
-
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", pkgError.ValidationError[ApprovalRequest](fmt.Errorf("could not determine account details"), request)
-		}
-
-		return "", pkgError.ValidationError[ApprovalRequest](err, request)
-	}
-
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
 	if err != nil {
 		return "", pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
@@ -701,7 +691,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		} else if app.Type == db.ApplicationTypeREGISTRATION ||
 			app.Type == db.ApplicationTypeRENEWAL ||
 			app.Type == db.ApplicationTypeCHANGEOFPARTICULARS {
-			resultErr, props := s.approveRegistration(ctx, qtx, account, app, request)
+			resultErr, props := s.approveRegistration(ctx, qtx, user, app, request)
 
 			if resultErr != nil {
 				return "", resultErr
@@ -1282,14 +1272,10 @@ func (s service) approveDeRegistration(ctx context.Context, qtx *db.Queries, app
 	}}
 }
 
-func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, account db.GetAccountByUserIDRow, app db.Application, request ApprovalRequest) (pkgError.Error, RegistrationApprovalArgs) {
-	_, err := qtx.FindUserSignatureByUserId(ctx, account.UserID)
+func (s service) approveRegistration(ctx context.Context, qtx *db.Queries,user auth.User, app db.Application, request ApprovalRequest) (pkgError.Error, RegistrationApprovalArgs) {
+	_, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 
-	officerName := account.Name.String
-	if !account.Name.Valid {
-		officerName = account.FirstName.String + " " + account.LastName.String
-	}
-
+	officerName :=  user.GetFirstName()
 	var registrationResp RegistrationApprovalArgs
 
 	if err != nil {
@@ -1403,7 +1389,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, accou
 	return nil, RegistrationApprovalArgs{
 		ApplicationID: app.ID,
 		CertificateID: license.ID,
-		UserID:        account.UserID,
+		UserID:        user.ID(),
 		SignatoryName: officerName,
 		AppType:       string(app.Type),
 	}
