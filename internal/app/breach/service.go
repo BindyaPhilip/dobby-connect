@@ -254,6 +254,15 @@ func (s service) GetBreachDetailsAndSubjects(ctx context.Context, request httpRe
 		return GetBreachDetailsAndSubjectsResponse{}, pkgError.ValidationError[any](fmt.Errorf("trackingNumber is required"), nil)
 	}
 
+	breach, err := s.db.GetBreachByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return GetBreachDetailsAndSubjectsResponse{}, pkgError.NotFoundError[any](fmt.Errorf("breach not found"), request)
+		}
+		return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](err, request)
+	}
+
+
 	// Get breach details
 	details, err := s.db.GetBreachDetailsByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
@@ -300,6 +309,9 @@ func (s service) GetBreachDetailsAndSubjects(ctx context.Context, request httpRe
 		IndividualsComplained: details.IndividualsComplained,
 		ComplaintDetails:      utils.SQLNullStringToString(details.ComplaintDetails),
 		ReportedToAuthorities: details.ReportedToAuthorities,
+		IdentifierScale:       breach.IdentifiersScale,
+		HarmsScale:            breach.HarmsScale,
+		Gravity:               breach.IdentifiersScale + breach.HarmsScale,
 		PersonalDataAffected:  personalData,
 		HasMediaCoverage:      details.HasMediaCoverage,
 		MediaCoverageLink:     utils.SQLNullStringToString(details.MediaCoverageLink),
