@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"math"
+	"reflect"
 	"runtime/debug"
 	"strconv"
 	"strings"
@@ -56,7 +57,7 @@ func NewApplicationQueueServiceServiceImpl(db *internalSql.SqlDB, config *config
 		docfyService:       docfyService,
 		notificationClient: notificationClient,
 		addressService:     addressService,
-		jobClient:          jobClient,
+		jobClient:          normalizeJobEnqueuer(jobClient),
 	}
 }
 
@@ -67,6 +68,23 @@ type service struct {
 	notificationClient external.NotificationClient
 	addressService     addresses.AddressServiceImpl
 	jobClient          jobEnqueuer
+}
+
+func normalizeJobEnqueuer(jobClient jobEnqueuer) jobEnqueuer {
+	if jobClient == nil {
+		return nil
+	}
+
+	v := reflect.ValueOf(jobClient)
+	if v.Kind() == reflect.Ptr && v.IsNil() {
+		return nil
+	}
+
+	return jobClient
+}
+
+func (s service) hasJobClient() bool {
+	return normalizeJobEnqueuer(s.jobClient) != nil
 }
 
 func (s service) GetTasks(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
@@ -719,7 +737,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			}
 		}*/
 
-		if len(pendingJobs) > 0 && s.jobClient != nil {
+		if len(pendingJobs) > 0 && s.hasJobClient() {
 			func() {
 				defer func() {
 					if r := recover(); r != nil {
@@ -927,7 +945,7 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		return "", resultErr
 	}
 
-	if s.jobClient != nil {
+	if s.hasJobClient() {
 		if _, err = s.jobClient.InsertMany(ctx, []river.InsertManyParams{{
 			Args: NotificationOnlyArgs{
 				Template: notificationTemplate,

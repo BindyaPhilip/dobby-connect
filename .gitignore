@@ -31,3 +31,5 @@ config.yaml
 logs.log
 app.log
 pdpo-core-api.log
+.gocache/
+.codex-tmp/
