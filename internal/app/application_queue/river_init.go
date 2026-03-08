@@ -51,7 +51,7 @@ func InitRiver(
 	river.AddWorker(workers, &ComplaintApprovalWorker{workerDeps: deps})
 	river.AddWorker(workers, &ComplianceApprovalWorker{workerDeps: deps})
 	river.AddWorker(workers, &DpiaApprovalWorker{workerDeps: deps})
-	river.AddWorker(workers, &RegistrationApprovalWorker{workerDeps: deps})
+	//river.AddWorker(workers, &RegistrationApprovalWorker{workerDeps: deps})
 	river.AddWorker(workers, &AdequacyAssessmentApprovalWorker{workerDeps: deps})
 	river.AddWorker(workers, &DocumentCertificationApprovalWorker{
 		workerDeps:     deps,
