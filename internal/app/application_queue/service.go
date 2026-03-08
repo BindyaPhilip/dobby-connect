@@ -87,6 +87,23 @@ func (s service) hasJobClient() bool {
 	return normalizeJobEnqueuer(s.jobClient) != nil
 }
 
+func (s service) processPendingJobsSync(ctx context.Context, pendingJobs []river.InsertManyParams) error {
+	processor := newJobProcessor(workerDeps{
+		db:                 s.db,
+		config:             s.config,
+		docfyService:       s.docfyService,
+		notificationClient: s.notificationClient,
+	}, s.addressService)
+
+	for _, pendingJob := range pendingJobs {
+		if err := processor.Process(ctx, pendingJob.Args); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 func (s service) GetTasks(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error) {
 	pagination := httpRequests.Pagination{}
 
@@ -622,6 +639,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		}
 	}
 
+	var pendingJobs []river.InsertManyParams
 	if task.Type != db.ApplicationTaskQueueTypeDIRECTOR {
 		if task.ApprovalLevel == 1 {
 			_, err := qtx.CreatePendingActions(ctx, db.CreatePendingActionsParams{
@@ -674,7 +692,6 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			}
 		}
 
-		var pendingJobs []river.InsertManyParams
 		if app.Type == db.ApplicationTypeCOMPLIANCE {
 			resultErr, pendingJobs = s.approveCompliance(ctx, qtx, user, app, request)
 		} else if app.Type == db.ApplicationTypeCOMPLAINT {
@@ -763,6 +780,13 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		resultErr = pkgError.SQLError[any](err, request)
 		return "", resultErr
 	}
+
+	if len(pendingJobs) > 0 && !s.hasJobClient() {
+		if err = s.processPendingJobsSync(ctx, pendingJobs); err != nil {
+			fmt.Printf("ERROR processing async jobs synchronously for %s: %v\n", app.TrackingNumber, err)
+		}
+	}
+
 	return app.TrackingNumber, nil
 
 }
@@ -945,17 +969,19 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 		return "", resultErr
 	}
 
-	if s.hasJobClient() {
-		if _, err = s.jobClient.InsertMany(ctx, []river.InsertManyParams{{
-			Args: NotificationOnlyArgs{
-				Template: notificationTemplate,
-				Email:    email,
-				Phone:    utils.FormatUgandanNumber(phone),
-				Data: map[string]any{
-					"trackingNo": app.TrackingNumber,
-				},
+	notificationJobs := []river.InsertManyParams{{
+		Args: NotificationOnlyArgs{
+			Template: notificationTemplate,
+			Email:    email,
+			Phone:    utils.FormatUgandanNumber(phone),
+			Data: map[string]any{
+				"trackingNo": app.TrackingNumber,
 			},
-		}}); err != nil {
+		},
+	}}
+
+	if s.hasJobClient() {
+		if _, err = s.jobClient.InsertMany(ctx, notificationJobs); err != nil {
 
 			resultErr = pkgError.InternalError[any](fmt.Errorf("Warning: failed to enqueue query notification for %s: %v\n", app.TrackingNumber, err), request)
 			return "", resultErr
@@ -964,6 +990,12 @@ func (s service) QueryApplication(ctx context.Context, request QueryApplicationR
 	if err = tx.Commit(ctx); err != nil {
 		resultErr = pkgError.SQLError[any](fmt.Errorf("failed to commit transaction: %w", err), request)
 		return "", resultErr
+	}
+
+	if !s.hasJobClient() {
+		if err = s.processPendingJobsSync(ctx, notificationJobs); err != nil {
+			fmt.Printf("ERROR processing query notification synchronously for %s: %v\n", app.TrackingNumber, err)
+		}
 	}
 
 	return app.TrackingNumber, nil
