@@ -75,6 +75,7 @@ func (s service) NewSignature(context context.Context, request SignatureRequest)
 	}, nil
 }
 
+
 func (s service) CreateUser(request CreateUserRequest) (string, error) {
 	log.Printf("Creating User %s\n", request.Username)
 	return "", nil
