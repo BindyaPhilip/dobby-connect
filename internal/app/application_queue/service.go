@@ -659,6 +659,27 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			resultErr = pkgError.ValidationError[ApprovalRequest](errors.New("Letter content is required for adequacy assessment approval"), request)
 			return "", resultErr
 		}
+
+		adq, err := qtx.GetAdequacyAssessmentByTrackingNumber(ctx, app.TrackingNumber)
+		if err != nil {
+			resultErr = pkgError.SQLError[any](errors.New("adequacy assessment not found"), request)
+			return "", resultErr
+		}
+
+		letterData, err := json.Marshal(request.AdequacyAssessmentLetter)
+		if err != nil {
+			resultErr = pkgError.SQLError[any](fmt.Errorf("failed to marshal adequacy assessment letter: %w", err), request)
+			return "", resultErr
+		}
+
+		err = qtx.UpdateAdequacyAssessmentLetter(ctx, db.UpdateAdequacyAssessmentLetterParams{
+			ID:     adq.ID,
+			Letter: utils.ByteArrayToJsonB(letterData),
+		})
+		if err != nil {
+			resultErr = pkgError.SQLError[any](fmt.Errorf("failed to save adequacy assessment letter: %w", err), request)
+			return "", resultErr
+		}
 	}
 
 
@@ -1704,23 +1725,6 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 	_, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 	if err != nil {
 		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request), nil
-	}
-
-	adq, err := qtx.GetAdequacyAssessmentByTrackingNumber(ctx, app.TrackingNumber)
-	if err != nil {
-		return pkgError.SQLError[any](errors.New("adequacy assessment not found"), request), nil
-	}
-
-	letterData, err := json.Marshal(request.AdequacyAssessmentLetter)
-	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("failed to marshal adequacy assessment letter: %w", err), request), nil
-	}
-
-	if err = qtx.UpdateAdequacyAssessmentLetter(ctx, db.UpdateAdequacyAssessmentLetterParams{
-		ID:     adq.ID,
-		Letter: utils.ByteArrayToJsonB(letterData),
-	}); err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("failed to save adequacy assessment letter: %w", err), request), nil
 	}
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
