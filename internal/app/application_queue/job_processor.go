@@ -379,19 +379,6 @@ func (p jobProcessor) processAdequacyAssessmentApproval(ctx context.Context, a A
 		return fmt.Errorf("adequacy worker: get registry: %w", err)
 	}
 
-	dbRecommendations, err := p.db.ListRecommendations(ctx, adq.ApplicationID)
-	if err != nil {
-		return fmt.Errorf("adequacy worker: list recommendations: %w", err)
-	}
-	recommendations := make([]map[string]any, len(dbRecommendations))
-	for i, r := range dbRecommendations {
-		recommendations[i] = map[string]any{
-			"Section":        r.Section,
-			"Recommendation": r.Recommendation,
-			"Position":       r.Position,
-		}
-	}
-
 	dbRequirements, err := p.db.ListAdequacyAssessmentComplianceRequirementByID(ctx, adq.ID)
 	if err != nil {
 		return fmt.Errorf("adequacy worker: list compliance requirements: %w", err)
@@ -399,6 +386,11 @@ func (p jobProcessor) processAdequacyAssessmentApproval(ctx context.Context, a A
 	transferDetails := buildAdequacyTransferDetails(dbRequirements)
 
 	var letter AdequacyAssessmentLetter
+	if adq.Letter.Status == pgtype.Present {
+		if err = json.Unmarshal(adq.Letter.Bytes, &letter); err != nil {
+			return fmt.Errorf("adequacy worker: unmarshal letter: %w", err)
+		}
+	}
 
 	approvedAt := time.Now()
 	fileName, err := p.docfyService.GenerateBinaryDocument(ctx,
@@ -426,6 +418,13 @@ func (p jobProcessor) processAdequacyAssessmentApproval(ctx context.Context, a A
 		return fmt.Errorf("adequacy worker: generate document: %w", err)
 	}
 
+	if err = p.db.UpdateAdequacyAssessmentLetterFileName(ctx, db.UpdateAdequacyAssessmentLetterFileNameParams{
+		ID:             adq.ID,
+		LetterFilename: utils.StringToNullString(fileName),
+	}); err != nil {
+		return fmt.Errorf("adequacy worker: update letter filename: %w", err)
+	}
+
 	return p.notificationClient.Send(ctx, external.NotificationPayload{
 		Template: external.TemplateAdequacyAssessmentReviewed,
 		Recipients: []external.Recipient{{
@@ -440,6 +439,7 @@ func (p jobProcessor) processAdequacyAssessmentApproval(ctx context.Context, a A
 		Attachments: []string{fmt.Sprintf("%s/%s", p.config.Storage.Bucket, fileName)},
 	})
 }
+
 
 func (p jobProcessor) processDocumentCertificationApproval(ctx context.Context, a DocumentCertificationApprovalArgs) error {
 	stamp, err := p.db.GetSettingByKey(ctx, utils.SettingsStamp)
