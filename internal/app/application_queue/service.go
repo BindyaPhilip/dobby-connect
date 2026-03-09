@@ -595,7 +595,10 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 
 	var data pgtype.JSONB
 	_ = data.Set(nil)
-	if app.Type == db.ApplicationTypeCOMPLIANCE || app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT || app.Type == db.ApplicationTypeBREACH {
+	if app.Type == db.ApplicationTypeCOMPLIANCE ||
+		app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT ||
+		app.Type == db.ApplicationTypeBREACH ||
+		app.Type == db.ApplicationTypeADEQUACYASSESSMENT {
 		if len(request.Recommendations) < 1 {
 			resultErr = pkgError.ValidationError[any](errors.New("Please provide atleast one recommendation"), request)
 			return "", resultErr
