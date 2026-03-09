@@ -1278,7 +1278,16 @@ func (s service) approveDeRegistration(ctx context.Context, qtx *db.Queries, app
 func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) (pkgError.Error, RegistrationApprovalArgs) {
 	_, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 
-	officerName := user.FirstName + " " + user.LastName
+	userProfile, err := qtx.GetUserProfileByUserID(ctx, user.ID())
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return pkgError.ValidationError[any](fmt.Errorf("user profile not found"), nil), registrationResp
+		}
+		return pkgError.SQLError[any](fmt.Errorf("failed to get user profile: %w", err), nil), registrationResp
+	}
+
+	officerName := userProfile.Username
+
 	var registrationResp RegistrationApprovalArgs
 
 	if err != nil {
