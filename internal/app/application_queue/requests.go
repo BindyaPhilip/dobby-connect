@@ -73,6 +73,12 @@ type BreachReport struct {
 	Recommendations          []string `json:"recommendations"`
 }
 
+type AdequacyAssessmentLetter struct {
+	Recommendation string `json:"recommendation"`
+	Reference      string `json:"reference"`
+	AddresseName   string `json:"addresseName"`
+}
+
 type ApprovalRequest struct {
 	TaskID          string           `json:"taskId"`
 	Comment         string           `json:"comment"`
@@ -80,6 +86,7 @@ type ApprovalRequest struct {
 	Decision        Decision         `json:"decision,omitempty"`
 	Recommendations []Recommendation `json:"recommendations,omitempty"`
 	BreachReport    BreachReport     `json:"breachReport,omitempty"`
+	AdequacyAssessmentLetter AdequacyAssessmentLetter `json:"adequacyAssessmentLetter,omitempty"`
 }
 
 type QueryResponseRequest struct {
