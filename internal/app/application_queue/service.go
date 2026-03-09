@@ -1278,6 +1278,15 @@ func (s service) approveDeRegistration(ctx context.Context, qtx *db.Queries, app
 func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) (pkgError.Error, RegistrationApprovalArgs) {
 	_, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 
+	var registrationResp RegistrationApprovalArgs
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return pkgError.ValidationError[any](fmt.Errorf("No signature configured for you! "), nil), registrationResp
+		}
+		return pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil), registrationResp
+	}
+
 	userProfile, err := qtx.GetUserProfileByUserID(ctx, user.ID())
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1287,15 +1296,6 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 	}
 
 	officerName := userProfile.Username
-
-	var registrationResp RegistrationApprovalArgs
-
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return pkgError.ValidationError[any](fmt.Errorf("No signature configured for you! "), nil), registrationResp
-		}
-		return pkgError.SQLError[any](fmt.Errorf("failed to find user active signature: %w", err), nil), registrationResp
-	}
 
 	registration, err := s.db.GetRegistrationByApplicationID(ctx, app.ID)
 	if err != nil {
