@@ -788,35 +788,6 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 				}
 			}
 		}
-
-		/*if len(pendingJobs) > 0 && s.jobClient != nil {
-			if _, err = s.jobClient.InsertMany(ctx, pendingJobs); err != nil {
-				resultErr = pkgError.ValidationError[ApprovalRequest](errors.Errorf("Warning: failed to enqueue async jobs for %s: %v\n", app.TrackingNumber, err), request)
-				if resultErr != nil {
-					return "", resultErr
-				}
-			}
-		}*/
-
-		if len(pendingJobs) > 0 && s.hasJobClient() {
-			func() {
-				defer func() {
-					if r := recover(); r != nil {
-						fmt.Printf("PANIC in InsertMany: %v\n%s\n", r, debug.Stack())
-						resultErr = pkgError.InternalError[ApprovalRequest](fmt.Errorf("failed to enqueue async jobs"), request)
-					}
-				}()
-
-				if _, err = s.jobClient.InsertMany(ctx, pendingJobs); err != nil {
-					fmt.Printf("ERROR inserting jobs: %v\n", err)
-					resultErr = pkgError.InternalError[ApprovalRequest](fmt.Errorf("failed to enqueue async jobs: %w", err), request)
-				}
-			}()
-			if resultErr != nil {
-				return "", resultErr
-			}
-		}
-
 	}
 
 	err = tx.Commit(ctx)
@@ -825,9 +796,29 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 		return "", resultErr
 	}
 
-	if len(pendingJobs) > 0 && !s.hasJobClient() {
-		if err = s.processPendingJobsSync(ctx, pendingJobs); err != nil {
-			fmt.Printf("ERROR processing async jobs synchronously for %s: %v\n", app.TrackingNumber, err)
+	if len(pendingJobs) > 0 {
+		queueInsertErr := error(nil)
+
+		if s.hasJobClient() {
+			func() {
+				defer func() {
+					if r := recover(); r != nil {
+						fmt.Printf("PANIC in InsertMany: %v\n%s\n", r, debug.Stack())
+						queueInsertErr = fmt.Errorf("failed to enqueue async jobs")
+					}
+				}()
+
+				if _, insertErr := s.jobClient.InsertMany(ctx, pendingJobs); insertErr != nil {
+					fmt.Printf("ERROR inserting jobs: %v\n", insertErr)
+					queueInsertErr = fmt.Errorf("failed to enqueue async jobs: %w", insertErr)
+				}
+			}()
+		}
+
+		if queueInsertErr != nil || !s.hasJobClient() {
+			if err = s.processPendingJobsSync(ctx, pendingJobs); err != nil {
+				return "", pkgError.InternalError[any](fmt.Errorf("failed to process async jobs synchronously: %w", err), request)
+			}
 		}
 	}
 
