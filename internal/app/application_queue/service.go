@@ -1142,11 +1142,6 @@ func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.U
 		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request), nil
 	}
 
-	breach, err := qtx.GetBreachByApplicationID(ctx, app.ID)
-	if err != nil {
-		return pkgError.SQLError[any](errors.New("breach not found"), request), nil
-	}
-
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
 		ID:     app.ID,
 		Status: utils.ApplicationStatusReviewed,
