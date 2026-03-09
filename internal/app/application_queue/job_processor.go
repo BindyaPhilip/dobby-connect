@@ -259,14 +259,14 @@ func (p jobProcessor) processComplianceApproval(ctx context.Context, a Complianc
 	if err != nil {
 		return fmt.Errorf("compliance worker: list recommendations: %w", err)
 	}
-	recommendations := make([]map[string]any, len(dbRecommendations))
+	sections := make([]map[string]string, len(dbRecommendations))
 	for i, r := range dbRecommendations {
-		recommendations[i] = map[string]any{
-			"Section":        r.Section,
-			"Recommendation": r.Recommendation,
-			"Position":       r.Position,
+		sections[i] = map[string]string{
+			"section":        r.Section,
+			"recommendation": r.Recommendation,
 		}
 	}
+
 
 	fileName, err := p.docfyService.GenerateBinaryDocument(ctx, "COMPLIANCE_REPORT", a.TrackingNumber, map[string]any{
 		"Cover": map[string]any{
@@ -277,7 +277,7 @@ func (p jobProcessor) processComplianceApproval(ctx context.Context, a Complianc
 		},
 		"FinancialYear":      compliance.ReportYear,
 		"OrganizationName":   compliance.Name,
-		"Sections":           recommendations,
+		"Sections": 			sections,
 		"SignatoryName":      a.SignatoryName,
 		"SignatorySignature": fmt.Sprintf("%s/storage/preview?fileName=%s", p.config.App.Docfy.BaseUrl, signature.FileName),
 	})
