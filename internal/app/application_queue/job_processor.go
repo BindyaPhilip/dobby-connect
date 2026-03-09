@@ -401,11 +401,11 @@ func (p jobProcessor) processAdequacyAssessmentApproval(ctx context.Context, a A
 			"Date":               approvedAt.Format(time.DateOnly),
 			"OrganizationName":   registry.Name,
 			"RecipientTitle":     letter.AddresseName,
-			"ReferenceNumber":    letter.Reference,
+			"Reference":    letter.Reference,
 			"RequestLetterDate":  adq.CreatedAt.Format(time.DateOnly),
 			"TransferDetails":    transferDetails,
 			"SignatoryName":      a.SignatoryName,
-			"Recommendations":    letter.Recommendation,
+			"Recommendation":    letter.Recommendation,
 			"SignatoryTitle":     "NATIONAL PERSONAL DATA PROTECTION DIRECTOR",
 			"SignatorySignature": fmt.Sprintf(
 				"%s/storage/preview?fileName=%s",
