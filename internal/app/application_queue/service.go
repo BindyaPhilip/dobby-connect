@@ -1295,7 +1295,7 @@ func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user 
 		return pkgError.SQLError[any](fmt.Errorf("failed to get user profile: %w", err), nil), registrationResp
 	}
 
-	officerName := userProfile.Username
+	officerName := userProfile.Name
 
 	registration, err := s.db.GetRegistrationByApplicationID(ctx, app.ID)
 	if err != nil {
