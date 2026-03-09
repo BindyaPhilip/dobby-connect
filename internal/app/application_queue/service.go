@@ -2159,7 +2159,7 @@ func (s service) FinalizeRegistration(ctx context.Context, a RegistrationApprova
 			"registrationType":   strings.Join(categories, " / "),
 			"signatoryTitle":     "National Personal Data Protection Director",
 			"signatoryName":      a.SignatoryName,
-			"expiryDate":     fmt.Sprintf("%d days", int(expiryDate.Sub(startDate)/(24*time.Hour))),
+			"expiryDate":    expiryDate,
 		},
 		"description": fmt.Sprintf("Data Protection and Privacy Act Certificate for %s", registration.Name),
 		"folderName":  fmt.Sprintf("PDPO-%s-%d", startDate.Month().String(), startDate.Year()),
