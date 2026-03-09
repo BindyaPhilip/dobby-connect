@@ -1278,7 +1278,7 @@ func (s service) approveDeRegistration(ctx context.Context, qtx *db.Queries, app
 func (s service) approveRegistration(ctx context.Context, qtx *db.Queries,user auth.User, app db.Application, request ApprovalRequest) (pkgError.Error, RegistrationApprovalArgs) {
 	_, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 
-	officerName :=  user.GetFirstName()
+	officerName :=  user.FirstName + " " + user.LastName
 	var registrationResp RegistrationApprovalArgs
 
 	if err != nil {
