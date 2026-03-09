@@ -398,6 +398,8 @@ func (p jobProcessor) processAdequacyAssessmentApproval(ctx context.Context, a A
 	}
 	transferDetails := buildAdequacyTransferDetails(dbRequirements)
 
+	var letter AdequacyAssessmentLetter
+
 	approvedAt := time.Now()
 	fileName, err := p.docfyService.GenerateBinaryDocument(ctx,
 		"LETTER_OF_NO_OBJECTION",
@@ -406,12 +408,12 @@ func (p jobProcessor) processAdequacyAssessmentApproval(ctx context.Context, a A
 			"Address":            registry.StreetAddress,
 			"Date":               approvedAt.Format(time.DateOnly),
 			"OrganizationName":   registry.Name,
-			"RecipientTitle":     "Director",
-			"ReferenceNumber":    registry.RegistrationNumber,
+			"RecipientTitle":     letter.AddresseName,
+			"ReferenceNumber":    letter.Reference,
 			"RequestLetterDate":  adq.CreatedAt.Format(time.DateOnly),
 			"TransferDetails":    transferDetails,
 			"SignatoryName":      a.SignatoryName,
-			"Recommendations":    recommendations,
+			"Recommendations":    letter.Recommendation,
 			"SignatoryTitle":     "NATIONAL PERSONAL DATA PROTECTION DIRECTOR",
 			"SignatorySignature": fmt.Sprintf(
 				"%s/storage/preview?fileName=%s",
