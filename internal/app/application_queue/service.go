@@ -514,9 +514,9 @@ func (s service) ManualAssignApplication(ctx context.Context, request ManualAssi
 }
 
 func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (string, pkgError.Error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		return "", pkgError.InternalError[any](fmt.Errorf("user not authenticated"), nil)
+	user, err := utils.ResolveUser(ctx)
+	if err != nil {
+		return "", pkgError.AuthError[ApprovalRequest](err, err.Error())
 	}
 
 	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
@@ -1275,10 +1275,10 @@ func (s service) approveDeRegistration(ctx context.Context, qtx *db.Queries, app
 	}}
 }
 
-func (s service) approveRegistration(ctx context.Context, qtx *db.Queries,user auth.User, app db.Application, request ApprovalRequest) (pkgError.Error, RegistrationApprovalArgs) {
+func (s service) approveRegistration(ctx context.Context, qtx *db.Queries, user auth.User, app db.Application, request ApprovalRequest) (pkgError.Error, RegistrationApprovalArgs) {
 	_, err := qtx.FindUserSignatureByUserId(ctx, user.ID())
 
-	officerName :=  user.FirstName + " " + user.LastName
+	officerName := user.FirstName + " " + user.LastName
 	var registrationResp RegistrationApprovalArgs
 
 	if err != nil {
