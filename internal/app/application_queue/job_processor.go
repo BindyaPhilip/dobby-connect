@@ -369,6 +369,16 @@ func (p jobProcessor) processAdequacyAssessmentApproval(ctx context.Context, a A
 		return fmt.Errorf("adequacy worker: find signature: %w", err)
 	}
 
+	userProfile, err := qtx.GetUserProfileByUserID(ctx, user.ID())
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return pkgError.ValidationError[any](fmt.Errorf("user profile not found"), nil), registrationResp
+		}
+		return pkgError.SQLError[any](fmt.Errorf("failed to get user profile: %w", err), nil), registrationResp
+	}
+
+	SignatoryName := userProfile.Name
+
 	adq, err := p.db.GetAdequacyAssessmentByTrackingNumber(ctx, a.TrackingNumber)
 	if err != nil {
 		return fmt.Errorf("adequacy worker: get adequacy assessment: %w", err)
@@ -404,7 +414,7 @@ func (p jobProcessor) processAdequacyAssessmentApproval(ctx context.Context, a A
 			"ReferenceNumber":    letter.Reference,
 			"RequestLetterDate":  adq.CreatedAt.Format(time.DateOnly),
 			"TransferDetails":    transferDetails,
-			"SignatoryName":      a.SignatoryName,
+			"SignatoryName":      SignatoryName,
 			"Recommendations":    letter.Recommendation,
 			"SignatoryTitle":     "NATIONAL PERSONAL DATA PROTECTION DIRECTOR",
 			"SignatorySignature": fmt.Sprintf(
