@@ -636,6 +636,27 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 				return "", resultErr
 			}
 		}
+	} else if app.Type == db.ApplicationTypeBREACH && !request.EscalateDpp {
+		breach, err := qtx.GetBreachByApplicationID(ctx, app.ID)
+		if err != nil {
+			resultErr = pkgError.SQLError[any](errors.New("breach not found"), request)
+			return "", resultErr
+		}
+
+		reportData, err := json.Marshal(request.BreachReport)
+		if err != nil {
+			resultErr = pkgError.SQLError[any](fmt.Errorf("failed to marshal breach report: %w", err), request)
+			return "", resultErr
+		}
+
+		err = qtx.UpdateBreachReport(ctx, db.UpdateBreachReportParams{
+			ID:     breach.ID,
+			Report: utils.ByteArrayToJsonB(reportData),
+		})
+		if err != nil {
+			resultErr = pkgError.SQLError[any](fmt.Errorf("failed to save breach report: %w", err), request)
+			return "", resultErr
+		}
 	} else if app.Type == db.ApplicationTypeCOMPLAINT && !request.EscalateDpp {
 		complaint, err := qtx.GetComplaintByApplicationID(ctx, app.ID)
 		if err != nil {
@@ -1124,17 +1145,6 @@ func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.U
 	breach, err := qtx.GetBreachByApplicationID(ctx, app.ID)
 	if err != nil {
 		return pkgError.SQLError[any](errors.New("breach not found"), request), nil
-	}
-
-	reportData, err := json.Marshal(request.BreachReport)
-	if err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("failed to marshal breach report: %w", err), request), nil
-	}
-	if err = qtx.UpdateBreachReport(ctx, db.UpdateBreachReportParams{
-		ID:     breach.ID,
-		Report: utils.ByteArrayToJsonB(reportData),
-	}); err != nil {
-		return pkgError.SQLError[any](fmt.Errorf("failed to save breach report: %w", err), request), nil
 	}
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
