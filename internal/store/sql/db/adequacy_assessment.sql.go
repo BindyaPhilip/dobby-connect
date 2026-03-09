@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -73,7 +74,7 @@ INSERT INTO adequacy_assessment (application_id, registry_id,
                                  created_at,
                                  updated_at)
 VALUES ($1, $2, now(), now())
-RETURNING id, application_id, registry_id, created_at, updated_at
+RETURNING id, application_id, registry_id, created_at, updated_at, letter, letter_filename
 `
 
 type CreateAdequacyAssessmentParams struct {
@@ -90,6 +91,8 @@ func (q *Queries) CreateAdequacyAssessment(ctx context.Context, arg CreateAdequa
 		&i.RegistryID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Letter,
+		&i.LetterFilename,
 	)
 	return i, err
 }
@@ -205,7 +208,7 @@ func (q *Queries) DeleteAdequacyAssessmentSectionById(ctx context.Context, id uu
 }
 
 const getAdequacyAssessmentByTrackingNumber = `-- name: GetAdequacyAssessmentByTrackingNumber :one
-SELECT ads.id, ads.application_id, ads.registry_id, ads.created_at, ads.updated_at,
+SELECT ads.id, ads.application_id, ads.registry_id, ads.created_at, ads.updated_at, ads.letter, ads.letter_filename,
        a.tracking_number,
        a.status as application_status
 FROM adequacy_assessment ads
@@ -214,13 +217,15 @@ WHERE a.tracking_number = $1
 `
 
 type GetAdequacyAssessmentByTrackingNumberRow struct {
-	ID                uuid.UUID `json:"id"`
-	ApplicationID     uuid.UUID `json:"applicationId"`
-	RegistryID        uuid.UUID `json:"registryId"`
-	CreatedAt         time.Time `json:"createdAt"`
-	UpdatedAt         time.Time `json:"updatedAt"`
-	TrackingNumber    string    `json:"trackingNumber"`
-	ApplicationStatus string    `json:"applicationStatus"`
+	ID                uuid.UUID      `json:"id"`
+	ApplicationID     uuid.UUID      `json:"applicationId"`
+	RegistryID        uuid.UUID      `json:"registryId"`
+	CreatedAt         time.Time      `json:"createdAt"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
+	Letter            pgtype.JSONB   `json:"letter"`
+	LetterFilename    sql.NullString `json:"letterFilename"`
+	TrackingNumber    string         `json:"trackingNumber"`
+	ApplicationStatus string         `json:"applicationStatus"`
 }
 
 func (q *Queries) GetAdequacyAssessmentByTrackingNumber(ctx context.Context, trackingNumber string) (GetAdequacyAssessmentByTrackingNumberRow, error) {
@@ -232,6 +237,8 @@ func (q *Queries) GetAdequacyAssessmentByTrackingNumber(ctx context.Context, tra
 		&i.RegistryID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Letter,
+		&i.LetterFilename,
 		&i.TrackingNumber,
 		&i.ApplicationStatus,
 	)
@@ -263,7 +270,7 @@ func (q *Queries) GetAdequacyAssessmentDueDiligenceByTrackingNumber(ctx context.
 }
 
 const getAdequacyAssessmentFullByTrackingNumber = `-- name: GetAdequacyAssessmentFullByTrackingNumber :one
-SELECT b.id, b.application_id, b.registry_id, b.created_at, b.updated_at,
+SELECT b.id, b.application_id, b.registry_id, b.created_at, b.updated_at, b.letter, b.letter_filename,
        r.name,
        r.email,
        r.street_address,
@@ -282,22 +289,24 @@ WHERE a.tracking_number = $1
 `
 
 type GetAdequacyAssessmentFullByTrackingNumberRow struct {
-	ID                   uuid.UUID    `json:"id"`
-	ApplicationID        uuid.UUID    `json:"applicationId"`
-	RegistryID           uuid.UUID    `json:"registryId"`
-	CreatedAt            time.Time    `json:"createdAt"`
-	UpdatedAt            time.Time    `json:"updatedAt"`
-	Name                 string       `json:"name"`
-	Email                string       `json:"email"`
-	StreetAddress        string       `json:"streetAddress"`
-	Phone                string       `json:"phone"`
-	VillageID            uuid.UUID    `json:"villageId"`
-	ApplicationID_2      uuid.UUID    `json:"applicationId2"`
-	Handlers             pgtype.JSONB `json:"handlers"`
-	TrackingNumber       string       `json:"trackingNumber"`
-	ApplicationStatus    string       `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time    `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time    `json:"applicationUpdatedAt"`
+	ID                   uuid.UUID      `json:"id"`
+	ApplicationID        uuid.UUID      `json:"applicationId"`
+	RegistryID           uuid.UUID      `json:"registryId"`
+	CreatedAt            time.Time      `json:"createdAt"`
+	UpdatedAt            time.Time      `json:"updatedAt"`
+	Letter               pgtype.JSONB   `json:"letter"`
+	LetterFilename       sql.NullString `json:"letterFilename"`
+	Name                 string         `json:"name"`
+	Email                string         `json:"email"`
+	StreetAddress        string         `json:"streetAddress"`
+	Phone                string         `json:"phone"`
+	VillageID            uuid.UUID      `json:"villageId"`
+	ApplicationID_2      uuid.UUID      `json:"applicationId2"`
+	Handlers             pgtype.JSONB   `json:"handlers"`
+	TrackingNumber       string         `json:"trackingNumber"`
+	ApplicationStatus    string         `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time      `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time      `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) GetAdequacyAssessmentFullByTrackingNumber(ctx context.Context, trackingNumber string) (GetAdequacyAssessmentFullByTrackingNumberRow, error) {
@@ -309,6 +318,8 @@ func (q *Queries) GetAdequacyAssessmentFullByTrackingNumber(ctx context.Context,
 		&i.RegistryID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Letter,
+		&i.LetterFilename,
 		&i.Name,
 		&i.Email,
 		&i.StreetAddress,
@@ -322,6 +333,20 @@ func (q *Queries) GetAdequacyAssessmentFullByTrackingNumber(ctx context.Context,
 		&i.ApplicationUpdatedAt,
 	)
 	return i, err
+}
+
+const getAdequacyAssessmentLetterByTrackingNumber = `-- name: GetAdequacyAssessmentLetterByTrackingNumber :one
+SELECT ad.letter
+FROM adequacy_assessment ad
+         JOIN applications a ON ad.application_id = a.id
+WHERE a.tracking_number = $1
+`
+
+func (q *Queries) GetAdequacyAssessmentLetterByTrackingNumber(ctx context.Context, trackingNumber string) (pgtype.JSONB, error) {
+	row := q.db.QueryRow(ctx, getAdequacyAssessmentLetterByTrackingNumber, trackingNumber)
+	var letter pgtype.JSONB
+	err := row.Scan(&letter)
+	return letter, err
 }
 
 const getAdequacyAssessmentSectionById = `-- name: GetAdequacyAssessmentSectionById :one
@@ -345,7 +370,7 @@ func (q *Queries) GetAdequacyAssessmentSectionById(ctx context.Context, id uuid.
 }
 
 const listAdequacyAssessmentApplications = `-- name: ListAdequacyAssessmentApplications :many
-SELECT b.id, b.application_id, b.registry_id, b.created_at, b.updated_at,
+SELECT b.id, b.application_id, b.registry_id, b.created_at, b.updated_at, b.letter, b.letter_filename,
        r.name,
        r.email,
        r.street_address,
@@ -399,22 +424,24 @@ type ListAdequacyAssessmentApplicationsParams struct {
 }
 
 type ListAdequacyAssessmentApplicationsRow struct {
-	ID                   uuid.UUID    `json:"id"`
-	ApplicationID        uuid.UUID    `json:"applicationId"`
-	RegistryID           uuid.UUID    `json:"registryId"`
-	CreatedAt            time.Time    `json:"createdAt"`
-	UpdatedAt            time.Time    `json:"updatedAt"`
-	Name                 string       `json:"name"`
-	Email                string       `json:"email"`
-	StreetAddress        string       `json:"streetAddress"`
-	Phone                string       `json:"phone"`
-	VillageID            uuid.UUID    `json:"villageId"`
-	ApplicationID_2      uuid.UUID    `json:"applicationId2"`
-	Handlers             pgtype.JSONB `json:"handlers"`
-	TrackingNumber       string       `json:"trackingNumber"`
-	ApplicationStatus    string       `json:"applicationStatus"`
-	ApplicationCreatedAt time.Time    `json:"applicationCreatedAt"`
-	ApplicationUpdatedAt time.Time    `json:"applicationUpdatedAt"`
+	ID                   uuid.UUID      `json:"id"`
+	ApplicationID        uuid.UUID      `json:"applicationId"`
+	RegistryID           uuid.UUID      `json:"registryId"`
+	CreatedAt            time.Time      `json:"createdAt"`
+	UpdatedAt            time.Time      `json:"updatedAt"`
+	Letter               pgtype.JSONB   `json:"letter"`
+	LetterFilename       sql.NullString `json:"letterFilename"`
+	Name                 string         `json:"name"`
+	Email                string         `json:"email"`
+	StreetAddress        string         `json:"streetAddress"`
+	Phone                string         `json:"phone"`
+	VillageID            uuid.UUID      `json:"villageId"`
+	ApplicationID_2      uuid.UUID      `json:"applicationId2"`
+	Handlers             pgtype.JSONB   `json:"handlers"`
+	TrackingNumber       string         `json:"trackingNumber"`
+	ApplicationStatus    string         `json:"applicationStatus"`
+	ApplicationCreatedAt time.Time      `json:"applicationCreatedAt"`
+	ApplicationUpdatedAt time.Time      `json:"applicationUpdatedAt"`
 }
 
 func (q *Queries) ListAdequacyAssessmentApplications(ctx context.Context, arg ListAdequacyAssessmentApplicationsParams) ([]ListAdequacyAssessmentApplicationsRow, error) {
@@ -443,6 +470,8 @@ func (q *Queries) ListAdequacyAssessmentApplications(ctx context.Context, arg Li
 			&i.RegistryID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Letter,
+			&i.LetterFilename,
 			&i.Name,
 			&i.Email,
 			&i.StreetAddress,
@@ -569,6 +598,38 @@ func (q *Queries) ListAdequacyAssessmentSections(ctx context.Context, arg ListAd
 	return items, nil
 }
 
+const updateAdequacyAssessmentLetter = `-- name: UpdateAdequacyAssessmentLetter :exec
+UPDATE adequacy_assessment
+SET letter = $2
+WHERE id = $1
+`
+
+type UpdateAdequacyAssessmentLetterParams struct {
+	ID     uuid.UUID    `json:"id"`
+	Letter pgtype.JSONB `json:"letter"`
+}
+
+func (q *Queries) UpdateAdequacyAssessmentLetter(ctx context.Context, arg UpdateAdequacyAssessmentLetterParams) error {
+	_, err := q.db.Exec(ctx, updateAdequacyAssessmentLetter, arg.ID, arg.Letter)
+	return err
+}
+
+const updateAdequacyAssessmentLetterFileName = `-- name: UpdateAdequacyAssessmentLetterFileName :exec
+UPDATE adequacy_assessment
+SET letter_filename = $2
+WHERE id = $1
+`
+
+type UpdateAdequacyAssessmentLetterFileNameParams struct {
+	ID             uuid.UUID      `json:"id"`
+	LetterFilename sql.NullString `json:"letterFilename"`
+}
+
+func (q *Queries) UpdateAdequacyAssessmentLetterFileName(ctx context.Context, arg UpdateAdequacyAssessmentLetterFileNameParams) error {
+	_, err := q.db.Exec(ctx, updateAdequacyAssessmentLetterFileName, arg.ID, arg.LetterFilename)
+	return err
+}
+
 const updateAdequacyAssessmentSectionById = `-- name: UpdateAdequacyAssessmentSectionById :one
 UPDATE adequacy_assessment_sections
 SET description = $2,
@@ -603,7 +664,7 @@ INSERT INTO adequacy_assessment (application_id, registry_id, created_at, update
 VALUES ($1, $2, now(), now())
 ON CONFLICT (application_id) DO UPDATE
     SET updated_at = now()
-RETURNING id, application_id, registry_id, created_at, updated_at
+RETURNING id, application_id, registry_id, created_at, updated_at, letter, letter_filename
 `
 
 type UpsertAdequacyAssessmentParams struct {
@@ -620,6 +681,8 @@ func (q *Queries) UpsertAdequacyAssessment(ctx context.Context, arg UpsertAdequa
 		&i.RegistryID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Letter,
+		&i.LetterFilename,
 	)
 	return i, err
 }

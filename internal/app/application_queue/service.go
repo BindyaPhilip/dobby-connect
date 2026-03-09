@@ -46,7 +46,7 @@ type ApplicationQueueServiceImpl interface {
 	RespondQueryAnonymous(ctx context.Context, request QueryResponseRequest) (string, pkgError.Error)
 	GetPendingTasks(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetTasks(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
-
+	GetAdequacyAssessmentLetter(ctx context.Context, request httpRequests.PagedRequest) (AdequacyAssessmentLetter, pkgError.Error)
 	ReAssignApplication(ctx context.Context, request ReAssignmentRequest) (*TaskResponse, pkgError.Error)
 }
 
@@ -286,6 +286,29 @@ func (s service) GetDecision(ctx context.Context, request httpRequests.PagedRequ
 	}
 	return decision, nil
 }
+
+func (s service) GetAdequacyAssessmentLetter(ctx context.Context, request httpRequests.PagedRequest) (AdequacyAssessmentLetter, pkgError.Error) {
+	trackingNumber := request.TrackingNumber
+	if trackingNumber == "" {
+		return AdequacyAssessmentLetter{}, pkgError.ValidationError[any](errors.New("Tracking number is required!"), nil)
+	}
+
+	letterJSON, err := s.db.GetAdequacyAssessmentLetterByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		return AdequacyAssessmentLetter{}, pkgError.ValidationError[any](err, nil)
+	}
+
+	var letter AdequacyAssessmentLetter
+	if letterJSON.Status == pgtype.Present {
+		if err = json.Unmarshal(letterJSON.Bytes, &letter); err != nil {
+			return AdequacyAssessmentLetter{}, pkgError.ValidationError[any](err, nil)
+		}
+	}
+
+	return letter, nil
+}
+
+
 
 func (s service) GetAllTasks(ctx context.Context, request httpRequests.PagedRequest) ([]TaskResponse, pkgError.Error) {
 	trackingNumber := request.TrackingNumber
@@ -597,8 +620,7 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 	_ = data.Set(nil)
 	if app.Type == db.ApplicationTypeCOMPLIANCE ||
 		app.Type == db.ApplicationTypeDATAPROTECTIONANDIMPACTASSESSMENT ||
-		app.Type == db.ApplicationTypeBREACH ||
-		app.Type == db.ApplicationTypeADEQUACYASSESSMENT {
+		app.Type == db.ApplicationTypeBREACH {
 		if len(request.Recommendations) < 1 {
 			resultErr = pkgError.ValidationError[any](errors.New("Please provide atleast one recommendation"), request)
 			return "", resultErr
@@ -630,7 +652,15 @@ func (s service) ApproveTask(ctx context.Context, request ApprovalRequest) (stri
 			resultErr = pkgError.ValidationError[ApprovalRequest](errors.New("Letter content is required for complaint approval"), request)
 			return "", resultErr
 		}
+	} else if app.Type == db.ApplicationTypeADEQUACYASSESSMENT && !request.EscalateDpp {
+		if strings.TrimSpace(request.AdequacyAssessmentLetter.Recommendation) == "" ||
+			strings.TrimSpace(request.AdequacyAssessmentLetter.Reference) == "" ||
+			strings.TrimSpace(request.AdequacyAssessmentLetter.AddresseName) == "" {
+			resultErr = pkgError.ValidationError[ApprovalRequest](errors.New("Letter content is required for adequacy assessment approval"), request)
+			return "", resultErr
+		}
 	}
+
 
 	var pendingJobs []river.InsertManyParams
 	if task.Type != db.ApplicationTaskQueueTypeDIRECTOR {
@@ -1676,9 +1706,21 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 		return pkgError.SQLError[any](fmt.Errorf("missing director signature"), request), nil
 	}
 
-	_, err = qtx.GetAdequacyAssessmentByTrackingNumber(ctx, app.TrackingNumber)
+	adq, err := qtx.GetAdequacyAssessmentByTrackingNumber(ctx, app.TrackingNumber)
 	if err != nil {
 		return pkgError.SQLError[any](errors.New("adequacy assessment not found"), request), nil
+	}
+
+	letterData, err := json.Marshal(request.AdequacyAssessmentLetter)
+	if err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("failed to marshal adequacy assessment letter: %w", err), request), nil
+	}
+
+	if err = qtx.UpdateAdequacyAssessmentLetter(ctx, db.UpdateAdequacyAssessmentLetterParams{
+		ID:     adq.ID,
+		Letter: utils.ByteArrayToJsonB(letterData),
+	}); err != nil {
+		return pkgError.SQLError[any](fmt.Errorf("failed to save adequacy assessment letter: %w", err), request), nil
 	}
 
 	_, err = qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
@@ -1698,6 +1740,7 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 		},
 	}}
 }
+
 
 func (s service) generateDataCategoriesSection(ctx context.Context, qtx *db.Queries, registration db.GetRegistrationByApplicationIDRow) (string, error) {
 	dbDataCategories, err := qtx.GetRegistrationDataCollectionsByIdAndScope(ctx, db.GetRegistrationDataCollectionsByIdAndScopeParams{

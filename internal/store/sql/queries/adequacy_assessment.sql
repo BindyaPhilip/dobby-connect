@@ -199,5 +199,22 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR b.created_at <= @end_date::timestamp);
 
 
+-- name: UpdateAdequacyAssessmentLetter :exec
+UPDATE adequacy_assessment
+SET letter = $2
+WHERE id = $1;
+
+-- name: GetAdequacyAssessmentLetterByTrackingNumber :one
+SELECT ad.letter
+FROM adequacy_assessment ad
+         JOIN applications a ON ad.application_id = a.id
+WHERE a.tracking_number = $1;
+
+-- name: UpdateAdequacyAssessmentLetterFileName :exec
+UPDATE adequacy_assessment
+SET letter_filename = $2
+WHERE id = $1;
+
+
 
 
