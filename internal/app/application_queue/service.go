@@ -1150,12 +1150,23 @@ func (s service) approveBreach(ctx context.Context, qtx *db.Queries, user auth.U
 		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request), nil
 	}
 
+
+	userProfile, err := qtx.GetUserProfileByUserID(ctx, user.ID())
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return pkgError.ValidationError[any](fmt.Errorf("user profile not found"), nil), nil
+		}
+		return pkgError.SQLError[any](fmt.Errorf("failed to get user profile: %w", err), nil), nil
+	}
+
+	officerName := userProfile.Name
+
 	return nil, []river.InsertManyParams{{
 		Args: BreachApprovalArgs{
 			ApplicationID:  app.ID,
 			TrackingNumber: app.TrackingNumber,
 			UserID:         user.ID(),
-			SignatoryName:  user.FirstName,
+			SignatoryName:  officerName,
 		},
 	}}
 }
@@ -1201,12 +1212,22 @@ func (s service) approveComplaint(ctx context.Context, qtx *db.Queries, user aut
 		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request), nil
 	}
 
+	userProfile, err := qtx.GetUserProfileByUserID(ctx, user.ID())
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return pkgError.ValidationError[any](fmt.Errorf("user profile not found"), nil), nil
+		}
+		return pkgError.SQLError[any](fmt.Errorf("failed to get user profile: %w", err), nil), nil
+	}
+
+	officerName := userProfile.Name
+
 	return nil, []river.InsertManyParams{{
 		Args: ComplaintApprovalArgs{
 			ApplicationID:  app.ID,
 			TrackingNumber: app.TrackingNumber,
 			UserID:         user.ID(),
-			SignatoryName:  user.FirstName,
+			SignatoryName:  officerName,
 		},
 	}}
 }
@@ -1236,13 +1257,24 @@ func (s service) approveCompliance(ctx context.Context, qtx *db.Queries, user au
 	if err != nil {
 		return pkgError.SQLError[any](fmt.Errorf("unable to update application status: %w", err), request), nil
 	}
+	userProfile, err := qtx.GetUserProfileByUserID(ctx, user.ID())
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return pkgError.ValidationError[any](fmt.Errorf("user profile not found"), nil), nil
+		}
+		return pkgError.SQLError[any](fmt.Errorf("failed to get user profile: %w", err), nil), nil
+	}
+
+	officerName := userProfile.Name
+
+	
 
 	return nil, []river.InsertManyParams{{
 		Args: ComplianceApprovalArgs{
 			ApplicationID:  app.ID,
 			TrackingNumber: app.TrackingNumber,
 			UserID:         user.ID(),
-			SignatoryName:  user.FirstName,
+			SignatoryName:  officerName,
 		},
 	}}
 }
@@ -1272,12 +1304,22 @@ func (s service) approveDpia(ctx context.Context, qtx *db.Queries, user auth.Use
 		return pkgError.SQLError[any](fmt.Errorf("unable to update application status: %w", err), request), nil
 	}
 
+	userProfile, err := qtx.GetUserProfileByUserID(ctx, user.ID())
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return pkgError.ValidationError[any](fmt.Errorf("user profile not found"), nil), nil
+		}
+		return pkgError.SQLError[any](fmt.Errorf("failed to get user profile: %w", err), nil), nil
+	}
+
+	officerName := userProfile.Name
+
 	return nil, []river.InsertManyParams{{
 		Args: DpiaApprovalArgs{
 			ApplicationID:  app.ID,
 			TrackingNumber: app.TrackingNumber,
 			UserID:         user.ID(),
-			SignatoryName:  user.FirstName,
+			SignatoryName:  officerName,
 		},
 	}}
 }
@@ -1730,12 +1772,22 @@ func (s service) approveAdequacyAssessment(ctx context.Context, qtx *db.Queries,
 		return pkgError.SQLError[any](fmt.Errorf("failed to set final status"), request), nil
 	}
 
+	userProfile, err := qtx.GetUserProfileByUserID(ctx, user.ID())
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return pkgError.ValidationError[any](fmt.Errorf("user profile not found"), nil), nil
+		}
+		return pkgError.SQLError[any](fmt.Errorf("failed to get user profile: %w", err), nil), nil
+	}
+
+	officerName := userProfile.Name
+
 	return nil, []river.InsertManyParams{{
 		Args: AdequacyAssessmentApprovalArgs{
 			ApplicationID:  app.ID,
 			TrackingNumber: app.TrackingNumber,
 			UserID:         user.ID(),
-			SignatoryName:  user.FirstName,
+			SignatoryName:  officerName,
 		},
 	}}
 }
