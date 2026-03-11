@@ -35,6 +35,7 @@ type RegistryRowResponse struct {
 	IsBanking          bool      `json:"isBanking"`
 	Category           []string  `json:"category"`
 	DateOfEffect       string    `json:"dateOfEffect"`
+	StreetAddress      string    `json:"streetAddress"`
 	Status             string    `json:"status"`
 	CertificateStatus  string    `json:"certificateStatus"`
 	CommencementDate   string    `json:"commencementDate"`
