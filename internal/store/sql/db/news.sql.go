@@ -17,26 +17,21 @@ const countNewsArticles = `-- name: CountNewsArticles :one
 SELECT COUNT(*) AS total
 FROM news_articles icr
          JOIN news_categories nc ON nc.id = icr.category_id
-WHERE (NOT COALESCE($1::boolean, false)
-    OR CONCAT_WS(
-               ' ',
-               icr.title,
-               icr.short_description
-       ) ILIKE '%' || $2::text || '%'
-    )
-  AND (
-    (NOT COALESCE($3::boolean, false)
-        OR (
-         icr.category_id = $4
-         ))
-    )
+WHERE (NOT COALESCE($1::boolean, FALSE)
+    OR CONCAT_WS(' ', icr.title, icr.short_description) ILIKE '%' || $2::text || '%')
+  AND ((NOT COALESCE($3::boolean, FALSE))
+    OR (icr.category_id = $4))
+  AND ((NOT COALESCE($5::boolean, FALSE))
+    OR (icr.is_published = $6::boolean))
 `
 
 type CountNewsArticlesParams struct {
-	HasSearch     bool      `json:"hasSearch"`
-	Search        string    `json:"search"`
-	HasCategoryID bool      `json:"hasCategoryId"`
-	CategoryID    uuid.UUID `json:"categoryId"`
+	HasSearch      bool      `json:"hasSearch"`
+	Search         string    `json:"search"`
+	HasCategoryID  bool      `json:"hasCategoryId"`
+	CategoryID     uuid.UUID `json:"categoryId"`
+	HasIsPublished bool      `json:"hasIsPublished"`
+	IsPublished    bool      `json:"isPublished"`
 }
 
 func (q *Queries) CountNewsArticles(ctx context.Context, arg CountNewsArticlesParams) (int64, error) {
@@ -45,6 +40,8 @@ func (q *Queries) CountNewsArticles(ctx context.Context, arg CountNewsArticlesPa
 		arg.Search,
 		arg.HasCategoryID,
 		arg.CategoryID,
+		arg.HasIsPublished,
+		arg.IsPublished,
 	)
 	var total int64
 	err := row.Scan(&total)
@@ -52,9 +49,9 @@ func (q *Queries) CountNewsArticles(ctx context.Context, arg CountNewsArticlesPa
 }
 
 const createNewsArticle = `-- name: CreateNewsArticle :one
-INSERT INTO news_articles (category_id, author_name,title, short_description, featured_image, body)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, category_id, featured_image, title, short_description, body, created_at, updated_at, author_name
+INSERT INTO news_articles (category_id, author_name,title, short_description, featured_image, body,is_published,published_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, category_id, featured_image, title, short_description, body, created_at, updated_at, author_name, is_published, published_at
 `
 
 type CreateNewsArticleParams struct {
@@ -64,6 +61,8 @@ type CreateNewsArticleParams struct {
 	ShortDescription string         `json:"shortDescription"`
 	FeaturedImage    string         `json:"featuredImage"`
 	Body             string         `json:"body"`
+	IsPublished      bool           `json:"isPublished"`
+	PublishedAt      sql.NullTime   `json:"publishedAt"`
 }
 
 func (q *Queries) CreateNewsArticle(ctx context.Context, arg CreateNewsArticleParams) (NewsArticle, error) {
@@ -74,6 +73,8 @@ func (q *Queries) CreateNewsArticle(ctx context.Context, arg CreateNewsArticlePa
 		arg.ShortDescription,
 		arg.FeaturedImage,
 		arg.Body,
+		arg.IsPublished,
+		arg.PublishedAt,
 	)
 	var i NewsArticle
 	err := row.Scan(
@@ -86,6 +87,8 @@ func (q *Queries) CreateNewsArticle(ctx context.Context, arg CreateNewsArticlePa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.AuthorName,
+		&i.IsPublished,
+		&i.PublishedAt,
 	)
 	return i, err
 }
@@ -152,33 +155,28 @@ func (q *Queries) GetNewsCategory(ctx context.Context, id uuid.UUID) (NewsCatego
 }
 
 const listNewsArticles = `-- name: ListNewsArticles :many
-SELECT icr.id, icr.category_id, icr.featured_image, icr.title, icr.short_description, icr.body, icr.created_at, icr.updated_at, icr.author_name
+SELECT icr.id, icr.category_id, icr.featured_image, icr.title, icr.short_description, icr.body, icr.created_at, icr.updated_at, icr.author_name, icr.is_published, icr.published_at
 FROM news_articles icr
          JOIN news_categories nc ON nc.id = icr.category_id
-WHERE (NOT COALESCE($3::boolean, false)
-    OR CONCAT_WS(
-               ' ',
-               icr.title,
-               icr.short_description
-       ) ILIKE '%' || $4::text || '%'
-    )
-  AND (
-    (NOT COALESCE($5::boolean, false)
-        OR (
-         icr.category_id = $6
-         ))
-    )
+WHERE (NOT COALESCE($3::boolean, FALSE)
+    OR CONCAT_WS(' ', icr.title, icr.short_description) ILIKE '%' || $4::text || '%')
+  AND ((NOT COALESCE($5::boolean, FALSE))
+    OR (icr.category_id = $6))
+  AND ((NOT COALESCE($7::boolean, FALSE))
+    OR (icr.is_published = $8::boolean))
 ORDER BY icr.created_at DESC
 LIMIT $1 OFFSET $2
 `
 
 type ListNewsArticlesParams struct {
-	Limit         int32     `json:"limit"`
-	Offset        int32     `json:"offset"`
-	HasSearch     bool      `json:"hasSearch"`
-	Search        string    `json:"search"`
-	HasCategoryID bool      `json:"hasCategoryId"`
-	CategoryID    uuid.UUID `json:"categoryId"`
+	Limit          int32     `json:"limit"`
+	Offset         int32     `json:"offset"`
+	HasSearch      bool      `json:"hasSearch"`
+	Search         string    `json:"search"`
+	HasCategoryID  bool      `json:"hasCategoryId"`
+	CategoryID     uuid.UUID `json:"categoryId"`
+	HasIsPublished bool      `json:"hasIsPublished"`
+	IsPublished    bool      `json:"isPublished"`
 }
 
 func (q *Queries) ListNewsArticles(ctx context.Context, arg ListNewsArticlesParams) ([]NewsArticle, error) {
@@ -189,6 +187,8 @@ func (q *Queries) ListNewsArticles(ctx context.Context, arg ListNewsArticlesPara
 		arg.Search,
 		arg.HasCategoryID,
 		arg.CategoryID,
+		arg.HasIsPublished,
+		arg.IsPublished,
 	)
 	if err != nil {
 		return nil, err
@@ -207,6 +207,8 @@ func (q *Queries) ListNewsArticles(ctx context.Context, arg ListNewsArticlesPara
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.AuthorName,
+			&i.IsPublished,
+			&i.PublishedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -261,6 +263,62 @@ func (q *Queries) ListNewsCategories(ctx context.Context) ([]ListNewsCategoriesR
 	return items, nil
 }
 
+const publishNewsArticle = `-- name: PublishNewsArticle :one
+UPDATE news_articles
+SET is_published = TRUE,
+    published_at = now(),
+    updated_at = now()
+WHERE id = $1
+RETURNING id, category_id, featured_image, title, short_description, body, created_at, updated_at, author_name, is_published, published_at
+`
+
+func (q *Queries) PublishNewsArticle(ctx context.Context, id uuid.UUID) (NewsArticle, error) {
+	row := q.db.QueryRow(ctx, publishNewsArticle, id)
+	var i NewsArticle
+	err := row.Scan(
+		&i.ID,
+		&i.CategoryID,
+		&i.FeaturedImage,
+		&i.Title,
+		&i.ShortDescription,
+		&i.Body,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.AuthorName,
+		&i.IsPublished,
+		&i.PublishedAt,
+	)
+	return i, err
+}
+
+const unpublishNewsArticle = `-- name: UnpublishNewsArticle :one
+UPDATE news_articles
+SET is_published = FALSE,
+    published_at = NULL,
+    updated_at = now()
+WHERE id = $1
+RETURNING id, category_id, featured_image, title, short_description, body, created_at, updated_at, author_name, is_published, published_at
+`
+
+func (q *Queries) UnpublishNewsArticle(ctx context.Context, id uuid.UUID) (NewsArticle, error) {
+	row := q.db.QueryRow(ctx, unpublishNewsArticle, id)
+	var i NewsArticle
+	err := row.Scan(
+		&i.ID,
+		&i.CategoryID,
+		&i.FeaturedImage,
+		&i.Title,
+		&i.ShortDescription,
+		&i.Body,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.AuthorName,
+		&i.IsPublished,
+		&i.PublishedAt,
+	)
+	return i, err
+}
+
 const updateNewsArticle = `-- name: UpdateNewsArticle :one
 UPDATE news_articles
 SET category_id=$2,
@@ -269,9 +327,11 @@ SET category_id=$2,
     short_description=$5,
     featured_image=$6,
     body=$7,
+    is_published=$8,
+    published_at=$9,
     updated_at  = now()
 WHERE id = $1
-RETURNING id, category_id, featured_image, title, short_description, body, created_at, updated_at, author_name
+RETURNING id, category_id, featured_image, title, short_description, body, created_at, updated_at, author_name, is_published, published_at
 `
 
 type UpdateNewsArticleParams struct {
@@ -282,6 +342,8 @@ type UpdateNewsArticleParams struct {
 	ShortDescription string         `json:"shortDescription"`
 	FeaturedImage    string         `json:"featuredImage"`
 	Body             string         `json:"body"`
+	IsPublished      bool           `json:"isPublished"`
+	PublishedAt      sql.NullTime   `json:"publishedAt"`
 }
 
 func (q *Queries) UpdateNewsArticle(ctx context.Context, arg UpdateNewsArticleParams) (NewsArticle, error) {
@@ -293,6 +355,8 @@ func (q *Queries) UpdateNewsArticle(ctx context.Context, arg UpdateNewsArticlePa
 		arg.ShortDescription,
 		arg.FeaturedImage,
 		arg.Body,
+		arg.IsPublished,
+		arg.PublishedAt,
 	)
 	var i NewsArticle
 	err := row.Scan(
@@ -305,6 +369,8 @@ func (q *Queries) UpdateNewsArticle(ctx context.Context, arg UpdateNewsArticlePa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.AuthorName,
+		&i.IsPublished,
+		&i.PublishedAt,
 	)
 	return i, err
 }
