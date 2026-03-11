@@ -13,6 +13,7 @@ UPDATE professional_certifications SET position = CASE name
   WHEN 'AWS Certified Solutions Architect' THEN 9
   WHEN 'Cisco Certified Network Professional (CCNP)' THEN 10
   WHEN 'Certified Ethical Hacker (CEH)' THEN 11
+  ELSE 0
 END;
 
 -- +goose Down
