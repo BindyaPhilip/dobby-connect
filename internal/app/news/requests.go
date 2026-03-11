@@ -32,5 +32,5 @@ type ArticlePagedRequest struct {
 
 type ArticlePublicationRequest struct {
 	Id string `json:"id" validate:"required"`
-	IsPublished bool `json:"isPublished" validate:"required"`
+	IsPublished bool `json:"isPublished"`
 }
