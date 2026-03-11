@@ -332,6 +332,7 @@ SELECT r.id,
        r.category,
        r.commencement_date,
        r.is_banking,
+       r.street_address,
        r.date_of_effect,
        a.tracking_number AS tracking_number,
        r.created_at,
@@ -445,6 +446,7 @@ type ListRegistryRow struct {
 	Category           pgtype.JSONB     `json:"category"`
 	CommencementDate   time.Time        `json:"commencementDate"`
 	IsBanking          bool             `json:"isBanking"`
+	StreetAddress      string           `json:"streetAddress"`
 	DateOfEffect       time.Time        `json:"dateOfEffect"`
 	TrackingNumber     string           `json:"trackingNumber"`
 	CreatedAt          time.Time        `json:"createdAt"`
@@ -479,6 +481,7 @@ func (q *Queries) ListRegistry(ctx context.Context, arg ListRegistryParams) ([]L
 			&i.Category,
 			&i.CommencementDate,
 			&i.IsBanking,
+			&i.StreetAddress,
 			&i.DateOfEffect,
 			&i.TrackingNumber,
 			&i.CreatedAt,
