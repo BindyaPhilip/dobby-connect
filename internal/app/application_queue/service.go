@@ -9,6 +9,7 @@ import (
 	"math"
 	"reflect"
 	"runtime/debug"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -48,6 +49,8 @@ type ApplicationQueueServiceImpl interface {
 	GetTasks(ctx context.Context, request httpRequests.PagedRequest) (httpRequests.Pagination, pkgError.Error)
 	GetAdequacyAssessmentLetter(ctx context.Context, request httpRequests.PagedRequest) (AdequacyAssessmentLetter, pkgError.Error)
 	ReAssignApplication(ctx context.Context, request ReAssignmentRequest) (*TaskResponse, pkgError.Error)
+	GetQueryConversation(ctx context.Context, request httpRequests.PagedRequest) ([]QueryConversationMessage, pkgError.Error)
+	
 }
 
 func NewApplicationQueueServiceServiceImpl(db *internalSql.SqlDB, config *config.Config, docfyService external.DocfyService, notificationClient external.NotificationClient, addressService addresses.AddressServiceImpl, jobClient jobEnqueuer) ApplicationQueueServiceImpl {
@@ -2373,4 +2376,62 @@ func (s service) ReAssignApplication(ctx context.Context, request ReAssignmentRe
 		CreatedAt:      task.CreatedAt.Format(time.DateTime),
 		UpdatedAt:      task.UpdatedAt.Format(time.DateTime),
 	}, nil
+}
+
+
+func (s service) GetQueryConversation (ctx context.Context, request httpRequests.PagedRequest) ([]QueryConversationMessage, pkgError.Error) {
+	if request.TrackingNumber == "" {
+		return nil, pkgError.ValidationError[any](fmt.Errorf("tracking number is required"), request)
+	}
+
+	app, err := s.db.GetApplicationByTrackingNumber(ctx,request.TrackingNumber)
+	if err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+
+	history, err := s.db.ListApplicationStatusApplicationId(ctx,app.ID)
+	if err != nil {
+		return nil, pkgError.SQLError[any](err, request)
+	}
+
+	messages := make([]QueryConversationMessage,0,len(history))
+	for _, entry := range history {
+		if entry.Status != utils.ApplicationStatusQueried && entry.Status != utils.ApplicationStatusSubmitted {
+			continue
+		}
+
+		msg := QueryConversationMessage{
+			ID:        entry.ID,
+			Comment: entry.Description.String,
+			CreatedAt: entry.CreatedAt.Format(time.RFC3339),
+		}
+
+		switch entry.Status {
+			case utils.ApplicationStatusQueried:
+				msg.Source = "OFFICER"
+				if entry.Data.Status == pgtype.Present {
+					var sections []Section
+					if err := json.Unmarshal(entry.Data.Bytes, &sections); err == nil {
+						msg.Sections = sections
+					}
+				}
+			case utils.ApplicationStatusSubmitted:
+				msg.Source = "APPLICANT"
+			default:
+				continue
+		}
+
+		messages = append(messages, msg)
+	}
+
+	//ordering (oldest first)
+	sort.Slice(messages, func(i, j int) bool {
+		ti, _ := time.Parse(time.RFC3339, messages[i].CreatedAt)
+		tj, _ := time.Parse(time.RFC3339, messages[j].CreatedAt)
+		return ti.Before(tj)
+	})
+
+	return messages, nil
+
+
 }
