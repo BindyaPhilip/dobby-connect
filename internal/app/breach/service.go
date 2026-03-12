@@ -262,7 +262,6 @@ func (s service) GetBreachDetailsAndSubjects(ctx context.Context, request httpRe
 		return GetBreachDetailsAndSubjectsResponse{}, pkgError.SQLError[any](err, request)
 	}
 
-
 	// Get breach details
 	details, err := s.db.GetBreachDetailsByTrackingNumber(ctx, trackingNumber)
 	if err != nil {
@@ -955,7 +954,7 @@ func (s service) Submit(ctx context.Context, request SubmitBreachRequest) (strin
 	}
 
 	notificationPayload := external.NotificationPayload{
-		Template:  external.TemplateComplianceQueried,
+		Template:  external.TemplateApplicationSubmitted,
 		MessageID: nil,
 		Recipients: []external.Recipient{{
 			Email: user.Email,

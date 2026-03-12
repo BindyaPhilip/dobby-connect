@@ -329,7 +329,7 @@ func (s service) SubmitDeRegistration(ctx context.Context, request SubmitDeRegis
 	}
 
 	notificationPayload := external.NotificationPayload{
-		Template:  external.TemplateComplianceQueried,
+		Template:  external.TemplateApplicationSubmitted,
 		MessageID: nil,
 		Recipients: []external.Recipient{{
 			Email: user.Email,

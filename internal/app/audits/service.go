@@ -389,7 +389,7 @@ func (s service) SubmitAudit(ctx context.Context, request SubmitAuditRequest) (s
 	}
 
 	notificationPayload := external.NotificationPayload{
-		Template:  external.TemplateComplianceQueried,
+		Template:  external.TemplateApplicationSubmitted,
 		MessageID: nil,
 		Recipients: []external.Recipient{{
 			Email: user.Email,
