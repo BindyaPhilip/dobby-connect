@@ -177,14 +177,23 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 			})
 			continue
 		}
-		amount, err := strconv.ParseFloat(details.Amount, 64)
-		if err != nil {
-			failed = append(failed, GeneratePrnResponse{
-				Prn:     prn,
-				Message: "Invalid PRN amount",
-			})
+		amount, parseErr := strconv.ParseFloat(details.Amount, 64)
+		if parseErr != nil {
+			s.logger.Error("Failed to parse PRN amount",
+				zap.String("prn", prn),
+				zap.String("raw_amount", details.Amount),
+				zap.String("amount_bytes", fmt.Sprintf("%v", []byte(details.Amount))),
+				zap.Error(parseErr),
+			)
+			failed = append(failed, GeneratePrnResponse{Prn: prn, Message: "Invalid PRN amount"})
 			continue
 		}
+		s.logger.Info("PRN amount parsed successfully",
+			zap.String("prn", prn),
+			zap.Float64("amount", amount),
+			zap.Float64("prnTotal", prnTotal),
+			zap.Float64("billTotal", utils.NumericToFloat64(bill.GrandTotal)),
+		)
 		prnTotal += amount
 		_, err = qtx.CreatePayment(ctx, db.CreatePaymentParams{
 			ApplicationID: bill.ApplicationID,
