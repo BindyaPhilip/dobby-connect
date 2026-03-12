@@ -20,7 +20,7 @@ INSERT INTO professional_certifications (
 ) VALUES (
              $1, $2, COALESCE($3, 'ACTIVE')
          )
-RETURNING id, name, description, status, created_at, updated_at
+RETURNING id, name, description, position, status, created_at, updated_at
 `
 
 type CreateProfessionalCertificationParams struct {
@@ -36,6 +36,7 @@ func (q *Queries) CreateProfessionalCertification(ctx context.Context, arg Creat
 		&i.ID,
 		&i.Name,
 		&i.Description,
+		&i.Position,
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -64,9 +65,18 @@ FROM professional_certifications
 WHERE id = $1
 `
 
-func (q *Queries) GetProfessionalCertificationById(ctx context.Context, id uuid.UUID) (ProfessionalCertification, error) {
+type GetProfessionalCertificationByIdRow struct {
+	ID          uuid.UUID      `json:"id"`
+	Name        string         `json:"name"`
+	Description sql.NullString `json:"description"`
+	Status      string         `json:"status"`
+	CreatedAt   sql.NullTime   `json:"createdAt"`
+	UpdatedAt   sql.NullTime   `json:"updatedAt"`
+}
+
+func (q *Queries) GetProfessionalCertificationById(ctx context.Context, id uuid.UUID) (GetProfessionalCertificationByIdRow, error) {
 	row := q.db.QueryRow(ctx, getProfessionalCertificationById, id)
-	var i ProfessionalCertification
+	var i GetProfessionalCertificationByIdRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -107,15 +117,24 @@ type ListProfessionalCertificationsParams struct {
 	Column2 string `json:"column2"`
 }
 
-func (q *Queries) ListProfessionalCertifications(ctx context.Context, arg ListProfessionalCertificationsParams) ([]ProfessionalCertification, error) {
+type ListProfessionalCertificationsRow struct {
+	ID          uuid.UUID      `json:"id"`
+	Name        string         `json:"name"`
+	Description sql.NullString `json:"description"`
+	Status      string         `json:"status"`
+	CreatedAt   sql.NullTime   `json:"createdAt"`
+	UpdatedAt   sql.NullTime   `json:"updatedAt"`
+}
+
+func (q *Queries) ListProfessionalCertifications(ctx context.Context, arg ListProfessionalCertificationsParams) ([]ListProfessionalCertificationsRow, error) {
 	rows, err := q.db.Query(ctx, listProfessionalCertifications, arg.Column1, arg.Column2)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ProfessionalCertification
+	var items []ListProfessionalCertificationsRow
 	for rows.Next() {
-		var i ProfessionalCertification
+		var i ListProfessionalCertificationsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
@@ -142,7 +161,7 @@ SET
     status = $4,
     updated_at = now()
 WHERE id = $1
-RETURNING id, name, description, status, created_at, updated_at
+RETURNING id, name, description, position, status, created_at, updated_at
 `
 
 type UpdateProfessionalCertificationParams struct {
@@ -164,6 +183,7 @@ func (q *Queries) UpdateProfessionalCertification(ctx context.Context, arg Updat
 		&i.ID,
 		&i.Name,
 		&i.Description,
+		&i.Position,
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,

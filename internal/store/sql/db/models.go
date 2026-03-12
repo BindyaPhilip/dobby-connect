@@ -1564,6 +1564,8 @@ type NewsArticle struct {
 	CreatedAt        time.Time      `json:"createdAt"`
 	UpdatedAt        time.Time      `json:"updatedAt"`
 	AuthorName       sql.NullString `json:"authorName"`
+	IsPublished      bool           `json:"isPublished"`
+	PublishedAt      sql.NullTime   `json:"publishedAt"`
 }
 
 type NewsCategory struct {
@@ -1638,6 +1640,7 @@ type ProfessionalCertification struct {
 	ID          uuid.UUID      `json:"id"`
 	Name        string         `json:"name"`
 	Description sql.NullString `json:"description"`
+	Position    int64          `json:"position"`
 	Status      string         `json:"status"`
 	CreatedAt   sql.NullTime   `json:"createdAt"`
 	UpdatedAt   sql.NullTime   `json:"updatedAt"`

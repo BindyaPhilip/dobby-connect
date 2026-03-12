@@ -4,6 +4,7 @@ CREATE TABLE professional_certifications (
                                              id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                                              name VARCHAR(255) NOT NULL UNIQUE,
                                              description TEXT,
+                                             position BIGINT NOT NULL DEFAULT 0,
                                              status VARCHAR(50) NOT NULL DEFAULT 'ACTIVE',
                                              created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
                                              updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()

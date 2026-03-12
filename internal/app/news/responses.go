@@ -18,6 +18,8 @@ type ArticleResponse struct {
 	CategoryID       uuid.UUID `json:"categoryId"`
 	ShortDescription string    `json:"shortDescription"`
 	Body             string    `json:"body"`
+	IsPublished      bool      `json:"isPublished"`
+	PublishedAt      string    `json:"publishedAt"`
 	CreatedAt        string    `json:"createdAt"`
 	UpdatedAt        string    `json:"updatedAt"`
 }

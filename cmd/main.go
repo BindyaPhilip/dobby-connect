@@ -27,7 +27,6 @@ import (
 // @description	API For PDPO
 // @termsOfService	http://swagger.io/terms/
 func main() {
-	
 
 	// read the config yaml
 	cfg, err := config.LoadFile("config.yaml")
@@ -88,6 +87,7 @@ func main() {
 func runMigration(dsn string) error {
 	db_, err := sqlDb.Open("postgres", dsn)
 	if err != nil {
+		fmt.Println(err)
 		return errors.New("error occurred while connecting to the database " + err.Error())
 	}
 	defer func(db *sqlDb.DB) {
