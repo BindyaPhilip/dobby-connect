@@ -65,3 +65,12 @@ type QueryResponse struct {
 	Sections      []Section     `json:"sections"`
 	CreatedAt     string        `json:"createdAt"`
 }
+
+
+type QueryConversationMessage struct {
+	ID uuid.UUID `json:"id"`
+	Source string `json:"source"`
+	Comment string `json:"comment"`
+	Sections []Section `json:"sections"`
+	CreatedAt string `json:"createdAt"`
+}

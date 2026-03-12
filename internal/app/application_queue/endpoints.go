@@ -19,6 +19,7 @@ func InitializeRoutes(router *mux.Router, svc ApplicationQueueServiceImpl, _tran
 	_transport.GetWithQuery(group, "/queries/latest", authorize(httpEncoders.EndpointHandler(svc.GetLatestQueryResponse)))
 	_transport.GetWithQuery(group, "/pending-actions", authorize(httpEncoders.EndpointHandler(svc.GetPendingTasks)))
 	_transport.GetWithQuery(group, "/tasks", authorize(httpEncoders.EndpointHandler(svc.GetTasks)))
+	_transport.GetWithQuery(group, "/queries/chat", authorize(httpEncoders.EndpointHandler(svc.GetQueryConversation)))
 	_transport.Post(group, "/assign", authorize(httpEncoders.EndpointHandler(svc.ManualAssignApplication)))
 	_transport.Post(group, "/reassign", authorize(httpEncoders.EndpointHandler(svc.ReAssignApplication)))
 	_transport.Post(group, "/approve", authorize(httpEncoders.EndpointHandler(svc.ApproveTask)))
