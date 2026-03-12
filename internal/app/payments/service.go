@@ -177,23 +177,14 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 			})
 			continue
 		}
-		amount, parseErr := strconv.ParseFloat(details.Amount, 64)
-		if parseErr != nil {
-			s.logger.Error("Failed to parse PRN amount",
-				zap.String("prn", prn),
-				zap.String("raw_amount", details.Amount),
-				zap.String("amount_bytes", fmt.Sprintf("%v", []byte(details.Amount))),
-				zap.Error(parseErr),
-			)
-			failed = append(failed, GeneratePrnResponse{Prn: prn, Message: "Invalid PRN amount"})
+		amount, err := strconv.ParseFloat(details.Amount, 64)
+		if err != nil {
+			failed = append(failed, GeneratePrnResponse{
+				Prn:     prn,
+				Message: "Invalid PRN amount",
+			})
 			continue
 		}
-		s.logger.Info("PRN amount parsed successfully",
-			zap.String("prn", prn),
-			zap.Float64("amount", amount),
-			zap.Float64("prnTotal", prnTotal),
-			zap.Float64("billTotal", utils.NumericToFloat64(bill.GrandTotal)),
-		)
 		prnTotal += amount
 		_, err = qtx.CreatePayment(ctx, db.CreatePaymentParams{
 			ApplicationID: bill.ApplicationID,
@@ -217,7 +208,13 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 		})
 	}
 	if prnTotal < utils.NumericToFloat64(bill.GrandTotal) {
-		return AlreadyPaidPaymentResponse{}, pkgErrors.ValidationError[any](errors.New("Amount on already paid prns is less than the bill total"), request)
+		return AlreadyPaidPaymentResponse{}, pkgErrors.ValidationError[any](
+			fmt.Errorf("prnTotal=%.0f billTotal=%.0f failed=%+v", 
+				prnTotal, 
+				utils.NumericToFloat64(bill.GrandTotal), 
+				failed,
+			), request,
+		)
 	}
 	err = s.HandleSuccessfulPayment(ctx, qtx, app)
 	if err != nil {
@@ -549,7 +546,7 @@ func (s *serviceImpl) HandleSuccessfulPayment(ctx context.Context, qtx *db.Queri
 	}
 
 	notificationPayload := external.NotificationPayload{
-		Template:  external.TemplateApplicationSubmitted,
+		Template:  external.TemplateComplianceQueried,
 		MessageID: nil,
 		Recipients: []external.Recipient{{
 			Email: userAccount.Email,
