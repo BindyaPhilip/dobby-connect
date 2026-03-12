@@ -1402,7 +1402,7 @@ func (s service) SubmitCompliance(ctx context.Context, request SubmitComplianceR
 	}
 
 	notificationPayload := external.NotificationPayload{
-		Template:  external.TemplateComplianceQueried,
+		Template:  external.TemplateApplicationSubmitted,
 		MessageID: nil,
 		Recipients: []external.Recipient{{
 			Email: user.Email,

@@ -97,7 +97,7 @@ func (s service) SubmitDppReport(ctx context.Context, request ReportRequest) (st
 	}
 
 	notificationPayload := external.NotificationPayload{
-		Template:  external.TemplateComplianceQueried,
+		Template:  external.TemplateApplicationSubmitted,
 		MessageID: nil,
 		Recipients: []external.Recipient{{
 			Email: user.Email,

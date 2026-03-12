@@ -502,7 +502,7 @@ func (s service) SubmitRemedialActionPlan(ctx context.Context, request SubmitRem
 	}
 
 	notificationPayload := external.NotificationPayload{
-		Template:  external.TemplateComplianceQueried,
+		Template:  external.TemplateApplicationSubmitted,
 		MessageID: nil,
 		Recipients: []external.Recipient{{
 			Email: user.Email,

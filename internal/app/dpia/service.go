@@ -855,7 +855,7 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 	}
 
 	notificationPayload := external.NotificationPayload{
-		Template:  external.TemplateComplianceQueried,
+		Template:  external.TemplateApplicationSubmitted,
 		MessageID: nil,
 		Recipients: []external.Recipient{{
 			Email: user.Email,
