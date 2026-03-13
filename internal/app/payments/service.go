@@ -138,7 +138,7 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 	if err != nil {
 		return AlreadyPaidPaymentResponse{}, pkgErrors.SQLError[any](errors.New("Failed to find application"), request)
 	}
-	if bill.ApplicationStatus != utils.ApplicationStatusDraft {
+	if bill.ApplicationStatus != utils.ApplicationStatusDraft && bill.ApplicationStatus != utils.ApplicationStatusPaymentFailed {
 		return AlreadyPaidPaymentResponse{}, pkgErrors.ValidationError[any](errors.New("Application is already paid"), request)
 	}
 	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
@@ -217,7 +217,11 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 	}
 	if prnTotal < utils.NumericToFloat64(bill.GrandTotal) {
 		shortfall := utils.NumericToFloat64(bill.GrandTotal) - prnTotal
-		return AlreadyPaidPaymentResponse{}, pkgErrors.ValidationError[any](
+		return AlreadyPaidPaymentResponse{
+			Successful:    successful,
+			Failed:        failed,  
+			TransactionId: transactionId,
+		}, pkgErrors.ValidationError[any](
 			fmt.Errorf("the total amount paid (UGX %.0f) is less than the bill amount (UGX %.0f). You are short by UGX %.0f. Please provide additional PRNs to cover the remaining balance",
 				prnTotal,
 				utils.NumericToFloat64(bill.GrandTotal),
