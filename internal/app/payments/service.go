@@ -215,21 +215,30 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 			Message: "Prn successful",
 		})
 	}
+	if len(successful) == 0 && len(failed) > 0 {
+		failureReasons := make([]string, len(failed))
+		for i, f := range failed {
+			failureReasons[i] = f.Message
+		}
+		return AlreadyPaidPaymentResponse{
+			Successful: successful,
+			Failed:     failed,
+		}, pkgErrors.ValidationError[any](
+			fmt.Errorf("all PRNs failed validation: %s", strings.Join(failureReasons, "; ")),
+			request,
+		)
+	}
+
 	if prnTotal < utils.NumericToFloat64(bill.GrandTotal) {
 		shortfall := utils.NumericToFloat64(bill.GrandTotal) - prnTotal
 		return AlreadyPaidPaymentResponse{
-			Successful:    successful,
-			Failed:        failed,
-			TransactionId: transactionId,
+			Successful: successful,
+			Failed:     failed,
 		}, pkgErrors.ValidationError[any](
-			fmt.Errorf("the total amount paid (UGX %.0f) is less than the bill amount (UGX %.0f). You are short by UGX %.0f. Failed PRNs: %+v. Bill TaxHead: %s",
+			fmt.Errorf("the total amount paid (UGX %.0f) is less than the bill amount (UGX %.0f). You are short by UGX %.0f. Please provide additional PRNs to cover the remaining balance",
 				prnTotal,
 				utils.NumericToFloat64(bill.GrandTotal),
 				shortfall,
-				failed,
-				bill.TaxHeadCode,
-				
-
 			), request,
 		)
 	}
