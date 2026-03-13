@@ -146,6 +146,12 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 	successful := make([]GeneratePrnResponse, 0)
 	failed := make([]GeneratePrnResponse, 0)
 	prnTotal := float64(0)
+
+	applicationTaxHeadInfo, err := qtx.GetApplicationTaxHeadByApplicationType(ctx, app.Type)
+	if err != nil {
+		return AlreadyPaidPaymentResponse{}, pkgErrors.SQLError[any](errors.New("Failed to find application"), request)
+	}
+
 	for _, prn := range request.Prns {
 		exists, err := qtx.ExistsPaymentByPrn(ctx, prn)
 		if err != nil {
@@ -167,6 +173,14 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 			failed = append(failed, GeneratePrnResponse{
 				Prn:     prn,
 				Message: "Failed to validate PRN from URA",
+			})
+			continue
+		}
+
+		if details.TaxHeadCode != applicationTaxHeadInfo.TaxHeadCode {
+			failed = append(failed, GeneratePrnResponse{
+				Prn:     prn,
+				Message: "Prn tax head code does not match application tax head code",
 			})
 			continue
 		}
@@ -208,11 +222,12 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 		})
 	}
 	if prnTotal < utils.NumericToFloat64(bill.GrandTotal) {
+		shortfall := utils.NumericToFloat64(bill.GrandTotal) - prnTotal
 		return AlreadyPaidPaymentResponse{}, pkgErrors.ValidationError[any](
-			fmt.Errorf("prnTotal=%.0f billTotal=%.0f failed=%+v", 
-				prnTotal, 
-				utils.NumericToFloat64(bill.GrandTotal), 
-				failed,
+			fmt.Errorf("the total amount paid (UGX %.0f) is less than the bill amount (UGX %.0f). You are short by UGX %.0f. Please provide additional PRNs to cover the remaining balance",
+				prnTotal,
+				utils.NumericToFloat64(bill.GrandTotal),
+				shortfall,
 			), request,
 		)
 	}
