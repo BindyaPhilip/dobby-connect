@@ -216,15 +216,11 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 		})
 	}
 	if len(successful) == 0 && len(failed) > 0 {
-		failureReasons := make([]string, len(failed))
-		for i, f := range failed {
-			failureReasons[i] = f.Message
-		}
 		return AlreadyPaidPaymentResponse{
 			Successful: successful,
 			Failed:     failed,
 		}, pkgErrors.ValidationError[any](
-			fmt.Errorf("all PRNs failed validation: %s", strings.Join(failureReasons, "; ")),
+			fmt.Errorf("all PRNs failed validation, see failed list for details"),
 			request,
 		)
 	}
