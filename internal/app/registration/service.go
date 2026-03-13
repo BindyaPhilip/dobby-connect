@@ -3071,7 +3071,6 @@ func (s service) Submit(ctx context.Context, request SubmitRequest) (string, pkg
 		return "", pkgError.ValidationError[any](fmt.Errorf("failed updating app status: %w", err), request)
 	}
 
-	// batch
 	batch := qtx.CreatePendingActionsBatch(ctx, []db.CreatePendingActionsBatchParams{
 		{ApplicationID: reg.ApplicationID, UserType: "TECHNICAL", ApprovalLevel: 1},
 		{ApplicationID: reg.ApplicationID, UserType: "LEGAL", ApprovalLevel: 1},

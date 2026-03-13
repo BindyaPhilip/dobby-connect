@@ -559,7 +559,7 @@ func (s *serviceImpl) HandleSuccessfulPayment(ctx context.Context, qtx *db.Queri
 	}
 
 	notificationPayload := external.NotificationPayload{
-		Template:  external.TemplateComplianceQueried,
+		Template:  external.TemplateApplicationSubmitted,
 		MessageID: nil,
 		Recipients: []external.Recipient{{
 			Email: userAccount.Email,
@@ -569,7 +569,6 @@ func (s *serviceImpl) HandleSuccessfulPayment(ctx context.Context, qtx *db.Queri
 		Data: map[string]any{
 			"name":           userAccount.Name.String,
 			"trackingNumber": app.TrackingNumber,
-			"trackingNo":     app.TrackingNumber,
 		},
 	}
 
