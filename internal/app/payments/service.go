@@ -219,13 +219,17 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 		shortfall := utils.NumericToFloat64(bill.GrandTotal) - prnTotal
 		return AlreadyPaidPaymentResponse{
 			Successful:    successful,
-			Failed:        failed,  
+			Failed:        failed,
 			TransactionId: transactionId,
 		}, pkgErrors.ValidationError[any](
-			fmt.Errorf("the total amount paid (UGX %.0f) is less than the bill amount (UGX %.0f). You are short by UGX %.0f. Please provide additional PRNs to cover the remaining balance",
+			fmt.Errorf("the total amount paid (UGX %.0f) is less than the bill amount (UGX %.0f). You are short by UGX %.0f. Failed PRNs: %+v. Bill TaxHead: %s",
 				prnTotal,
 				utils.NumericToFloat64(bill.GrandTotal),
 				shortfall,
+				failed,
+				bill.TaxHeadCode,
+				
+
 			), request,
 		)
 	}
