@@ -39,3 +39,6 @@ RETURNING *;
 
 -- name: UpdateBillTotals :one
 UPDATE bills set grand_total = $2 WHERE id= $1 RETURNING *;
+
+-- name: DeleteBillItemsByBillID :exec
+DELETE FROM bill_items WHERE bill_id = $1;
