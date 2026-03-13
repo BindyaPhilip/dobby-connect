@@ -146,12 +146,6 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 	successful := make([]GeneratePrnResponse, 0)
 	failed := make([]GeneratePrnResponse, 0)
 	prnTotal := float64(0)
-
-	applicationTaxHeadInfo, err := qtx.GetApplicationTaxHeadByApplicationType(ctx, app.Type)
-	if err != nil {
-		return AlreadyPaidPaymentResponse{}, pkgErrors.SQLError[any](errors.New("Failed to find application"), request)
-	}
-
 	for _, prn := range request.Prns {
 		exists, err := qtx.ExistsPaymentByPrn(ctx, prn)
 		if err != nil {
@@ -177,10 +171,10 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 			continue
 		}
 
-		if details.TaxHeadCode != applicationTaxHeadInfo.TaxHeadCode {
+		if details.TaxHeadCode != bill.TaxHeadCode {
 			failed = append(failed, GeneratePrnResponse{
 				Prn:     prn,
-				Message: "Prn tax head code does not match application tax head code",
+				Message: "PRN " + prn + ": tax head code does not match application tax head code",
 			})
 			continue
 		}
