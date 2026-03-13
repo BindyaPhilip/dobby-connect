@@ -89,6 +89,15 @@ func (q *Queries) CreateBillItem(ctx context.Context, arg CreateBillItemParams) 
 	return i, err
 }
 
+const deleteBillItemsByBillID = `-- name: DeleteBillItemsByBillID :exec
+DELETE FROM bill_items WHERE bill_id = $1
+`
+
+func (q *Queries) DeleteBillItemsByBillID(ctx context.Context, billID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteBillItemsByBillID, billID)
+	return err
+}
+
 const getBillByTrackingNumber = `-- name: GetBillByTrackingNumber :one
 SELECT b.id, b.application_id, b.currency, b.rate, b.tax_head_id, b.grand_total, b.created_at, b.updated_at,
        a.status as application_status,

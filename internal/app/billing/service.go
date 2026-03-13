@@ -3,11 +3,12 @@ package billing
 import (
 	"context"
 	"fmt"
+	"time"
+
 	"github.com/govnet-pdpo/pdpo-core-api/auth"
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/utils"
 	"github.com/jackc/pgx/v4"
 	"github.com/pkg/errors"
-	"time"
 
 	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpRequests"
 
@@ -47,6 +48,12 @@ func (s service) GenerateBill(ctx context.Context, request httpRequests.PagedReq
 		return BillResponse{}, pkgError.ValidationError[any](err, request)
 	}
 	if err == nil {
+		if handled, response, managedErr := s.ensureBillIsCurrent(ctx, request, existingBill); managedErr != nil {
+			return BillResponse{}, managedErr
+		} else if handled {
+			return response, nil
+		}
+		// fall through to the existing cached response builder if nothing changed
 		dbItems, err := s.db.GetBillItemsByBillID(ctx, existingBill.ID)
 		if err != nil {
 			return BillResponse{}, pkgError.SQLError[any](err, request)
@@ -263,6 +270,11 @@ func (s service) GeneratePublicBill(ctx context.Context, request httpRequests.Pa
 		return BillResponse{}, pkgError.ValidationError[any](err, request)
 	}
 	if err == nil {
+		if handled, response, managedErr := s.ensureBillIsCurrent(ctx, request, existingBill); managedErr != nil {
+			return BillResponse{}, managedErr
+		} else if handled {
+			return response, nil
+		}
 		dbItems, err := s.db.GetBillItemsByBillID(ctx, existingBill.ID)
 		if err != nil {
 			return BillResponse{}, pkgError.SQLError[any](err, request)
@@ -440,4 +452,184 @@ func (s service) GeneratePublicBill(ctx context.Context, request httpRequests.Pa
 		CreatedAt:     updatedBill.CreatedAt.Format(time.DateTime),
 		UpdatedAt:     updatedBill.UpdatedAt.Format(time.DateTime),
 	}, nil
+}
+
+func (s service) ensureBillIsCurrent(ctx context.Context, request httpRequests.PagedRequest, existingBill db.GetBillByTrackingNumberRow) (bool, BillResponse, pkgError.Error) {
+	if existingBill.ApplicationStatus != utils.ApplicationStatusDraft &&
+		existingBill.ApplicationStatus != utils.ApplicationStatusQueried &&
+		existingBill.ApplicationStatus != utils.ApplicationStatusPaymentFailed {
+		return false, BillResponse{}, nil
+	}
+
+	app, err := s.db.GetApplicationByTrackingNumber(ctx, request.TrackingNumber)
+	if err != nil {
+		return false, BillResponse{}, pkgError.ValidationError[any](err, request)
+	}
+
+	if app.Type != db.ApplicationTypeDOCUMENTCERTIFICATION {
+		return false, BillResponse{}, nil
+	}
+
+	quantity, quantityErr := s.expectedDocumentCertificationQuantity(ctx, request.TrackingNumber)
+	if quantityErr != nil {
+		return false, BillResponse{}, quantityErr
+	}
+
+	items, err := s.db.GetBillItemsByBillID(ctx, existingBill.ID)
+	if err != nil {
+		return false, BillResponse{}, pkgError.SQLError[any](err, request)
+	}
+
+	if !needsRefresh(quantity, items) {
+		return true, buildBillResponseFromExisting(existingBill, items), nil
+	}
+
+	tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+	if err != nil {
+		return false, BillResponse{}, pkgError.SQLError[any](fmt.Errorf("unable to start transaction: %w", err), request)
+	}
+	defer func() {
+		if tx != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	qtx := s.db.WithTx(tx)
+
+	serviceCosts, err := qtx.GetServiceCostsByApplicationType(ctx, db.GetServiceCostsByApplicationTypeParams{
+		ApplicationType: app.Type,
+		HasSurcharge:    false,
+	})
+	if err != nil {
+		return false, BillResponse{}, pkgError.SQLError[any](err, request)
+	}
+
+	if len(serviceCosts) == 0 {
+		return false, BillResponse{}, pkgError.ValidationError[any](
+			fmt.Errorf("no service costs defined for application type %v", app.Type),
+			request,
+		)
+	}
+
+	if err := qtx.DeleteBillItemsByBillID(ctx, existingBill.ID); err != nil {
+		return false, BillResponse{}, pkgError.SQLError[any](err, request)
+	}
+
+	rebuiltItems := make([]BillItemResponse, len(serviceCosts))
+	var grandTotal float64
+	for i, sc := range serviceCosts {
+		item, err := qtx.CreateBillItem(ctx, db.CreateBillItemParams{
+			BillID:   existingBill.ID,
+			Name:     sc.Name,
+			Code:     sc.Code,
+			Quantity: quantity,
+			UnitCost: sc.Amount,
+		})
+		if err != nil {
+			return false, BillResponse{}, pkgError.SQLError[any](err, request)
+		}
+
+		rebuiltItems[i] = BillItemResponse{
+			ID:        item.ID,
+			BillID:    item.BillID,
+			Name:      item.Name,
+			Code:      item.Code,
+			Quantity:  item.Quantity,
+			UnitCost:  utils.NumericToFloat64(item.UnitCost),
+			Total:     utils.NumericToFloat64(item.Total),
+			CreatedAt: item.CreatedAt.Format(time.DateTime),
+			UpdatedAt: item.UpdatedAt.Format(time.DateTime),
+		}
+
+		grandTotal += float64(quantity) * utils.NumericToFloat64(sc.Amount)
+	}
+
+	updatedBill, err := qtx.UpdateBillTotals(ctx, db.UpdateBillTotalsParams{
+		ID:         existingBill.ID,
+		GrandTotal: utils.FloatToNumeric(grandTotal),
+	})
+	if err != nil {
+		return false, BillResponse{}, pkgError.SQLError[any](err, request)
+	}
+
+	if commitErr := tx.Commit(ctx); commitErr != nil {
+		return false, BillResponse{}, pkgError.SQLError[any](
+			fmt.Errorf("failed to commit refreshed bill: %w", commitErr), request,
+		)
+	}
+	tx = nil
+
+	return true, BillResponse{
+		ID:            updatedBill.ID,
+		ApplicationID: updatedBill.ApplicationID,
+		TaxHeadID:     existingBill.TaxHeadID,
+		TaxHeadName:   existingBill.TaxHeadName,
+		TaxHeadCode:   existingBill.TaxHeadCode,
+		GrandTotal:    utils.NumericToFloat64(updatedBill.GrandTotal),
+		Currency:      updatedBill.Currency,
+		Items:         rebuiltItems,
+		CreatedAt:     updatedBill.CreatedAt.Format(time.DateTime),
+		UpdatedAt:     updatedBill.UpdatedAt.Format(time.DateTime),
+	}, nil
+}
+
+func needsRefresh(quantity int64, items []db.BillItem) bool {
+	if len(items) == 0 {
+		return true
+	}
+	return items[0].Quantity != quantity
+}
+
+func (s service) expectedDocumentCertificationQuantity(ctx context.Context, trackingNumber string) (int64, pkgError.Error) {
+	item, err := s.db.GetCertificationByTrackingNumber(ctx, trackingNumber)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, pkgError.ValidationError[any](errors.New(fmt.Sprintf("Invalid tracking number: %s", trackingNumber)), nil)
+		}
+		return 0, pkgError.SQLError[any](err, nil)
+	}
+
+	if item.CertificationType != db.CertificationTypeEXTRACTFROMREGISTRY {
+		return 1, nil
+	}
+
+	if len(item.Sections.Bytes) == 0 {
+		return 0, nil
+	}
+
+	sections, err := utils.JSONBToStringSlice(utils.ByteArrayToJsonB(item.Sections.Bytes))
+	if err != nil {
+		return 0, pkgError.SQLError[any](err, nil)
+	}
+	return int64(len(sections)), nil
+}
+
+func buildBillResponseFromExisting(existingBill db.GetBillByTrackingNumberRow, items []db.BillItem) BillResponse {
+	itemResponses := make([]BillItemResponse, len(items))
+	for i, item := range items {
+		itemResponses[i] = BillItemResponse{
+			ID:        item.ID,
+			BillID:    item.BillID,
+			Name:      item.Name,
+			Code:      item.Code,
+			Quantity:  item.Quantity,
+			UnitCost:  utils.NumericToFloat64(item.UnitCost),
+			Total:     utils.NumericToFloat64(item.Total),
+			CreatedAt: item.CreatedAt.Format(time.DateTime),
+			UpdatedAt: item.UpdatedAt.Format(time.DateTime),
+		}
+	}
+
+	return BillResponse{
+		ID:            existingBill.ID,
+		ApplicationID: existingBill.ApplicationID,
+		TaxHeadID:     existingBill.TaxHeadID,
+		TaxHeadName:   existingBill.TaxHeadName,
+		TaxHeadCode:   existingBill.TaxHeadCode,
+		GrandTotal:    utils.NumericToFloat64(existingBill.GrandTotal),
+		Currency:      existingBill.Currency,
+		Items:         itemResponses,
+		CreatedAt:     existingBill.CreatedAt.Format(time.DateTime),
+		UpdatedAt:     existingBill.UpdatedAt.Format(time.DateTime),
+	}
 }
