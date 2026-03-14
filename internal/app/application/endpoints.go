@@ -10,6 +10,6 @@ import (
 
 func InitializeRoutes(router *mux.Router, svc ApplicationServiceImpl, _transport httpEncoders.Transporter, authorize middleware.WithAuthorization) http.Handler {
 	group := router.PathPrefix("/applications").Subrouter()
-
+	
 	return group
 }

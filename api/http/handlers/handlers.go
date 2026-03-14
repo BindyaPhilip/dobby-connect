@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"fmt"
+	"time"
 	"github.com/gorilla/mux"
 	"github.com/govnet-pdpo/pdpo-core-api/api/http/middleware"
 	"github.com/govnet-pdpo/pdpo-core-api/config"
@@ -107,7 +108,7 @@ func NewHandler(ctx context.Context, db *sql.SqlDB, logger *zap.Logger, config *
 		InvestigationService:      investigations.NewInvestigationServiceImpl(db, config),
 		MediaService:              media.NewMediaServiceImpl(db, config),
 	}
-	handler._initRoutines(db, logger, config, handler.PaymentsService)
+	handler._initRoutines(ctx, db, logger, config, handler.PaymentsService)
 	handler._initRoutes(router, _transport, authorize)
 }
 
@@ -140,7 +141,12 @@ func (h *Handler) _initRoutes(router *mux.Router, _transport httpEncoders.Transp
 	billing.InitializeRoutes(router, h.BillingService, _transport, authorize)
 }
 
-func (h *Handler) _initRoutines(db *sql.SqlDB, logger *zap.Logger, config *config.Config, paymentService payments.PaymentServiceImpl) {
+func (h *Handler) _initRoutines(ctx context.Context, db *sql.SqlDB, logger *zap.Logger, config *config.Config, paymentService payments.PaymentServiceImpl) {
 	paymentsRoutine := payments.NewPaymentRoutine(db, config, logger, paymentService)
 	go paymentsRoutine.StartRoutines()
+
+	interval := time.Duration(12) * time.Hour 
+	batchSize := 100
+	go paymentService.StartBankPaymentCron(ctx, batchSize, interval)
+
 }

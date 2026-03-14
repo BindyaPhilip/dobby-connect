@@ -331,6 +331,62 @@ func (q *Queries) ListPayments(ctx context.Context, arg ListPaymentsParams) ([]L
 	return items, nil
 }
 
+const listPendingBankPayments = `-- name: ListPendingBankPayments :many
+SELECT id, application_id, prn, msisdn, amount, transaction_id, payment_method, status, created_at
+FROM payments
+WHERE payment_method = 'BANK'
+  AND status = 'PENDING'
+ORDER BY created_at ASC
+LIMIT $1 OFFSET $2
+`
+
+type ListPendingBankPaymentsParams struct {
+	Limit  int32 `json:"limit"`
+	Offset int32 `json:"offset"`
+}
+
+type ListPendingBankPaymentsRow struct {
+	ID            uuid.UUID      `json:"id"`
+	ApplicationID uuid.UUID      `json:"applicationId"`
+	Prn           string         `json:"prn"`
+	Msisdn        string         `json:"msisdn"`
+	Amount        pgtype.Numeric `json:"amount"`
+	TransactionID string         `json:"transactionId"`
+	PaymentMethod string         `json:"paymentMethod"`
+	Status        string         `json:"status"`
+	CreatedAt     time.Time      `json:"createdAt"`
+}
+
+func (q *Queries) ListPendingBankPayments(ctx context.Context, arg ListPendingBankPaymentsParams) ([]ListPendingBankPaymentsRow, error) {
+	rows, err := q.db.Query(ctx, listPendingBankPayments, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPendingBankPaymentsRow
+	for rows.Next() {
+		var i ListPendingBankPaymentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ApplicationID,
+			&i.Prn,
+			&i.Msisdn,
+			&i.Amount,
+			&i.TransactionID,
+			&i.PaymentMethod,
+			&i.Status,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updatePaymentMnoTransaction = `-- name: UpdatePaymentMnoTransaction :one
 UPDATE payments SET mno_transaction_id = $1 WHERE id = $2
 RETURNING id, application_id, msisdn, prn, amount, payment_method, reason, transaction_id, mno_transaction_id, status, created_at, updated_at
@@ -421,4 +477,25 @@ func (q *Queries) UpdatePaymentStatusAndMnoTx(ctx context.Context, arg UpdatePay
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const updatePendingStatusIfPending = `-- name: UpdatePendingStatusIfPending :one
+UPDATE payments 
+SET status = $1, reason = $2, updated_at = NOW()
+WHERE id = $3
+  AND status = 'PENDING'
+RETURNING id
+`
+
+type UpdatePendingStatusIfPendingParams struct {
+	Status string         `json:"status"`
+	Reason sql.NullString `json:"reason"`
+	ID     uuid.UUID      `json:"id"`
+}
+
+func (q *Queries) UpdatePendingStatusIfPending(ctx context.Context, arg UpdatePendingStatusIfPendingParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, updatePendingStatusIfPending, arg.Status, arg.Reason, arg.ID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
