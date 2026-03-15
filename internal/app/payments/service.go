@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
+	stdsql "database/sql"
 	"github.com/jackc/pgtype"
 
 	"github.com/google/uuid"
@@ -33,6 +33,7 @@ type PaymentServiceImpl interface {
 	GetPaymentByApplicationId(ctx context.Context, request httpRequests.PagedRequest) (interface{}, pkgErrors.Error)
 	HandleSuccessfulPayment(ctx context.Context, qtx *db.Queries, app db.Application) error
 	HandleFailedPayment(ctx context.Context, qtx *db.Queries, app db.Application) error
+	StartBankPaymentCron(ctx context.Context, batchSize int, interval time.Duration)
 }
 
 type serviceImpl struct {
@@ -274,7 +275,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 	if err != nil {
 		return PaymentResponse{}, pkgErrors.SQLError[any](errors.New("Failed to obtain bill for tracking number, first generate one"), request)
 	}
-	if bill.ApplicationStatus != utils.ApplicationStatusDraft {
+	if bill.ApplicationStatus != utils.ApplicationStatusDraft && bill.ApplicationStatus != utils.ApplicationStatusPaymentFailed {
 		return PaymentResponse{}, pkgErrors.ValidationError[any](errors.New("Application payment is already finalized"), request)
 	}
 	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
@@ -298,6 +299,15 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 
 	if err != nil {
 		return PaymentResponse{}, pkgErrors.SQLError[PaymentRequest](err, request)
+	}
+
+	if request.PaymentMethod == "BANK" {
+		if _, err := qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+			Status: utils.ApplicationStatusPaymentPending,
+			ID:     bill.ApplicationID,
+		}); err != nil {
+			return PaymentResponse{}, pkgErrors.SQLError[PaymentRequest](err, request)
+		}
 	}
 
 	if request.PaymentMethod == "CARD" || request.PaymentMethod == "MOBILE_MONEY" {
@@ -636,3 +646,113 @@ func (s *serviceImpl) createPendingActions(ctx context.Context, qtx *db.Queries,
 
 	return nil
 }
+
+
+func (s *serviceImpl) handlePendingBankPayment(ctx context.Context, payment db.Payment) error {
+    tx, err := s.db.DB.BeginTx(ctx, utils.TxOptions())
+    if err != nil {
+        return err
+    }
+    defer func() {
+        if err != nil {
+            _ = tx.Rollback(ctx)
+            return
+        }
+        err = tx.Commit(ctx)
+    }()
+
+    qtx := s.db.WithTx(tx)
+    app, err := qtx.FindApplicationByID(ctx, payment.ApplicationID)
+    if err != nil {
+        return err
+    }
+
+    prnDetails, err := s.checkPRN(ctx, payment.Prn)
+    if err != nil {
+        return err
+    }
+
+    var (
+        newStatus string
+        reason    stdsql.NullString
+    )
+	switch prnDetails.Status {
+	case "T":
+		newStatus = "SUCCESS"
+	case "F", "X":
+		newStatus = "FAILED"
+		reason = utils.StringToNullString("PRN status " + prnDetails.Status)
+	default:
+		// still pending; leave status untouched and just return so it’s retried later
+		return nil
+	}
+
+
+    if _, err := qtx.UpdatePendingStatusIfPending(ctx, db.UpdatePendingStatusIfPendingParams{
+        Status: newStatus,
+        Reason: reason,
+        ID:     payment.ID,
+    }); err != nil {
+        return err
+    }
+
+    if newStatus == "SUCCESS" {
+        return s.HandleSuccessfulPayment(ctx, qtx, app)
+    }
+    return s.HandleFailedPayment(ctx, qtx, app)
+}
+
+
+func (s *serviceImpl) processPendingBankPayments(ctx context.Context, batchSize int) error {
+    offset := int32(0)
+    for {
+        rows, err := s.db.ListPendingBankPayments(ctx, db.ListPendingBankPaymentsParams{
+            Limit:  int32(batchSize),
+            Offset: offset,
+        })
+        if err != nil {
+            return fmt.Errorf("listing pending bank payments: %w", err)
+        }
+        if len(rows) == 0 {
+            return nil
+        }
+
+        for _, row := range rows {
+            payment := db.Payment{
+                ID:            row.ID,
+                ApplicationID: row.ApplicationID,
+                Msisdn:        row.Msisdn,
+                Prn:           row.Prn,
+                Amount:        row.Amount,
+                TransactionID: row.TransactionID,
+                PaymentMethod: row.PaymentMethod,
+                Status:        row.Status,
+                CreatedAt:     row.CreatedAt,
+            }
+            if err := s.handlePendingBankPayment(ctx, payment); err != nil {
+                s.logger.Error("pending bank payment failed", zap.Error(err), zap.String("payment_id", payment.ID.String()))
+            }
+        }
+
+        offset += int32(len(rows))
+    }
+}
+
+func (s *serviceImpl) StartBankPaymentCron(ctx context.Context, batchSize int, interval time.Duration) {
+    ticker := time.NewTicker(interval)
+    defer ticker.Stop()
+
+    for {
+        select {
+        case <-ctx.Done():
+            return
+        case <-ticker.C:
+            if err := s.processPendingBankPayments(ctx, batchSize); err != nil {
+                s.logger.Error("bank payment cron failed", zap.Error(err))
+            }
+        }
+    }
+}
+
+
+

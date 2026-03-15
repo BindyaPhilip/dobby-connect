@@ -39,6 +39,7 @@ const (
 	ApplicationStatusEscalatedToDpp     string = "ESCALATED_TO_DPP"
 	ApplicationStatusEscalatedToCID     string = "ESCALATED_TO_CID"
 	ApplicationStatusQueried            string = "QUERIED"
+	ApplicationStatusPaymentPending     string = "PAYMENT_PENDING"
 	ApplicationStatusPaymentFailed      string = "PAYMENT_FAILED"
 )
 

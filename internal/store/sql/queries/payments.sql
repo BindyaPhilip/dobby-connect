@@ -70,3 +70,18 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          ))
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR p.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR p.created_at <= @end_date::timestamp);
+
+-- name: ListPendingBankPayments :many
+SELECT id, application_id, prn, msisdn, amount, transaction_id, payment_method, status, created_at
+FROM payments
+WHERE payment_method = 'BANK'
+  AND status = 'PENDING'
+ORDER BY created_at ASC
+LIMIT $1 OFFSET $2;
+
+-- name: UpdatePendingStatusIfPending :one
+UPDATE payments 
+SET status = $1, reason = $2, updated_at = NOW()
+WHERE id = $3
+  AND status = 'PENDING'
+RETURNING id;
