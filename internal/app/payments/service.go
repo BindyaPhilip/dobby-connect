@@ -43,6 +43,15 @@ type serviceImpl struct {
 	logger     *zap.Logger
 }
 
+type alreadyPaidPrnFailureDetails struct {
+	Request        AlreadyPaidPrnRequest `json:"request"`
+	Successful     []GeneratePrnResponse `json:"successful"`
+	Failed         []GeneratePrnResponse `json:"failed"`
+	TransactionId  string                `json:"transactionId"`
+	RequiredAmount float64               `json:"requiredAmount"`
+	ProvidedAmount float64               `json:"providedAmount"`
+}
+
 func NewPaymentServiceImpl(db *sql.SqlDB, config *config.Config, uraService external.URA, logger *zap.Logger) PaymentServiceImpl {
 	return &serviceImpl{
 		db:         db,
@@ -142,6 +151,7 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 	if bill.ApplicationStatus != utils.ApplicationStatusDraft && bill.ApplicationStatus != utils.ApplicationStatusPaymentFailed {
 		return AlreadyPaidPaymentResponse{}, pkgErrors.ValidationError[any](errors.New("Application is already paid"), request)
 	}
+	billTotal := utils.NumericToFloat64(bill.GrandTotal)
 	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
 
 	successful := make([]GeneratePrnResponse, 0)
@@ -217,26 +227,42 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 		})
 	}
 	if len(successful) == 0 && len(failed) > 0 {
+		failurePayload := alreadyPaidPrnFailureDetails{
+			Request:        request,
+			Successful:     successful,
+			Failed:         failed,
+			TransactionId:  transactionId,
+			RequiredAmount: billTotal,
+			ProvidedAmount: prnTotal,
+		}
 		return AlreadyPaidPaymentResponse{
 			Successful: successful,
 			Failed:     failed,
 		}, pkgErrors.ValidationError[any](
 			fmt.Errorf("all PRNs failed validation, see failed list for details"),
-			request,
+			failurePayload,
 		)
 	}
 
-	if prnTotal < utils.NumericToFloat64(bill.GrandTotal) {
-		shortfall := utils.NumericToFloat64(bill.GrandTotal) - prnTotal
+	if prnTotal < billTotal {
+		shortfall := billTotal - prnTotal
+		failurePayload := alreadyPaidPrnFailureDetails{
+			Request:        request,
+			Successful:     successful,
+			Failed:         failed,
+			TransactionId:  transactionId,
+			RequiredAmount: billTotal,
+			ProvidedAmount: prnTotal,
+		}
 		return AlreadyPaidPaymentResponse{
 			Successful: successful,
 			Failed:     failed,
 		}, pkgErrors.ValidationError[any](
 			fmt.Errorf("the total amount paid (UGX %.0f) is less than the bill amount (UGX %.0f). You are short by UGX %.0f. Please provide additional PRNs to cover the remaining balance",
 				prnTotal,
-				utils.NumericToFloat64(bill.GrandTotal),
+				billTotal,
 				shortfall,
-			), request,
+			), failurePayload,
 		)
 	}
 	err = s.HandleSuccessfulPayment(ctx, qtx, app)
