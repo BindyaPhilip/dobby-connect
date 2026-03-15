@@ -275,7 +275,7 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 	if err != nil {
 		return PaymentResponse{}, pkgErrors.SQLError[any](errors.New("Failed to obtain bill for tracking number, first generate one"), request)
 	}
-	if bill.ApplicationStatus != utils.ApplicationStatusDraft {
+	if bill.ApplicationStatus != utils.ApplicationStatusDraft && bill.ApplicationStatus != utils.ApplicationStatusPaymentFailed {
 		return PaymentResponse{}, pkgErrors.ValidationError[any](errors.New("Application payment is already finalized"), request)
 	}
 	transactionId := strings.ToUpper(strings.Replace(uuid.New().String(), "-", "", -1))
@@ -299,6 +299,15 @@ func (s *serviceImpl) MakePayment(ctx context.Context, request PaymentRequest) (
 
 	if err != nil {
 		return PaymentResponse{}, pkgErrors.SQLError[PaymentRequest](err, request)
+	}
+
+	if request.PaymentMethod == "BANK" {
+		if _, err := qtx.UpdateApplicationStatus(ctx, db.UpdateApplicationStatusParams{
+			Status: utils.ApplicationStatusPaymentPending,
+			ID:     bill.ApplicationID,
+		}); err != nil {
+			return PaymentResponse{}, pkgErrors.SQLError[PaymentRequest](err, request)
+		}
 	}
 
 	if request.PaymentMethod == "CARD" || request.PaymentMethod == "MOBILE_MONEY" {
