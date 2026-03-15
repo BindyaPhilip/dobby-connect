@@ -192,10 +192,11 @@ func (s *serviceImpl) AlreadyPaidPrn(ctx context.Context, request AlreadyPaidPrn
 		if details.Status != "T" {
 			failed = append(failed, GeneratePrnResponse{
 				Prn:     prn,
-				Message: "Prn is invalid",
+				Message: "Prn is invalid, make sure it has been paid",
 			})
 			continue
 		}
+
 		amount, err := strconv.ParseFloat(details.Amount, 64)
 		if err != nil {
 			failed = append(failed, GeneratePrnResponse{
