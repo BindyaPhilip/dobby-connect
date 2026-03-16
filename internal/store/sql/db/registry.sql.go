@@ -679,21 +679,7 @@ SELECT v.id,
        v.updated_at,
        v.certificate_status
 FROM registry_listing_view v
-WHERE (
-    $1::text = '' OR
-    v.search_field ILIKE '%' || $1::text || '%'
-    )
-  --AND ($2::text = '' OR v.application_status = $2::text)
-  --AND ($3::timestamp = '0001-01-01 00:00:00' OR v.created_at >= $3::timestamp)
-  --AND ($4::timestamp = '0001-01-01 00:00:00' OR v.created_at <= $4::timestamp)
-ORDER BY v.created_at DESC LIMIT $2::int OFFSET $3::int
 `
-
-type VListRegistryParams struct {
-	Column1 string `json:"column1"`
-	Column2 int32  `json:"column2"`
-	Column3 int32  `json:"column3"`
-}
 
 type VListRegistryRow struct {
 	ID                 uuid.UUID        `json:"id"`
@@ -712,8 +698,8 @@ type VListRegistryRow struct {
 	CertificateStatus  string           `json:"certificateStatus"`
 }
 
-func (q *Queries) VListRegistry(ctx context.Context, arg VListRegistryParams) ([]VListRegistryRow, error) {
-	rows, err := q.db.Query(ctx, vListRegistry, arg.Column1, arg.Column2, arg.Column3)
+func (q *Queries) VListRegistry(ctx context.Context) ([]VListRegistryRow, error) {
+	rows, err := q.db.Query(ctx, vListRegistry)
 	if err != nil {
 		return nil, err
 	}
@@ -748,16 +734,23 @@ func (q *Queries) VListRegistry(ctx context.Context, arg VListRegistryParams) ([
 }
 
 const vListRegistryCount = `-- name: VListRegistryCount :one
+  --AND ($2::text = '' OR v.application_status = $2::text)
+  --AND ($3::timestamp = '0001-01-01 00:00:00' OR v.created_at >= $3::timestamp)
+  --AND ($4::timestamp = '0001-01-01 00:00:00' OR v.created_at <= $4::timestamp)
+
 SELECT COUNT(*) AS total
 FROM registry_listing_view v
-WHERE (
-    $1::text = '' OR
-    v.search_field ILIKE '%' || $1::text || '%'
-    )
 `
 
-func (q *Queries) VListRegistryCount(ctx context.Context, dollar_1 string) (int64, error) {
-	row := q.db.QueryRow(ctx, vListRegistryCount, dollar_1)
+// WHERE (
+//
+//	$1::text = '' OR
+//	v.search_field ILIKE '%' || $1::text || '%'
+//	)
+//
+// ORDER BY v.created_at DESC LIMIT $2::int OFFSET $3::int;
+func (q *Queries) VListRegistryCount(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, vListRegistryCount)
 	var total int64
 	err := row.Scan(&total)
 	return total, err
