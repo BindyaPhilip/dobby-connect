@@ -134,7 +134,7 @@ func (s service) GetTasks(ctx context.Context, request httpRequests.PagedRequest
 	if endDate_ != "" {
 		endDate = utils.StringToTime(endDate_)
 	}
-
+	hasUserType := request.UserType != ""
 	count, err := s.db.CountTasks(ctx, db.CountTasksParams{
 		HasSearch:          request.Search != "",
 		Search:             request.Search,
@@ -142,6 +142,8 @@ func (s service) GetTasks(ctx context.Context, request httpRequests.PagedRequest
 		Status:             db.ApplicationTaskQueueStatus(request.Status),
 		HasApplicationType: request.ApplicationType != "",
 		ApplicationType:    db.ApplicationType(request.ApplicationType),
+		HasUserType:        hasUserType,
+        UserType:           db.ApplicationTaskQueueType(request.UserType),
 		StartDate:          startDate,
 		EndDate:            endDate,
 	})
@@ -159,6 +161,8 @@ func (s service) GetTasks(ctx context.Context, request httpRequests.PagedRequest
 		Status:             db.ApplicationTaskQueueStatus(request.Status),
 		HasApplicationType: request.ApplicationType != "",
 		ApplicationType:    db.ApplicationType(request.ApplicationType),
+		HasUserType:        hasUserType,
+        UserType:           db.ApplicationTaskQueueType(request.UserType),
 		StartDate:          startDate,
 		EndDate:            endDate,
 		Limit:              limit,
