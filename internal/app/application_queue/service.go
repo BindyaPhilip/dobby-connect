@@ -143,7 +143,7 @@ func (s service) GetTasks(ctx context.Context, request httpRequests.PagedRequest
 		HasApplicationType: request.ApplicationType != "",
 		ApplicationType:    db.ApplicationType(request.ApplicationType),
 		HasUserType:        hasUserType,
-        UserType:           db.ApplicationTaskQueueType(request.UserType),
+		UserType:           request.UserType,
 		StartDate:          startDate,
 		EndDate:            endDate,
 	})
@@ -162,7 +162,7 @@ func (s service) GetTasks(ctx context.Context, request httpRequests.PagedRequest
 		HasApplicationType: request.ApplicationType != "",
 		ApplicationType:    db.ApplicationType(request.ApplicationType),
 		HasUserType:        hasUserType,
-        UserType:           db.ApplicationTaskQueueType(request.UserType),
+    	UserType:           request.UserType,
 		StartDate:          startDate,
 		EndDate:            endDate,
 		Limit:              limit,
