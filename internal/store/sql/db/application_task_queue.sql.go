@@ -35,7 +35,7 @@ WHERE (NOT COALESCE($1::boolean, false)
   AND (
     (NOT COALESCE($7::boolean, false)
         OR (
-         atq.type = $8
+         atq.type = NULLIF($8::text, '')::application_task_queue_type
          ))
     )
 
@@ -51,7 +51,7 @@ type CountTasksParams struct {
 	HasApplicationType bool                       `json:"hasApplicationType"`
 	ApplicationType    ApplicationType            `json:"applicationType"`
 	HasUserType        bool                       `json:"hasUserType"`
-	UserType           ApplicationTaskQueueType   `json:"userType"`
+	UserType           string                     `json:"userType"`
 	StartDate          time.Time                  `json:"startDate"`
 	EndDate            time.Time                  `json:"endDate"`
 }
@@ -367,12 +367,13 @@ WHERE (NOT COALESCE($3::boolean, false)
          a.type = $8
          ))
     )
-    AND (
+  AND (
     (NOT COALESCE($9::boolean, false)
         OR (
-         atq.type = $10
+         atq.type = NULLIF($10::text, '')::application_task_queue_type
          ))
     )
+
   AND ($11::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $11::timestamp)
   AND ($12::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $12::timestamp)
 ORDER BY a.created_at DESC
@@ -389,7 +390,7 @@ type ListTasksParams struct {
 	HasApplicationType bool                       `json:"hasApplicationType"`
 	ApplicationType    ApplicationType            `json:"applicationType"`
 	HasUserType        bool                       `json:"hasUserType"`
-	UserType           ApplicationTaskQueueType   `json:"userType"`
+	UserType           string                     `json:"userType"`
 	StartDate          time.Time                  `json:"startDate"`
 	EndDate            time.Time                  `json:"endDate"`
 }
