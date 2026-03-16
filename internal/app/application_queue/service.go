@@ -228,6 +228,8 @@ func (s service) GetPendingTasks(ctx context.Context, request httpRequests.Paged
 		Status:             request.Status,
 		HasApplicationType: request.ApplicationType != "",
 		ApplicationType:    db.ApplicationType(request.ApplicationType),
+		HasUserType:        request.UserType != "",
+    	UserType:           request.UserType,
 		StartDate:          startDate,
 		EndDate:            endDate,
 	})
@@ -245,6 +247,8 @@ func (s service) GetPendingTasks(ctx context.Context, request httpRequests.Paged
 		Status:             request.Status,
 		HasApplicationType: request.ApplicationType != "",
 		ApplicationType:    db.ApplicationType(request.ApplicationType),
+		HasUserType:        request.UserType != "",
+    	UserType:           request.UserType,
 		StartDate:          startDate,
 		EndDate:            endDate,
 		Limit:              limit,

@@ -32,8 +32,14 @@ WHERE (NOT COALESCE($1::boolean, false)
          a.type = $6
          ))
     )
-  AND ($7::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $7::timestamp)
-  AND ($8::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $8::timestamp)
+  AND (
+    (NOT COALESCE($7::boolean, false)
+        OR (
+         pa.user_type = $8
+         ))
+    )
+  AND ($9::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $9::timestamp)
+  AND ($10::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $10::timestamp)
 `
 
 type CountPendingActionsParams struct {
@@ -43,6 +49,8 @@ type CountPendingActionsParams struct {
 	Status             string          `json:"status"`
 	HasApplicationType bool            `json:"hasApplicationType"`
 	ApplicationType    ApplicationType `json:"applicationType"`
+	HasUserType        bool            `json:"hasUserType"`
+	UserType           string          `json:"userType"`
 	StartDate          time.Time       `json:"startDate"`
 	EndDate            time.Time       `json:"endDate"`
 }
@@ -55,6 +63,8 @@ func (q *Queries) CountPendingActions(ctx context.Context, arg CountPendingActio
 		arg.Status,
 		arg.HasApplicationType,
 		arg.ApplicationType,
+		arg.HasUserType,
+		arg.UserType,
 		arg.StartDate,
 		arg.EndDate,
 	)
@@ -201,8 +211,14 @@ WHERE (NOT COALESCE($3::boolean, false)
          a.type = $8
          ))
     )
-  AND ($9::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $9::timestamp)
-  AND ($10::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $10::timestamp)
+  AND (
+    (NOT COALESCE($9::boolean, false)
+        OR (
+         pa.user_type = $10
+         ))
+    )
+  AND ($11::timestamp = '0001-01-01 00:00:00' OR a.created_at >= $11::timestamp)
+  AND ($12::timestamp = '0001-01-01 00:00:00' OR a.created_at <= $12::timestamp)
 ORDER BY a.created_at DESC
 LIMIT $1 OFFSET $2
 `
@@ -216,6 +232,8 @@ type ListPendingActionsParams struct {
 	Status             string          `json:"status"`
 	HasApplicationType bool            `json:"hasApplicationType"`
 	ApplicationType    ApplicationType `json:"applicationType"`
+	HasUserType        bool            `json:"hasUserType"`
+	UserType           string          `json:"userType"`
 	StartDate          time.Time       `json:"startDate"`
 	EndDate            time.Time       `json:"endDate"`
 }
@@ -240,6 +258,8 @@ func (q *Queries) ListPendingActions(ctx context.Context, arg ListPendingActions
 		arg.Status,
 		arg.HasApplicationType,
 		arg.ApplicationType,
+		arg.HasUserType,
+		arg.UserType,
 		arg.StartDate,
 		arg.EndDate,
 	)
