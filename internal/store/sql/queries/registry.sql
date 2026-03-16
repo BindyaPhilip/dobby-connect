@@ -219,14 +219,10 @@ WHERE (
     $1::text = '' OR
     v.search_field ILIKE '%' || $1::text || '%'
     )
-  AND ($2::text = '' OR v.application_status = $2::text)
-  AND ($3::timestamp = '0001-01-01 00:00:00' OR v.created_at >= $3::timestamp)
-  AND ($4::timestamp = '0001-01-01 00:00:00' OR v.created_at <= $4::timestamp)
-ORDER BY
-    CASE WHEN LOWER($5::text) = 'asc' THEN v.created_at END ASC,
-    CASE WHEN LOWER($5::text) = 'desc' THEN v.created_at END DESC,
-    v.created_at DESC
-LIMIT $6::int OFFSET $7::int;
+  --AND ($2::text = '' OR v.application_status = $2::text)
+  --AND ($3::timestamp = '0001-01-01 00:00:00' OR v.created_at >= $3::timestamp)
+  --AND ($4::timestamp = '0001-01-01 00:00:00' OR v.created_at <= $4::timestamp)
+ORDER BY v.created_at DESC LIMIT $2::int OFFSET $3::int;
 
 -- name: VListRegistryCount :one
 SELECT COUNT(*) AS total
@@ -234,8 +230,8 @@ FROM registry_listing_view v
 WHERE (
     $1::text = '' OR
     v.search_field ILIKE '%' || $1::text || '%'
-    )
-  AND ($2::text = '' OR v.application_status = $2::text)
-  AND ($3::timestamp = '0001-01-01 00:00:00' OR v.created_at >= $3::timestamp)
-  AND ($4::timestamp = '0001-01-01 00:00:00' OR v.created_at <= $4::timestamp);
+    );
+  --AND ($2::text = '' OR v.application_status = $2::text)
+  --AND ($3::timestamp = '0001-01-01 00:00:00' OR v.created_at >= $3::timestamp)
+  --AND ($4::timestamp = '0001-01-01 00:00:00' OR v.created_at <= $4::timestamp);
 

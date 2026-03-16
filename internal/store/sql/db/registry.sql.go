@@ -683,24 +683,16 @@ WHERE (
     $1::text = '' OR
     v.search_field ILIKE '%' || $1::text || '%'
     )
-  AND ($2::text = '' OR v.application_status = $2::text)
-  AND ($3::timestamp = '0001-01-01 00:00:00' OR v.created_at >= $3::timestamp)
-  AND ($4::timestamp = '0001-01-01 00:00:00' OR v.created_at <= $4::timestamp)
-ORDER BY
-    CASE WHEN LOWER($5::text) = 'asc' THEN v.created_at END ASC,
-    CASE WHEN LOWER($5::text) = 'desc' THEN v.created_at END DESC,
-    v.created_at DESC
-LIMIT $6::int OFFSET $7::int
+  --AND ($2::text = '' OR v.application_status = $2::text)
+  --AND ($3::timestamp = '0001-01-01 00:00:00' OR v.created_at >= $3::timestamp)
+  --AND ($4::timestamp = '0001-01-01 00:00:00' OR v.created_at <= $4::timestamp)
+ORDER BY v.created_at DESC LIMIT $2::int OFFSET $3::int
 `
 
 type VListRegistryParams struct {
-	Column1 string    `json:"column1"`
-	Column2 string    `json:"column2"`
-	Column3 time.Time `json:"column3"`
-	Column4 time.Time `json:"column4"`
-	Column5 string    `json:"column5"`
-	Column6 int32     `json:"column6"`
-	Column7 int32     `json:"column7"`
+	Column1 string `json:"column1"`
+	Column2 int32  `json:"column2"`
+	Column3 int32  `json:"column3"`
 }
 
 type VListRegistryRow struct {
@@ -721,15 +713,7 @@ type VListRegistryRow struct {
 }
 
 func (q *Queries) VListRegistry(ctx context.Context, arg VListRegistryParams) ([]VListRegistryRow, error) {
-	rows, err := q.db.Query(ctx, vListRegistry,
-		arg.Column1,
-		arg.Column2,
-		arg.Column3,
-		arg.Column4,
-		arg.Column5,
-		arg.Column6,
-		arg.Column7,
-	)
+	rows, err := q.db.Query(ctx, vListRegistry, arg.Column1, arg.Column2, arg.Column3)
 	if err != nil {
 		return nil, err
 	}
@@ -770,25 +754,10 @@ WHERE (
     $1::text = '' OR
     v.search_field ILIKE '%' || $1::text || '%'
     )
-  AND ($2::text = '' OR v.application_status = $2::text)
-  AND ($3::timestamp = '0001-01-01 00:00:00' OR v.created_at >= $3::timestamp)
-  AND ($4::timestamp = '0001-01-01 00:00:00' OR v.created_at <= $4::timestamp)
 `
 
-type VListRegistryCountParams struct {
-	Column1 string    `json:"column1"`
-	Column2 string    `json:"column2"`
-	Column3 time.Time `json:"column3"`
-	Column4 time.Time `json:"column4"`
-}
-
-func (q *Queries) VListRegistryCount(ctx context.Context, arg VListRegistryCountParams) (int64, error) {
-	row := q.db.QueryRow(ctx, vListRegistryCount,
-		arg.Column1,
-		arg.Column2,
-		arg.Column3,
-		arg.Column4,
-	)
+func (q *Queries) VListRegistryCount(ctx context.Context, dollar_1 string) (int64, error) {
+	row := q.db.QueryRow(ctx, vListRegistryCount, dollar_1)
 	var total int64
 	err := row.Scan(&total)
 	return total, err
