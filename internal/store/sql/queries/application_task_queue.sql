@@ -98,12 +98,13 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
          a.type = @application_type
          ))
     )
-    AND (
+  AND (
     (NOT COALESCE(@has_user_type::boolean, false)
         OR (
-         atq.type = @user_type
+         atq.type = NULLIF(@user_type::text, '')::application_task_queue_type
          ))
     )
+
   AND (@start_date::timestamp = '0001-01-01 00:00:00' OR a.created_at >= @start_date::timestamp)
   AND (@end_date::timestamp = '0001-01-01 00:00:00' OR a.created_at <= @end_date::timestamp)
 ORDER BY a.created_at DESC
@@ -131,7 +132,7 @@ WHERE (NOT COALESCE(@has_search::boolean, false)
   AND (
     (NOT COALESCE(@has_user_type::boolean, false)
         OR (
-         atq.type = @user_type
+         atq.type = NULLIF(@user_type::text, '')::application_task_queue_type
          ))
     )
 
