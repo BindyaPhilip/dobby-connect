@@ -7,6 +7,7 @@ type PagedRequest struct {
 	EndDate         string      `json:"endDate"`
 	Status          string      `json:"status"`
 	ApplicationType string      `json:"applicationType"`
+	UserType        string      `json:"userType"`
 	TrackingNumber  string      `json:"trackingNumber"`
 	Search          string      `json:"search"`
 	Type            string      `json:"type"`
