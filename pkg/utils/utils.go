@@ -126,6 +126,8 @@ func StringToTime(value string) time.Time {
 	layout1 := "2006-01-02" // Matches YYYY-MM-DD
 	visitDate, err := time.Parse(layout1, value)
 	if err != nil {
+		fmt.Println("Error parsing date string:", value)
+		fmt.Println(err)
 		return time.Time{}
 	}
 	return visitDate
