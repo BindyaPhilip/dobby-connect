@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"math"
 	"time"
 
@@ -84,40 +83,17 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 		sortOrder = "asc"
 	}
 
-	log.Printf(
-		"ListRegistry filters: search=%q status=%q rawStartDate=%q parsedStartDate=%q rawEndDate=%q parsedEndDate=%q sortOrder=%q limit=%d offset=%d",
-		request.Search,
-		request.Status,
-		request.StartDate,
-		startDate.Format(time.DateOnly),
-		request.EndDate,
-		endDate.Format(time.DateOnly),
-		sortOrder,
-		limit,
-		(page-1)*limit,
-	)
-
-	count, err := s.db.VListRegistryCount(ctx)
-
-	/*count, err := s.db.VListRegistryCount(ctx, db.VListRegistryCountParams{
+	count, err := s.db.VListRegistryCount(ctx, db.VListRegistryCountParams{
 		Column1: request.Search,
 		Column2: request.Status,
 		Column3: startDate,
 		Column4: endDate,
-	})*/
+	})
 
 	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
 	pagination.TotalRows = count
 
-	log.Printf("Paging pagination %+v", pagination)
-
-	if count >= 0 {
-		return pagination, nil
-	}
-
-	data, err := s.db.VListRegistry(ctx)
-
-	/*data, err := s.db.VListRegistry(ctx, db.VListRegistryParams{
+	data, err := s.db.VListRegistry(ctx, db.VListRegistryParams{
 		Column1: request.Search,
 		Column2: request.Status,
 		Column3: startDate,
@@ -125,7 +101,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 		Column5: sortOrder,
 		Column6: limit,
 		Column7: (page - 1) * limit,
-	})*/
+	})
 
 	if err != nil {
 		return pagination, pkgError.SQLError[any](err, nil)
