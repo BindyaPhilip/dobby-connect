@@ -89,25 +89,33 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 		request.Search,
 		request.Status,
 		request.StartDate,
-		startDate.Format(time.RFC3339),
+		startDate.Format(time.DateOnly),
 		request.EndDate,
-		endDate.Format(time.RFC3339),
+		endDate.Format(time.DateOnly),
 		sortOrder,
 		limit,
 		(page-1)*limit,
 	)
 
-	count, err := s.db.VListRegistryCount(ctx, db.VListRegistryCountParams{
+	count, err := s.db.VListRegistryCount(ctx, request.Search)
+
+	/*count, err := s.db.VListRegistryCount(ctx, db.VListRegistryCountParams{
 		Column1: request.Search,
 		Column2: request.Status,
 		Column3: startDate,
 		Column4: endDate,
-	})
+	})*/
 
 	pagination.TotalPages = int(math.Ceil(float64(count) / float64(limit)))
 	pagination.TotalRows = count
 
 	data, err := s.db.VListRegistry(ctx, db.VListRegistryParams{
+		Column1: request.Search,
+		Column2: limit,
+		Column3: (page - 1) * limit,
+	})
+
+	/*data, err := s.db.VListRegistry(ctx, db.VListRegistryParams{
 		Column1: request.Search,
 		Column2: request.Status,
 		Column3: startDate,
@@ -115,7 +123,7 @@ func (s service) GetRegistry(ctx context.Context, request httpRequests.PagedRequ
 		Column5: sortOrder,
 		Column6: limit,
 		Column7: (page - 1) * limit,
-	})
+	})*/
 
 	if err != nil {
 		return pagination, pkgError.SQLError[any](err, nil)
