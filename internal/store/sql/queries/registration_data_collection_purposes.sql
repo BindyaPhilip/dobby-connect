@@ -2,9 +2,10 @@
 INSERT INTO registration_data_collection_purposes (
     registration_id,
     purpose,
-    retention_period
+    retention_period,
+    other_law_description 
 ) VALUES (
-             $1, $2, $3
+             $1, $2, $3, $4
          )
 ON CONFLICT (registration_id) DO UPDATE
     SET
