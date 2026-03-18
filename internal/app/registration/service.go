@@ -145,6 +145,7 @@ func (s service) GetDataCollectionPurpose(ctx context.Context, request httpReque
 		Purpose:               parseDataCollectionPurposes(purpose.Purpose),
 		LawsForDataCollection: laws,
 		RetentionPeriod:       purpose.RetentionPeriod,
+		OtherLawDescription: utils.SQLNullStringToString(purpose.OtherLawDescription),
 	}, nil
 }
 
@@ -180,6 +181,7 @@ func (s service) SaveDataCollectionPurpose(ctx context.Context, request DataColl
 		RegistrationID:  reg.ID,
 		Purpose:         payload,
 		RetentionPeriod: request.RetentionPeriod,
+		OtherLawDescription:   utils.StringToNullString(request.OtherLawDescription),
 	})
 	if err != nil {
 		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
@@ -232,7 +234,7 @@ func (s service) SaveDataCollectionPurpose(ctx context.Context, request DataColl
 			})
 		}
 
-		
+
 		if oldPurpose.RetentionPeriod != request.RetentionPeriod {
 			changes = append(changes, db.CreateChangesMadeBatchParams{
 				RegistryID:    lastCertificate.RegistryID,

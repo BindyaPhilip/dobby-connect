@@ -45,7 +45,7 @@ func (q *Queries) DeleteRegistrationDataCollectionLawByRegistrationId(ctx contex
 }
 
 const getRegistrationDataCollectionPurposeByRegistrationId = `-- name: GetRegistrationDataCollectionPurposeByRegistrationId :one
-SELECT id, registration_id, purpose, retention_period, created_at, updated_at FROM registration_data_collection_purposes rdcp
+SELECT id, registration_id, purpose, retention_period, created_at, updated_at, other_law_description FROM registration_data_collection_purposes rdcp
 WHERE registration_id = $1
 `
 
@@ -59,6 +59,7 @@ func (q *Queries) GetRegistrationDataCollectionPurposeByRegistrationId(ctx conte
 		&i.RetentionPeriod,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.OtherLawDescription,
 	)
 	return i, err
 }
@@ -109,25 +110,32 @@ const upsertRegistrationDataCollectionPurpose = `-- name: UpsertRegistrationData
 INSERT INTO registration_data_collection_purposes (
     registration_id,
     purpose,
-    retention_period
+    retention_period,
+    other_law_description 
 ) VALUES (
-             $1, $2, $3
+             $1, $2, $3, $4
          )
 ON CONFLICT (registration_id) DO UPDATE
     SET
         purpose = EXCLUDED.purpose,
         retention_period = EXCLUDED.retention_period
-RETURNING id, registration_id, purpose, retention_period, created_at, updated_at
+RETURNING id, registration_id, purpose, retention_period, created_at, updated_at, other_law_description
 `
 
 type UpsertRegistrationDataCollectionPurposeParams struct {
-	RegistrationID  uuid.UUID `json:"registrationId"`
-	Purpose         string    `json:"purpose"`
-	RetentionPeriod string    `json:"retentionPeriod"`
+	RegistrationID      uuid.UUID      `json:"registrationId"`
+	Purpose             string         `json:"purpose"`
+	RetentionPeriod     string         `json:"retentionPeriod"`
+	OtherLawDescription sql.NullString `json:"otherLawDescription"`
 }
 
 func (q *Queries) UpsertRegistrationDataCollectionPurpose(ctx context.Context, arg UpsertRegistrationDataCollectionPurposeParams) (RegistrationDataCollectionPurpose, error) {
-	row := q.db.QueryRow(ctx, upsertRegistrationDataCollectionPurpose, arg.RegistrationID, arg.Purpose, arg.RetentionPeriod)
+	row := q.db.QueryRow(ctx, upsertRegistrationDataCollectionPurpose,
+		arg.RegistrationID,
+		arg.Purpose,
+		arg.RetentionPeriod,
+		arg.OtherLawDescription,
+	)
 	var i RegistrationDataCollectionPurpose
 	err := row.Scan(
 		&i.ID,
@@ -136,6 +144,7 @@ func (q *Queries) UpsertRegistrationDataCollectionPurpose(ctx context.Context, a
 		&i.RetentionPeriod,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.OtherLawDescription,
 	)
 	return i, err
 }

@@ -145,6 +145,7 @@ type DataCollectionPurposeRequest struct {
 	Purpose               []string   `json:"purpose"`
 	LawsForDataCollection []string `json:"lawsForDataCollection"`
 	RetentionPeriod       string   `json:"retentionPeriod"`
+	OtherLawDescription   string   `json:"otherLawDescription"`
 }
 
 type SecurityMeasuresRequest struct {

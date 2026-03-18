@@ -1719,12 +1719,13 @@ type RegistrationDataCollectionLaw struct {
 }
 
 type RegistrationDataCollectionPurpose struct {
-	ID              uuid.UUID    `json:"id"`
-	RegistrationID  uuid.UUID    `json:"registrationId"`
-	Purpose         string       `json:"purpose"`
-	RetentionPeriod string       `json:"retentionPeriod"`
-	CreatedAt       sql.NullTime `json:"createdAt"`
-	UpdatedAt       sql.NullTime `json:"updatedAt"`
+	ID                  uuid.UUID      `json:"id"`
+	RegistrationID      uuid.UUID      `json:"registrationId"`
+	Purpose             string         `json:"purpose"`
+	RetentionPeriod     string         `json:"retentionPeriod"`
+	CreatedAt           sql.NullTime   `json:"createdAt"`
+	UpdatedAt           sql.NullTime   `json:"updatedAt"`
+	OtherLawDescription sql.NullString `json:"otherLawDescription"`
 }
 
 type RegistrationDisclosure struct {
