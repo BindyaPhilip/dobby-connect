@@ -145,7 +145,7 @@ func (s service) GetDataCollectionPurpose(ctx context.Context, request httpReque
 		Purpose:               parseDataCollectionPurposes(purpose.Purpose),
 		LawsForDataCollection: laws,
 		RetentionPeriod:       purpose.RetentionPeriod,
-		OtherLawDescription: utils.SQLNullStringToString(purpose.OtherLawDescription),
+		OtherLawDescription: 	utils.SQLNullStringToString(purpose.OtherLawDescription),
 	}, nil
 }
 
