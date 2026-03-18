@@ -87,7 +87,7 @@ type LawForDataCollectionResponse struct {
 }
 type DataCollectionPurposeResponse struct {
 	TrackingNumber        string                         `json:"trackingNumber"`
-	Purpose               string                         `json:"purpose"`
+	Purpose               []string                         `json:"purpose"`
 	LawsForDataCollection []LawForDataCollectionResponse `json:"lawsForDataCollection"`
 	RetentionPeriod       string                         `json:"retentionPeriod"`
 }

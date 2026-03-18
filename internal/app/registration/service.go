@@ -142,7 +142,7 @@ func (s service) GetDataCollectionPurpose(ctx context.Context, request httpReque
 
 	return DataCollectionPurposeResponse{
 		TrackingNumber:        reg.TrackingNumber,
-		Purpose:               purpose.Purpose,
+		Purpose:               parseDataCollectionPurposes(purpose.Purpose),
 		LawsForDataCollection: laws,
 		RetentionPeriod:       purpose.RetentionPeriod,
 	}, nil
@@ -171,10 +171,14 @@ func (s service) SaveDataCollectionPurpose(ctx context.Context, request DataColl
 	}()
 
 	qtx := s.db.WithTx(tx)
+	payload, err := marshalDataCollectionPurposes(request.Purpose)
+	if err != nil {
+		return "", pkgError.SQLError[any](errors.New(err.Error()), request)
+	}
 
 	_, err = qtx.UpsertRegistrationDataCollectionPurpose(ctx, db.UpsertRegistrationDataCollectionPurposeParams{
 		RegistrationID:  reg.ID,
-		Purpose:         request.Purpose,
+		Purpose:         payload,
 		RetentionPeriod: request.RetentionPeriod,
 	})
 	if err != nil {
@@ -214,18 +218,21 @@ func (s service) SaveDataCollectionPurpose(ctx context.Context, request DataColl
 
 		oldPurpose, err := qtx.GetRegistrationDataCollectionPurposeByRegistrationId(ctx, oldRegistration.ID)
 
-		if oldPurpose.Purpose != request.Purpose {
+		oldPurposes := parseDataCollectionPurposes(oldPurpose.Purpose)
+		if !utils.CompareStringSlices(oldPurposes, request.Purpose) {
 			changes = append(changes, db.CreateChangesMadeBatchParams{
 				RegistryID:    lastCertificate.RegistryID,
 				ApplicationID: reg.ApplicationID,
 				Section:       "DATA_COLLECTION_PURPOSE",
-				FieldName:     "Purpose",
+				FieldName: "Purpose",
 				Changes: s.changeMadeToJson(utils.ChangeMade{
-					OldValue: oldPurpose.Purpose,
-					NewValue: request.Purpose}),
+					OldValue: oldPurposes,
+					NewValue: request.Purpose,
+				}),
 			})
 		}
 
+		
 		if oldPurpose.RetentionPeriod != request.RetentionPeriod {
 			changes = append(changes, db.CreateChangesMadeBatchParams{
 				RegistryID:    lastCertificate.RegistryID,
@@ -3146,3 +3153,24 @@ func (s service) CheckNameChanged(ctx context.Context, request httpRequests.Page
 	}
 	return exists, nil
 }
+
+
+func marshalDataCollectionPurposes(purposes []string) (string, error) {
+    if purposes == nil {
+        purposes = []string{}
+    }
+    raw, err := json.Marshal(purposes)
+    return string(raw), err
+}
+
+func parseDataCollectionPurposes(raw string) []string {
+    if raw == "" {
+        return []string{}
+    }
+    var purposes []string
+    if err := json.Unmarshal([]byte(raw), &purposes); err == nil {
+        return purposes
+    }
+    return []string{raw}
+}
+
