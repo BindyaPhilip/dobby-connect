@@ -118,7 +118,8 @@ INSERT INTO registration_data_collection_purposes (
 ON CONFLICT (registration_id) DO UPDATE
     SET
         purpose = EXCLUDED.purpose,
-        retention_period = EXCLUDED.retention_period
+        retention_period = EXCLUDED.retention_period,
+        other_law_description = EXCLUDED.other_law_description
 RETURNING id, registration_id, purpose, retention_period, created_at, updated_at, other_law_description
 `
 
