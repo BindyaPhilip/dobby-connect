@@ -6,8 +6,8 @@ import (
 
 	"github.com/go-kit/kit/auth/jwt"
 	"github.com/go-kit/kit/endpoint"
-	"github.com/govnet-pdpo/pdpo-core-api/config"
-	"github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
+	"github.com/dobby-connect/dobby-connect/config"
+	"github.com/dobby-connect/dobby-connect/pkg/errors"
 )
 
 type Middleware func(next endpoint.Endpoint) endpoint.Endpoint

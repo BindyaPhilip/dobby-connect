@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
+	"github.com/dobby-connect/dobby-connect/pkg/errors"
 )
 
 // Response is the standard structure for success responses.

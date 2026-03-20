@@ -1,18 +1,14 @@
 package utils
 
 import (
-	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/govnet-pdpo/pdpo-core-api/auth"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 
@@ -401,12 +397,3 @@ type SectionsChangesMade struct {
 	Sections []SectionChangeMade `json:"sections"`
 }
 
-func ResolveUser(ctx context.Context) (auth.User, error) {
-	var user = auth.User{}
-	if err := user.ContextLoad(ctx); err != nil || user.ID() == uuid.Nil {
-		fmt.Println(fmt.Sprintf("Context user not found:\n %v", err))
-		return user, errors.New("context user not found")
-	}
-
-	return user, nil
-}

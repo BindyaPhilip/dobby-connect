@@ -1,49 +1,35 @@
-# NITA-U PDPO Core API
+# Dobby Connect API
+
 ## Getting Started
 
-### Prerequisites
+1. Clone the repository and set up configs:
 
-*   Go (version 1.18 or higher)
-*   Docker
-*   Make
+```bash
+git clone https://github.com/BindyaPhilip/dobby-connect.git
+cd dobby-connect
+cp env.example .env
+cp config.yaml.example config.yaml
+```
 
-### Build and Run
+2. Install Go dependencies: `make packages`
 
-1.  **Clone the repository:**
-    ```bash
-    git clone https://github.com/your-repo/xyz.git
-    cd xyz
-    ```
+3. Run the API: `make run`
 
-2.  **Install dependencies:**
-    ```bash
-    go mod tidy
-    ```
+The server listens on `APP_HTTP_PORT` (default `26601`). Adjust `.env` and `config.yaml` for your database and logging setup before going further.
 
-3.  **Build the application:**
-    ```bash
-    make build
-    ```
+## Swagger
 
-4.  **Run the application:**
-    ```bash
-    make run
-    ```
+Visit `/swagger` for the embedded Swagger UI. The spec lives in `docs/swagger.json`/`yaml` and should be updated when you add new handlers.
 
-The API will be available at `http://localhost:8080`.
+## Project layout
 
-## Project Structure
+* `cmd/`: entrypoint with logger + migration wiring.
+* `api/`: HTTP handler/router/middleware helpers.
+* `config/`: YAML loader and defaults.
+* `pkg/`: reusable utilities for HTTP encoding, logging, and helpers.
+* `docs/`: the static OpenAPI spec powering `/swagger`.
+* `internal/store/sql`: migrations/queries (ready for goose/sqlc).
 
-The project is organized into the following key directories:
+## Database & migrations
 
-*   `api/`: Contains the HTTP handlers and middleware for the API.
-*   `auth/`: Handles authentication and authorization.
-*   `cmd/`: The main entry point of the application.
-*   `config/`: Manages application configuration.
-*   `external/`: Contains clients for external services.
-*   `internal/`: The core business logic of the application.
-    *   `app/`: Contains the different services or domains of the application.
-    *   `store/`: Manages data access and persistence.
-*   `pkg/`: Contains shared utility packages.
-
-## API Endpoints
+Scripts belong in `internal/store/sql/migrations`. Use the Makefile helpers when migrations exist (`make migrate-up`, `make migrate-down`, `make migration name=...`).

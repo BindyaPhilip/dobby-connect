@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/gookit/validate"
 	"github.com/gorilla/mux"
-	coreErrors "github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
+	coreErrors "github.com/dobby-connect/dobby-connect/pkg/errors"
 	"github.com/pkg/errors"
 )
 

@@ -2,24 +2,19 @@ package http
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
-	"os"
 
 	"github.com/go-kit/kit/auth/jwt"
 	transport "github.com/go-kit/kit/transport/http"
 	"github.com/gorilla/mux"
-	"github.com/govnet-pdpo/pdpo-core-api/api/http/handlers"
-	"github.com/govnet-pdpo/pdpo-core-api/auth"
-	"github.com/govnet-pdpo/pdpo-core-api/config"
-	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
-	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpEncoders"
-	httpSwagger "github.com/swaggo/http-swagger"
+	"github.com/dobby-connect/dobby-connect/api/http/handlers"
+	"github.com/dobby-connect/dobby-connect/config"
+	"github.com/dobby-connect/dobby-connect/pkg/httpEncoders"
 	"go.uber.org/zap"
-
-	_ "github.com/govnet-pdpo/pdpo-core-api/docs" // Import generated docs
 )
 
-func NewServer(ctx context.Context, db *sql.SqlDB, logger *zap.Logger, config *config.Config) http.Handler {
+func NewServer(ctx context.Context, db *sql.DB, logger *zap.Logger, config *config.Config) http.Handler {
 	options := []transport.ServerOption{
 		transport.ServerBefore(jwt.HTTPToContext(), transport.PopulateRequestContext),
 	}
@@ -31,35 +26,10 @@ func NewServer(ctx context.Context, db *sql.SqlDB, logger *zap.Logger, config *c
 	// Setup Swagger - pass logger for debugging
 	setupSwaggerRoutes(router, logger)
 
-	authClient := auth.Http(nil)
-
-	handlers.NewHandler(ctx, db, logger, config, router, _transport, authClient.Middleware)
+	handlers.NewHandler(ctx, db, logger, config, router, _transport)
 	return router
 }
 
-func setupSwaggerRoutes(router *mux.Router, logger *zap.Logger) {
-	// Check if swagger.json exists
-	if _, err := os.Stat("./docs/swagger.json"); os.IsNotExist(err) {
-		logger.Warn("swagger.json not found - run 'swag init' first")
-	}
-
-	// Swagger UI handler
-	swaggerHandler := httpSwagger.Handler(
-		httpSwagger.URL("/swagger/doc.json"),
-		httpSwagger.DocExpansion("none"),
-	)
-
-	// Serve Swagger UI
-	router.PathPrefix("/swagger/").Handler(swaggerHandler)
-
-	// Serve swagger.json file directly
-	router.HandleFunc("/swagger/doc.json", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		http.ServeFile(w, r, "./docs/swagger.json")
-	})
-
-	logger.Info("Swagger routes registered")
-}
 
 func commonMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

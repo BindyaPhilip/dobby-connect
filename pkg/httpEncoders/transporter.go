@@ -11,9 +11,9 @@ import (
 	transport "github.com/go-kit/kit/transport/http"
 	"github.com/gookit/validate"
 	"github.com/gorilla/mux"
-	"github.com/govnet-pdpo/pdpo-core-api/config"
-	"github.com/govnet-pdpo/pdpo-core-api/pkg/errors"
-	"github.com/govnet-pdpo/pdpo-core-api/pkg/httpResponder"
+	"github.com/dobby-connect/dobby-connect/config"
+	"github.com/dobby-connect/dobby-connect/pkg/errors"
+	"github.com/dobby-connect/dobby-connect/pkg/httpResponder"
 	"github.com/mitchellh/mapstructure"
 )
 

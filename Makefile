@@ -6,7 +6,7 @@ env_path_active        := $(dir)/.env
 service                := $(shell basename `git rev-parse --show-toplevel`)
 migration_sql_path     := $(data_path)/migrations
 migration_create_path  := $(migration_sql_path)
-migrations_path        := /tmp/nfa.go.ug/$(service)/migrations/scripts
+migrations_path        := /tmp/dobby-connect/$(service)/migrations/scripts
 goose_format       		 := sql
 models_path            := ${data_path}/db
 queries_path           := ${data_path}/queries
@@ -19,8 +19,8 @@ workflow                := deploy
 docker_repo            := $(shell basename `git rev-parse --show-toplevel`)
 docker_tag             := $(shell git rev-parse HEAD)
 docker_tag_short       := $(shell git rev-parse --short HEAD)
-docker_service         := nfa-core-api
-docker_org             := govnetservices
+docker_service         := dobby-connect
+docker_org             := bindyaphilip
 
 # migration
 migration-status: validate-db-env pre-goose
@@ -126,7 +126,7 @@ tidy:
 start:
 	PRETTY_LOG_PRINT=true go run cmd/main.go
 run: validate-env-file
-	$(shell cat ${dir}/.env | tr -d ' ' | xargs -L 1) go run main.go
+	$(shell cat ${dir}/.env | tr -d ' ' | xargs -L 1) go run cmd/main.go
 
 test:
 	go test ./...

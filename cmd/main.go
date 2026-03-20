@@ -13,18 +13,17 @@ import (
 
 	sqlDb "database/sql"
 
-	htp "github.com/govnet-pdpo/pdpo-core-api/api/http"
-	"github.com/govnet-pdpo/pdpo-core-api/config"
-	"github.com/govnet-pdpo/pdpo-core-api/internal/store/sql"
-	"github.com/govnet-pdpo/pdpo-core-api/pkg/logger"
+	htp "github.com/dobby-connect/dobby-connect/api/http"
+	"github.com/dobby-connect/dobby-connect/config"
+	"github.com/dobby-connect/dobby-connect/pkg/logger"
 	_ "github.com/lib/pq"
 	"github.com/pressly/goose/v3"
 	"go.uber.org/zap"
 )
 
-// @title			PDPO API
+// @title			Dobby Connect API
 // @version		1.0
-// @description	API For PDPO
+// @description	API For Dobby Connect
 // @termsOfService	http://swagger.io/terms/
 func main() {
 
@@ -52,19 +51,23 @@ func main() {
 	}(newLogger)
 	// connect to the db and init the repository
 	ctx := context.Background()
-	db, err := sql.InitSQL(ctx, cfg, newLogger)
+	db, err := sqlDb.Open(cfg.Storage.Driver, cfg.Storage.DSN)
 	if err != nil {
 		log.Printf("Failed to connect to the database with error %v, trying again", err.Error())
 		os.Exit(1)
 	}
+	if err := db.PingContext(ctx); err != nil {
+		log.Printf("Failed to ping the database with error %v, exiting", err.Error())
+		os.Exit(1)
+	}
 	errorType := make(chan error)
 	go func() {
-		c := make(chan os.Signal)
+		c := make(chan os.Signal, 1)
 		signal.Notify(c, syscall.SIGINT, syscall.SIGTERM)
 		errorType <- fmt.Errorf("%s", <-c)
 	}()
 
-	err = runMigration(cfg.Storage.DSN)
+	err = runMigration(cfg.Storage.Driver, cfg.Storage.DSN)
 	if err != nil {
 		log.Printf("Failed to run migration")
 		//log.Fatal(err, "error running migrations: "+err.Error())
@@ -84,8 +87,23 @@ func main() {
 		zap.Error(<-errorType))
 }
 
-func runMigration(dsn string) error {
-	db_, err := sqlDb.Open("postgres", dsn)
+func runMigration(driver, dsn string) error {
+	// If migrations were removed/empty, skip so the API can still start.
+	entries, err := os.ReadDir("./internal/store/sql/migrations")
+	if err == nil {
+		hasSQL := false
+		for _, e := range entries {
+			if !e.IsDir() && len(e.Name()) >= 4 && e.Name()[len(e.Name())-4:] == ".sql" {
+				hasSQL = true
+				break
+			}
+		}
+		if !hasSQL {
+			return nil
+		}
+	}
+
+	db_, err := sqlDb.Open(driver, dsn)
 	if err != nil {
 		fmt.Println(err)
 		return errors.New("error occurred while connecting to the database " + err.Error())

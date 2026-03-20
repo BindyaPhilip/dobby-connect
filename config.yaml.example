@@ -1,38 +1,55 @@
 server:
-  host: "127.0.0.1"
+  host: "0.0.0.0"
   port: "26601"
+
 app:
   credentials:
-    username:
-    password:
+    username: admin
+    password: admin
+  permissions:
+    enabled: false
   notify:
-    baseUrl:
+    baseUrl: ""
   docfy:
-    baseUrl:
+    baseUrl: ""
   adminUnits:
-    baseUrl:
-    apiKey:
+    baseUrl: ""
+    apiKey: ""
+
 storage:
-  dsn: "host=127.0.0.1 user=postgres password=post dbname=nitaupdpo port=5432 sslmode=disable"
+  dsn: "host=127.0.0.1 user=postgres password=password dbname=dobby_connect port=5432 sslmode=disable"
   driver: postgres
-externalServiceConfig:
-  billioConfig:
-    baseURL: "http://127.0.0.1:26605"
-  uraConfig:
-    consumerKey: "LH2HYJ9Fs8_iGe5L7KpZeLr3OgIa"
-    consumerSecret: "dxOn5dX53hoJ3h8esk7ccpz6mk8a"
-    authBaseUrl: "https://developer-uat.ura.go.ug"
-    scopes: "prn-services/get-prn-details mda-services/get-tin-details mda-services/get-tcc-data prn-services/generate-prn"
-    apiBaseUrl: "https://api-uat.ura.go.ug"
-  niraConfig:
-    baseURL: "http://154.72.206.138:8080/pilatusp2-tpi2-ws/ThirdPartyInterfaceNewWS"
-    username: "nationalforestryauthority@ROOT"
-    password: "D3h!23"
-  ursbConfig:
-    baseURL: "http://10.22.3.103:8080/third-party-access/entity/basic"
-    apiKey: "URSBPUB-20240408112336809VLL62Y3OD3OWEQ07ZCFP"
-    apiSecret: "URSBSEC-LZWPCYYBDY"
-env: "develop"
+  schema: ""
+  bucket: "dobby-connect"
+
 logging:
   enabled: true
-  file: "pdpo-core-api.log"
+  file: "logs/dobby-connect.log"
+  logLevel: info
+
+documentation:
+  url: "http://localhost:26601/swagger"
+
+externalServiceConfig:
+  billioConfig:
+    baseURL: ""
+  uraConfig:
+    consumerKey: ""
+    consumerSecret: ""
+    authBaseUrl: ""
+    scopes: ""
+    apiBaseUrl: ""
+  oldUraConfig:
+    baseURL: ""
+    username: ""
+    password: ""
+    signature: ""
+    taxHead: ""
+  niraConfig:
+    baseURL: ""
+    username: ""
+    password: ""
+  ursbConfig:
+    baseURL: ""
+    apiKey: ""
+    apiSecret: ""
